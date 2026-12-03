@@ -75,11 +75,23 @@ Each step is a separate, reviewable change.
   palette or surface mode, so `splash_background` stays the Clean Light / Material Dark pair; avoid a
   colour flash by keeping that pair aligned with the symbol's background.
 
+### 3.1a Symbol concepts
+Three preliminary `y.` concepts (A Baseline, B Spark, C Tucked) are in `docs/brand/assets/symbol/`,
+with launcher-mask, themed-icon, notification, splash and store previews in `docs/brand/previews/`.
+The adaptive-icon layers, monochrome layer and notification glyph above are produced from whichever
+concept is approved. Concept B's accent period has no equivalent in the monochrome layer or the
+notification glyph, where it becomes a one-colour period like A.
+
 ### 3.4 Home screen — Wordmark
 - Show `YamoraWordmark` (≈ 96–112 dp wide, `BrandTint.Theme`) in the `TopAppBar` title slot instead
   of the plain `app_name` text. Description: "Yamora". Keep the workspace button unchanged.
 - Check the top bar at larger font scales and in RTL (the wordmark stays left-to-right; the bar
   mirrors).
+- **Padding finding:** the artwork canvas carries about 64 of 440 units (≈ 15 %) of empty space on
+  each side, so a 104 dp wordmark sits about 15 dp inside the bar's start edge (visible in the
+  Home mockup). Before using it in a top bar, add a tightly cropped variant of the drawable (viewport
+  ≈ `63.6 14.5 312.8 66.8`) or offset the component; the canvas padding itself is fine for the lockup
+  on cards.
 
 ### 3.5 Welcome and About — Brand Lockup
 - **Welcome**: put `YamoraBrandLockup` (≈ 200–240 dp) at the top of `WelcomeCard`. Keep the existing
@@ -97,8 +109,9 @@ Each step is a separate, reviewable change.
 
 - Approval of the wordmark art and the Brand Symbol.
 - Contrast of the wordmark and tagline against all 16 palette × surface combinations in
-  `BrandTint.Theme`, plus light/dark Fixed: ≥ 4.5:1 for the tagline's small text and ≥ 3:1 for the
-  large wordmark at minimum, per the Design System targets.
+  `BrandTint.Theme`, plus light/dark Fixed. **Verified on paper: all 16 pass the 4.5:1 target for
+  both lines** (table in `docs/brand/README.md` §6); `BrandContrastTest` guards it in CI once the unit
+  tests are run on a machine with Gradle.
 - Visual checks in light/dark, Persian/Arabic (dot stays on the right), and 130–200 % font scale.
 - TalkBack reads "Yamora" / "Yamora — Languages and beyond." once, not twice (no duplicate
   adjacent text).
