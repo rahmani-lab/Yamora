@@ -6,7 +6,7 @@ This document records the current foundation, target rules and unresolved decisi
 
 ## 1. Architecture and governance
 
-Separate primitive values (hex colors, sizes, durations), semantic tokens (text, success, spacing roles), component specifications (cards, buttons, sheets) and platform adapters. Use a platform-neutral `tokens/tokens.json` only after concept review and approval. Kotlin theme mapping remains the Android adapter; iOS mapping is deferred until the platform architecture is chosen. Do not copy Material 3 implementation details blindly into the shared specification.
+Separate primitive values (hex colors, sizes, durations), semantic tokens (text, success, spacing roles), component specifications (cards, buttons, sheets) and platform adapters. The platform-neutral [`tokens/tokens.json`](tokens/tokens.json) now exists (Phase A, §11). Kotlin theme mapping remains the Android adapter; iOS mapping is deferred until the platform architecture is chosen. Do not copy Material 3 implementation details blindly into the shared specification.
 
 Proposed token namespaces: `color.brand`, `color.surface`, `color.text`, `color.border`, `color.status`, `color.rating`, `typography`, `spacing`, `radius`, `icon`, `elevation`, `motion`, `size`. Record units, modes, semantic usage, derivation and fallback rules. A generated or validated mapping should prevent silent token drift. Avoid parallel manual sources of truth where practical.
 
@@ -22,6 +22,7 @@ All new shared components must document state, layout, semantics, theme behavior
 | INDIGO | #3B5BDB / #748FFC | #0CA678 / #38D9A9 | #E7ECFF / #25346B |
 | TEAL | #0F766E / #2DD4BF | #D97706 / #FBBF24 | #CCFBF1 / #134E4A |
 | TERRACOTTA | #C2410C / #FB923C | #334155 / #94A3B8 | #FFEDD5 / #5A220B |
+| INDIGO_MIST (opt-in, added in Phase A) | #3B5BDB / #748FFC | #4F6190 / #A5B4D6 | #E0E8FA / #2A3A75 |
 
 | Surface mode | Background | Surface | Surface variant |
 |---|---|---|---|
@@ -42,7 +43,7 @@ SYSTEM resolves to Clean Light or Material Dark. Preserve user-selected palette 
 - Keep reading highlights legible and distinct from selections. Use gradients sparingly.
 - Align launcher/splash assets with final brand identity, avoiding obvious startup flashes. The OS splash may not know persisted in-app theme settings; document platform limitations.
 
-**Pending:** final default palette, refined brand colors, exact status colors, card tones and any updated gradient. Evaluate all 16 resolved palette/surface combinations, plus SYSTEM transitions.
+**Pending:** final default palette (Indigo Mist is an opt-in candidate; see §11), refined brand colors and any updated gradient. Status colors and card tones are defined in §11 for all 20 resolved palette/surface combinations; SYSTEM transitions still need a device check.
 
 ## 3. Typography and internationalization
 
@@ -114,4 +115,85 @@ Keep shared tokens free of Android-specific types and resource IDs. Android `Col
 
 ## 10. Decision log and baseline references
 
-Approved direction and constraints: see DESIGN_VISION.md. Candidate numeric scales and design rules above require concept review before `tokens.json` is created. Current implementation references: `ui/theme/Color.kt`, `Theme.kt`, `Type.kt`, `Shape.kt`, `ui/components/`, `YamoraApp.kt`, `res/values/`, plus screen paths in the supplied read-only audit of `feat/selective-export-import`. Audit findings are reported, not independently verified. No app files have been changed.
+Approved direction and constraints: see DESIGN_VISION.md. Candidate numeric scales and design rules above were implemented as `tokens.json` in Phase A (§11); screens adopt them in Phases B–F. Current implementation references: `ui/theme/Color.kt`, `Theme.kt`, `Type.kt`, `Shape.kt`, `ui/components/`, `YamoraApp.kt`, `res/values/`, plus screen paths in the supplied read-only audit of `feat/selective-export-import`. Audit findings are reported, not independently verified. No app files have been changed.
+
+## 11. Phase A — design foundations (implemented)
+
+Phase A of the Modern Premium transformation adds the foundations only: tokens, the Indigo Mist palette, semantic colours, a codified type scale and five foundation components. **No live screen was redesigned** and global navigation is unchanged; screens adopt the foundations in Phases B–F. Automated checks run in CI on the pull request; behaviour on a device has **not** yet been verified.
+
+### 11.1 Tokens
+
+[`tokens/tokens.json`](tokens/tokens.json) is the platform-independent source, in three tiers:
+
+| Tier | Content |
+|---|---|
+| `primitive` | Spacing scale (4, 8, 12, 16, 20, 24, 32, 40, 48), radii (8 / 12 / 16 / 20 / 24), icon sizes (16 / 20 / 24 / 32), sizes (48 dp touch target, 1 / 2 dp borders), motion durations and easings, interaction alphas, the type scale, palette values for all five palettes, surface-mode values, Indigo Mist tones, status and review-grade colours |
+| `semantic` | For each of the **20** palette × concrete surface combinations: canvas, elevated surface, soft card, border, primary/secondary text, accent, accent container |
+| `component` | Defaults of the card, button, chip, banner and progress components, built from the primitives |
+
+Kotlin mapping: `ui/theme/tokens/` (`YamoraTokens.kt`, `YamoraColorTokens.kt`), `ui/theme/YamoraColors.kt` (the `MaterialTheme.yamora` extended colours) and `Type.kt` (the typography is built from the token scale). There is no code generation: `TokensParityTest` flattens `tokens.json` and the Kotlin tokens (including the semantic roles resolved by the real theme code for all 20 combinations) and fails on any missing, extra or different value.
+
+### 11.2 Indigo Mist (opt-in fifth palette)
+
+The four original palettes and their stored identifiers (`INDIGO_SLATE`, `INDIGO`, `TEAL`, `TERRACOTTA`) are unchanged; Indigo Slate remains the default. `INDIGO_MIST` is appended and is selected in the existing palette list. It is a candidate future default pending visual approval. Reference (light): Yamora Indigo `#3B5BDB`, Cloud `#F8F9FC`, Indigo Mist `#EBF0F6`, white `#FFFFFF`, Deep Ink `#0F172A`, Slate `#475569`, border `#D5DAE4`; dark accent `#748FFC`.
+
+Indigo Mist never overrides the user's surface mode. Canvas and elevated surface are always those of the surface mode; the palette refines the soft card tier, the text and the border:
+
+| Role | Clean Light (and System light) | Warm Paper | Material Dark (and System dark) | AMOLED |
+|---|---|---|---|---|
+| Canvas (page background) | `#F8F9FC` | `#F7F4EC` | `#111318` | `#000000` |
+| Elevated surface | `#FFFFFF` | `#FFFDF8` | `#1B1E26` | `#0E1015` |
+| Soft card | `#EBF0F6` | `#EDE7D8` | `#232B3B` | `#161C2A` |
+| Border / hairline | `#D5DAE4` | `#DCDAD2` | `#33405A` | `#2A3550` |
+| Primary text | `#0F172A` | `#0F172A` | `#E2E8F0` | `#E2E8F0` |
+| Secondary text | `#475569` | `#475569` | `#A8B4CC` | `#A8B4CC` |
+| Accent | `#3B5BDB` | `#3B5BDB` | `#748FFC` | `#748FFC` |
+| Accent container | `#E0E8FA` | `#E0E8FA` | `#2A3A75` | `#2A3A75` |
+
+- **Clean Light** expresses the full signature hierarchy. **Warm Paper** keeps its warm canvas, surface and soft tier; Mist contributes Deep Ink / Slate text, the accent and a border blended toward the paper tone. **Material Dark** and **AMOLED** keep `#111318` / `#000000` and gain cool slate-indigo soft tiers, borders and `#748FFC`, distinct from Indigo Slate. SYSTEM resolves to Clean Light or Material Dark.
+- Mist's secondary (`#4F6190` light, `#A5B4D6` dark) and containers (`#E0E8FA`, `#2A3A75`) are derived by this project; only the light reference colours and the dark accent were specified.
+
+### 11.3 Semantic colours (palette-independent)
+
+Status and review-grade colours are the same for every palette and are always shown with an icon or text, never colour alone. Selected state uses the accent container plus an accent border and the `selected` accessibility state; disabled state uses 38 % content and 12 % container alphas (exempt from contrast targets).
+
+| Role | Light content / container / on-container | Dark content / container / on-container |
+|---|---|---|
+| `success` | `#1A6E34` / `#E3F5E8` / `#0F4D24` | `#6FD58A` / `#12351F` / `#B8F0C8` |
+| `warning` | `#935300` / `#FFF1D6` / `#5C3500` | `#F5B85A` / `#3D2A0B` / `#FFE0A8` |
+| `error` | `#BA1A1A` / `#FFDAD6` / `#410002` | `#FF8A80` / `#5C1A17` / `#FFDAD6` |
+| `info` | `#0A6296` / `#E0F0FA` / `#04405F` | `#6CC0F0` / `#0E2F44` / `#BDE4FA` |
+| `neutral` | `#475569` / `#E8EBF0` / `#1E293B` | `#A9AFBD` / `#2A303C` / `#E6E8EE` |
+
+| Grade | Light | Dark |
+|---|---|---|
+| `again` | `#E03131` | `#FF6B6B` |
+| `hard` | `#E67700` | `#FFA94D` |
+| `good` | `#2F9E44` | `#69DB7C` |
+| `easy` | `#1971C2` | `#4DABF7` |
+
+**Contrast results.** `BrandContrastTest`, `ThemeContrastTest` and `SemanticContrastTest` cover all **20** combinations: text roles ≥ 4.5:1 on canvas, surface and soft card; accent ≥ 4.5:1 on canvas and surface; button and selection labels ≥ 4.5:1; control outline ≥ 3:1; status colours ≥ 4.5:1 on all three tiers and on their containers; review-grade labels ≥ 4.5:1 on their fills; the wordmark and tagline ≥ 4.5:1 (see `docs/brand/README.md`). Known, documented exceptions (not recoloured in Phase A): the accent on the *soft card* is 4.44:1 for Teal and 4.20:1 for Terracotta on Warm Paper (held to the 3:1 non-text threshold), and the light-mode `hard` and `good` grade fills are 2.4:1 and 2.8:1 against the page (their labels pass 4.5:1 and text always accompanies them).
+
+### 11.4 Typography policy and Inter evaluation
+
+The scale in `tokens.json` codifies what the app already ships (Material 3 sizes with generous, unclipped line heights, no negative tracking) so nothing changes on live screens; refinements are decided per screen in Phases B–F. **System fonts only: no `.ttf` / `.otf` files are bundled in Phase A**, so Persian, Arabic, Chinese, Japanese, Korean and Latin content renders with native fallback.
+
+Evaluation of Inter for Latin UI chrome only (for a future decision; not implemented):
+
+| Topic | Finding |
+|---|---|
+| Licence | SIL Open Font License 1.1: bundling and embedding in an app is permitted; the copyright and licence text must accompany the font, the font may not be sold on its own, and no Reserved Font Name is declared (see `docs/brand/README.md` §5). The brand wordmark is already outlined paths, so it does not need the font at runtime |
+| Scope | Latin titles and labels only. Inter has no Arabic-script glyphs, so Persian and Arabic would fall back to the system font; CJK likewise. Reader text and user-authored content must stay on system fonts |
+| Mixed scripts | A bundled Latin font next to a system fallback can differ in x-height and baseline. The type tokens already use generous line heights with unclipped leading; mixed Persian/Latin and CJK/Latin lines would need side-by-side checks |
+| Size | The full variable font is roughly a megabyte; a Latin-only subset of two or three static weights is much smaller. Sizes are unverified estimates — measure before deciding |
+| Delivery | Bundling is compatible with offline-first and no telemetry. Android downloadable fonts (Google Play services) are rejected: they add a network dependency |
+| API level | Variable-font axes are available from API 26 (the project's `minSdk`) |
+| Recommendation | Keep system fonts for now. If wanted, run a time-boxed spike on Home and About (Phase B) comparing system vs Inter in `en`, `fa`, `ar`, `ja`, and decide with approval |
+
+### 11.5 Foundation components
+
+`ui/components/`: `YamoraCard` (soft / elevated tone, hairline border, optional click and selected state), `YamoraPrimaryButton` and `YamoraSecondaryButton` (48 dp minimum height, 12 dp corners, loading state), `YamoraSectionHeader` (heading semantics, optional action), `YamoraStatusChip` and `YamoraFeedbackBanner` (semantic tokens, icon + text, localized spoken status, live region for banners) and `YamoraProgressIndicator` (determinate or indeterminate, optional text labels). They are stateless, use start/end layout so they mirror in RTL, and have Compose `@Preview`s for the four Indigo Mist surfaces, Indigo Slate, RTL and all five palettes. Screen-specific components (navigation bar, search, settings rows, dialogs) are built in Phases B–F with the screens that use them. The existing `Pill`, `StatTile`, `RatingButtons` and others are untouched.
+
+### 11.6 Review package and open decisions
+
+Conceptual mockups (drawn from the tokens, **not** Compose renders or app screenshots): [`previews/`](previews/) — the five palettes, Indigo Mist across the four surface modes, typography and spacing, the components, and proposed Home and About screens. Awaiting approval before Phase B: Indigo Mist as the future default, the derived Mist secondary/container colours, keeping the shipped type scale versus refining it, whether to spike Inter, and the proposed Home and About layouts and About description.

@@ -1155,6 +1155,7 @@ private fun PaletteRow(palette: BrandPalette, selected: Boolean, onSelect: () ->
                     BrandPalette.INDIGO -> R.string.palette_indigo
                     BrandPalette.TEAL -> R.string.palette_teal
                     BrandPalette.TERRACOTTA -> R.string.palette_terracotta
+                    BrandPalette.INDIGO_MIST -> R.string.palette_indigo_mist
                 }
             ),
             style = MaterialTheme.typography.bodyMedium

@@ -15,7 +15,7 @@ No release dates are assumed. Stage gates below define readiness rather than dea
 | 01 — UI/UX Audit | Initial report available | Existing UI inventory, theme and component audit, issues and iOS coupling | Confirm report against target branch; capture actual screen baselines, including dark and RTL. |
 | 02 — Visual Identity & Art Direction | Modern Premium approved; concepts pending | Moodboard, visual alternatives, representative screen concepts | Project maintainers approve coherent visual direction and representative layouts; accessibility and multilingual constraints considered. |
 | 03 — Design Documentation | Drafts prepared | Vision, system specification, roadmap | Review and approve scope, preservation rules and candidate decisions; record unresolved items explicitly. |
-| 04 — Design Tokens & Foundations | Not started | Approved token schema and values, Android mappings, theme previews | No unapproved visual changes; token mappings validated; palette/surface options preserved; semantic roles independently tested. |
+| 04 — Design Tokens & Foundations | Phase A implemented (pull request open; CI and on-device checks pending) | Approved token schema and values, Android mappings, theme previews | No unapproved visual changes; token mappings validated; palette/surface options preserved; semantic roles independently tested. |
 | 05 — Component Library | Not started | Shared components, previews and state contracts | Components handle normal, disabled, selected, loading, error and applicable RTL/large-text states; regressions checked. |
 | 06 — Screen Redesign | Not started | Screen specifications and incremental implementation | Key learning flows pass acceptance tests; all existing features accounted for; no unintended data or scheduling changes. |
 | 07 — Motion & Micro-interactions | Not started | Motion/haptic policy and implementation | Responsive, interruptible interactions; reduced-motion alternatives; haptics optional; no study interruption. |
@@ -53,6 +53,8 @@ Stages 02 and 03 may iterate together. Accessibility, stabilization and testing 
 | DS-10 | P1 | Portable foundations | Platform-neutral values and derivation rules documented; Android APIs remain platform adapters. |
 | DS-11 | P1 | Visual regression and component catalog | Representative previews and repeatable screenshot checks integrated with existing test/build workflow. |
 
+**Phase A status (design foundations, no screens redesigned):** DS-01 semantic status/grade colours defined and contrast-tested; DS-02 spacing, radius, icon and size tokens in `tokens.json` and Kotlin (screens not yet migrated); DS-03 `YamoraCard` surface rules; DS-04 type scale codified, system-font policy and Inter evaluation documented; DS-05 48 dp targets in the new components (the 40 dp tree controls are left for the Decks phase); DS-10 `tokens.json` plus a parity test; DS-11 previews and Compose `@Preview`s. DS-06 to DS-09 are untouched. Implementation phases: A foundations, B global UI and pilot screens (navigation, top bars, Home, About), C core learning (Review, Add/Edit), D knowledge management (Browse, Decks, workspaces), E intelligent tools (Reader, Smart Practice, Writing), F progress and preferences (Statistics, Settings), G final polish (motion, haptics, accessibility, RTL, performance). Each phase is a separate pull request awaiting approval.
+
 P0 = foundation or release-critical issue; P1 = important improvement scheduled by risk and value. Verify every audit finding before implementation. Priority does not imply a confirmed bug.
 
 ## 5. Screen redesign sequence (proposed)
@@ -86,7 +88,7 @@ Use small reviewable branches/PRs. Prefer a baseline snapshot, then foundations,
 | Area | Required verification |
 |---|---|
 | Functionality | Add/edit/search, deck operations, review and ratings, reader lookup, practice, settings and backup/import flows. |
-| Themes | All 16 resolved palette/surface combinations; SYSTEM light/dark switching; persisted choices. |
+| Themes | All 20 resolved palette/surface combinations (5 palettes × 4 surface modes); SYSTEM light/dark switching; persisted choices. |
 | Languages | All 10 supported UI locales; representative mixed-script content; full RTL checks for Persian and Arabic. |
 | Accessibility | Screen reader, labels/roles/states, focus, larger text, touch targets, contrast and reduced motion. |
 | Reliability | Offline/no key, network errors, retry, interruption/restart, large vocabulary datasets, upgrades, backup/restore. |
