@@ -95,9 +95,47 @@ Why: Option A is the smallest change that satisfies the current Play requirement
 separates platform-behaviour regressions (target 36) from toolchain regressions. Doing Option B first would couple
 them. Option A does not block Option B: the same compileSdk/targetSdk changes carry over unchanged.
 
-Choice inside Option A: prefer **AGP 8.13.x + Gradle 8.13**, the last and most-patched 8.x line, if it passes CI and the
-device smoke test. Use **AGP 8.9.1 + Gradle 8.11.1** only if 8.13 causes an unexplained problem. Pin exact patch
-versions in the migration PR (the plan intentionally does not guess patch numbers).
+Choice inside Option A: **AGP 8.13.x + Gradle 8.13** (approved). Fall back to **AGP 8.9.1 + Gradle 8.11.1** only if
+8.13 causes an unexplained problem, and only with the maintainer's agreement. Pin the exact AGP patch version in the
+migration PR (the plan intentionally does not guess patch numbers).
+
+### Decision (maintainer, approved)
+
+**Option A is approved**, with these exact targets:
+
+- `compileSdk = 36`, `targetSdk = 36`; `minSdk` unchanged (26).
+- AGP **8.13.x** and Gradle **8.13**.
+- Kotlin, KSP, Compose, Room and every unrelated dependency unchanged.
+
+Sequencing: the SDK migration is a **separate PR, prepared only after the maintenance PRs (#4, #5, #7, #15, #16, #19)
+are merged** and `main` is confirmed green. The AGP 9 migration (Option B) and Phase B are **not** started and need
+separate approval. This document is the plan only.
+
+### Acceptance criteria for the SDK migration PR
+
+Build and static checks:
+1. Android CI green: `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, no tests disabled, no lint
+   suppressions added to get green.
+2. A release build (`assembleRelease` or `bundleRelease`, R8 and resource shrinking enabled) completes.
+3. The diff is limited to AGP version, Gradle wrapper, `compileSdk`/`targetSdk`, the manifest back-callback and inset
+   fixes that the review in section 6 shows are needed. No other version changes.
+
+16 KB native-library alignment:
+4. Every `.so` in the release APK/AAB (including ML Kit Translate and transitive libraries) is listed, and each is
+   confirmed 16 KB-aligned (ELF `LOAD` segment alignment of at least 0x4000, and uncompressed/zip-aligned in the APK),
+   using Google's alignment-check tooling or Android Studio's APK Analyzer alignment warnings.
+5. The app is launched on an Android 16 emulator image with 16 KB pages enabled, and the core flows run without the
+   page-size compatibility dialog.
+6. If a library is not aligned, the PR names it and proposes the smallest fix (a patched version) for separate approval.
+
+Runtime compatibility (device or emulator, recorded in the PR):
+7. Android 16 phone, an older device (Android 8-9, minSdk 26) and an Android 13/14 device; a tablet-size emulator;
+   light and dark; English and one RTL language (Persian or Arabic); gesture and 3-button navigation.
+8. Flows: first launch, notification permission grant/deny, study reminder delivery (including after reboot),
+   review session, reading and word lookup, Quick Word Lookup from another app, selective export/import, full
+   backup/restore, image picking, and back navigation from every screen and sheet (predictive back enabled).
+9. No change to storage contracts, Room schema, learning/scheduling results or exported file formats; the existing
+   export/import round-trip tests pass.
 
 ## 5. Verification already done (throwaway CI experiments, not merged)
 
