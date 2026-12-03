@@ -59,7 +59,12 @@ fun YamoraTheme(
         }
     }
 
-    CompositionLocalProvider(LocalSrsColors provides if (dark) SrsColors.Dark else SrsColors.Light) {
+    val yamora = remember(scheme, dark) { yamoraColors(scheme, dark) }
+
+    CompositionLocalProvider(
+        LocalSrsColors provides if (dark) SrsColors.Dark else SrsColors.Light,
+        LocalYamoraColors provides yamora
+    ) {
         MaterialTheme(
             colorScheme = scheme,
             typography = YamoraTypography,

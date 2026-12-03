@@ -120,7 +120,7 @@ Drawn from the existing *Indigo Slate* theme.
 | Wordmark (fixed brand colours) | `#3B5BDB` | `#748FFC` |
 | Tagline (fixed brand colours) | `#475569` | `#A9AFBD` |
 
-### Contrast across all 16 palette × surface combinations
+### Contrast across all 20 palette × surface combinations (16 original + 4 Indigo Mist)
 
 `YamoraBrandLockup` in its default mode (`BrandTint.Theme`) draws the wordmark in the active
 `colorScheme.primary` and the tagline in `onSurfaceVariant`. Ratios are WCAG relative-luminance
@@ -147,8 +147,12 @@ modes: the SYSTEM setting resolves to Clean Light or Material Dark. Target: the 
 | Terracotta | Warm Paper | `#C2410C` | `#F7F4EC` (surface `#FFFDF8`) | 4.71 / 5.09 | `#5A6272` | 5.58 / 6.03 | **Pass** |
 | Terracotta | Material Dark | `#FB923C` | `#111318` (surface `#1B1E26`) | 8.21 / 7.36 | `#A9AFBD` | 8.45 / 7.58 | **Pass** |
 | Terracotta | AMOLED | `#FB923C` | `#000000` (surface `#0E1015`) | 9.28 / 8.41 | `#A9AFBD` | 9.55 / 8.66 | **Pass** |
+| Indigo Mist | Clean Light | `#3B5BDB` | `#F8F9FC` (surface `#FFFFFF`) | 5.38 / 5.67 | `#475569` | 7.20 / 7.58 | **Pass** |
+| Indigo Mist | Warm Paper | `#3B5BDB` | `#F7F4EC` (surface `#FFFDF8`) | 5.16 / 5.58 | `#475569` | 6.89 / 7.45 | **Pass** |
+| Indigo Mist | Material Dark | `#748FFC` | `#111318` (surface `#1B1E26`) | 6.26 / 5.62 | `#A8B4CC` | 8.91 / 7.99 | **Pass** |
+| Indigo Mist | AMOLED | `#748FFC` | `#000000` (surface `#0E1015`) | 7.08 / 6.41 | `#A8B4CC` | 10.07 / 9.12 | **Pass** |
 
-**Result: all 16 combinations pass 4.5:1 for both the wordmark and the tagline**, on background and on
+**Result: all 20 combinations (the original 16 plus the four Indigo Mist rows) pass 4.5:1 for both the wordmark and the tagline**, on background and on
 surface. The thinnest margins are Terracotta on Warm Paper (wordmark 4.71 on the background), Teal on
 Warm Paper (4.98) and Terracotta on Clean Light (4.92), so a slightly lighter surface or a tweaked
 palette could push them under. For reference, the fixed brand colours give 5.16–7.08 (wordmark) and
@@ -233,7 +237,7 @@ selected**. No real application screenshots are included: no emulator or device 
   every launcher ink point is within 31.5 dp (≤ 33 dp safe-zone radius), the splash ink within 47 dp
   of centre on a 152 dp disc (≤ 160 dp safe circle), and the notification glyph keeps ≥ 2 dp padding.
 - Store masters are RGB PNGs without an alpha channel, with full-bleed corners.
-- Contrast: all 16 palette × surface combinations pass 4.5:1 (§6). `BrandContrastTest` was **executed**
+- Contrast: all 20 palette × surface combinations pass 4.5:1 (§6; Indigo Mist added in the design-foundations phase). `BrandContrastTest` was **executed**
   (2 tests, passing) against the project's real `buildColorScheme` code, but in a standalone JVM
   harness — Compose Multiplatform 1.7.0 desktop jars plus a tiny local stand-in for one internal
   `androidx.collection` cache class, because Google's Maven repository is unreachable here — not via

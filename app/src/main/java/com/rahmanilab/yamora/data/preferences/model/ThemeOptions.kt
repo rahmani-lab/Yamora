@@ -5,7 +5,10 @@ enum class BrandPalette {
     INDIGO_SLATE,
     INDIGO,
     TEAL,
-    TERRACOTTA;
+    TERRACOTTA,
+
+    /** Opt-in cool palette: Indigo accent on Cloud / Indigo Mist surfaces. Appended last so stored names are unchanged. */
+    INDIGO_MIST;
 
     companion object {
         fun fromName(name: String?): BrandPalette = entries.firstOrNull { it.name == name } ?: INDIGO_SLATE
