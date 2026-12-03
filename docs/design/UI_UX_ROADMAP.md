@@ -15,7 +15,7 @@ No release dates are assumed. Stage gates below define readiness rather than dea
 | 01 — UI/UX Audit | Initial report available | Existing UI inventory, theme and component audit, issues and iOS coupling | Confirm report against target branch; capture actual screen baselines, including dark and RTL. |
 | 02 — Visual Identity & Art Direction | Modern Premium approved; concepts pending | Moodboard, visual alternatives, representative screen concepts | Project maintainers approve coherent visual direction and representative layouts; accessibility and multilingual constraints considered. |
 | 03 — Design Documentation | Drafts prepared | Vision, system specification, roadmap | Review and approve scope, preservation rules and candidate decisions; record unresolved items explicitly. |
-| 04 — Design Tokens & Foundations | Not started | Approved token schema and values, Android mappings, theme previews | No unapproved visual changes; token mappings validated; palette/surface options preserved; semantic roles independently tested. |
+| 04 — Design Tokens & Foundations | Phase A implemented (pull request open; CI and on-device checks pending) | Approved token schema and values, Android mappings, theme previews | No unapproved visual changes; token mappings validated; palette/surface options preserved; semantic roles independently tested. |
 | 05 — Component Library | Not started | Shared components, previews and state contracts | Components handle normal, disabled, selected, loading, error and applicable RTL/large-text states; regressions checked. |
 | 06 — Screen Redesign | Not started | Screen specifications and incremental implementation | Key learning flows pass acceptance tests; all existing features accounted for; no unintended data or scheduling changes. |
 | 07 — Motion & Micro-interactions | Not started | Motion/haptic policy and implementation | Responsive, interruptible interactions; reduced-motion alternatives; haptics optional; no study interruption. |
@@ -53,6 +53,8 @@ Stages 02 and 03 may iterate together. Accessibility, stabilization and testing 
 | DS-10 | P1 | Portable foundations | Platform-neutral values and derivation rules documented; Android APIs remain platform adapters. |
 | DS-11 | P1 | Visual regression and component catalog | Representative previews and repeatable screenshot checks integrated with existing test/build workflow. |
 
+**Phase A status (design foundations, no screens redesigned):** DS-01 semantic status/grade colours defined and contrast-tested; DS-02 spacing, radius, icon and size tokens in `tokens.json` and Kotlin (screens not yet migrated); DS-03 `YamoraCard` surface rules; DS-04 type scale codified, system-font policy and Inter evaluation documented; DS-05 48 dp targets in the new components (the 40 dp tree controls are left for the Decks phase); DS-10 `tokens.json` plus a parity test; DS-11 previews and Compose `@Preview`s. DS-06 to DS-09 are untouched. Implementation phases: A foundations, B global UI and pilot screens (navigation, top bars, Home, About), C core learning (Review, Add/Edit), D knowledge management (Browse, Decks, workspaces), E intelligent tools (Reader, Smart Practice, Writing), F progress and preferences (Statistics, Settings), G final polish (motion, haptics, accessibility, RTL, performance). Each phase is a separate pull request awaiting approval.
+
 P0 = foundation or release-critical issue; P1 = important improvement scheduled by risk and value. Verify every audit finding before implementation. Priority does not imply a confirmed bug.
 
 ## 5. Screen redesign sequence (proposed)
@@ -65,6 +67,70 @@ P0 = foundation or release-critical issue; P1 = important improvement scheduled 
 | D — Progress and trust | Statistics; Settings; workspace; backup/export/import; Help | Clear metric definitions; settings persist; selective backup/restore verified; full localization and clear confirmations. |
 
 This is not a complete route inventory; reconcile with the actual application before finalizing scope. For each screen specification, record purpose, primary/secondary actions, current feature parity, navigation, component use, states, accessibility, theme examples and acceptance tests. Changes to feature behavior or navigation require explicit product review.
+
+## 5.1 Phase B design direction (recorded from the Phase A design review)
+
+**Approved in the Phase A review** (visually, subject to technical verification and the contrast sign-off in `DESIGN_SYSTEM.md` §11.3): Indigo Mist across all four concrete surface modes; the four existing palettes preserved with Indigo Slate still the default; the primitive / semantic / component token architecture; the typography and spacing foundations with system fonts for now; card shapes, subtle borders and restrained elevation; primary and secondary buttons; semantic status chips; progress indicators; feedback banners.
+
+**Not approved as implementation references:** the conceptual Home and About mockups (`docs/design/previews/05-conceptual-home-superseded.png`, `06-conceptual-about-superseded.png`). They are marked **superseded**; Phase B follows the direction below. Nothing here is implemented in Phase A, and Phase B starts only with explicit approval.
+
+### Home screen
+
+The Phase A concept was clean but too generic; aim for a more distinctive, refined Modern Premium learning experience. Hierarchy, top to bottom:
+
+1. Approved Yamora wordmark and workspace access.
+2. Compact active workspace selector.
+3. Context-aware learning heading.
+4. Prominent primary learning card.
+5. Reading and Smart Practice action cards.
+6. Daily progress and current streak.
+7. "Add a card" action, wherever currently supported.
+8. Bottom navigation.
+
+Requirements:
+- Keep the navigation order **Home, Decks, Browse, Stats, Settings**.
+- Real icons, not placeholder squares.
+- Keep the existing daily-progress and streak information, all existing actions and all workspace-specific behaviour (for example Smart Practice stays language-workspace only).
+- Show the **due** and **new** card counts separately.
+- The primary learning button is full-width inside its card.
+- Reading and Smart Practice each get a distinct icon and a short supporting description.
+- **Today's progress** (approved wording; never "Daily goal"). Keep the existing calculation: reviews completed today ÷ (reviews completed today + cards still due), as the Home screen computes it today. Show the completed reviews, the remaining due reviews and the current streak from real application data. A compact **circular** progress indicator is an approved visual direction.
+- Handle the empty cases gracefully, with no division by zero and nothing invented: no reviews and nothing due → an empty ring with a neutral "nothing due" message; reviews done and nothing left → a full ring; nothing done yet with cards due → an empty ring with the due count. Strings localised in all 10 locales.
+- **No daily-goal setting and no invented targets or progress data.** The old mockup's "Today's goal 8 / 20" was invented and must not be reproduced; a configurable daily learning goal may be considered later only as a separately approved learning feature.
+- Avoid heavy shadows, gradients and decoration.
+- Remove the permanent "Everything works offline" banner. Show an informational banner only when it is useful in context, and distinguish core offline functionality from optional online services.
+- No invented metrics, functionality or learning recommendations.
+
+### About screen
+
+Calm, refined and spacious, in the Indigo Mist direction:
+- Centred approved Yamora brand lockup.
+- "Open Source · Free Forever".
+- An accurate product description.
+- The application version, resolved dynamically.
+- MIT project license; maintainer: Rahmani Lab.
+- A clearly identifiable GitHub button linking to the official repository.
+- Accurate open-source dependency licence information, where available.
+- Privacy information only when valid content is available.
+- Optional footer: "Premium quality is not a premium feature."
+
+New or changed strings must be localised in all 10 locales, and the live About description stays as is until Phase B.
+
+### 5.2 Phase A sign-off and tracked follow-ups
+
+- **Indigo Mist approved** with its derived colours (primary `#3B5BDB`, secondary `#4F6190`, primary container `#E0E8FA`, soft surface `#EBF0F6`, canvas `#F8F9FC`, surface `#FFFFFF`, border `#D5DAE4`, text `#0F172A` / `#475569`, dark primary `#748FFC`) and its Clean Light / Warm Paper / Material Dark / AMOLED adaptations, subject to on-device validation. Indigo Slate stays the default; the four original palettes are preserved.
+- **Contrast corrections to implement** (approved as candidates, recalculated in `DESIGN_SYSTEM.md` §11.3; localized semantic roles, no palette changes, no scheduling or rating-meaning changes):
+
+| Item | Candidate | Implement in |
+|---|---|---|
+| Teal small text on Warm Paper soft cards (`accentText`) | `#0F746C` | Phase B, with the components that show small accent text on soft cards (Home, About, shared components) |
+| Terracotta small text on Warm Paper soft cards (`accentText`) | `#BA3E0C` | Phase B (same) |
+| Light `hard` rating fill (`srs.hard`) | `#CD6A00` | **Phase C** (Review rating buttons) — Phase B if a rating colour appears earlier |
+| Light `good` rating fill (`srs.good`) | `#2D9641` | **Phase C** (same) |
+
+  Acceptance: extend `TokensParityTest` / `ThemeContrastTest` / `SemanticContrastTest` (accent text ≥ 4.5:1 on all tiers, rating fills ≥ 3:1 against every light surface, labels ≥ 4.5:1), and rebuild the rating buttons' pressed state so labels stay ≥ 4.5:1.
+- **Daily progress:** see §5.1 (Today's progress, existing calculation, no daily goal).
+- On-device validation (Indigo Mist on all four surfaces, RTL, large font scale, TalkBack) is required before final acceptance of Phase A.
 
 ## 6. Working method and repository structure
 
@@ -86,7 +152,7 @@ Use small reviewable branches/PRs. Prefer a baseline snapshot, then foundations,
 | Area | Required verification |
 |---|---|
 | Functionality | Add/edit/search, deck operations, review and ratings, reader lookup, practice, settings and backup/import flows. |
-| Themes | All 16 resolved palette/surface combinations; SYSTEM light/dark switching; persisted choices. |
+| Themes | All 20 resolved palette/surface combinations (5 palettes × 4 surface modes); SYSTEM light/dark switching; persisted choices. |
 | Languages | All 10 supported UI locales; representative mixed-script content; full RTL checks for Persian and Arabic. |
 | Accessibility | Screen reader, labels/roles/states, focus, larger text, touch targets, contrast and reduced motion. |
 | Reliability | Offline/no key, network errors, retry, interruption/restart, large vocabulary datasets, upgrades, backup/restore. |

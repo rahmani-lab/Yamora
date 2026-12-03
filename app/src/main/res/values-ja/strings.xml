@@ -451,4 +451,11 @@
     <string name="settings_summary_practice_styles">スマート練習の出題スタイル</string>
     <string name="settings_summary_writing_prompts">ライティング・文法プロンプト</string>
     <string name="settings_summary_data">エクスポート・インポート・バックアップ</string>
+    <!-- Design foundations: Indigo Mist palette name and component state labels -->
+    <string name="palette_indigo_mist">インディゴ・ミスト</string>
+    <string name="yamora_status_success">成功</string>
+    <string name="yamora_status_warning">警告</string>
+    <string name="yamora_status_error">エラー</string>
+    <string name="yamora_status_info">情報</string>
+    <string name="yamora_state_loading">読み込み中</string>
 </resources>
