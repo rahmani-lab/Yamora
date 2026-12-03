@@ -4,8 +4,9 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import com.rahmanilab.yamora.ui.theme.tokens.YamoraTextRole
+import com.rahmanilab.yamora.ui.theme.tokens.YamoraTypeScale
 
 /**
  * The type scale. The system font is used on purpose (it covers Latin, Persian/Arabic and CJK, so
@@ -21,27 +22,29 @@ private val NoTrim = LineHeightStyle(
     trim = LineHeightStyle.Trim.None
 )
 
-private fun TextStyle.scale(lineHeight: TextUnit, weight: FontWeight? = null) = copy(
-    fontWeight = weight ?: fontWeight,
-    lineHeight = lineHeight,
-    letterSpacing = 0.sp,
+/** Applies one [YamoraTextRole] (docs/design/tokens/tokens.json -> typography) to a Material base style. */
+private fun TextStyle.role(r: YamoraTextRole) = copy(
+    fontSize = r.size.sp,
+    fontWeight = FontWeight(r.weight),
+    lineHeight = r.lineHeight.sp,
+    letterSpacing = r.letterSpacing.sp,
     lineHeightStyle = NoTrim
 )
 
 val YamoraTypography = Typography(
-    displayLarge = Default.displayLarge.scale(68.sp, FontWeight.Bold),
-    displayMedium = Default.displayMedium.scale(56.sp, FontWeight.Bold),
-    displaySmall = Default.displaySmall.scale(46.sp, FontWeight.Bold),
-    headlineLarge = Default.headlineLarge.scale(44.sp, FontWeight.Bold),
-    headlineMedium = Default.headlineMedium.scale(40.sp, FontWeight.Bold),
-    headlineSmall = Default.headlineSmall.scale(36.sp, FontWeight.SemiBold),
-    titleLarge = Default.titleLarge.scale(32.sp, FontWeight.SemiBold),
-    titleMedium = Default.titleMedium.scale(26.sp, FontWeight.SemiBold),
-    titleSmall = Default.titleSmall.scale(22.sp, FontWeight.SemiBold),
-    bodyLarge = Default.bodyLarge.scale(26.sp),
-    bodyMedium = Default.bodyMedium.scale(22.sp),
-    bodySmall = Default.bodySmall.scale(18.sp),
-    labelLarge = Default.labelLarge.scale(22.sp, FontWeight.SemiBold),
-    labelMedium = Default.labelMedium.scale(18.sp, FontWeight.Medium),
-    labelSmall = Default.labelSmall.scale(16.sp, FontWeight.Medium)
+    displayLarge = Default.displayLarge.role(YamoraTypeScale.displayLarge),
+    displayMedium = Default.displayMedium.role(YamoraTypeScale.displayMedium),
+    displaySmall = Default.displaySmall.role(YamoraTypeScale.displaySmall),
+    headlineLarge = Default.headlineLarge.role(YamoraTypeScale.headlineLarge),
+    headlineMedium = Default.headlineMedium.role(YamoraTypeScale.headlineMedium),
+    headlineSmall = Default.headlineSmall.role(YamoraTypeScale.headlineSmall),
+    titleLarge = Default.titleLarge.role(YamoraTypeScale.titleLarge),
+    titleMedium = Default.titleMedium.role(YamoraTypeScale.titleMedium),
+    titleSmall = Default.titleSmall.role(YamoraTypeScale.titleSmall),
+    bodyLarge = Default.bodyLarge.role(YamoraTypeScale.bodyLarge),
+    bodyMedium = Default.bodyMedium.role(YamoraTypeScale.bodyMedium),
+    bodySmall = Default.bodySmall.role(YamoraTypeScale.bodySmall),
+    labelLarge = Default.labelLarge.role(YamoraTypeScale.labelLarge),
+    labelMedium = Default.labelMedium.role(YamoraTypeScale.labelMedium),
+    labelSmall = Default.labelSmall.role(YamoraTypeScale.labelSmall)
 )
