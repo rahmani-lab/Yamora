@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name" translatable="false">Yamora</string>
+    <!-- Brand tagline: intentionally English in every locale (brand asset, like the name). -->
+    <string name="brand_tagline" translatable="false">Languages and beyond.</string>
 
     <!-- Common actions -->
     <string name="action_save">Save</string>

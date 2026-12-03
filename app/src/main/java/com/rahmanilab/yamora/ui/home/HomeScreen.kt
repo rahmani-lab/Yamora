@@ -36,6 +36,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.rahmanilab.yamora.ui.components.YamoraBrandLockup
+import com.rahmanilab.yamora.ui.components.YamoraWordmark
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -73,7 +77,8 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                // Brand wordmark (cropped art). The art stays left-to-right; the title slot itself mirrors in RTL.
+                title = { YamoraWordmark(modifier = Modifier.semantics { heading() }, width = 104.dp, cropped = true) },
                 actions = {
                     IconButton(onClick = onOpenWorkspace) {
                         Icon(Icons.Filled.Language, contentDescription = stringResource(R.string.workspace_title))
@@ -146,6 +151,10 @@ fun HomeScreen(
 private fun WelcomeCard(languageMode: Boolean, onAddCard: () -> Unit) {
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            YamoraBrandLockup(
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp),
+                width = 200.dp
+            )
             Text(
                 stringResource(R.string.home_welcome_title),
                 style = MaterialTheme.typography.titleMedium,

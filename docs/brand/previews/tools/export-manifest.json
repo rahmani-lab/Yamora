@@ -1,0 +1,65 @@
+[
+  {
+    "src": "assets/symbol/yamora-symbol-tile.svg",
+    "out": "assets/store/yamora-google-play-512.png",
+    "w": 512,
+    "h": 512,
+    "opaque": true
+  },
+  {
+    "src": "assets/symbol/yamora-symbol-tile.svg",
+    "out": "assets/store/yamora-app-store-1024.png",
+    "w": 1024,
+    "h": 1024,
+    "opaque": true
+  },
+  {
+    "src": "assets/symbol/yamora-symbol-tile.svg",
+    "out": "assets/favicon/apple-touch-icon.png",
+    "w": 180,
+    "h": 180,
+    "opaque": true
+  },
+  {
+    "src": "assets/symbol/yamora-symbol-tile.svg",
+    "out": "assets/favicon/icon-192.png",
+    "w": 192,
+    "h": 192,
+    "opaque": true
+  },
+  {
+    "src": "assets/symbol/yamora-symbol-tile.svg",
+    "out": "assets/favicon/icon-512.png",
+    "w": 512,
+    "h": 512,
+    "opaque": true
+  },
+  {
+    "src": "assets/favicon/favicon.svg",
+    "out": "assets/favicon/favicon-16.png",
+    "w": 16,
+    "h": 16,
+    "opaque": false
+  },
+  {
+    "src": "assets/favicon/favicon.svg",
+    "out": "assets/favicon/favicon-32.png",
+    "w": 32,
+    "h": 32,
+    "opaque": false
+  },
+  {
+    "src": "assets/favicon/favicon.svg",
+    "out": "assets/favicon/favicon-48.png",
+    "w": 48,
+    "h": 48,
+    "opaque": false
+  },
+  {
+    "src": "previews/tools/social-preview.html",
+    "out": "assets/yamora-social-preview.png",
+    "w": 1280,
+    "h": 640,
+    "opaque": true
+  }
+]

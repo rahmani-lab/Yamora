@@ -1,4 +1,9 @@
-# Yamora
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/assets/yamora-lockup-dark.svg">
+    <img alt="Yamora — Languages and beyond." src="docs/brand/assets/yamora-lockup-light.svg" width="320">
+  </picture>
+</h1>
 
 **Yamora — Languages and beyond.**
 
@@ -58,6 +63,10 @@ Planned work (see below) will be held to the same commitments.
 Design documentation lives in [`docs/design/`](docs/design/): [Design Vision](docs/design/DESIGN_VISION.md),
 [Design System](docs/design/DESIGN_SYSTEM.md) and [UI/UX Roadmap](docs/design/UI_UX_ROADMAP.md).
 Their numeric values and proposals are **drafts pending approval**, not shipped specifications.
+
+The Yamora wordmark, lockup and brand symbol are approved; see [`docs/brand/`](docs/brand/README.md)
+for the identity and usage rules and [Android integration](docs/brand/ANDROID_INTEGRATION.md) for how
+the app uses them. The new icons and brand placements have not yet been built or checked on a device.
 
 > The app interface is **localized into 10 languages** — English (default), Persian, German, French,
 > Spanish, Chinese, Japanese, Korean, Turkish and Arabic — with full **right-to-left** layout for
