@@ -2,4 +2,6 @@
 <resources>
     <color name="ic_launcher_background">#3B5BDB</color>
     <color name="splash_background">#F8F9FC</color>
+    <!-- Primary brand colour; used as the notification accent. -->
+    <color name="brand_primary">#3B5BDB</color>
 </resources>

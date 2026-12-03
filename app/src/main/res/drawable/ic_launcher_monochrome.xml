@@ -3,13 +3,25 @@
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Single-colour silhouette for Android 13+ themed icons (the system applies the tint). -->
-    <path
-        android:fillColor="#000000"
-        android:fillAlpha="0.55"
-        android:pathData="M42,28 L72,28 A8,8 0 0 1 80,36 L80,62 A8,8 0 0 1 72,70 L42,70 A8,8 0 0 1 34,62 L34,36 A8,8 0 0 1 42,28 Z" />
-    <path
-        android:fillColor="#000000"
-        android:pathData="M36,38 L66,38 A8,8 0 0 1 74,46 L74,72 A8,8 0 0 1 66,80 L36,80 A8,8 0 0 1 28,72 L28,46 A8,8 0 0 1 36,38 Z" />
+    android:viewportHeight="108"
+    android:autoMirrored="false">
+    <!-- Themed (monochrome) layer: the same symbol as a single-colour alpha silhouette; the launcher applies the tint. -->
+    <group
+        android:translateX="31.19394"
+        android:translateY="64.69803"
+        android:scaleX="0.707047"
+        android:scaleY="0.707047">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M5.712890625 18.369140625H14.2822265625C21.4892578125 18.369140625 25.9716796875 14.8974609375 28.916015625 7.1630859375L49.3505859375 -46.40625H35.9033203125L28.0810546875 -23.466796875C26.982421875 -20.1708984375 25.9716796875 -16.787109375 24.9609375 -13.447265625C23.994140625 -16.787109375 22.939453125 -20.126953125 21.884765625 -23.466796875L14.1064453125 -46.40625H0.52734375L18.369140625 -0.17578125L17.0947265625 3.2080078125C15.8642578125 6.767578125 14.677734375 8.1298828125 11.6015625 8.1298828125H5.712890625Z" />
+    </group>
+    <group
+        android:translateX="-138.42595"
+        android:translateY="64.69803"
+        android:scaleX="0.707047"
+        android:scaleY="0.707047">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M304.6787109375 0.791015625C308.853515625 0.791015625 312.1494140625 -2.5048828125 312.1494140625 -6.6796875C312.1494140625 -10.810546875 308.853515625 -14.150390625 304.6787109375 -14.150390625C300.5478515625 -14.150390625 297.251953125 -10.810546875 297.251953125 -6.6796875C297.251953125 -2.5048828125 300.5478515625 0.791015625 304.6787109375 0.791015625Z" />
+    </group>
 </vector>

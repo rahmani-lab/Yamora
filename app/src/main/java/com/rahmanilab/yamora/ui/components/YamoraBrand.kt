@@ -38,8 +38,8 @@ import com.rahmanilab.yamora.data.preferences.model.ThemeMode
 import com.rahmanilab.yamora.ui.theme.YamoraTheme
 import com.rahmanilab.yamora.ui.theme.paletteColors
 
-// PRELIMINARY: the wordmark art is a draft pending final brand approval (see docs/brand/README.md).
-// These components are not used by any live screen yet.
+// Approved brand artwork (see docs/brand/README.md). The art is the outlined wordmark converted to
+// VectorDrawables; nothing is drawn with text or a font.
 
 /** How the brand art is coloured. */
 enum class BrandTint {
@@ -52,6 +52,7 @@ enum class BrandTint {
 
 // Geometry of the draft artwork (SVG/VectorDrawable viewports).
 private const val WORDMARK_RATIO = 440f / 112f
+private const val WORDMARK_CROPPED_RATIO = 312.8f / 66.8f
 private const val LOCKUP_RATIO = 440f / 155f
 
 // Fixed-mode tagline colours from the draft assets (light #475569, dark #A9AFBD).
@@ -78,6 +79,9 @@ private fun brandColors(tint: BrandTint): Pair<Color, Color> {
  * (padding, alignment) still follows the surrounding layout direction.
  *
  * @param width rendered width; the height follows the artwork's aspect ratio.
+ * @param cropped use the tightly cropped artwork (ink bounds only, no side padding) so the wordmark
+ * lines up with the start edge of compact slots such as a top app bar; the full artwork is for cards
+ * and hero use. Minimum width: 72 dp (64 dp cropped).
  * @param contentDescription spoken description; pass `null` when the wordmark is purely decorative
  * (for example next to a text label that already says "Yamora").
  */
@@ -86,16 +90,17 @@ fun YamoraWordmark(
     modifier: Modifier = Modifier,
     width: Dp = 160.dp,
     tint: BrandTint = BrandTint.Theme,
-    contentDescription: String? = stringResource(R.string.app_name)
+    contentDescription: String? = stringResource(R.string.app_name),
+    cropped: Boolean = false
 ) {
     val (wordmarkColor, _) = brandColors(tint)
     Box(modifier = modifier.width(width).brandSemantics(contentDescription)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Image(
-                painter = painterResource(R.drawable.yamora_wordmark),
+                painter = painterResource(if (cropped) R.drawable.yamora_wordmark_cropped else R.drawable.yamora_wordmark),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(wordmarkColor),
-                modifier = Modifier.fillMaxWidth().aspectRatio(WORDMARK_RATIO)
+                modifier = Modifier.fillMaxWidth().aspectRatio(if (cropped) WORDMARK_CROPPED_RATIO else WORDMARK_RATIO)
             )
         }
     }
@@ -181,6 +186,17 @@ private fun BrandDarkPreview() {
 @Composable
 private fun BrandRtlPreview() {
     YamoraTheme(themeMode = ThemeMode.LIGHT) { BrandPreviewContent() }
+}
+
+/** The cropped wordmark as it sits in a compact top bar (the bar mirrors in RTL, the art does not). */
+@Preview(name = "Cropped wordmark, RTL", showBackground = true, locale = "fa")
+@Composable
+private fun BrandCroppedRtlPreview() {
+    YamoraTheme(themeMode = ThemeMode.LIGHT) {
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            Box(Modifier.fillMaxWidth().padding(16.dp)) { YamoraWordmark(width = 104.dp, cropped = true) }
+        }
+    }
 }
 
 @Preview(name = "Fixed brand colours, dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)

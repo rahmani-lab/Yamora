@@ -18,3 +18,7 @@ local.properties
 *.aab
 *.keystore
 !debug.keystore
+
+# Python bytecode (brand preview tooling)
+__pycache__/
+*.pyc

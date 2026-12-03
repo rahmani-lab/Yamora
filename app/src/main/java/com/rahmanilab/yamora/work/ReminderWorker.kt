@@ -65,7 +65,9 @@ class ReminderWorker(
         )
 
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+            // Monochrome alpha silhouette of the brand symbol (not the launcher icon); Android tints it.
             .setSmallIcon(R.drawable.ic_stat_notification)
+            .setColor(ContextCompat.getColor(applicationContext, R.color.brand_primary))
             .setContentTitle(applicationContext.getString(R.string.reminder_title))
             .setContentText(text)
             .setContentIntent(contentIntent)

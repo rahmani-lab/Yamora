@@ -1,13 +1,15 @@
-# Yamora — brand identity (preliminary)
+# Yamora — brand identity
 
-> **Status: Preliminary — Pending Final Approval.** Everything in this folder is a concept for
-> review, not a final brand specification. The wordmark art, the lockup, the symbol concept, colours,
-> clear-space and size rules below are proposals. Nothing here changes the live app: the launcher,
-> notification and splash icons and all screens are untouched until the identity is approved.
+> **Status: approved visual identity; runtime behaviour not yet verified.** The wordmark `yamora.`, the
+> tagline *Languages and beyond.*, the Brand Symbol **Concept A — Baseline** and the colour/typography
+> choices below are **approved artwork**. What has *not* been verified is how the Android integration
+> behaves at runtime: no Gradle build, lint, unit-test run, emulator or device check has been
+> performed yet (see §11), so **Stage 02 of the UI/UX roadmap is not marked fully validated**.
 
 Yamora is an independent, free and open-source learning project, maintained by Rahmani Lab. See the
-[Design Vision](../design/DESIGN_VISION.md) for the approved *Modern Premium* direction and the
-[Design System](../design/DESIGN_SYSTEM.md) for the wider token and component rules.
+[Design Vision](../design/DESIGN_VISION.md) for the *Modern Premium* direction, the
+[Design System](../design/DESIGN_SYSTEM.md) for the wider token and component rules, and
+[ANDROID_INTEGRATION.md](ANDROID_INTEGRATION.md) for how the identity is applied in the app.
 
 ## 1. Identity
 
@@ -16,69 +18,61 @@ Yamora is an independent, free and open-source learning project, maintained by R
 | Official product name | **Yamora** — written "Yamora" in Latin script in all 10 locales |
 | Visual wordmark | `yamora.` — the lowercase letters and the trailing dot are visual styling only, never part of the name |
 | Tagline | `Languages and beyond.` (English in every locale; a brand asset, not translated) |
+| Brand Symbol | **Concept A — Baseline**: the wordmark's own `y` and `.` |
+| Typography | Inter Display Bold (wordmark) / Medium (tagline), outlined — see §5 |
+| Brand colours | Primary `#3B5BDB` (light) · dark-mode `#748FFC` — see §6 |
 | Maintainer | Rahmani Lab |
 | Identity | Independent, free and open-source learning project |
 | Visual direction | Modern Premium |
-
-The original draft notes from the asset package still apply: the draft uses outlined Inter Display
-Bold and Medium lettering with transparent backgrounds, so no font installation is required. Use
-the SVG originals for documentation and vector conversion, and PNG previews when raster assets are
-needed. Do not treat the wordmark as an adaptive launcher icon. A separate brand symbol,
-notification glyph and store assets require design approval. Keep the existing UI palettes, data
-contracts and functionality intact.
 
 ## 2. Brand architecture
 
 | # | Part | What it is | Status |
 |---|---|---|---|
-| 1 | **Wordmark** | `yamora.` — the primary typographic mark | Draft artwork supplied (`yamora-wordmark-*.svg/png`) |
-| 2 | **Brand Lockup** | The wordmark stacked over the tagline `Languages and beyond.` | Draft artwork supplied (`yamora-lockup-*.svg/png`) |
-| 3 | **Brand Symbol** | Compact mark for the app icon, splash and favicon. Preliminary concept: `y.` | **Three preliminary concept variations (§7); pending final approval** |
+| 1 | **Wordmark** | `yamora.` — the primary typographic mark (a tightly cropped variant exists for compact top bars) | **Approved** |
+| 2 | **Brand Lockup** | The wordmark stacked over the tagline `Languages and beyond.` | **Approved** |
+| 3 | **Brand Symbol** | `y.` — compact mark for the app icon, splash, notification, store icons and favicon | **Approved: Concept A — Baseline.** Concepts B and C are kept only as [historical alternatives](assets/historical/README.md) |
 
-The current launcher/splash artwork (a flashcard stack) predates this identity and stays in place
-until the symbol is approved.
+The symbol is **derived from the exact existing vector artwork**: its `y` and `.` are the wordmark's
+own outlined `<path>` data, moved and scaled only. It was not typed in a system font or redrawn.
 
-## 3. Approved usage matrix
+## 3. Usage matrix
 
-| Surface | Mark to use |
-|---|---|
-| GitHub README | Wordmark + tagline (or the Brand Lockup) |
-| GitHub social preview | Brand Lockup, 1280×640 PNG (proposal: `assets/yamora-social-preview-draft.png`) |
-| Android launcher & splash screen | Brand Symbol (adaptive icon + monochrome layer, inside the safe zone) |
-| Home screen | Wordmark |
-| Welcome screen & About screen | Brand Lockup |
-| Notifications | Monochrome symbol |
-| Google Play / App Store | App icon |
-| Website | Wordmark + Brand Symbol |
-
-The Android plan for each row is in [ANDROID_INTEGRATION.md](ANDROID_INTEGRATION.md).
+| Surface | Mark | Implemented in this repository |
+|---|---|---|
+| GitHub README | Wordmark + tagline (lockup) | Yes (`README.md` header) |
+| GitHub social preview | Brand Lockup, 1280×640 PNG | Asset prepared (`assets/yamora-social-preview.png`); **not applied** to the repository settings |
+| Android launcher | Brand Symbol — adaptive icon + monochrome themed layer | Yes (drawables replaced); runtime rendering unverified |
+| Android splash screen | Brand Symbol disc, no custom delay | Yes (drawable replaced); runtime rendering unverified |
+| Home screen | Wordmark (cropped) in the top bar | Yes; runtime rendering unverified |
+| Welcome content & About section | Brand Lockup | Yes (existing Welcome card and About section); runtime rendering unverified |
+| Notifications | Monochrome symbol | Yes (`ic_stat_notification`, wired in `ReminderWorker`); runtime rendering unverified |
+| Google Play | App icon 512×512 | Master prepared (`assets/store/`); not uploaded |
+| App Store | App icon 1024×1024 | Master prepared (`assets/store/`); no iOS app yet |
+| Website | Wordmark + Brand Symbol (favicon set) | Favicon assets prepared (`assets/favicon/`); no website in this repository |
 
 ## 4. Files
 
-| File | Use |
+All artwork is vector first: the SVG files are the masters and the PNGs are exports.
+
+| Path (under `docs/brand/assets/`) | Use |
 |---|---|
-| `assets/yamora-wordmark-light.svg` / `-dark.svg` (+ `.png`, 880×224) | Wordmark on light / dark backgrounds |
-| `assets/yamora-lockup-light.svg` / `-dark.svg` (+ `.png`, 880×310) | Wordmark + tagline on light / dark backgrounds |
-| `assets/symbol/yamora-symbol-{a-baseline,b-spark,c-tucked}-{tile,glyph-light,glyph-dark,mono}.svg` | **Preliminary** brand-symbol concepts (§7): app-icon tile, transparent glyph for light / dark, and a one-colour version |
-| `previews/` | Visual review package (§9): the consolidated sheet and one PNG per topic |
-| `assets/yamora-social-preview-draft.png` | **Proposed** 1280×640 GitHub social preview (light, lockup). Not applied — repository settings are unchanged |
+| `yamora-wordmark-{light,dark}.svg` (+ `.png`, 880×224) | Wordmark masters (as supplied, unmodified) |
+| `yamora-lockup-{light,dark}.svg` (+ `.png`, 880×310) | Brand lockup masters (as supplied, unmodified) |
+| `yamora-wordmark-cropped-{light,dark}.svg` | Wordmark cropped to its ink bounds (`viewBox 63.6 14.5 312.8 66.8`) for compact top bars. A derived variant: the masters above are untouched |
+| `symbol/yamora-symbol-tile.svg` | Brand Symbol on the launcher gradient — **full-bleed square** master |
+| `symbol/yamora-symbol-glyph-{light,dark}.svg`, `symbol/yamora-symbol-mono.svg` | Brand Symbol, transparent: light / dark / one colour |
+| `android/yamora-launcher-{foreground,background,monochrome}.svg`, `android/yamora-splash-icon.svg`, `android/yamora-notification-icon.svg` | Vector masters of the Android layers (the shipped VectorDrawables are generated from the same geometry) |
+| `store/yamora-google-play-512.png` | Google Play icon, 512×512, **opaque RGB (no alpha channel), full-bleed, no rounded corners** |
+| `store/yamora-app-store-1024.png` | App Store icon master, 1024×1024, **opaque RGB (no alpha channel), full-bleed, no rounded corners** |
+| `favicon/favicon.svg`, `favicon-{16,32,48}.png`, `favicon.ico` | Website favicon (rounded tile, larger glyph for small sizes) |
+| `favicon/apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` | Touch / web-app icons: opaque, full-bleed |
+| `yamora-social-preview.png` | GitHub social preview, 1280×640 (prepared, not applied) |
+| `historical/` | Concepts B and C — **historical design alternatives, not selected, not for use** |
 
-Android conversions live in the app, not here: `app/src/main/res/drawable/yamora_wordmark.xml` and
-`yamora_tagline.xml` (VectorDrawables with identical path data) and the Compose component
-`ui/components/YamoraBrand.kt`.
-
-### SVG inspection (performed on the supplied files)
-
-| Check | Result |
-|---|---|
-| Valid XML | Yes, all four SVGs parse |
-| `viewBox` | Wordmark `0 0 440 112`; lockup `0 0 440 155`; no fixed `width`/`height` (scales cleanly) |
-| `<text>` elements | **None.** All glyphs are outlined `<path>`s, so there is no font dependency on GitHub or in an `<img>` |
-| Glyph count | Wordmark 7 paths (`y a m o r a .`); lockup 26 paths (those 7 + 19 for `Languages and beyond.`) |
-| Fills | One fill per group: wordmark `#3B5BDB` / `#748FFC`, tagline `#475569` / `#A9AFBD` (light / dark). No gradients, filters, scripts or external references |
-| Accessible name | Each SVG has a `<title>` and `role="img"` (`Yamora`; `Yamora — Languages and beyond.`) |
-| Left-to-right punctuation | **Verified.** Glyph x-extents increase strictly in reading order and the trailing dot is the right-most element of both lines (wordmark dot at x 360.9–375.8, tagline dot at x 331.6–334.6). The files contain no `direction`, `unicode-bidi` or mirroring transform, and rendering a page in `dir="rtl"` produced the same ink extents as `dir="ltr"` |
-| Centring | Wordmark ink spans x 64.2–375.8 and the tagline x 105.4–334.6, both centred on 220 in a 440-wide canvas |
+Stores apply their own masks, so the Play and App Store masters are square, opaque and unrounded.
+`previews/` holds the visual review sheet (§9); `previews/tools/` the scripts that generate the
+symbol masters, Android drawables and PNG exports from the wordmark outlines.
 
 ## 5. Typography, font source and licence
 
@@ -123,8 +117,8 @@ Drawn from the existing *Indigo Slate* theme.
 
 | Element | Light background | Dark background |
 |---|---|---|
-| Wordmark (draft, fixed colours) | `#3B5BDB` | `#748FFC` |
-| Tagline (draft, fixed colours) | `#475569` | `#A9AFBD` |
+| Wordmark (fixed brand colours) | `#3B5BDB` | `#748FFC` |
+| Tagline (fixed brand colours) | `#475569` | `#A9AFBD` |
 
 ### Contrast across all 16 palette × surface combinations
 
@@ -157,7 +151,7 @@ modes: the SYSTEM setting resolves to Clean Light or Material Dark. Target: the 
 **Result: all 16 combinations pass 4.5:1 for both the wordmark and the tagline**, on background and on
 surface. The thinnest margins are Terracotta on Warm Paper (wordmark 4.71 on the background), Teal on
 Warm Paper (4.98) and Terracotta on Clean Light (4.92), so a slightly lighter surface or a tweaked
-palette could push them under. For reference, the fixed draft colours give 5.16–7.08 (wordmark) and
+palette could push them under. For reference, the fixed brand colours give 5.16–7.08 (wordmark) and
 6.89–9.55 (tagline) on the four surfaces. The same check runs as a unit test
 (`app/src/test/.../ui/theme/BrandContrastTest.kt`, not yet run in this environment) so future palette
 changes cannot silently break it.
@@ -169,47 +163,40 @@ or (2) fall back to `BrandTint.Fixed` for that combination. Large display use (�
 could be allowed the 3:1 large-text threshold, but the 4.5:1 target is kept for the tagline's small
 text.
 
-## 7. Brand symbol concepts (preliminary)
+## 7. Brand Symbol — Concept A (Baseline)
 
-Three refinements of the lowercase `y.` lettermark, all built from the wordmark's own Inter Display
-Bold `y` and period outlines (no new letterforms, no font needed), minimal, and independent of any
-learning subject. They exist as concepts only: **the live launcher, notification and splash icons are
-unchanged.**
+The symbol is the wordmark's own `y` and period (outlined Inter Display Bold) set together on the
+baseline with an 8-unit gap, in one colour. It is minimal, legible at small sizes, works unchanged on
+Android and iOS, and refers to no learning subject.
 
-| | A — Baseline | B — Spark | C — Tucked |
-|---|---|---|---|
-| Idea | The wordmark's `y` and period, unchanged, set together on the baseline | Same `y`, larger period (×1.45) in the accent colour | Period (×1.15) tucked under the `y`'s right arm: compact, near-square |
-| Colours | One colour (white on the indigo tile) | Two-tone: accent period `#0CA678` light / `#38D9A9` dark (Indigo-palette secondary) | One colour |
-| Strengths | Most faithful to the wordmark; works in one colour everywhere; period reads as the brand's "full stop" | Most recognisable and the dot survives at small sizes | Fills the icon square best; distinctive silhouette |
-| Risks | Wide, so slightly smaller inside a square mask | The accent disappears in monochrome/notification use (falls back to a one-colour dot); adds a second colour to maintain | The period nearly touches the `y` and merges with it at ≤ 16 px; departs from the wordmark's spacing |
+| Property | Value |
+|---|---|
+| Construction | The wordmark's `y` and `.` `<path>`s, translated only (scale 1:1 in wordmark units); no text, no font |
+| Ink box | 71.7 × 65.1 wordmark units; the `y` keeps its descender |
+| Optical centring | Centred halfway between the bounding-box centre and the ink centroid (the `y`'s mass sits high-left, the period low-right, so pure box-centring looks low-left) |
+| Launcher scale | Scaled so every ink point is within **31.5 dp** of the centre of the 108 dp canvas: inside the 66 dp safe zone (33 dp radius) with 1.5 dp to spare. Ink box ≈ 50.7 × 45.8 dp |
+| Splash scale | Disc 152 dp on a 288 dp canvas (inside the 160 dp safe circle); symbol ink within 47 dp of centre |
+| Notification | 24 dp canvas, 20 dp ink width, 2 dp padding, alpha-only |
+| Colours | Launcher/store tile: white symbol on the existing launcher gradient (`#3B5BDB` → `#5C7CFA`). Light UI: `#3B5BDB`. Dark UI: `#748FFC`. One-colour: any single colour |
+| Smallest sizes | 16 px absolute minimum (favicon); 24 px preferred |
 
-Previews (all in the [review sheet](previews/yamora-brand-review-sheet.png), sections 2–6): light, dark
-and monochrome backgrounds; Android adaptive icon under circle, squircle, rounded-square and
-teardrop masks with the 66 dp safe zone drawn; the monochrome themed icon; the notification icon at
-16–72 px on dark and light bars; the system splash; Google Play (512 px) and App Store (1024 px)
-icons; and favicons at 16–180 px.
+Historical alternatives (not selected): **B — Spark** (larger accent-coloured period) and **C —
+Tucked** (period under the `y`'s arm). They remain in `assets/historical/` and in the review sheet for
+the design record only.
 
-Construction notes: on the 108 dp adaptive canvas the glyph group is scaled so its diagonal is
-58 dp, inside the 66 dp safe zone; the tile uses the existing launcher gradient (`#3B5BDB` → `#5C7CFA`).
-Launcher masks, themed tones, Play/App Store corner radii and the browser tab are *approximations for
-review*; final exports (adaptive-icon layers, 512×512 Play PNG, opaque 1024×1024 App Store PNG, ICO/PNG
-favicons, a 24 dp notification glyph) are produced after a concept is approved.
-
-**Recommendation (for review, not a decision):** A as the base — it is the most faithful, works in
-one colour on every surface and is the safest at notification sizes — with B as the alternative if a
-two-tone accent is wanted. C is the compact option but needs more work at small sizes.
-
-
-## 8. Clear space and minimum sizes (proposed)
+## 8. Clear space and minimum sizes
 
 - **Clear space:** keep an empty margin equal to the wordmark's x-height (the height of the `a`, ≈ 48
   units of the 440-unit artwork, ≈ 15 % of the wordmark width) on all sides, measured from the ink.
-  The SVG canvases already include about 64 units of side padding but only about 15 units above and
-  31 below the wordmark, so do not treat the canvas edge as the clear space.
-- **Minimum size (digital):** wordmark artwork width **72 dp/px** (x-height ≈ 8 dp); lockup artwork
-  width **192 dp/px**, below which the tagline's capital height drops under ≈ 7 dp. Use the
-  wordmark alone below that.
-- Print and favicon minimums are to be set with the Brand Symbol.
+  The SVG canvases include about 64 units of side padding but only about 15 above and 31 below the
+  wordmark, so do not treat the canvas edge as the clear space. The *cropped* wordmark has no
+  padding: its clear space comes from its slot (for example the top bar's start inset).
+- **Minimum size (digital):** wordmark artwork width **72 dp/px**; cropped wordmark **64 dp/px**;
+  lockup **192 dp/px** (below that the tagline's capital height drops under ≈ 7 dp, so use the
+  wordmark alone); Brand Symbol **16 px** absolute minimum, **24 px** preferred.
+- Symbol clear space: half the width of the period (≈ 7.5 wordmark units) is the minimum; app icons
+  rely on the launcher's safe zone instead.
+- Print minimums are not defined yet.
 - **Do not:** stretch or skew, recolour outside the palette above, add effects or outlines, mirror or
   reposition the dot, set the wordmark in another font, put it on low-contrast or busy images, or
   translate the tagline.
@@ -217,13 +204,13 @@ two-tone accent is wanted. C is the compact option but needs more work at small 
 ## 9. Visual review package
 
 `previews/` holds a consolidated, labelled review sheet — `previews/yamora-brand-review-sheet.png`
-(open `previews/review-sheet.html` for the live version) — plus one PNG per topic. It shows the light
-and dark wordmarks and lockups, the symbol alternatives, clear-space and minimum-size demonstrations,
-the GitHub social preview, and the proposed Home header, Welcome and About usage. Each image carries a
-banner: **supplied draft artwork**, **preliminary concept**, or **conceptual mockup — not an app
-screenshot**. No real application screenshots are included (the app could not be run in the
-authoring environment); the screen mockups are drawn from the app's design tokens and real
-strings. See [`previews/README.md`](previews/README.md) for the file list and how to regenerate.
+(open `previews/review-sheet.html` for the live version) — plus one PNG per topic: wordmarks, lockups and
+cropped wordmark; the approved symbol; the historical alternatives; Android launcher masks and themed
+icon; notification icon; splash; store icons and favicon; clear space and minimum sizes; the social
+preview; and the Home header, Welcome and About usage. Each image carries a banner: **approved
+artwork**, **conceptual mockup — not an app screenshot**, or **historical alternative — not
+selected**. No real application screenshots are included: no emulator or device was available. See
+[`previews/README.md`](previews/README.md).
 
 ## 10. Accessibility and localisation
 
@@ -232,24 +219,35 @@ strings. See [`previews/README.md`](previews/README.md) for the file list and ho
   already says "Yamora".
 - Never rely on colour alone, and keep the 4.5:1 contrast target for the mark against its background.
 - The artwork is left-to-right in **every** layout direction: in right-to-left locales the trailing
-  dot stays on the right. Surrounding layout (padding, alignment of the mark within a screen) still
-  follows the locale.
+  dot stays on the right. Surrounding layout (padding, the slot the mark sits in) still follows the
+  locale, so the Home top bar mirrors while the wordmark itself does not.
 - The tagline is English everywhere; the product name stays "Yamora" in all 10 locales.
 - No personal-brand or founder-oriented messaging is used in brand material.
 
-## 11. Open items awaiting approval
+## 11. Verification status and remaining items
 
-- Final wordmark letterforms and weight. (The Inter version and licence are verified in §5; the
-  maintainers should still record which Inter 4.0 release they obtained the font from.)
-- Choice among symbol concepts A / B / C (or a revision) and then the real assets: adaptive-icon
-  layers, monochrome and notification glyphs, splash mark, favicon, Play and App Store icons.
-- Final colours. Contrast is verified for all 16 palette × surface combinations (§6); the wordmark
-  artwork also carries about 15 % side padding, so Home header placement needs a cropped or offset
-  variant (see ANDROID_INTEGRATION.md).
-- Clear-space and minimum-size values, and print/website rules.
-- Whether the social preview uses the light or dark lockup, and applying it in the GitHub settings.
-- An Arabic-script treatment, if one is ever wanted (none is planned).
-- Not yet run: Gradle build, lint, unit tests (including `BrandContrastTest`), and on-device rendering.
+**Approved and verified statically**
+- Vector artwork: all SVGs parse, no `<text>` elements, glyph outlines identical to Inter 4.0 (§5),
+  trailing dot on the right.
+- Android drawables: generated from the same geometry as the SVG masters; the XML was re-measured and
+  every launcher ink point is within 31.5 dp (≤ 33 dp safe-zone radius), the splash ink within 47 dp
+  of centre on a 152 dp disc (≤ 160 dp safe circle), and the notification glyph keeps ≥ 2 dp padding.
+- Store masters are RGB PNGs without an alpha channel, with full-bleed corners.
+- Contrast: all 16 palette × surface combinations pass 4.5:1 (§6). `BrandContrastTest` was **executed**
+  (2 tests, passing) against the project's real `buildColorScheme` code, but in a standalone JVM
+  harness — Compose Multiplatform 1.7.0 desktop jars plus a tiny local stand-in for one internal
+  `androidx.collection` cache class, because Google's Maven repository is unreachable here — not via
+  Gradle. It is a genuine run of the test logic, not a substitute for the Gradle run.
+
+**Not verified (to be run on a machine with the Android SDK)**
+- `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`. The Android SDK and Google's
+  Maven/SDK hosts (`dl.google.com`) are not reachable in the authoring environment, so the Gradle build,
+  lint and the full unit-test suite have **not** been run.
+- On an emulator/device: launcher masks and themed (monochrome) icon, system splash on Android 12+ and
+  older, notification legibility (light/dark shade), Home / Welcome / About rendering in light, dark
+  and RTL (Persian/Arabic), 130–200 % font scale, TalkBack announcements.
+- Applying the GitHub social preview in the repository settings (intentionally not done).
+- Which Inter 4.0 release the maintainers obtained the font from should be recorded (§5).
 
 ## 12. README header
 

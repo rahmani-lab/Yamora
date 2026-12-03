@@ -1,177 +1,152 @@
 #!/usr/bin/env python3
 """
-Builds the PRELIMINARY Yamora brand symbol concepts and the visual review sheet.
+Builds the Yamora brand assets and the visual review sheet from the approved wordmark outlines.
 
-  python3 docs/brand/previews/tools/build_previews.py   # writes assets/symbol/*.svg + previews/review-sheet.html
-  node    docs/brand/previews/tools/render.js           # renders the PNGs (needs Playwright + Chromium)
+  python3 docs/brand/previews/tools/build_previews.py   # SVG masters, Android drawables, export manifest, review-sheet.html
+  node    docs/brand/previews/tools/render.js           # PNG exports + review PNGs (needs Playwright + Chromium)
+  python3 docs/brand/previews/tools/finalize_pngs.py    # strips alpha from the store masters, writes favicon.ico
 
-Standard library only. The glyph outlines are read from docs/brand/assets/yamora-wordmark-light.svg
-(outlined Inter Display Bold), so the symbol is derived from the wordmark and needs no font.
-Everything produced here is a concept for review, not final artwork.
+Standard library only. Geometry lives in brand_core.py (the symbol is the wordmark's own `y` and `.`
+outlines; no font or text is used).
 """
+import json
 import math
 import os
-import re
-import xml.etree.ElementTree as ET
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-BRAND = os.path.normpath(os.path.join(HERE, "..", ".."))
-ASSETS = os.path.join(BRAND, "assets")
-SYMBOLS = os.path.join(ASSETS, "symbol")
+import brand_core as B
+from brand_core import (A, CONCEPTS, INDIGO, INDIGO_DARK, INDIGO_END, TAG_DARK, TAG_LIGHT, BG_DARK, BG_LIGHT,
+                        SURF_DARK, SURF_LIGHT, f)
+
+ASSETS, BRAND = B.ASSETS, B.BRAND
 PREVIEWS = os.path.join(BRAND, "previews")
-NS = "{http://www.w3.org/2000/svg}"
-
-# ----------------------------------------------------------------------------- source glyphs
-_root = ET.parse(os.path.join(ASSETS, "yamora-wordmark-light.svg")).getroot()
-_group = _root.find(NS + "g")
-WM_TRANSLATE = tuple(float(v) for v in re.match(r"translate\(([-\d.]+) ([-\d.]+)\)", _group.get("transform")).groups())
-WM_PATHS = [p.get("d") for p in _group.findall(NS + "path")]  # y a m o r a .
-Y_D, DOT_D = WM_PATHS[0], WM_PATHS[6]
-# Exact outline bounds (x0, y0, x1, y1) in wordmark units, baseline at y=0 (measured with fontTools).
-Y_BOX = (0.527, -46.406, 49.351, 18.369)
-DOT_BOX = (297.250, -14.150, 312.150, 0.791)
-DOT_W = DOT_BOX[2] - DOT_BOX[0]
-
-# ----------------------------------------------------------------------------- brand colours
-INDIGO = "#3B5BDB"        # primary (light)
-INDIGO_DARK = "#748FFC"   # primary (dark)
-INDIGO_END = "#5C7CFA"    # end of the current launcher-background gradient
-MINT_LIGHT = "#0CA678"    # Indigo palette secondary (light)
-MINT_DARK = "#38D9A9"     # Indigo palette secondary (dark)
-INK = "#0F172A"
-BG_LIGHT, SURF_LIGHT = "#F8F9FC", "#FFFFFF"
-BG_DARK, SURF_DARK = "#111318", "#1B1E26"
-
-
-def lerp_hex(a, b, t):
-    pa = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
-    pb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
-    return "#%02X%02X%02X" % tuple(round(x + (y - x) * t) for x, y in zip(pa, pb))
-
-
-# ----------------------------------------------------------------------------- symbol concepts
-def part(d, box, scale, place_x=None, place_y=None, anchor="bl", role="y"):
-    """A glyph path scaled by `scale` about its own origin, then translated.
-    anchor 'bl' places the box's bottom-left corner at (place_x, place_y)."""
-    x0, y0, x1, y1 = box
-    sx0, sy0, sx1, sy1 = x0 * scale, y0 * scale, x1 * scale, y1 * scale
-    tx = place_x - sx0
-    ty = place_y - sy1
-    return dict(d=d, role=role, scale=scale, tx=tx, ty=ty,
-                bbox=(sx0 + tx, sy0 + ty, sx1 + tx, sy1 + ty))
-
-
-def build_concepts():
-    y_w = Y_BOX[2] - Y_BOX[0]
-    out = {}
-    # A — Baseline: the wordmark's own "y" and its period, set together on the baseline.
-    y = part(Y_D, Y_BOX, 1.0, 0, Y_BOX[3], role="y")
-    gap = 8.0
-    dot = part(DOT_D, DOT_BOX, 1.0, y["bbox"][2] + gap, 0.791, role="dot")
-    out["a"] = dict(name="Baseline", blurb="The wordmark's y and period, unchanged, set together on the baseline.",
-                    parts=[y, dot], accent=False)
-    # B — Spark: slightly larger period (optically balances the heavy y) in the accent colour.
-    y = part(Y_D, Y_BOX, 1.0, 0, Y_BOX[3], role="y")
-    s = 1.45
-    dot = part(DOT_D, DOT_BOX, s, y["bbox"][2] + 6.0, 0.791, role="dot")
-    out["b"] = dict(name="Spark", blurb="A larger period in the accent colour; the y keeps its Inter Display Bold shape.",
-                    parts=[y, dot], accent=True)
-    # C — Tucked: the period sits in the empty space under the y's right arm, so the mark is compact and near-square.
-    y = part(Y_D, Y_BOX, 1.0, 0, Y_BOX[3], role="y")
-    s = 1.15
-    dot_w = DOT_W * s
-    dot = part(DOT_D, DOT_BOX, s, y["bbox"][2] - dot_w + 6.0, Y_BOX[3], role="dot")
-    out["c"] = dict(name="Tucked", blurb="The period tucks under the y's right arm for a compact, near-square mark.",
-                    parts=[y, dot], accent=False)
-    for c in out.values():
-        xs0 = min(p["bbox"][0] for p in c["parts"]); ys0 = min(p["bbox"][1] for p in c["parts"])
-        xs1 = max(p["bbox"][2] for p in c["parts"]); ys1 = max(p["bbox"][3] for p in c["parts"])
-        c["bbox"] = (xs0, ys0, xs1, ys1)
-    return out
-
-
-CONCEPTS = build_concepts()
-
-
-def f(v):
-    return ("%.3f" % v).rstrip("0").rstrip(".")
-
-
-def glyph_group(c, fill_y, fill_dot, k=None, cx=54, cy=54):
-    """Inline <g> for the concept. With k, the bbox centre is moved to (cx, cy) at scale k."""
-    x0, y0, x1, y1 = c["bbox"]
-    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
-    inner = "".join(
-        '<path transform="translate(%s %s) scale(%s)" fill="%s" d="%s"/>' % (
-            f(p["tx"]), f(p["ty"]), f(p["scale"]), fill_dot if p["role"] == "dot" else fill_y, p["d"])
-        for p in c["parts"])
-    if k is None:
-        return "<g>%s</g>" % inner
-    return '<g transform="translate(%s %s) scale(%s) translate(%s %s)">%s</g>' % (f(cx), f(cy), f(k), f(-mx), f(-my), inner)
-
-
-def icon_scale(c, diag=58.0):
-    x0, y0, x1, y1 = c["bbox"]
-    return diag / math.hypot(x1 - x0, y1 - y0)
-
+SYM = os.path.join(ASSETS, "symbol")
+AND = os.path.join(ASSETS, "android")
+HIST = os.path.join(ASSETS, "historical")
+STORE = os.path.join(ASSETS, "store")
+FAV = os.path.join(ASSETS, "favicon")
 
 _uid = [0]
 
 
-def uid(prefix):
+def uid(p):
     _uid[0] += 1
-    return "%s%d" % (prefix, _uid[0])
+    return "%s%d" % (p, _uid[0])
 
 
-def gradient_defs(gid):
-    return ('<linearGradient id="%s" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">'
-            '<stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % (gid, INDIGO, INDIGO_END))
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
 
 
-def tile_inner(key, gid, glyph_scale=1.0):
-    """108x108 icon art: brand gradient + white glyph (+ mint dot for the accent concept)."""
-    c = CONCEPTS[key]
-    k = icon_scale(c) * glyph_scale
-    dot = MINT_DARK if c["accent"] else "#FFFFFF"
-    return ('<rect width="108" height="108" fill="url(#%s)"/>' % gid) + glyph_group(c, "#FFFFFF", dot, k)
-
-
-def svg_tile(key, size=108, rx=0, extra=""):
+# ----------------------------------------------------------------------------- SVG builders
+def tile_svg(c, lay, size=None, rx=0, title=None):
     gid = uid("g")
-    r = ' rx="%s"' % f(rx * 108 / 100) if rx else ""
-    clip = ""
-    inner = tile_inner(key, gid)
+    body = '<rect width="108" height="108" fill="url(#%s)"/>' % gid
+    dot = B.MINT_DARK if c["accent"] else "#FFFFFF"
+    body += B.svg_group(c, lay, "#FFFFFF", dot)
+    defs = B.gradient_def(gid)
     if rx:
         cid = uid("c")
-        clip = '<clipPath id="%s"><rect width="108" height="108" rx="%s"/></clipPath>' % (cid, f(rx * 108 / 100))
-        inner = '<g clip-path="url(#%s)">%s</g>' % (cid, inner)
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="%s" height="%s">'
-            '<defs>%s%s</defs>%s%s</svg>' % (size, size, gradient_defs(gid), clip, inner, extra))
+        defs += '<clipPath id="%s"><rect width="108" height="108" rx="%s"/></clipPath>' % (cid, f(rx * 108 / 100))
+        body = '<g clip-path="url(#%s)">%s</g>' % (cid, body)
+    return B.svg_doc("0 0 108 108", body, title, size, defs)
 
 
-def svg_glyph(key, fill_y, fill_dot, size=None, pad=0.14, bg=None, title=None):
-    c = CONCEPTS[key]
+def glyph_svg(c, fill_y, fill_dot, size=None, pad=0.14, title=None, bg=None):
     x0, y0, x1, y1 = c["bbox"]
-    w, h = x1 - x0, y1 - y0
-    side = max(w, h) * (1 + 2 * pad)
-    vx = (x0 + x1) / 2 - side / 2
-    vy = (y0 + y1) / 2 - side / 2
-    wh = ' width="%s" height="%s"' % (size, size) if size else ""
-    t = "<title>%s</title>" % title if title else ""
-    b = '<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>' % (f(vx), f(vy), f(side), f(side), bg) if bg else ""
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s"%s role="img">%s%s%s</svg>' % (
-        f(vx), f(vy), f(side), f(side), wh, t, b, glyph_group(c, fill_y, fill_dot)))
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    lay = dict(k=1.0, cpt=(cx, cy), center=(cx, cy))
+    side = max(x1 - x0, y1 - y0) * (1 + 2 * pad)
+    vb = "%s %s %s %s" % (f(cx - side / 2), f(cy - side / 2), f(side), f(side))
+    b = '<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>' % (f(cx - side / 2), f(cy - side / 2), f(side), f(side), bg) if bg else ""
+    return B.svg_doc(vb, b + B.svg_group(c, lay, fill_y, fill_dot), title, size)
 
 
-# ----------------------------------------------------------------------------- masks (72dp visible area of a 108dp icon)
+def layer_svg(c, lay, fill, canvas, title):
+    return B.svg_doc("0 0 %d %d" % (canvas, canvas), B.svg_group(c, lay, fill, fill), title)
+
+
+def background_svg():
+    gid = uid("g")
+    return B.svg_doc("0 0 108 108", '<rect width="108" height="108" fill="url(#%s)"/>' % gid, "Yamora launcher background", None, B.gradient_def(gid))
+
+
+def splash_svg(size=None, guides=False):
+    gid = uid("g")
+    sl = B.splash_layout()
+    defs = B.gradient_def(gid, 68, 68, 220, 220)
+    body = '<circle cx="144" cy="144" r="76" fill="url(#%s)"/>' % gid + B.svg_group(A, sl, "#FFFFFF", "#FFFFFF")
+    if guides:
+        body += ('<circle cx="144" cy="144" r="80" fill="none" stroke="#FF3B6B" stroke-width="1.2" stroke-dasharray="4 3"/>'
+                 '<circle cx="144" cy="144" r="96" fill="none" stroke="#FF9F1C" stroke-width="1" stroke-dasharray="3 3"/>')
+    return B.svg_doc("0 0 288 288", body, "Yamora system splash icon", size, defs)
+
+
+def build_masters():
+    title = "Yamora brand symbol (Concept A, y.)"
+    il = B.icon_layout()
+    write(os.path.join(SYM, "yamora-symbol-tile.svg"), tile_svg(A, il, title=title + " — app-icon tile"))
+    write(os.path.join(SYM, "yamora-symbol-glyph-light.svg"), glyph_svg(A, INDIGO, INDIGO, title=title))
+    write(os.path.join(SYM, "yamora-symbol-glyph-dark.svg"), glyph_svg(A, INDIGO_DARK, INDIGO_DARK, title=title))
+    write(os.path.join(SYM, "yamora-symbol-mono.svg"), glyph_svg(A, "#000000", "#000000", title=title + " — one colour"))
+    # Android art masters
+    write(os.path.join(AND, "yamora-launcher-foreground.svg"), layer_svg(A, il, "#FFFFFF", 108, "Yamora launcher foreground (108 dp, white symbol)"))
+    write(os.path.join(AND, "yamora-launcher-background.svg"), background_svg())
+    write(os.path.join(AND, "yamora-launcher-monochrome.svg"), layer_svg(A, il, "#000000", 108, "Yamora themed (monochrome) launcher layer"))
+    write(os.path.join(AND, "yamora-splash-icon.svg"), splash_svg())
+    write(os.path.join(AND, "yamora-notification-icon.svg"), layer_svg(A, B.notification_layout(), "#000000", 24, "Yamora notification icon (24 dp alpha silhouette)"))
+    # tight wordmark crops (the original masters are NOT modified)
+    write(os.path.join(ASSETS, "yamora-wordmark-cropped-light.svg"), B.wordmark_svg(INDIGO, cropped=True).replace('role="img" aria-label="Yamora"', 'role="img" aria-label="Yamora"') + "\n")
+    write(os.path.join(ASSETS, "yamora-wordmark-cropped-dark.svg"), B.wordmark_svg(INDIGO_DARK, cropped=True) + "\n")
+    # website favicon masters
+    write(os.path.join(FAV, "favicon.svg"), tile_svg(A, B.favicon_layout(), rx=22, title="Yamora favicon"))
+    # historical alternatives (NOT selected)
+    for key in ("b", "c"):
+        c = CONCEPTS[key]
+        base = "historical-concept-%s-%s" % (key, c["name"].lower())
+        t = "Historical design alternative %s (%s) - not selected" % (key.upper(), c["name"])
+        lay = B.layout(c, 108, 31.5)
+        dl = B.MINT_LIGHT if c["accent"] else INDIGO
+        dd = B.MINT_DARK if c["accent"] else INDIGO_DARK
+        write(os.path.join(HIST, base + "-tile.svg"), tile_svg(c, lay, title=t))
+        write(os.path.join(HIST, base + "-glyph-light.svg"), glyph_svg(c, INDIGO, dl, title=t))
+        write(os.path.join(HIST, base + "-glyph-dark.svg"), glyph_svg(c, INDIGO_DARK, dd, title=t))
+        write(os.path.join(HIST, base + "-mono.svg"), glyph_svg(c, "#000000", "#000000", title=t))
+    write(os.path.join(HIST, "README.md"),
+          "# Historical design alternatives (not selected)\n\nConcepts B (Spark) and C (Tucked) were explored before **Concept A — Baseline** was approved as the Yamora brand symbol. "
+          "They are kept for the design record only and must not be used in the product, store listings or marketing.\n")
+
+
+def build_exports():
+    """Manifest consumed by render.js / finalize_pngs.py."""
+    rel = lambda p: os.path.relpath(p, BRAND).replace(os.sep, "/")
+    tile = rel(os.path.join(SYM, "yamora-symbol-tile.svg"))
+    fav = rel(os.path.join(FAV, "favicon.svg"))
+    items = [
+        dict(src=tile, out="assets/store/yamora-google-play-512.png", w=512, h=512, opaque=True),
+        dict(src=tile, out="assets/store/yamora-app-store-1024.png", w=1024, h=1024, opaque=True),
+        dict(src=tile, out="assets/favicon/apple-touch-icon.png", w=180, h=180, opaque=True),
+        dict(src=tile, out="assets/favicon/icon-192.png", w=192, h=192, opaque=True),
+        dict(src=tile, out="assets/favicon/icon-512.png", w=512, h=512, opaque=True),
+        dict(src=fav, out="assets/favicon/favicon-16.png", w=16, h=16, opaque=False),
+        dict(src=fav, out="assets/favicon/favicon-32.png", w=32, h=32, opaque=False),
+        dict(src=fav, out="assets/favicon/favicon-48.png", w=48, h=48, opaque=False),
+        dict(src="previews/tools/social-preview.html", out="assets/yamora-social-preview.png", w=1280, h=640, opaque=True),
+    ]
+    write(os.path.join(PREVIEWS, "tools", "export-manifest.json"), json.dumps(items, indent=2) + "\n")
+    lock = B.wordmark_svg(INDIGO, lockup=True, tag=TAG_LIGHT).replace('viewBox', 'width="760" viewBox', 1)
+    write(os.path.join(PREVIEWS, "tools", "social-preview.html"),
+          '<!doctype html><html><body style="margin:0;width:1280px;height:640px;background:%s;display:flex;align-items:center;justify-content:center">%s</body></html>\n' % (BG_LIGHT, lock))
+
+
+# ----------------------------------------------------------------------------- masks (72 dp visible area of the 108 dp canvas)
 def superellipse(n=4.0, r=36.0, cx=54.0, cy=54.0, steps=96):
     pts = []
     for i in range(steps):
         t = 2 * math.pi * i / steps
         ct, st = math.cos(t), math.sin(t)
-        x = cx + r * math.copysign(abs(ct) ** (2 / n), ct)
-        y = cy + r * math.copysign(abs(st) ** (2 / n), st)
-        pts.append("%s,%s" % (f(x), f(y)))
+        pts.append("%s,%s" % (f(cx + r * math.copysign(abs(ct) ** (2 / n), ct)), f(cy + r * math.copysign(abs(st) ** (2 / n), st))))
     return "M" + " L".join(pts) + " Z"
 
 
@@ -183,123 +158,72 @@ MASKS = {
 }
 
 
-def svg_masked(key, mask_d, guides=True, size=120, mono=None, bg_hex=None):
-    """Adaptive-icon preview: 108dp layers cropped by a launcher mask (shown on a neutral wallpaper)."""
+def masked_svg(mask_d, size=120, guides=False, mono=None):
     gid, cid = uid("g"), uid("m")
-    c = CONCEPTS[key]
-    k = icon_scale(c)
+    il = B.icon_layout()
     if mono:
-        art = '<rect width="108" height="108" fill="%s"/>' % mono["bg"] + glyph_group(c, mono["fg"], mono["fg"], k)
+        art = '<rect width="108" height="108" fill="%s"/>' % mono["bg"] + B.svg_group(A, il, mono["fg"], mono["fg"])
     else:
-        art = tile_inner(key, gid)
+        art = '<rect width="108" height="108" fill="url(#%s)"/>' % gid + B.svg_group(A, il, "#FFFFFF", "#FFFFFF")
     g = ""
     if guides:
         g = ('<circle cx="54" cy="54" r="33" fill="none" stroke="#FF3B6B" stroke-width="0.7" stroke-dasharray="2 2"/>'
              '<path d="%s" fill="none" stroke="#FF3B6B" stroke-width="0.5" opacity="0.8"/>' % mask_d)
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="%s" height="%s">'
-            '<defs>%s<clipPath id="%s"><path d="%s"/></clipPath></defs>'
-            '<g clip-path="url(#%s)">%s</g>%s</svg>' % (size, size, gradient_defs(gid), cid, mask_d, cid, art, g))
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="%s" height="%s"><defs>%s<clipPath id="%s"><path d="%s"/></clipPath></defs>'
+            '<g clip-path="url(#%s)">%s</g>%s</svg>' % (size, size, B.gradient_def(gid), cid, mask_d, cid, art, g))
 
 
-# ----------------------------------------------------------------------------- wordmark helpers
-def wordmark_inner(fill):
-    return '<g fill="%s" transform="translate(%s %s)">%s</g>' % (
-        fill, f(WM_TRANSLATE[0]), f(WM_TRANSLATE[1]), "".join('<path d="%s"/>' % d for d in WM_PATHS))
+# ----------------------------------------------------------------------------- review sheet
+def lerp_hex(a, b, t):
+    pa = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    pb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#%02X%02X%02X" % tuple(round(x + (y - x) * t) for x, y in zip(pa, pb))
 
 
-def tagline_inner(fill):
-    r = ET.parse(os.path.join(ASSETS, "yamora-lockup-light.svg")).getroot()
-    g = r.findall(NS + "g")[1]
-    tr = re.match(r"translate\(([-\d.]+) ([-\d.]+)\)", g.get("transform")).groups()
-    return '<g fill="%s" transform="translate(%s %s)">%s</g>' % (
-        fill, tr[0], tr[1], "".join('<path d="%s"/>' % p.get("d") for p in g.findall(NS + "path")))
-
-
-def wordmark_svg(fill, width, extra="", viewbox="0 0 440 112", lockup=False, tag=None):
-    vb = viewbox if not lockup else "0 0 440 155"
-    body = wordmark_inner(fill) + (tagline_inner(tag or fill) if lockup else "")
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s" width="%s" role="img" aria-label="Yamora">%s%s</svg>' % (vb, width, body, extra)
-
-
-# ----------------------------------------------------------------------------- the review sheet
-def build_files():
-    os.makedirs(SYMBOLS, exist_ok=True)
-    for key, c in CONCEPTS.items():
-        base = "yamora-symbol-%s-%s" % (key, c["name"].lower())
-        title = "Yamora symbol concept %s (%s) - preliminary" % (key.upper(), c["name"])
-        dot_light = MINT_LIGHT if c["accent"] else INDIGO
-        dot_dark = MINT_DARK if c["accent"] else INDIGO_DARK
-        files = {
-            base + "-tile.svg": svg_tile(key, size=None).replace(' width="None" height="None"', ""),
-            base + "-glyph-light.svg": svg_glyph(key, INDIGO, dot_light, title=title),
-            base + "-glyph-dark.svg": svg_glyph(key, INDIGO_DARK, dot_dark, title=title),
-            base + "-mono.svg": svg_glyph(key, "#000000", "#000000", title=title),
-        }
-        for name, content in files.items():
-            with open(os.path.join(SYMBOLS, name), "w", encoding="utf-8") as fh:
-                fh.write(content + "\n")
-
-
-def surface_colors():
-    # ElevatedCard in the app uses surfaceContainerLow = lerp(surface, surfaceVariant, 0.35).
+def tokens():
     return dict(
-        light=dict(bg=BG_LIGHT, surf=SURF_LIGHT, low=lerp_hex(SURF_LIGHT, "#EFF2F7", 0.35), on="#0F172A", var="#5A6272", primary=INDIGO, outline="#D5DAE4", container="#E7ECFF", oncont="#162B87"),
-        dark=dict(bg=BG_DARK, surf=SURF_DARK, low=lerp_hex(SURF_DARK, "#252A36", 0.35), on="#E6E8EE", var="#A9AFBD", primary=INDIGO_DARK, outline="#363C4B", container="#25346B", oncont="#E7ECFF"),
-    )
+        light=dict(bg=BG_LIGHT, surf=SURF_LIGHT, low=lerp_hex(SURF_LIGHT, "#EFF2F7", 0.35), on="#0F172A", var="#5A6272", primary=INDIGO),
+        dark=dict(bg=BG_DARK, surf=SURF_DARK, low=lerp_hex(SURF_DARK, "#252A36", 0.35), on="#E6E8EE", var="#A9AFBD", primary=INDIGO_DARK))
 
 
-def phone(inner, theme, rtl=False, w=300, h=None, label=""):
-    t = surface_colors()[theme]
+def phone(inner, theme, rtl=False, w=300):
+    t = tokens()[theme]
     d = ' dir="rtl" lang="fa"' if rtl else ""
-    hh = "min-height:%spx;" % h if h else ""
-    return ('<div class="phone"%s style="width:%spx;%sbackground:%s;color:%s;border-color:%s">%s</div>' % (
-        d, w, hh, t["bg"], t["on"], "#C4C9D4" if theme == "light" else "#3A3F4D", inner))
+    return '<div class="phone"%s style="width:%spx;background:%s;color:%s;border-color:%s">%s</div>' % (d, w, t["bg"], t["on"], "#C4C9D4" if theme == "light" else "#3A3F4D", inner)
 
 
-def top_bar(theme, mark_html, rtl=False):
-    t = surface_colors()[theme]
+def top_bar(theme, mark):
+    t = tokens()[theme]
     globe = ('<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="9" fill="none" stroke="%s" stroke-width="1.8"/>'
              '<path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" fill="none" stroke="%s" stroke-width="1.5"/></svg>' % (t["on"], t["on"]))
-    return ('<div class="bar" style="background:%s;color:%s"><div class="bar-title">%s</div><div class="bar-act">%s</div></div>' % (t["surf"], t["on"], mark_html, globe))
+    return '<div class="bar" style="background:%s;color:%s"><div class="bar-title">%s</div><div>%s</div></div>' % (t["surf"], t["on"], mark, globe)
 
 
 def card(theme, inner, pad=16):
-    t = surface_colors()[theme]
-    return '<div class="card" style="background:%s;box-shadow:0 1px 3px rgba(0,0,0,.18);padding:%spx">%s</div>' % (t["low"], pad, inner)
+    return '<div class="card" style="background:%s;box-shadow:0 1px 3px rgba(0,0,0,.18);padding:%spx">%s</div>' % (tokens()[theme]["low"], pad, inner)
 
 
 def button(theme, text):
-    t = surface_colors()[theme]
-    fg = "#FFFFFF" if theme == "light" else "#0B0F1A"
-    return '<div class="btn" style="background:%s;color:%s">%s</div>' % (t["primary"], fg, text)
+    t = tokens()[theme]
+    return '<div class="btn" style="background:%s;color:%s">%s</div>' % (t["primary"], "#FFFFFF" if theme == "light" else "#0B0F1A", text)
 
 
 def mock_home(theme, rtl=False):
-    t = surface_colors()[theme]
-    wm = wordmark_svg(t["primary"], 104)
+    t = tokens()[theme]
     title = "به Yamora خوش آمدید" if rtl else "Welcome to Yamora"
     msg = "برای شروع ساخت واژگان خود، اولین کارت را اضافه کنید." if rtl else "Add your first card to start building your vocabulary."
     btn = "افزودن کارت" if rtl else "Add a card"
     ws = "فارسی → English · زبان" if rtl else "Persian → English · Language"
+    lock = '<div style="display:flex;justify-content:center;margin-bottom:6px" dir="ltr">%s</div>' % B.wordmark_svg(t["primary"], 190, lockup=True, tag=t["var"])
     body = ('<div class="ws" style="color:%s">%s</div>' % (t["primary"], ws) +
-            card(theme, '<div class="ct" style="color:%s">%s</div><div class="cm" style="color:%s">%s</div>%s' % (t["on"], title, t["var"], msg, button(theme, btn))))
-    # The wordmark art is always left-to-right; the bar itself mirrors in RTL.
-    bar = top_bar(theme, '<div dir="ltr">%s</div>' % wm, rtl)
+            card(theme, lock + '<div class="ct" style="color:%s">%s</div><div class="cm" style="color:%s">%s</div>%s' % (t["on"], title, t["var"], msg, button(theme, btn))))
+    bar = top_bar(theme, '<div dir="ltr">%s</div>' % B.wordmark_svg(t["primary"], 104, cropped=True))
     return phone(bar + '<div class="scr">%s</div>' % body, theme, rtl)
 
 
-def mock_welcome(theme):
-    t = surface_colors()[theme]
-    lock = wordmark_svg(t["primary"], 200, lockup=True, tag=t["var"])
-    inner = ('<div style="display:flex;justify-content:center;margin-bottom:6px">%s</div>'
-             '<div class="ct" style="color:%s">Welcome to Yamora</div><div class="cm" style="color:%s">Add your first card to start building your vocabulary.</div>%s'
-             % (lock, t["on"], t["var"], button(theme, "Add a card")))
-    return phone(top_bar(theme, '<div class="plain" style="color:%s">Home</div>' % t["on"]) + '<div class="scr">%s</div>' % card(theme, inner), theme)
-
-
 def mock_about(theme):
-    t = surface_colors()[theme]
-    lock = wordmark_svg(t["primary"], 200, lockup=True, tag=t["var"])
+    t = tokens()[theme]
+    lock = B.wordmark_svg(t["primary"], 190, lockup=True, tag=t["var"])
     chev = lambda up: '<svg viewBox="0 0 24 24" width="24" height="24" style="transform:rotate(%sdeg)"><path d="M7 10l5 5 5-5" fill="none" stroke="%s" stroke-width="2"/></svg>' % (180 if up else 0, t["var"])
     collapsed = card(theme, '<div style="display:flex;align-items:center"><div style="flex:1"><div class="sec" style="color:%s">Appearance</div><div class="sm" style="color:%s">Follow system</div></div>%s</div>' % (t["primary"], t["var"], chev(False)), 12)
     expanded = card(theme, '<div style="display:flex;align-items:center"><div style="flex:1" class="sec"><span style="color:%s">About</span></div>%s</div>'
@@ -317,13 +241,13 @@ h1{font-size:30px;margin:0 0 4px} h2{font-size:21px;margin:0 0 4px} h3{font-size
 .sub{color:#475569;margin:0 0 14px;max-width:1100px}
 section{background:#fff;border:1px solid #D5DAE4;border-radius:16px;padding:26px 28px;margin:26px 0}
 .banner{display:inline-block;font-weight:700;font-size:12px;letter-spacing:.05em;padding:4px 10px;border-radius:999px;margin-bottom:12px}
-.prelim{background:#FFF1D6;color:#8A4B00} .mock{background:#E7ECFF;color:#162B87} .real{background:#DDF5E8;color:#0B5D34}
+.appr{background:#DDF5E8;color:#0B5D34}.mock{background:#E7ECFF;color:#162B87}.hist{background:#ECEEF3;color:#475569}
 .row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
 .tile{border:1px solid #D5DAE4;border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .cap{font-size:12px;color:#475569;text-align:center;max-width:220px}
 .light{background:#F8F9FC}.dark{background:#111318;border-color:#363C4B;color:#C9CED9}.dark .cap{color:#A9AFBD}
 .white{background:#FFFFFF}.black{background:#000000;border-color:#333;color:#ddd}.black .cap{color:#bbb}
-.phone{border:2px solid;border-radius:26px;overflow:hidden;position:relative}
+.phone{border:2px solid;border-radius:26px;overflow:hidden}
 .bar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;min-height:56px}
 .bar-title{display:flex;align-items:center}.plain{font-size:20px;font-weight:600}
 .scr{padding:12px 14px 22px;display:flex;flex-direction:column;gap:12px}
@@ -331,151 +255,129 @@ section{background:#fff;border:1px solid #D5DAE4;border-radius:16px;padding:26px
 .ct{font-size:16px;font-weight:600;margin-bottom:4px}.cm{font-size:14px;margin-bottom:10px}.sm{font-size:12.5px}.sec{font-size:16px;font-weight:600}
 .btn{display:inline-block;padding:9px 20px;border-radius:999px;font-size:14px;font-weight:600}
 [dir=rtl] .ct,[dir=rtl] .cm,[dir=rtl] .ws{text-align:right}
-table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #D5DAE4;padding:5px 9px;text-align:left}
-.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;border:1px solid #0003}
-.clear{background:repeating-conic-gradient(#f3f4f8 0 25%,#fff 0 50%) 0 0/16px 16px}
 .statusbar{display:flex;gap:18px;align-items:center;padding:10px 14px;border-radius:8px}
 .noti{border-radius:16px;padding:12px;display:flex;gap:12px;align-items:center;width:330px}
 code{background:#EEF0F5;padding:1px 5px;border-radius:4px;font-size:12.5px}
 """
 
 
-def tilecard(inner, cap, cls="light"):
+def tc(inner, cap, cls="light"):
     return '<div class="tile %s">%s<div class="cap">%s</div></div>' % (cls, inner, cap)
 
 
-def section(sid, title, banner_cls, banner, desc, body):
-    return ('<section id="%s"><span class="banner %s">%s</span><h2>%s</h2><p class="sub">%s</p>%s</section>' % (sid, banner_cls, banner, title, desc, body))
+def sec(sid, title, cls, banner, desc, body):
+    return '<section id="%s"><span class="banner %s">%s</span><h2>%s</h2><p class="sub">%s</p>%s</section>' % (sid, cls, banner, title, desc, body)
+
+
+APPROVED, MOCK, HIST_B = "APPROVED ARTWORK", "CONCEPTUAL MOCKUP — NOT AN APP SCREENSHOT", "HISTORICAL ALTERNATIVE — NOT SELECTED"
 
 
 def build_sheet():
-    S = []
-    S.append('<h1>Yamora — brand review sheet</h1><p class="sub"><b>Preliminary — pending final approval.</b> '
-             'Everything here is a concept: wordmark and lockup are the supplied drafts, the symbols are new concepts derived from the wordmark, '
-             'and the screens are <b>conceptual mockups drawn from the app\'s design tokens, not screenshots of the application</b>. '
-             'No live icon or screen has been changed.</p>'
-             '<span class="banner prelim">PRELIMINARY CONCEPTS</span> <span class="banner mock">CONCEPTUAL MOCKUP — NOT AN APP SCREENSHOT</span> '
-             '<span class="banner real">SUPPLIED DRAFT ARTWORK</span>')
-
-    # 1 wordmarks + lockups
-    def on(cls, inner, cap):
-        return tilecard(inner, cap, cls)
-    wm = "".join([
-        on("light", wordmark_svg(INDIGO, 300), "Wordmark, light · #3B5BDB"),
-        on("dark", wordmark_svg(INDIGO_DARK, 300), "Wordmark, dark · #748FFC"),
-        on("light", wordmark_svg(INDIGO, 300, lockup=True, tag="#475569"), "Brand lockup, light · #3B5BDB / #475569"),
-        on("dark", wordmark_svg(INDIGO_DARK, 300, lockup=True, tag="#A9AFBD"), "Brand lockup, dark · #748FFC / #A9AFBD"),
-    ])
-    S.append(section("s1", "1 · Wordmark and brand lockup", "real", "SUPPLIED DRAFT ARTWORK",
-                     "Outlined Inter Display Bold (wordmark) and Medium (tagline); the trailing dot is on the right in every locale.", '<div class="row">%s</div>' % wm))
-
-    # 2 symbol concepts on light / dark / mono
-    rows = ""
-    for key, c in CONCEPTS.items():
-        dl = MINT_LIGHT if c["accent"] else INDIGO
-        dd = MINT_DARK if c["accent"] else INDIGO_DARK
-        rows += '<h3>Concept %s — %s</h3><p class="sub">%s</p><div class="row">' % (key.upper(), c["name"], c["blurb"])
-        rows += on("light", svg_glyph(key, INDIGO, dl, 150), "Light background")
-        rows += on("dark", svg_glyph(key, INDIGO_DARK, dd, 150), "Dark background")
-        rows += on("white", svg_glyph(key, "#000", "#000", 150), "Monochrome, black on white")
-        rows += on("black", svg_glyph(key, "#fff", "#fff", 150), "Monochrome, white on black")
-        rows += on("light", svg_tile(key, 150, rx=22), "App-icon tile (indigo gradient)")
-        rows += on("light", "".join(svg_glyph(key, INDIGO, dl, s) for s in (48, 32, 24, 16)), "Small sizes: 48 / 32 / 24 / 16 px")
-        rows += "</div>"
-    S.append(section("s2", "2 · Brand symbol concepts (lowercase y.)", "prelim", "PRELIMINARY CONCEPTS",
-                     "Three refinements of the lettermark, all built from the wordmark's own Inter Display Bold <code>y</code> and period; none refers to a learning subject. "
-                     "A and C are single-colour; B uses the existing Indigo-palette accent (#0CA678 light / #38D9A9 dark) for the period.", rows))
-
-    # 3 adaptive icon masks
-    masks = ""
-    for key, c in CONCEPTS.items():
-        masks += '<h3>Concept %s — %s</h3><div class="row">' % (key.upper(), c["name"])
-        for mname, md in MASKS.items():
-            masks += tilecard(svg_masked(key, md, guides=False, size=120), "%s" % mname, "light")
-        masks += tilecard(svg_masked(key, MASKS["Circle"], guides=True, size=190), "Circle with guides: 66dp safe zone (dashed) and mask edge", "light")
-        masks += tilecard(
-            '<div style="display:flex;gap:8px">' +
-            svg_masked(key, MASKS["Circle"], guides=False, size=120, mono=dict(bg="#E7ECFF", fg="#162B87")) +
-            svg_masked(key, MASKS["Circle"], guides=False, size=120, mono=dict(bg="#25346B", fg="#E7ECFF")) + '</div>',
-            "Themed (monochrome) icon, light / dark theming — approximated tones", "light")
-        masks += "</div>"
-    S.append(section("s3", "3 · Android adaptive icon masks and themed icon", "mock", "CONCEPTUAL MOCKUP — NOT AN APP SCREENSHOT",
-                     "108dp layers cropped by four common launcher masks; the artwork stays inside the 66dp safe zone. The themed icon uses the symbol alone, single-colour, on a tinted disc (tones approximated from the existing indigo container colours; real tones come from the user's wallpaper).", masks))
-
-    # 4 notification, splash, stores, favicon
-    notif = splash = stores = fav = ""
-    for key, c in CONCEPTS.items():
-        sizes = "".join(svg_glyph(key, "#FFFFFF", "#FFFFFF", s, pad=0.08) for s in (16, 24, 32, 48, 72))
-        sizes_l = "".join(svg_glyph(key, "#1F1F1F", "#1F1F1F", s, pad=0.08) for s in (16, 24, 32, 48, 72))
-        dot = "#FFFFFF"
-        circ = ('<div style="width:40px;height:40px;border-radius:50%%;background:%s;display:flex;align-items:center;justify-content:center">%s</div>' % (INDIGO, svg_glyph(key, "#fff", "#fff", 24, pad=0.05)))
-        notif += ('<h3>Concept %s — %s</h3><div class="row">' % (key.upper(), c["name"]) +
-                  tilecard('<div class="statusbar" style="background:#1F1F1F">%s</div>' % sizes, "Status bar, white glyph on dark — 16 / 24 / 32 / 48 / 72 px", "dark") +
-                  tilecard('<div class="statusbar" style="background:#F1F3F9">%s</div>' % sizes_l, "Status bar, dark glyph on light", "light") +
-                  tilecard('<div class="noti" style="background:#2B2F3A;color:#E6E8EE">%s<div><b>Time to study</b><div style="font-size:13px;color:#B7BCC9">12 cards are ready to review.</div></div></div>' % circ, "Notification shade, 24dp small icon on the brand circle", "dark") + "</div>")
-        sp_l = ('<div style="width:200px;height:380px;border-radius:22px;background:%s;display:flex;align-items:center;justify-content:center;border:2px solid #C4C9D4">%s</div>' % (BG_LIGHT, svg_masked(key, MASKS["Circle"], guides=False, size=112)))
-        sp_d = ('<div style="width:200px;height:380px;border-radius:22px;background:%s;display:flex;align-items:center;justify-content:center;border:2px solid #3A3F4D">%s</div>' % (BG_DARK, svg_masked(key, MASKS["Circle"], guides=False, size=112)))
-        splash += '<h3>Concept %s — %s</h3><div class="row">%s%s</div>' % (key.upper(), c["name"], tilecard(sp_l, "System splash (light): symbol in the splash icon circle on #F8F9FC. No custom delay.", "white"), tilecard(sp_d, "System splash (dark) on #111318", "dark"))
-        stores += ('<h3>Concept %s — %s</h3><div class="row">' % (key.upper(), c["name"]) +
-                   tilecard(svg_tile(key, 128, rx=20), "Google Play icon 512×512 (Play applies its own rounded mask; ≈20% shown)", "light") +
-                   tilecard(svg_tile(key, 128, rx=22.37), "App Store icon 1024×1024 — opaque, square art; iOS applies its own mask (≈22% shown)", "light") +
-                   tilecard('<div style="width:128px;height:128px;background:%s;overflow:hidden">%s</div>' % ("#000", svg_tile(key, 128, rx=0)), "App Store source art: full-bleed square, no transparency, no pre-rounded corners", "light") +
-                   "</div>")
-        tab = lambda theme, bg, fg: ('<div style="background:%s;color:%s;border-radius:8px 8px 0 0;padding:6px 12px;display:flex;gap:8px;align-items:center;width:220px;font-size:12px">%s<span>Yamora</span></div>' % (bg, fg, svg_tile(key, 16, rx=22)))
-        fav += ('<h3>Concept %s — %s</h3><div class="row">' % (key.upper(), c["name"]) +
-                tilecard('<div style="display:flex;gap:14px;align-items:flex-end">%s</div>' % "".join(svg_tile(key, s, rx=22) for s in (16, 32, 48, 96, 180)), "Favicon / touch icon at 16 / 32 / 48 / 96 / 180 px (tile)", "light") +
-                tilecard('<div style="display:flex;gap:14px;align-items:flex-end">%s</div>' % "".join(svg_glyph(key, INDIGO, MINT_LIGHT if c["accent"] else INDIGO, s, pad=0.04) for s in (16, 32, 48)), "Glyph-only favicon on light (more legible at 16 px)", "white") +
-                tilecard(tab("l", "#E8EAF0", "#1F1F1F") + '<div style="height:6px;background:#E8EAF0;width:220px"></div>', "Browser tab mock, light", "light") +
-                tilecard(tab("d", "#35363A", "#E8EAED"), "Browser tab mock, dark", "dark") + "</div>")
-    S.append(section("s4", "4 · Notification icon at small sizes", "mock", "CONCEPTUAL MOCKUP — NOT AN APP SCREENSHOT",
-                     "Android draws a status-bar small icon as a single-colour alpha mask: the symbol is shown flat, white (or dark on light), with no gradient or accent. Detail below ≈ 2px disappears; the concepts use only two heavy shapes.", notif))
-    S.append(section("s5", "5 · System splash screen", "mock", "CONCEPTUAL MOCKUP — NOT AN APP SCREENSHOT",
-                     "Android 12+ shows the app icon in a circular mask on a solid colour; the colour pair stays #F8F9FC / #111318 as today.", splash))
-    S.append(section("s6", "6 · Google Play icon, App Store icon and favicon", "mock", "CONCEPTUAL MOCKUP — NOT AN APP SCREENSHOT",
-                     "One source artwork feeds every store size. Final exports (512×512 Play, 1024×1024 App Store, ICO/PNG favicons) wait for symbol approval.", stores + fav))
-
-    # 7 clear space + minimum size
+    il = B.icon_layout()
+    gl = lambda fy, fd, size, c=A, pad=0.14: glyph_svg(c, fy, fd, size, pad)
+    S = ['<h1>Yamora — brand review sheet</h1><p class="sub">Approved direction: wordmark <b>yamora.</b>, tagline <b>Languages and beyond.</b>, '
+         'Brand Symbol <b>Concept A — Baseline</b>, Inter Display Bold / Medium, <code>#3B5BDB</code> / <code>#748FFC</code>. '
+         'Artwork labelled <i>approved</i> is final; the screens and icon-under-mask images are <b>conceptual mockups, not application screenshots</b> '
+         '(no device or emulator was available). Concepts B and C are historical alternatives.</p>'
+         '<span class="banner appr">APPROVED ARTWORK</span> <span class="banner mock">CONCEPTUAL MOCKUP — NOT AN APP SCREENSHOT</span> <span class="banner hist">HISTORICAL ALTERNATIVE — NOT SELECTED</span>']
+    # 1
+    S.append(sec("s1", "1 · Wordmark, brand lockup and cropped wordmark", "appr", APPROVED,
+                 "Outlined Inter Display Bold / Medium. The cropped wordmark is a tight-bounds variant for compact top bars; the master artwork is unchanged.",
+                 '<div class="row">%s</div>' % "".join([
+                     tc(B.wordmark_svg(INDIGO, 300), "Wordmark, light · #3B5BDB", "light"),
+                     tc(B.wordmark_svg(INDIGO_DARK, 300), "Wordmark, dark · #748FFC", "dark"),
+                     tc(B.wordmark_svg(INDIGO, 300, lockup=True, tag=TAG_LIGHT), "Brand lockup, light", "light"),
+                     tc(B.wordmark_svg(INDIGO_DARK, 300, lockup=True, tag=TAG_DARK), "Brand lockup, dark", "dark"),
+                     tc(B.wordmark_svg(INDIGO, 220, cropped=True), "Cropped wordmark (top bars), light", "white"),
+                     tc(B.wordmark_svg(INDIGO_DARK, 220, cropped=True), "Cropped wordmark, dark", "dark")])))
+    # 2
+    r = '<div class="row">'
+    r += tc(gl(INDIGO, INDIGO, 150), "Light background", "light") + tc(gl(INDIGO_DARK, INDIGO_DARK, 150), "Dark background", "dark")
+    r += tc(gl("#000", "#000", 150), "Monochrome, black", "white") + tc(gl("#fff", "#fff", 150), "Monochrome, white", "black")
+    r += tc(tile_svg(A, il, 150, rx=22), "App-icon tile (launcher gradient)", "light")
+    r += tc("".join(gl(INDIGO, INDIGO, s) for s in (48, 32, 24, 16)), "Small sizes: 48 / 32 / 24 / 16 px", "light") + "</div>"
+    hist = ""
+    for key in ("b", "c"):
+        c = CONCEPTS[key]
+        dl = B.MINT_LIGHT if c["accent"] else INDIGO
+        dd = B.MINT_DARK if c["accent"] else INDIGO_DARK
+        hist += '<h3>Concept %s — %s (not selected)</h3><div class="row">' % (key.upper(), c["name"])
+        hist += tc(gl(INDIGO, dl, 110, c), "Light", "light") + tc(gl(INDIGO_DARK, dd, 110, c), "Dark", "dark") + tc(gl("#000", "#000", 110, c), "Monochrome", "white")
+        hist += tc(tile_svg(c, B.layout(c, 108, 31.5), 110, rx=22), "Tile", "light") + "</div>"
+    S.append(sec("s2", "2 · Brand Symbol — Concept A (Baseline)", "appr", APPROVED,
+                 "The wordmark's own <code>y</code> and period outlines (no text, no system font), set on the baseline with an 8-unit gap; centred optically (halfway between the bounding-box centre and the ink centroid).", r))
+    S.append(sec("s2h", "Historical design alternatives", "hist", HIST_B,
+                 "Explored before approval and kept only for the design record. Not for use in the product, stores or marketing.", hist))
+    # 3
+    m = '<div class="row">'
+    for name, d in MASKS.items():
+        m += tc(masked_svg(d, 120), name, "light")
+    m += tc(masked_svg(MASKS["Circle"], 200, guides=True), "Circle with guides: 66 dp safe zone (dashed) and mask edge", "light")
+    m += tc('<div style="display:flex;gap:8px">%s%s</div>' % (masked_svg(MASKS["Circle"], 120, mono=dict(bg="#E7ECFF", fg="#162B87")), masked_svg(MASKS["Circle"], 120, mono=dict(bg="#25346B", fg="#E7ECFF"))),
+            "Themed (monochrome) icon, light / dark — approximated tones", "light") + "</div>"
+    x0, y0, x1, y1, rmax = B.ink_extent(A, il)
+    S.append(sec("s3", "3 · Android adaptive launcher and themed icon", "mock", MOCK,
+                 "Rendered from the same geometry as the shipped drawables. Ink radius %s dp ≤ 33 dp (66 dp safe zone); ink box %s×%s dp." % (f(rmax), f(x1 - x0), f(y1 - y0)), m))
+    # 4
+    nl = B.notification_layout()
+    sz = lambda col, s: layer_svg(A, nl, col, 24, "").replace('<svg ', '<svg width="%s" height="%s" ' % (s, s), 1)
+    noti = '<div class="row">'
+    noti += tc('<div class="statusbar" style="background:#1F1F1F">%s</div>' % "".join(sz("#FFFFFF", s) for s in (16, 24, 32, 48, 72)), "Status bar, white on dark — 16 / 24 / 32 / 48 / 72 px", "dark")
+    noti += tc('<div class="statusbar" style="background:#F1F3F9">%s</div>' % "".join(sz("#1F1F1F", s) for s in (16, 24, 32, 48, 72)), "Status bar, dark on light", "light")
+    circ = '<div style="width:40px;height:40px;border-radius:50%%;background:%s;display:flex;align-items:center;justify-content:center">%s</div>' % (INDIGO, sz("#FFFFFF", 24))
+    noti += tc('<div class="noti" style="background:#2B2F3A;color:#E6E8EE">%s<div><b>Time to study</b><div style="font-size:13px;color:#B7BCC9">12 cards are ready to review.</div></div></div>' % circ, "Notification shade: small icon with the brand colour", "dark") + "</div>"
+    S.append(sec("s4", "4 · Notification icon", "mock", MOCK, "A 24 dp monochrome alpha silhouette (20 dp ink width, 2 dp padding); Android supplies the tint. Sample text is illustrative.", noti))
+    # 5
+    sp = lambda bg, border: ('<div style="width:200px;height:380px;border-radius:22px;background:%s;display:flex;align-items:center;justify-content:center;border:2px solid %s">%s</div>' % (bg, border, splash_svg(144)))
+    S.append(sec("s5", "5 · System splash screen", "mock", MOCK,
+                 "288 dp canvas shown at half scale: the brand disc is 152 dp, inside the 160 dp safe circle. The splash only appears while the app starts (no custom delay).",
+                 '<div class="row">%s%s%s</div>' % (tc(sp(BG_LIGHT, "#C4C9D4"), "Light splash on #F8F9FC", "white"), tc(sp(BG_DARK, "#3A3F4D"), "Dark splash on #111318", "dark"),
+                                                      tc(splash_svg(288, guides=True), "Guides: 160 dp safe circle (red) and 192 dp mask (orange)", "light"))))
+    # 6
+    tile = lambda s, rx=0: tile_svg(A, il, s, rx=rx)
+    fav = lambda s: tile_svg(A, B.favicon_layout(), s, rx=22)
+    st = '<div class="row">' + tc(tile(128, 20), "Google Play icon, 512×512 full-bleed opaque square (Play applies its own mask; ≈20% shown)", "light")
+    st += tc(tile(128, 22.37), "App Store icon master, 1024×1024 opaque, no pre-rounded corners (iOS mask ≈22% shown)", "light")
+    st += tc(tile(128), "The exported masters: full-bleed square, no alpha channel", "light") + "</div>"
+    st += '<h3>Website favicon set</h3><div class="row">' + tc('<div style="display:flex;gap:14px;align-items:flex-end">%s</div>' % "".join(fav(s) for s in (16, 32, 48, 96, 180)), "favicon.svg at 16 / 32 / 48 / 96 / 180 px (larger glyph, rounded tile)", "light") + "</div>"
+    S.append(sec("s6", "6 · Google Play, App Store and favicon", "mock", MOCK, "Mask and corner radii are approximations for review; the exported PNG files are in <code>assets/store/</code> and <code>assets/favicon/</code>.", st))
+    # 7
     xh = 48.2
     ink = (64.2, 15.0, 375.8, 80.8)
     cx0, cy0, cx1, cy1 = ink[0] - xh, ink[1] - xh, ink[2] + xh, ink[3] + xh
-    clear_extra = ('<rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="#FF3B6B" stroke-dasharray="4 3" stroke-width="1"/>' % (f(cx0), f(cy0), f(cx1 - cx0), f(cy1 - cy0)) +
-                   '<rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="#2F9E44" stroke-width="1"/>' % (f(ink[0]), f(ink[1]), f(ink[2] - ink[0]), f(ink[3] - ink[1])) +
-                   '<rect x="%s" y="%s" width="%s" height="%s" fill="#FF3B6B" opacity=".25"/>' % (f(cx0), f(ink[1]), f(xh), f(xh)) +
-                   '<text x="%s" y="%s" font-size="22" fill="#FF3B6B" text-anchor="middle" font-family="Arial">x</text>' % (f(cx0 + xh / 2), f(ink[1] + xh / 2 + 7)))
-    lk_ink = (64.2, 15.0, 375.8, 133.6)
-    lcx0, lcy0, lcx1, lcy1 = lk_ink[0] - xh, lk_ink[1] - xh, lk_ink[2] + xh, lk_ink[3] + xh
-    lk_extra = ('<rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="#FF3B6B" stroke-dasharray="4 3" stroke-width="1"/>' % (f(lcx0), f(lcy0), f(lcx1 - lcx0), f(lcy1 - lcy0)) +
-                '<rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="#2F9E44" stroke-width="1"/>' % (f(lk_ink[0]), f(lk_ink[1]), f(lk_ink[2] - lk_ink[0]), f(lk_ink[3] - lk_ink[1])))
-    cs = "".join([
-        tilecard(wordmark_svg(INDIGO, 380, extra=clear_extra, viewbox="%s %s %s %s" % (f(cx0 - 6), f(cy0 - 6), f(cx1 - cx0 + 12), f(cy1 - cy0 + 12))),
-                 "Wordmark clear space (proposed): x = height of the “a” ≈ 48 units on every side, measured from the ink (green)", "white"),
-        tilecard(wordmark_svg(INDIGO, 380, lockup=True, tag="#475569", extra=lk_extra).replace('viewBox="0 0 440 155"', 'viewBox="%s %s %s %s"' % (f(lcx0 - 6), f(lcy0 - 6), f(lcx1 - lcx0 + 12), f(lcy1 - lcy0 + 12))),
-                 "Lockup clear space (same x)", "white"),
-    ])
-    ms = "".join(tilecard(wordmark_svg(INDIGO, w), "Wordmark artwork width %d px%s" % (w, " — proposed minimum" if w == 72 else ""), "white") for w in (72, 96, 160))
-    ms += "".join(tilecard(wordmark_svg(INDIGO, w, lockup=True, tag="#475569"), "Lockup artwork width %d px%s" % (w, " — proposed minimum" if w == 192 else (" — too small: tagline illegible" if w == 120 else "")), "white") for w in (120, 192, 260))
-    S.append(section("s7", "7 · Clear space and minimum sizes (proposed)", "prelim", "PRELIMINARY CONCEPTS",
-                     "Shown at 1× CSS pixels. Minimum artwork width: wordmark 72 px, lockup 192 px (the tagline's capital height stays ≥ 7 px).",
-                     '<div class="row">%s</div><h3>Minimum sizes</h3><div class="row">%s</div>' % (cs, ms)))
-
-    # 8 GitHub social preview
-    S.append(section("s8", "8 · GitHub social preview (1280×640)", "prelim", "PRELIMINARY CONCEPTS",
-                     "Proposed file <code>docs/brand/assets/yamora-social-preview-draft.png</code>. Not applied to the repository.",
-                     '<img src="../assets/yamora-social-preview-draft.png" style="width:640px;border:1px solid #D5DAE4;border-radius:8px"/>'))
-
-    # 9 Home / Welcome / About mockups
-    home = '<div class="row">%s%s%s</div>' % (mock_home("light"), mock_home("dark"), mock_home("light", rtl=True))
-    S.append(section("s9", "9 · Proposed Home header (wordmark in the top bar)", "mock", "CONCEPTUAL MOCKUP — NOT AN APP SCREENSHOT",
-                     "Light, dark and right-to-left (Persian). In RTL the bar mirrors but the wordmark stays left-to-right: its dot stays on the right. Built from the app's tokens (Indigo Slate, Clean Light / Material Dark).", home))
-    wa = '<div class="row">%s%s%s%s</div>' % (mock_welcome("light"), mock_welcome("dark"), mock_about("light"), mock_about("dark"))
-    S.append(section("s10", "10 · Proposed Welcome and About usage (brand lockup)", "mock", "CONCEPTUAL MOCKUP — NOT AN APP SCREENSHOT",
-                     "The lockup sits at the top of the Welcome card (shown when a workspace has no cards) and at the top of the expanded About section. Real strings from the app are used; layout is approximate.", wa))
-    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Yamora brand review sheet (preliminary)</title><style>%s</style></head><body><div class="wrap">%s</div></body></html>' % (CSS, "".join(S))
+    ex = ('<rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="#FF3B6B" stroke-dasharray="4 3" stroke-width="1"/>' % (f(cx0), f(cy0), f(cx1 - cx0), f(cy1 - cy0)) +
+          '<rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="#2F9E44" stroke-width="1"/>' % (f(ink[0]), f(ink[1]), f(ink[2] - ink[0]), f(ink[3] - ink[1])) +
+          '<rect x="%s" y="%s" width="%s" height="%s" fill="#FF3B6B" opacity=".25"/>' % (f(cx0), f(ink[1]), f(xh), f(xh)))
+    lk = (64.2, 15.0, 375.8, 133.6)
+    lx0, ly0, lx1, ly1 = lk[0] - xh, lk[1] - xh, lk[2] + xh, lk[3] + xh
+    ex2 = ('<rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="#FF3B6B" stroke-dasharray="4 3" stroke-width="1"/>' % (f(lx0), f(ly0), f(lx1 - lx0), f(ly1 - ly0)) +
+           '<rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="#2F9E44" stroke-width="1"/>' % (f(lk[0]), f(lk[1]), f(lk[2] - lk[0]), f(lk[3] - lk[1])))
+    pad = lambda a, b, c_, d: "%s %s %s %s" % (f(a - 6), f(b - 6), f(c_ - a + 12), f(d - b + 12))
+    cs = tc(B.wordmark_svg(INDIGO, 380, extra=ex, viewbox=pad(cx0, cy0, cx1, cy1)), "Wordmark clear space: x = height of the “a” ≈ 48 units on every side, measured from the ink (green)", "white")
+    cs += tc(B.wordmark_svg(INDIGO, 380, lockup=True, tag=TAG_LIGHT, extra=ex2, viewbox=pad(lx0, ly0, lx1, ly1)), "Lockup clear space (same x)", "white")
+    sym_x = 0.5 * 71.7
+    ms = "".join(tc(B.wordmark_svg(INDIGO, w), "Wordmark artwork width %d px%s" % (w, " — minimum" if w == 72 else ""), "white") for w in (72, 96, 160))
+    ms += "".join(tc(B.wordmark_svg(INDIGO, w, lockup=True, tag=TAG_LIGHT), "Lockup artwork width %d px%s" % (w, " — minimum" if w == 192 else (" — too small" if w == 120 else "")), "white") for w in (120, 192, 260))
+    ms += tc("".join(gl(INDIGO, INDIGO, s) for s in (16, 24, 32, 48)), "Brand Symbol: 16 px absolute minimum (favicon), 24 px preferred", "white")
+    S.append(sec("s7", "7 · Clear space and minimum sizes", "appr", APPROVED,
+                 "Shown at 1× CSS pixels. Minimum artwork width: wordmark 72 px, cropped wordmark 64 px, lockup 192 px, symbol 16 px (24 px preferred).",
+                 '<div class="row">%s</div><h3>Minimum sizes</h3><div class="row">%s</div>' % (cs, ms)))
+    S.append(sec("s8", "8 · GitHub social preview (1280×640)", "appr", APPROVED,
+                 "<code>docs/brand/assets/yamora-social-preview.png</code>. Prepared only: it is not applied to the repository settings.",
+                 '<img src="../assets/yamora-social-preview.png" style="width:640px;border:1px solid #D5DAE4;border-radius:8px"/>'))
+    S.append(sec("s9", "9 · Home header (cropped wordmark in the top bar)", "mock", MOCK,
+                 "Light, dark and right-to-left (Persian). The bar mirrors in RTL; the wordmark art stays left-to-right (its dot stays on the right). Drawn from the app's tokens; not a screenshot.",
+                 '<div class="row">%s%s%s</div>' % (mock_home("light"), mock_home("dark"), mock_home("light", rtl=True))))
+    S.append(sec("s10", "10 · Welcome and About (brand lockup)", "mock", MOCK,
+                 "The lockup sits at the top of the existing Welcome card and of the expanded About section. Strings are the app's own; layout is approximate.",
+                 '<div class="row">%s%s%s%s</div>' % (phone(top_bar("light", '<div class="plain" style="color:#0F172A">Settings</div>') + '<div class="scr">' + card("light", '<div style="display:flex;justify-content:center;margin:2px 0 10px">%s</div><div class="ct" style="color:#0F172A">Welcome to Yamora</div><div class="cm" style="color:#5A6272">Add your first card to start building your vocabulary.</div>%s' % (B.wordmark_svg(INDIGO, 190, lockup=True, tag="#5A6272"), button("light", "Add a card"))) + '</div>', "light"), "",
+                                                           mock_about("light"), mock_about("dark"))))
+    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Yamora brand review sheet</title><style>%s</style></head><body><div class="wrap">%s</div></body></html>' % (CSS, "".join(S))
 
 
 if __name__ == "__main__":
-    build_files()
-    with open(os.path.join(PREVIEWS, "review-sheet.html"), "w", encoding="utf-8") as fh:
-        fh.write(build_sheet())
-    print("symbols ->", SYMBOLS)
-    print("sheet   ->", os.path.join(PREVIEWS, "review-sheet.html"))
+    build_masters()
+    B.write_android_drawables()
+    build_exports()
+    write(os.path.join(PREVIEWS, "review-sheet.html"), build_sheet())
+    print("masters, Android drawables, export manifest and review sheet written")

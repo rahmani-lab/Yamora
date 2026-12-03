@@ -96,6 +96,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rahmanilab.yamora.BuildConfig
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.backup.BackupFileNames
+import com.rahmanilab.yamora.ui.components.YamoraBrandLockup
 import com.rahmanilab.yamora.ui.backup.BundleImportViewModel
 import com.rahmanilab.yamora.ui.backup.ImportPreviewDialog
 import com.rahmanilab.yamora.data.preferences.model.SchedulerType
@@ -830,6 +831,9 @@ fun SettingsScreen(
                 expandedId = expandedSectionId,
                 onToggle = toggleSection
             ) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    YamoraBrandLockup(width = 200.dp)
+                }
                 Text(stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium)
                 Text(
                     stringResource(R.string.settings_about_desc),
