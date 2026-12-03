@@ -19,7 +19,7 @@
 | Home | `TopAppBar` title is now the cropped wordmark (104 dp wide) instead of plain text; the workspace button and everything else are unchanged | `ui/home/HomeScreen.kt` |
 | Welcome | The existing `WelcomeCard` (shown only when a workspace has no cards) gets the brand lockup above its title; no onboarding flow was added | `ui/home/HomeScreen.kt` |
 | About | The expanded About section gets the brand lockup above the version line | `ui/settings/SettingsScreen.kt` |
-| Contrast guard | `BrandContrastTest` checks wordmark and tagline against the 16 palette × surface combinations | `app/src/test/.../ui/theme/BrandContrastTest.kt` |
+| Contrast guard | `BrandContrastTest` checks wordmark and tagline against all 20 palette × surface combinations (5 palettes incl. Indigo Mist × 4 surfaces) | `app/src/test/.../ui/theme/BrandContrastTest.kt` |
 
 Preserved: application ID and namespace, storage and backup contracts, palettes and surface modes,
 navigation, RTL behaviour, localisation, and the startup path. No new dependency was added.
@@ -66,7 +66,7 @@ Dark pair.
 
 ### 2.6 Compose component behaviour
 - `BrandTint.Theme` (default): wordmark = `colorScheme.primary`, tagline = `onSurfaceVariant`, so it follows
-  all 4 palettes × 4 surface modes and light/dark. All 16 combinations pass the 4.5:1 target (guide §6).
+  all 5 palettes × 4 surface modes and light/dark. All 20 combinations pass the 4.5:1 target (guide §6).
   `BrandTint.Fixed`: the brand colours `#3B5BDB`/`#748FFC` and `#475569`/`#A9AFBD`.
 - The artwork is drawn inside `LocalLayoutDirection = Ltr`; the VectorDrawables set `autoMirrored="false"`;
   the caller's modifier is applied outside that scope.

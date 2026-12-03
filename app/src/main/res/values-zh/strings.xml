@@ -451,4 +451,11 @@
     <string name="settings_summary_practice_styles">智能练习题型</string>
     <string name="settings_summary_writing_prompts">写作与语法提示</string>
     <string name="settings_summary_data">导出、导入和备份</string>
+    <!-- Design foundations: Indigo Mist palette name and component state labels -->
+    <string name="palette_indigo_mist">靛蓝薄雾</string>
+    <string name="yamora_status_success">成功</string>
+    <string name="yamora_status_warning">警告</string>
+    <string name="yamora_status_error">错误</string>
+    <string name="yamora_status_info">信息</string>
+    <string name="yamora_state_loading">加载中</string>
 </resources>

@@ -456,4 +456,11 @@
     <string name="settings_summary_practice_styles">أنماط أسئلة التدريب الذكي</string>
     <string name="settings_summary_writing_prompts">مطالبات الكتابة والقواعد</string>
     <string name="settings_summary_data">التصدير والاستيراد والنسخ الاحتياطي</string>
+    <!-- Design foundations: Indigo Mist palette name and component state labels -->
+    <string name="palette_indigo_mist">نيلي ضبابي</string>
+    <string name="yamora_status_success">نجاح</string>
+    <string name="yamora_status_warning">تحذير</string>
+    <string name="yamora_status_error">خطأ</string>
+    <string name="yamora_status_info">معلومات</string>
+    <string name="yamora_state_loading">جارٍ التحميل</string>
 </resources>
