@@ -202,8 +202,7 @@ class LlmClient {
         const val TEMPERATURE = 0.2
 
         /** OpenRouter's recommended attribution headers. */
-        /** Attribution URL only; left unchanged until a Yamora domain is confirmed. */
-        const val OPENROUTER_REFERER = "https://lingodo.app"
+        const val OPENROUTER_REFERER = "https://github.com/rahmani-lab/Yamora"
         const val OPENROUTER_TITLE = "Yamora"
     }
 }

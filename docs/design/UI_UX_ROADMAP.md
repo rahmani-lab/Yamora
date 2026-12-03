@@ -13,7 +13,7 @@ No release dates are assumed. Stage gates below define readiness rather than dea
 | Stage | Status | Deliverables | Exit criteria |
 |---|---|---|---|
 | 01 — UI/UX Audit | Initial report available | Existing UI inventory, theme and component audit, issues and iOS coupling | Confirm report against target branch; capture actual screen baselines, including dark and RTL. |
-| 02 — Visual Identity & Art Direction | Modern Premium approved; concepts pending | Moodboard, visual alternatives, representative screen concepts | Owner approves coherent visual direction and representative layouts; accessibility and multilingual constraints considered. |
+| 02 — Visual Identity & Art Direction | Modern Premium approved; concepts pending | Moodboard, visual alternatives, representative screen concepts | Project maintainers approve coherent visual direction and representative layouts; accessibility and multilingual constraints considered. |
 | 03 — Design Documentation | Drafts prepared | Vision, system specification, roadmap | Review and approve scope, preservation rules and candidate decisions; record unresolved items explicitly. |
 | 04 — Design Tokens & Foundations | Not started | Approved token schema and values, Android mappings, theme previews | No unapproved visual changes; token mappings validated; palette/surface options preserved; semantic roles independently tested. |
 | 05 — Component Library | Not started | Shared components, previews and state contracts | Components handle normal, disabled, selected, loading, error and applicable RTL/large-text states; regressions checked. |

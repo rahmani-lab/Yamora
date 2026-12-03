@@ -2,7 +2,7 @@
 
 **Version:** 0.1 · **Status:** Direction approved; detailed design proposals pending validation
 
-**Brand:** Yamora (pronounced Ya-mo-ra; always written "Yamora" in Latin script, in every locale) · **Tagline:** Languages and beyond. · **Developer:** Rahmani Lab · **Product category:** Personal Learning Platform (primary focus: Language Learning; secondary focus: General Learning)
+**Brand:** Yamora (pronounced Ya-mo-ra; always written "Yamora" in Latin script, in every locale) · **Tagline:** Languages and beyond. · **Maintainer / developer:** Rahmani Lab · **Product category:** Personal Learning Platform (primary focus: Language Learning; secondary focus: General Learning)
 
 > Premium by design.
 > Free by principle.
@@ -10,6 +10,10 @@
 > Simple by intention.
 
 ## 1. Product purpose
+
+**Mission.** Yamora aims to make effective, intelligent, and high-quality learning accessible to everyone, regardless of their financial circumstances. Starting with languages and extending beyond them, Yamora combines evidence-informed learning techniques, thoughtful design, personalized practice, and optional AI assistance in a free and open-source learning platform.
+
+Yamora is an independent, community-oriented, open-source project (MIT license), developed at https://github.com/rahmani-lab/Yamora.
 
 Yamora is a free, offline-first vocabulary learning app intended for Android and iOS, positioned as a personal learning platform with a primary focus on language learning and a secondary focus on general learning. It helps people collect words encountered in real life, understand them in context, review them at suitable intervals, and practice using them. Its goal is useful, sustainable learning, not scientific novelty. Learning science and AI support this goal; neither should add unnecessary complexity.
 
@@ -81,6 +85,8 @@ These are experience goals rather than finalized screen layouts. The current rou
 - Beta feedback demonstrates improved clarity and comfort; visual appeal is assessed with real users rather than only internal preferences.
 
 ## 7. Decisions and boundaries
+
+**Open-source commitments (principles; not feature claims):** free forever; open source under the MIT license; community-oriented and welcoming to contributors; no mandatory subscriptions or paid feature tiers; no advertisements; no mandatory account for core learning functionality; no sale of user data; offline-first and privacy-first; AI-enhanced, not AI-dependent (optional third-party AI services may require the user's own API key and may incur provider costs); accessible regardless of financial circumstances; professional product quality without commercial paywalls. Where a commitment is not yet reflected in the product, this document treats it as a requirement for future work, not as an existing capability.
 
 **Approved:** free practical product; Modern Premium direction; preserve existing capabilities, palette/surface options, RTL and offline-first design; design documentation before implementation; plan for future iOS.
 

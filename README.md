@@ -7,7 +7,7 @@ personalized practice, and learning analytics. Built for language learning and b
 
 | | |
 |---|---|
-| Developer | Rahmani Lab |
+| Maintainer / developer | Rahmani Lab |
 | Category | Personal Learning Platform |
 | Primary focus | Language learning |
 | Secondary focus | General learning |
@@ -22,9 +22,38 @@ personalized practice, and learning analytics. Built for language learning and b
 > Intelligent by nature.
 > Simple by intention.
 
-> **Status.** Yamora was previously developed under the names *Lexico* and *LingoDo*. This
-> repository (GitHub name `Lexico`) has not been renamed; only the product, package and
-> application ID have. The app is pre-release (not yet published on Google Play).
+> **Status.** Yamora is an independent, community-oriented, open-source project, developed in its
+> own repository: <https://github.com/rahmani-lab/Yamora>. Its code began as a continuation of the
+> LingoDo app (`rahmani-lab/Lexico`), which remains available as a separate project. The app is
+> pre-release (not yet published on Google Play).
+
+## Mission
+
+Yamora aims to make effective, intelligent, and high-quality learning accessible to everyone,
+regardless of their financial circumstances.
+
+Starting with languages and extending beyond them, Yamora combines evidence-informed learning
+techniques, thoughtful design, personalized practice, and optional AI assistance in a free and
+open-source learning platform.
+
+## Project commitments
+
+These are the principles the project is built on and will be held to. The right-hand column says
+what is already true of the code in this repository, so commitments are not mistaken for features.
+
+| Commitment | Status in this repository |
+|---|---|
+| **Free forever** — no mandatory subscriptions, no paid feature tiers | Principle. Nothing in the app is paywalled. |
+| **Open source** under the [MIT license](LICENSE) | In place. |
+| **No advertisements** | The app contains no advertising SDK. |
+| **No mandatory account** for core learning | Core learning works with no account or sign-in. |
+| **No sale of user data** | The app contains no analytics or telemetry SDK and sends nothing to a Yamora server. |
+| **Offline-first and privacy-first** | Study, review, search and backup are local. The network is used only for optional features you trigger (dictionary lookup, AI, translation-model download). |
+| **AI-enhanced, not AI-dependent** | Optional and bring-your-own-key. Third-party AI providers may charge you directly; Yamora never proxies your key. |
+| **Accessible regardless of financial circumstances** | Principle that guides scope and priorities. |
+| **Community-oriented and welcoming to contributors** | Contributions are welcome through issues and pull requests. |
+
+Planned work (see below) will be held to the same commitments.
 
 Design documentation lives in [`docs/design/`](docs/design/): [Design Vision](docs/design/DESIGN_VISION.md),
 [Design System](docs/design/DESIGN_SYSTEM.md) and [UI/UX Roadmap](docs/design/UI_UX_ROADMAP.md).
@@ -237,6 +266,12 @@ Or simply open the project in Android Studio and press **Run**.
 - `RebrandCompatibilityTest` — `yamora` export file names, and legacy LingoDo/Lexico bundle/backup
   compatibility (format id `lingodo-bundle`, database file `lingodo.db`)
 
+## Contributing
+Yamora is community-oriented and welcomes contributors of every experience level: bug reports,
+translations, accessibility feedback, documentation and code. Please open an issue to discuss a
+change, or send a pull request. Keep changes focused, and keep the project commitments above
+intact (offline-first, no ads, no mandatory accounts, privacy-first).
+
 ## Legacy names (compatibility)
 Files exported by earlier builds (`lingodo-*.json`, `*.lingodo.json`, `lexico-*`) still import, and
 the on-disk identifiers `lingodo.db`, the bundle format id `lingodo-bundle` and the Keystore alias
@@ -247,4 +282,4 @@ re-enter any AI API keys.
 ---
 
 ## License
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Copyright notices are preserved as written.
