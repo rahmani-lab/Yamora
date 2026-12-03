@@ -1,30 +1,101 @@
+# Dependabot configuration for Yamora.
+#
+# Policy (see docs/maintenance/DEPENDENCY_POLICY.md):
+#   * Never auto-merge. Every update is a normal PR that must pass Android CI and be merged by the maintainer.
+#   * Keep the build toolchain (Gradle, AGP, Kotlin, KSP, Compose compiler) out of routine updates: those move
+#     together as one coordinated migration (docs/maintenance/ANDROID_SDK_MIGRATION_PLAN.md).
+#   * Do not batch unrelated or potentially incompatible upgrades into one PR.
+#   * Security updates stay on. They use their own fixed limit of 10 open PRs and ignore `schedule`,
+#     `open-pull-requests-limit` and `cooldown`, so these settings only throttle routine version updates.
+#
+# Note: `ignore` rules also apply to security-update PRs for the matched dependency (GitHub docs: "ignore"
+# in the Dependabot options reference). The toolchain ignores below are therefore limited to minor and
+# major updates, and there is deliberately no blanket "ignore everything" rule. Dependabot *alerts* are
+# independent of this file and still fire for ignored dependencies.
+#
+# Groups have no schedule of their own; scheduling is set per package ecosystem.
+
 version: 2
 
 updates:
-  # Gradle dependencies, including the version catalog (gradle/libs.versions.toml) and plugins.
+  # ---------------------------------------------------------------------------------------------
+  # Gradle: version catalog (gradle/libs.versions.toml), plugins and the Gradle wrapper.
+  # ---------------------------------------------------------------------------------------------
   - package-ecosystem: gradle
     directory: "/"
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+      day: monday
+    open-pull-requests-limit: 3
     commit-message:
       prefix: "chore(deps)"
-    groups:
-      gradle-minor-and-patch:
-        update-types:
-          - minor
-          - patch
 
-  # Versions of the actions used in .github/workflows.
+    groups:
+      # AndroidX patch releases are low risk and related, so they share one PR. AndroidX minor and
+      # major updates are intentionally NOT grouped: they can require a newer compileSdk/AGP and must
+      # fail (or pass) in isolation. Anything not matched by a group gets its own PR.
+      androidx-patch:
+        patterns:
+          - "androidx.*"
+        update-types:
+          - "patch"
+
+    ignore:
+      # --- Coordinated toolchain: Gradle wrapper, AGP, Kotlin, KSP, Compose compiler --------------
+      # These versions are tightly coupled (AGP 9 needs Gradle >= 9.6 and built-in Kotlin; KSP must
+      # match the Kotlin and AGP versions; the Compose compiler is the Kotlin compose plugin).
+      # Minor and major updates are migration work; remove these entries when the migration PR lands.
+      - dependency-name: "gradle-wrapper"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+
+      # Android Gradle Plugin (plugin ids used in gradle/libs.versions.toml, plus the classic artifact).
+      - dependency-name: "com.android.application"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "com.android.library"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "com.android.tools.build:gradle"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+
+      # Kotlin plugins (android, compose compiler, serialization) share one version, and Kotlin artifacts.
+      - dependency-name: "org.jetbrains.kotlin.*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "org.jetbrains.kotlin:*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+
+      # Legacy Compose compiler artifact (the compose plugin above is the current one).
+      - dependency-name: "androidx.compose.compiler:*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+
+      # KSP: the version string is "<kotlin>-<ksp>", so Dependabot's semver level is unreliable; ignore
+      # both levels and let the migration PR choose the matching pair.
+      - dependency-name: "com.google.devtools.ksp"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "com.google.devtools.ksp:*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+
+  # ---------------------------------------------------------------------------------------------
+  # GitHub Actions used by .github/workflows.
+  # ---------------------------------------------------------------------------------------------
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(ci)"
+
     groups:
+      # Compatible (minor/patch) action updates travel together. Major action bumps get their own PR so
+      # that their runner/Node requirements and behaviour changes are reviewed one at a time.
       actions-minor-and-patch:
+        patterns:
+          - "*"
         update-types:
-          - minor
-          - patch
+          - "minor"
+          - "patch"
+
+    ignore:
+      # gradle/actions v6 enables the proprietary "Enhanced Caching" provider by default. We stay on v5
+      # (open-source caching) until a future maintenance update evaluates v6's `cache-provider: basic`.
+      - dependency-name: "gradle/actions"
+        update-types: ["version-update:semver-major"]
