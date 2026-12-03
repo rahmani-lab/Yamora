@@ -10,6 +10,9 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import com.rahmanilab.yamora.data.preferences.model.BrandPalette
 import com.rahmanilab.yamora.data.preferences.model.SurfaceMode
+import com.rahmanilab.yamora.ui.theme.tokens.MistTone
+import com.rahmanilab.yamora.ui.theme.tokens.SurfaceKind
+import com.rahmanilab.yamora.ui.theme.tokens.YamoraMist
 
 /** The four colours a brand palette defines for one brightness. */
 @Immutable
@@ -32,7 +35,9 @@ data class SurfaceColors(
     val background: Color,
     val surface: Color,
     val surfaceVariant: Color,
-    val dark: Boolean
+    val dark: Boolean,
+    /** Which of the four concrete surface modes this is (SYSTEM resolves to one of them). */
+    val kind: SurfaceKind
 )
 
 /** Brand palettes. The first (Indigo Slate) is the default. */
@@ -62,12 +67,30 @@ fun paletteColors(palette: BrandPalette): PaletteColors = when (palette) {
         light = PaletteSide(Color(0xFFC2410C), Color(0xFF334155), Color(0xFFFFEDD5), Color(0xFF6C2205)),
         dark = PaletteSide(Color(0xFFFB923C), Color(0xFF94A3B8), Color(0xFF5A220B), Color(0xFFFFEDD5))
     )
+    // Indigo Mist (opt-in): Yamora Indigo accent; a cool mist-blue secondary and soft containers.
+    // Its surface, text and border refinements live in YamoraMist (see neutralTone).
+    BrandPalette.INDIGO_MIST -> PaletteColors(
+        light = PaletteSide(
+            primary = Color(0xFF3B5BDB), secondary = Color(0xFF4F6190),
+            primaryContainer = Color(0xFFE0E8FA), onPrimaryContainer = Color(0xFF162B87),
+            secondaryContainer = Color(0xFFEBF0F6), onSecondaryContainer = Color(0xFF1E293B)
+        ),
+        dark = PaletteSide(
+            primary = Color(0xFF748FFC), secondary = Color(0xFFA5B4D6),
+            primaryContainer = Color(0xFF2A3A75), onPrimaryContainer = Color(0xFFE0E8FF),
+            secondaryContainer = Color(0xFF2B3447), onSecondaryContainer = Color(0xFFE2E8F0)
+        )
+    )
 }
 
-private val CleanLight = SurfaceColors(Color(0xFFF8F9FC), Color(0xFFFFFFFF), Color(0xFFEFF2F7), dark = false)
-private val WarmPaper = SurfaceColors(Color(0xFFF7F4EC), Color(0xFFFFFDF8), Color(0xFFEDE7D8), dark = false)
-private val MaterialDark = SurfaceColors(Color(0xFF111318), Color(0xFF1B1E26), Color(0xFF252A36), dark = true)
-private val Amoled = SurfaceColors(Color(0xFF000000), Color(0xFF0E1015), Color(0xFF181B22), dark = true)
+/** Palette-specific neutral tones for [kind]; null keeps the surface mode's own tones (the four original palettes). */
+fun neutralTone(palette: BrandPalette, kind: SurfaceKind): MistTone? =
+    if (palette == BrandPalette.INDIGO_MIST) YamoraMist.tone(kind) else null
+
+private val CleanLight = SurfaceColors(Color(0xFFF8F9FC), Color(0xFFFFFFFF), Color(0xFFEFF2F7), dark = false, kind = SurfaceKind.CLEAN_LIGHT)
+private val WarmPaper = SurfaceColors(Color(0xFFF7F4EC), Color(0xFFFFFDF8), Color(0xFFEDE7D8), dark = false, kind = SurfaceKind.WARM_PAPER)
+private val MaterialDark = SurfaceColors(Color(0xFF111318), Color(0xFF1B1E26), Color(0xFF252A36), dark = true, kind = SurfaceKind.MATERIAL_DARK)
+private val Amoled = SurfaceColors(Color(0xFF000000), Color(0xFF0E1015), Color(0xFF181B22), dark = true, kind = SurfaceKind.AMOLED)
 
 /**
  * Resolves the surface colours. [SurfaceMode.SYSTEM] follows [systemDark] (Clean Light or Material
@@ -97,17 +120,20 @@ fun onColorFor(background: Color): Color {
 fun buildColorScheme(palette: BrandPalette, surface: SurfaceColors): ColorScheme {
     val side = paletteColors(palette).let { if (surface.dark) it.dark else it.light }
     // Crisp ink on light surfaces so bold titles pop; metadata keeps the softer onSurfaceVariant.
-    val onSurface = if (surface.dark) Color(0xFFE6E8EE) else Color(0xFF0F172A)
-    val onSurfaceVariant = if (surface.dark) Color(0xFFA9AFBD) else Color(0xFF5A6272)
-    val outline = if (surface.dark) Color(0xFF8A91A3) else Color(0xFF7C8497)
-    val outlineVariant = if (surface.dark) Color(0xFF363C4B) else Color(0xFFD5DAE4)
+    // Indigo Mist refines these neutrals per surface mode; the other palettes keep the defaults.
+    val tone = neutralTone(palette, surface.kind)
+    val onSurface = tone?.onSurface ?: if (surface.dark) Color(0xFFE6E8EE) else Color(0xFF0F172A)
+    val onSurfaceVariant = tone?.onSurfaceVariant ?: if (surface.dark) Color(0xFFA9AFBD) else Color(0xFF5A6272)
+    val outline = tone?.outline ?: if (surface.dark) Color(0xFF8A91A3) else Color(0xFF7C8497)
+    val outlineVariant = tone?.outlineVariant ?: if (surface.dark) Color(0xFF363C4B) else Color(0xFFD5DAE4)
     val s = surface
+    val variant = tone?.surfaceVariant ?: s.surfaceVariant
 
     // Tonal surface containers: steps between the surface and its variant (flat, no heavy shadows).
-    val low = lerp(s.surface, s.surfaceVariant, 0.35f)
-    val mid = lerp(s.surface, s.surfaceVariant, 0.55f)
-    val high = lerp(s.surface, s.surfaceVariant, 0.80f)
-    val highest = s.surfaceVariant
+    val low = lerp(s.surface, variant, 0.35f)
+    val mid = lerp(s.surface, variant, 0.55f)
+    val high = lerp(s.surface, variant, 0.80f)
+    val highest = variant
 
     val secondaryContainer = side.secondaryContainer
         ?: side.secondary.copy(alpha = if (s.dark) 0.24f else 0.16f).compositeOver(s.surface)
@@ -134,10 +160,10 @@ fun buildColorScheme(palette: BrandPalette, surface: SurfaceColors): ColorScheme
         onBackground = onSurface,
         surface = s.surface,
         onSurface = onSurface,
-        surfaceVariant = s.surfaceVariant,
+        surfaceVariant = variant,
         onSurfaceVariant = onSurfaceVariant,
         surfaceTint = side.primary,
-        surfaceDim = if (s.dark) s.background else lerp(s.background, s.surfaceVariant, 0.6f),
+        surfaceDim = if (s.dark) s.background else lerp(s.background, variant, 0.6f),
         surfaceBright = if (s.dark) highest else s.surface,
         surfaceContainerLowest = s.surface,
         surfaceContainerLow = low,

@@ -456,4 +456,11 @@
     <string name="settings_summary_practice_styles">Smart Practice question styles</string>
     <string name="settings_summary_writing_prompts">Writing &amp; grammar prompts</string>
     <string name="settings_summary_data">Export, import &amp; backup</string>
+    <!-- Design foundations: Indigo Mist palette name and component state labels -->
+    <string name="palette_indigo_mist">Indigo Mist</string>
+    <string name="yamora_status_success">Success</string>
+    <string name="yamora_status_warning">Warning</string>
+    <string name="yamora_status_error">Error</string>
+    <string name="yamora_status_info">Information</string>
+    <string name="yamora_state_loading">Loading</string>
 </resources>
