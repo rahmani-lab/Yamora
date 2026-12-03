@@ -41,6 +41,11 @@ Details to keep in mind:
   as part of (or ahead of) the migration.
 - Security-update PRs use their own fixed limit (10 open) and are not affected by `schedule`,
   `open-pull-requests-limit` or `cooldown`.
+- **Ignored toolchain security fixes are exceptions, not deferrals.** The toolchain ignores exist to stop routine
+  version churn, never to postpone a security fix. When a Dependabot alert (or advisory) affects Gradle, AGP, Kotlin,
+  KSP or the Compose compiler, the maintainer reviews it manually, the same week where practical: either apply the
+  smallest patched version through a dedicated PR with green CI, or record in the PR why the advisory does not apply.
+  Do not leave such an alert open while waiting for the coordinated migration.
 - Dependabot applies a default 3-day cooldown to version updates (not to security updates). We rely on that
   default and configure no custom `cooldown`.
 - Dependabot reads this file from the default branch only, so changes take effect after merge.
