@@ -161,6 +161,7 @@
     <string name="reminder_channel_description">تذكيرات يومية لمراجعة بطاقاتك المستحقّة.</string>
     <string name="reminder_title">حان وقت الدراسة</string>
     <plurals name="reminder_message">
+        <item quantity="zero">ليس لديك أي بطاقات جاهزة للمراجعة.</item>
         <item quantity="one">لديك بطاقة واحدة جاهزة للمراجعة.</item>
         <item quantity="two">لديك بطاقتان جاهزتان للمراجعة.</item>
         <item quantity="few">لديك %d بطاقات جاهزة للمراجعة.</item>
