@@ -452,4 +452,11 @@
     <string name="settings_summary_practice_styles">سبک پرسش‌های تمرین هوشمند</string>
     <string name="settings_summary_writing_prompts">تمرین‌های نوشتن و دستور زبان</string>
     <string name="settings_summary_data">خروجی، ورودی و پشتیبان‌گیری</string>
+    <!-- Design foundations: Indigo Mist palette name and component state labels -->
+    <string name="palette_indigo_mist">نیلی مه‌آلود</string>
+    <string name="yamora_status_success">موفق</string>
+    <string name="yamora_status_warning">هشدار</string>
+    <string name="yamora_status_error">خطا</string>
+    <string name="yamora_status_info">اطلاعات</string>
+    <string name="yamora_state_loading">در حال بارگذاری</string>
 </resources>

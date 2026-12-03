@@ -452,4 +452,11 @@
     <string name="settings_summary_practice_styles">Fragestile für Smart Practice</string>
     <string name="settings_summary_writing_prompts">Schreib- &amp; Grammatikaufgaben</string>
     <string name="settings_summary_data">Export, Import &amp; Sicherung</string>
+    <!-- Design foundations: Indigo Mist palette name and component state labels -->
+    <string name="palette_indigo_mist">Indigo Nebel</string>
+    <string name="yamora_status_success">Erfolg</string>
+    <string name="yamora_status_warning">Warnung</string>
+    <string name="yamora_status_error">Fehler</string>
+    <string name="yamora_status_info">Information</string>
+    <string name="yamora_state_loading">Wird geladen</string>
 </resources>

@@ -452,4 +452,11 @@
     <string name="settings_summary_practice_styles">Akıllı Alıştırma soru stilleri</string>
     <string name="settings_summary_writing_prompts">Yazma ve dilbilgisi istemleri</string>
     <string name="settings_summary_data">Dışa/içe aktarma ve yedekleme</string>
+    <!-- Design foundations: Indigo Mist palette name and component state labels -->
+    <string name="palette_indigo_mist">Çivit Sis</string>
+    <string name="yamora_status_success">Başarılı</string>
+    <string name="yamora_status_warning">Uyarı</string>
+    <string name="yamora_status_error">Hata</string>
+    <string name="yamora_status_info">Bilgi</string>
+    <string name="yamora_state_loading">Yükleniyor</string>
 </resources>

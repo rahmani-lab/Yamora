@@ -95,7 +95,7 @@ the app uses them. The new icons and brand placements have not yet been built or
 - **Data portability** — CSV/JSON/Anki import & export, full JSON backup & restore, and
   **selective export/import** of decks and Reading books (with or without review progress) with an
   import preview. Everything goes through Android's document picker.
-- **Look & feel** — Material 3 with four brand palettes and four surface modes, accessible SRS
+- **Look & feel** — Material 3 with five brand palettes (including the opt-in Indigo Mist) and four surface modes, accessible SRS
   colors, an in-app UI language switcher, and a collapsible Settings screen.
 
 ## Planned (not implemented)
