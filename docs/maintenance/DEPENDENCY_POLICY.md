@@ -1,0 +1,131 @@
+# Dependency and CI maintenance policy
+
+Status: adopted December 2026. Scope: build tooling, CI and dependency management only. No application behaviour,
+design foundation, storage contract or learning algorithm is affected by anything in this document.
+
+Priority: a stable, secure and reproducible Android build that does not slow down the Modern Premium redesign.
+
+## 1. Rules
+
+1. **Nothing is merged automatically.** Every dependency or action update is a normal PR. It needs a green
+   "Unit tests, lint and debug build" check and a manual merge by the maintainer.
+2. **Prefer open-source tooling.** Do not enable proprietary services (for example the Gradle Actions
+   "Enhanced Caching" provider) without explicit approval.
+3. **The build toolchain moves as one unit.** Gradle, the Android Gradle Plugin (AGP), Kotlin, KSP, the Compose
+   compiler plugin and the Android `compileSdk` depend on each other (see section 3). They are changed together, in a
+   dedicated migration PR, never through routine Dependabot bumps. See `ANDROID_SDK_MIGRATION_PLAN.md`.
+4. **Do not upgrade just because a newer version exists.** An upgrade needs a reason: a security fix, a Google Play
+   requirement, a required feature or a bug fix we hit.
+5. **Never disable tests or suppress errors to get an update through.**
+
+## 2. Dependabot configuration (`.github/dependabot.yml`)
+
+| Area | Setting | Why |
+|---|---|---|
+| Gradle schedule | weekly (Monday), limit **3** open PRs | Fewer, reviewable PRs. |
+| GitHub Actions schedule | monthly, limit 5 | Actions change rarely. |
+| Gradle grouping | one group, `androidx-patch` (`androidx.*`, patch only) | Patch releases of related libraries are low risk. AndroidX minor/major updates stay individual PRs because they can require a newer compileSdk/AGP. |
+| Actions grouping | `actions-minor-and-patch` (all actions, minor + patch) | Compatible updates travel together. Major action bumps get their own PR. |
+| Toolchain ignores | minor + major for `gradle-wrapper`, `com.android.*` plugins, `com.android.tools.build:gradle`, `org.jetbrains.kotlin.*` / `org.jetbrains.kotlin:*`, `com.google.devtools.ksp*`, `androidx.compose.compiler:*` | Coordinated migration work, not routine bumps. Remove these entries when the migration PR lands. |
+| Gradle Actions | ignore `gradle/actions` major updates | Stay on v5 (open-source caching). v6 turns on the proprietary Enhanced Caching provider by default. |
+| Auto-merge | not configured; repository "Allow auto-merge" is off | Rule 1. |
+
+Details to keep in mind:
+
+- **Groups do not have their own schedule.** Scheduling is per `package-ecosystem` entry, which is why Gradle and
+  Actions have separate intervals instead of per-group intervals.
+- **`ignore` also applies to security-update PRs** for the dependencies it matches (GitHub's Dependabot options
+  reference). The toolchain ignores are therefore limited to *minor and major* updates, with no blanket
+  "ignore all versions" entries. Security *alerts* are independent of `dependabot.yml` and still fire, so a
+  vulnerable toolchain component is visible even if Dependabot does not open a PR for it. Handle those by hand,
+  as part of (or ahead of) the migration.
+- Security-update PRs use their own fixed limit (10 open) and are not affected by `schedule`,
+  `open-pull-requests-limit` or `cooldown`.
+- **Ignored toolchain security fixes are exceptions, not deferrals.** The toolchain ignores exist to stop routine
+  version churn, never to postpone a security fix. When a Dependabot alert (or advisory) affects Gradle, AGP, Kotlin,
+  KSP or the Compose compiler, the maintainer reviews it manually, the same week where practical: either apply the
+  smallest patched version through a dedicated PR with green CI, or record in the PR why the advisory does not apply.
+  Do not leave such an alert open while waiting for the coordinated migration.
+- Dependabot applies a default 3-day cooldown to version updates (not to security updates). We rely on that
+  default and configure no custom `cooldown`.
+- Dependabot reads this file from the default branch only, so changes take effect after merge.
+- The file was validated against the SchemaStore `dependabot-2.0.json` JSON Schema (the schema GitHub editors use)
+  and checked against the GitHub Dependabot options reference. A deliberately wrong value (`interval: weeklyy`)
+  is rejected by the same check.
+
+## 3. Findings from the December 2026 audit (Dependabot PRs #4-#10 and experiments #11-#14)
+
+Compatibility baseline at the time: Gradle 8.9, AGP 8.6.1, Kotlin 2.0.21, KSP 2.0.21-1.0.28, Compose BOM
+2024.09.03, Room 2.6.1, JDK 17, compileSdk/targetSdk 34.
+
+| PR | Proposal | Result | Decision |
+|---|---|---|---|
+| #4 | `actions/checkout` 4 -> 7 | CI green | Merge (routine hardening). |
+| #5 | `actions/setup-java` 4 -> 6 | CI green; removes the "setup-java v4 is deprecated" warning | Merge. |
+| #7 | `actions/upload-artifact` 4 -> 7 | CI green | Merge. |
+| #6 | `gradle/actions` 4 -> 6 | CI green, but v6 prints "Enhanced Caching ... proprietary `gradle-actions-caching` ... terms of use" | Closed. Replaced by a v5 pin (PR #15). |
+| #8 | 16 "minor/patch" library and toolchain bumps (Kotlin 2.0.21 -> 2.4.21, KSP -> 2.3.14, Room 2.8.5, navigation 2.10.2, work 2.12.0, and others) | CI failed: `NoSuchMethodError ... addKspConfigurations(boolean)` (KSP 2.3.14 needs a newer AGP API than 8.6.1) | Closed. Dependabot mislabels Kotlin 2.0 -> 2.4 as "minor". |
+| #9 | AGP 8.6.1 -> 9.5.3 | CI failed: "Minimum supported Gradle version is 9.6.0. Current version is 8.9." | Closed. Needs a coordinated migration. |
+| #10 | Gradle wrapper 8.9 -> 9.9.3 | CI green with AGP 8.6.1, but adds Gradle 10 deprecation warnings (including `kotlinOptions`) and no benefit by itself | Deferred. Belongs to the migration. |
+
+Throwaway investigation PRs (closed unmerged; **the branches are kept** so the evidence stays reproducible):
+
+| PR / branch | Question | Result |
+|---|---|---|
+| #11 `experiment/agp9-on-gradle9` | Does AGP 9 work on Gradle 9.9.3 if nothing else changes? | No: `Cannot add extension with name 'kotlin'`. AGP 9 has built-in Kotlin and conflicts with `org.jetbrains.kotlin.android`. |
+| #12 `experiment/androidx-only` | Can the newer AndroidX libraries be adopted alone? | No: `checkDebugAarMetadata` rejects them. They require compileSdk 35-37 and AGP 8.9.1 / 9.1.0 or newer. |
+| #13 `experiment/actions-gradle-v5` | Do all four action bumps, with `gradle/actions` v5, pass cleanly? | Yes: green, no deprecation warnings, no licence notice. |
+| #14 `experiment/actions-gradle-v6-nocache` | Is v6 usable with caching disabled? | Green with `cache-disabled: true`, but it gives up Gradle caching to avoid the proprietary provider. v6 `cache-provider: basic` (MIT) was not tested; evaluate it in a future update. |
+
+**Security classification.** None of #4-#10 is a labelled security update. This is *not* evidence that the project has
+no known vulnerabilities: Dependabot alerts were disabled when the audit ran, so advisories could not be listed.
+Enable the features in section 4 and re-assess.
+
+## 4. Repository security settings (maintainer action required)
+
+State read on 2026-12-03 (public repository `rahmani-lab/Yamora`):
+
+| Feature | State | Action |
+|---|---|---|
+| Secret scanning + push protection | enabled | none |
+| Dependabot security updates | **disabled** | enable |
+| Dependabot alerts | could not be read or changed with the session's token | enable and verify |
+| Dependency graph | could not be verified (the SBOM endpoint returned 404) | enable and verify |
+
+The automation used for this maintenance work cannot change these settings (the API paths are not permitted), so the
+maintainer must do it in the GitHub UI:
+
+1. Repository -> **Settings** -> **Advanced Security** (labelled *Code security and analysis* on older UIs).
+2. **Dependency graph** -> *Enable*.
+3. **Dependabot alerts** -> *Enable*.
+4. **Dependabot security updates** -> *Enable*.
+5. Optional: **Grouped security updates** -> *Enable*, to batch related security PRs.
+6. After a few minutes check the **Security** tab -> **Dependabot** for alerts, and **Insights** -> **Dependency
+   graph** for the detected manifests (`gradle/libs.versions.toml`, `.github/workflows`).
+7. Triage every alert. Security fixes for the toolchain (Gradle, AGP, Kotlin, KSP) may not arrive as Dependabot PRs
+   because of the ignores in section 2; apply them manually.
+
+## 5. Branch protection for `main` (maintainer action required)
+
+No ruleset or branch protection exists on `main` at the time of writing. Recommended ruleset, in
+`rulesets/protect-main.json`:
+
+- Block deletion of `main`.
+- Block force pushes (non-fast-forward updates).
+- Require a pull request before merging, with **0 required approvals** (single active maintainer; no independent
+  reviewer is required).
+- Require the status check **"Unit tests, lint and debug build"** (the `android-ci.yml` job).
+- Require branches to be up to date before merging (`strict_required_status_checks_policy`).
+- No bypass actors. If the maintainer needs an emergency path, add the *Repository admin* role as a bypass actor
+  deliberately rather than relaxing the rules.
+
+How to apply:
+
+1. Repository -> **Settings** -> **Rules** -> **Rulesets** -> **New ruleset** -> **Import a ruleset**, and choose
+   `docs/maintenance/rulesets/protect-main.json` (download it from the repository first).
+2. Review the imported rules, then set *Enforcement status* to **Active** and save.
+3. If the status check does not appear in the picker, run one PR through CI first; GitHub only offers checks that
+   have run in the repository.
+
+Note: "require up to date" means every PR must be updated against the latest `main` and re-run CI before merging,
+which fits the one-at-a-time merge order used for dependency PRs.
