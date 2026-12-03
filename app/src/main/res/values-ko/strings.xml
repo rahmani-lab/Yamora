@@ -451,4 +451,11 @@
     <string name="settings_summary_practice_styles">스마트 연습 질문 스타일</string>
     <string name="settings_summary_writing_prompts">쓰기 및 문법 프롬프트</string>
     <string name="settings_summary_data">내보내기, 가져오기, 백업</string>
+    <!-- Design foundations: Indigo Mist palette name and component state labels -->
+    <string name="palette_indigo_mist">인디고 미스트</string>
+    <string name="yamora_status_success">성공</string>
+    <string name="yamora_status_warning">경고</string>
+    <string name="yamora_status_error">오류</string>
+    <string name="yamora_status_info">정보</string>
+    <string name="yamora_state_loading">로드 중</string>
 </resources>
