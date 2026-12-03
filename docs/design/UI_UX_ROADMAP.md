@@ -94,7 +94,9 @@ Requirements:
 - Show the **due** and **new** card counts separately.
 - The primary learning button is full-width inside its card.
 - Reading and Smart Practice each get a distinct icon and a short supporting description.
-- Consider a compact circular daily-progress indicator built from existing data. Today the Home screen derives progress as reviews done today ÷ (reviews done today + cards still due); there is no daily-goal setting, so the mockup's "Today's goal 8 / 20" was invented and must not be reproduced.
+- **Today's progress** (approved wording; never "Daily goal"). Keep the existing calculation: reviews completed today ÷ (reviews completed today + cards still due), as the Home screen computes it today. Show the completed reviews, the remaining due reviews and the current streak from real application data. A compact **circular** progress indicator is an approved visual direction.
+- Handle the empty cases gracefully, with no division by zero and nothing invented: no reviews and nothing due → an empty ring with a neutral "nothing due" message; reviews done and nothing left → a full ring; nothing done yet with cards due → an empty ring with the due count. Strings localised in all 10 locales.
+- **No daily-goal setting and no invented targets or progress data.** The old mockup's "Today's goal 8 / 20" was invented and must not be reproduced; a configurable daily learning goal may be considered later only as a separately approved learning feature.
 - Avoid heavy shadows, gradients and decoration.
 - Remove the permanent "Everything works offline" banner. Show an informational banner only when it is useful in context, and distinguish core offline functionality from optional online services.
 - No invented metrics, functionality or learning recommendations.
@@ -113,6 +115,22 @@ Calm, refined and spacious, in the Indigo Mist direction:
 - Optional footer: "Premium quality is not a premium feature."
 
 New or changed strings must be localised in all 10 locales, and the live About description stays as is until Phase B.
+
+### 5.2 Phase A sign-off and tracked follow-ups
+
+- **Indigo Mist approved** with its derived colours (primary `#3B5BDB`, secondary `#4F6190`, primary container `#E0E8FA`, soft surface `#EBF0F6`, canvas `#F8F9FC`, surface `#FFFFFF`, border `#D5DAE4`, text `#0F172A` / `#475569`, dark primary `#748FFC`) and its Clean Light / Warm Paper / Material Dark / AMOLED adaptations, subject to on-device validation. Indigo Slate stays the default; the four original palettes are preserved.
+- **Contrast corrections to implement** (approved as candidates, recalculated in `DESIGN_SYSTEM.md` §11.3; localized semantic roles, no palette changes, no scheduling or rating-meaning changes):
+
+| Item | Candidate | Implement in |
+|---|---|---|
+| Teal small text on Warm Paper soft cards (`accentText`) | `#0F746C` | Phase B, with the components that show small accent text on soft cards (Home, About, shared components) |
+| Terracotta small text on Warm Paper soft cards (`accentText`) | `#BA3E0C` | Phase B (same) |
+| Light `hard` rating fill (`srs.hard`) | `#CD6A00` | **Phase C** (Review rating buttons) — Phase B if a rating colour appears earlier |
+| Light `good` rating fill (`srs.good`) | `#2D9641` | **Phase C** (same) |
+
+  Acceptance: extend `TokensParityTest` / `ThemeContrastTest` / `SemanticContrastTest` (accent text ≥ 4.5:1 on all tiers, rating fills ≥ 3:1 against every light surface, labels ≥ 4.5:1), and rebuild the rating buttons' pressed state so labels stay ≥ 4.5:1.
+- **Daily progress:** see §5.1 (Today's progress, existing calculation, no daily goal).
+- On-device validation (Indigo Mist on all four surfaces, RTL, large font scale, TalkBack) is required before final acceptance of Phase A.
 
 ## 6. Working method and repository structure
 

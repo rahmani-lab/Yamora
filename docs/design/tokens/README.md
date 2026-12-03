@@ -9,6 +9,8 @@ plus a `meta` block with units and notes:
 | `semantic` | The resolved roles (canvas, surface, surfaceSoft, border, textPrimary, textSecondary, accent, …) for every palette × concrete surface mode — 5 × 4 = 20 combinations |
 | `component` | Defaults of the foundation components (card, button, chip, banner, progress) |
 
+`meta.approvedCandidates` lists the approved contrast-correction colours that are not yet active tokens (not compared by the parity test until they are implemented).
+
 Units: dp for spacing/radius/size, sp for type, milliseconds for durations, colours as `#RRGGBB`.
 
 ## Android mapping (no code generation)
