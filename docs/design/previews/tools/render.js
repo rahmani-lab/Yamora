@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const root = path.resolve(__dirname, '..');
-const names = { a1: '01-five-palettes', a2: '02-indigo-mist-four-surfaces', a3: '03-typography-and-spacing', a4: '04-foundation-components', a5: '05-conceptual-home', a6: '06-conceptual-about' };
+const names = { a1: '01-five-palettes', a2: '02-indigo-mist-four-surfaces', a3: '03-typography-and-spacing', a4: '04-foundation-components', a5: '05-conceptual-home-superseded', a6: '06-conceptual-about-superseded' };
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1580, height: 900 }, deviceScaleFactor: 1 });

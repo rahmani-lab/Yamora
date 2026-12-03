@@ -172,7 +172,24 @@ Status and review-grade colours are the same for every palette and are always sh
 | `good` | `#2F9E44` | `#69DB7C` |
 | `easy` | `#1971C2` | `#4DABF7` |
 
-**Contrast results.** `BrandContrastTest`, `ThemeContrastTest` and `SemanticContrastTest` cover all **20** combinations: text roles ≥ 4.5:1 on canvas, surface and soft card; accent ≥ 4.5:1 on canvas and surface; button and selection labels ≥ 4.5:1; control outline ≥ 3:1; status colours ≥ 4.5:1 on all three tiers and on their containers; review-grade labels ≥ 4.5:1 on their fills; the wordmark and tagline ≥ 4.5:1 (see `docs/brand/README.md`). Known, documented exceptions (not recoloured in Phase A): the accent on the *soft card* is 4.44:1 for Teal and 4.20:1 for Terracotta on Warm Paper (held to the 3:1 non-text threshold), and the light-mode `hard` and `good` grade fills are 2.4:1 and 2.8:1 against the page (their labels pass 4.5:1 and text always accompanies them).
+**Contrast results.** `BrandContrastTest`, `ThemeContrastTest` and `SemanticContrastTest` cover all **20** combinations: text roles ≥ 4.5:1 on canvas, surface and soft card; accent ≥ 4.5:1 on canvas and surface; button and selection labels ≥ 4.5:1; control outline ≥ 3:1; status colours ≥ 4.5:1 on all three tiers and on their containers; review-grade labels ≥ 4.5:1 on their fills; the wordmark and tagline ≥ 4.5:1 (see `docs/brand/README.md`). Two exceptions are documented below (not recoloured in Phase A).
+
+**Documented exceptions — for sign-off before merging.** Neither is recoloured in Phase A. Thresholds: WCAG 2.x AA needs 4.5:1 for normal text and 3:1 for large text (≥ 24 px, or ≥ 18.66 px bold) and for non-text UI components and graphics (1.4.11).
+
+| # | Pair | Exact ratio | ≥ 4.5:1 normal text | ≥ 3:1 large text / non-text |
+|---|---|---|---|---|
+| 1a | Teal accent `#0F766E` on the Warm Paper soft card `#EDE7D8` | **4.437:1** | Fails | Passes |
+| 1b | Terracotta accent `#C2410C` on the Warm Paper soft card `#EDE7D8` | **4.198:1** | Fails | Passes |
+| 2a | Light `hard` fill `#E67700` against the light surfaces | 2.43 (Warm Paper soft) · 2.62 (Mist soft) · 2.67 (soft, default palettes) · 2.73 (Warm Paper canvas) · 2.85 (Clean Light canvas) · 2.95 (Warm Paper surface) · 2.9986 (Clean Light surface, white) | n/a (a fill; its label is 6.38:1) | **Fails** on all seven surfaces (the closest, white, is 2.9986:1, just under 3:1) |
+| 2b | Light `good` fill `#2F9E44` against the light surfaces | 2.79 (Warm Paper soft) · 3.007 (Indigo Mist soft) · 3.07 · 3.13 · 3.27 · 3.39 · 3.45 | n/a (label 5.55:1) | **Fails** only on the Warm Paper soft card (2.79); passes elsewhere |
+
+Everything else passes. The other two light grades are `again` `#E03131` (3.66–4.51:1; label 4.51:1) and `easy` `#1971C2` (4.07–5.02:1; label 5.02:1). The accent on the Warm Paper soft card is 4.594:1 for Indigo Slate, Indigo and Indigo Mist (passes 4.5:1), and every other palette × surface pair of the 20 is ≥ 4.6:1.
+
+Where each exception shows up:
+1. **Accent on the soft card (Warm Paper, Teal / Terracotta only).** It affects small accent-coloured text and icons placed on a soft card, such as links and selected labels. Filled buttons are unaffected (4.2–4.4:1 against the card is above the 3:1 non-text threshold, and their labels are measured on the button fill). The wordmark inside a lockup is a logotype, exempt from text contrast, and the tagline uses the secondary text colour (passes). The 3:1 non-text threshold is met.
+2. **Light `hard` / `good` fills.** The fills are the Again / Hard / Good / Easy rating buttons, which always carry a text label whose contrast passes 4.5:1, so the grade is identified by text and not by colour. The remaining question is whether the fill is also needed to *find* the button against the page; against the 3:1 non-text threshold `hard` fails on every light surface (narrowly on white) and `good` only on Warm Paper cards.
+
+Options, each a small localized change that would be made in Phase B with the affected screens (not applied here, because they change the look of live screens): (a) accept, relying on the labels; (b) darken only the light-mode fills — `hard` `#CD6A00` (≥ 3.01:1 on every light surface, label 5.15:1) and `good` `#2D9641` (≥ 3.07:1, label 5.06:1); (c) for the two Warm Paper pairs, use a slightly darker accent for small text on soft cards only — Teal `#0F746C` (4.56:1) or Terracotta `#BA3E0C` (4.50:1) — leaving the palettes themselves unchanged.
 
 ### 11.4 Typography policy and Inter evaluation
 
@@ -196,4 +213,4 @@ Evaluation of Inter for Latin UI chrome only (for a future decision; not impleme
 
 ### 11.6 Review package and open decisions
 
-Conceptual mockups (drawn from the tokens, **not** Compose renders or app screenshots): [`previews/`](previews/) — the five palettes, Indigo Mist across the four surface modes, typography and spacing, the components, and proposed Home and About screens. Awaiting approval before Phase B: Indigo Mist as the future default, the derived Mist secondary/container colours, keeping the shipped type scale versus refining it, whether to spike Inter, and the proposed Home and About layouts and About description.
+Conceptual mockups (drawn from the tokens, **not** Compose renders or app screenshots): [`previews/`](previews/) — the five palettes, Indigo Mist across the four surface modes, typography and spacing, and the components. The earlier conceptual Home and About screens are **superseded**; the Phase B direction for them is in [`UI_UX_ROADMAP.md`](UI_UX_ROADMAP.md) §5.1. The foundations were approved in the Phase A review (Indigo Slate stays the default for now; system fonts for this phase). Still open before Phase B: the contrast sign-off above and the derived Mist secondary/container colours.

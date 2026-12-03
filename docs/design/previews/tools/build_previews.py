@@ -121,7 +121,7 @@ h1{font-size:30px;margin:0 0 4px}h2{font-size:21px;margin:0 0 4px}h3{font-size:1
 .sub{color:#475569;margin:0 0 14px;max-width:1150px}
 section{background:#fff;border:1px solid #D5DAE4;border-radius:16px;padding:26px 28px;margin:26px 0}
 .banner-tag{display:inline-block;font-weight:700;font-size:12px;letter-spacing:.05em;padding:4px 10px;border-radius:999px;margin-bottom:12px}
-.mock{background:#E7ECFF;color:#162B87}.prelim{background:#FFF1D6;color:#8A4B00}
+.mock{background:#E7ECFF;color:#162B87}.prelim{background:#FFF1D6;color:#8A4B00}.sup{background:#FDE2E2;color:#8A1C1C}
 .row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
 .panel{padding:18px;border-radius:14px;border:1px solid #D5DAE4;display:flex;flex-direction:column;gap:12px}
 .cap{font-size:12px;opacity:.8}
@@ -193,7 +193,7 @@ def build():
     S = ['<h1>Yamora — Phase A design review sheet</h1><p class="sub">Design foundations: tokens, the Indigo Mist palette and the core components. '
          '<b>Every image here is a conceptual mockup drawn in HTML/CSS from <code>docs/design/tokens/tokens.json</code> — it is not a Compose render and not an app screenshot.</b> '
          'The Home and About mockups are proposals for approval before Phase B; the live screens are unchanged.</p>'
-         '<span class="banner-tag mock">%s</span> <span class="banner-tag prelim">PROPOSAL — PENDING APPROVAL</span>' % MOCK]
+         '<span class="banner-tag mock">%s</span> <span class="banner-tag sup">SECTIONS 5 AND 6 SUPERSEDED — SEE PHASE B DIRECTION</span>' % MOCK]
     # 1 palettes
     pr = ""
     for pid, name in PALETTES:
@@ -241,11 +241,11 @@ def build():
                      '<div class="row">%s</div>' % comp))
     # 5 home & about
     homes = '<div class="row">%s%s%s</div>' % (mock_home(theme("indigoMist", "cleanLight")), mock_home(theme("indigoMist", "materialDark")), mock_home(theme("indigoMist", "warmPaper")))
-    S.append(section("a5", "5 · Conceptual Home screen (proposal for Phase B)", "prelim", "PROPOSAL — PENDING APPROVAL · " + MOCK,
-                     "Cropped wordmark in the top bar, one clear primary action (Start review), soft hero card, elevated secondary cards and a quiet info banner. Not implemented: the live Home screen is unchanged.", homes))
+    S.append(section("a5", "5 · Conceptual Home screen — SUPERSEDED", "sup", "SUPERSEDED — NOT AN IMPLEMENTATION REFERENCE · " + MOCK,
+                     "Not approved as a Phase B reference: too generic, placeholder squares instead of icons, an invented daily goal, a permanent offline banner. Phase B follows the direction in docs/design/UI_UX_ROADMAP.md §5.1. The live Home screen is unchanged.", homes))
     abouts = '<div class="row">%s%s</div>' % (mock_about(theme("indigoMist", "cleanLight")), mock_about(theme("indigoMist", "amoled")))
-    S.append(section("a6", "6 · Conceptual About screen (proposal for Phase B)", "prelim", "PROPOSAL — PENDING APPROVAL · " + MOCK,
-                     "Brand lockup, the proposed open-source description (the live About text is unchanged in Phase A) and neutral chips for Free / Open source / Offline-first.", abouts))
+    S.append(section("a6", "6 · Conceptual About screen — SUPERSEDED", "sup", "SUPERSEDED — NOT AN IMPLEMENTATION REFERENCE · " + MOCK,
+                     "Not approved as a Phase B reference. Phase B follows docs/design/UI_UX_ROADMAP.md §5.1 (open-source identity, resolved version, MIT, maintainer, GitHub button, dependency licences). The live About screen is unchanged.", abouts))
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Yamora Phase A design review (conceptual)</title><style>%s</style></head><body><div class="wrap">%s</div></body></html>' % (CSS, "".join(S))
 
 

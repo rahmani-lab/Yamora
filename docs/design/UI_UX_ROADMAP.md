@@ -68,6 +68,52 @@ P0 = foundation or release-critical issue; P1 = important improvement scheduled 
 
 This is not a complete route inventory; reconcile with the actual application before finalizing scope. For each screen specification, record purpose, primary/secondary actions, current feature parity, navigation, component use, states, accessibility, theme examples and acceptance tests. Changes to feature behavior or navigation require explicit product review.
 
+## 5.1 Phase B design direction (recorded from the Phase A design review)
+
+**Approved in the Phase A review** (visually, subject to technical verification and the contrast sign-off in `DESIGN_SYSTEM.md` §11.3): Indigo Mist across all four concrete surface modes; the four existing palettes preserved with Indigo Slate still the default; the primitive / semantic / component token architecture; the typography and spacing foundations with system fonts for now; card shapes, subtle borders and restrained elevation; primary and secondary buttons; semantic status chips; progress indicators; feedback banners.
+
+**Not approved as implementation references:** the conceptual Home and About mockups (`docs/design/previews/05-conceptual-home-superseded.png`, `06-conceptual-about-superseded.png`). They are marked **superseded**; Phase B follows the direction below. Nothing here is implemented in Phase A, and Phase B starts only with explicit approval.
+
+### Home screen
+
+The Phase A concept was clean but too generic; aim for a more distinctive, refined Modern Premium learning experience. Hierarchy, top to bottom:
+
+1. Approved Yamora wordmark and workspace access.
+2. Compact active workspace selector.
+3. Context-aware learning heading.
+4. Prominent primary learning card.
+5. Reading and Smart Practice action cards.
+6. Daily progress and current streak.
+7. "Add a card" action, wherever currently supported.
+8. Bottom navigation.
+
+Requirements:
+- Keep the navigation order **Home, Decks, Browse, Stats, Settings**.
+- Real icons, not placeholder squares.
+- Keep the existing daily-progress and streak information, all existing actions and all workspace-specific behaviour (for example Smart Practice stays language-workspace only).
+- Show the **due** and **new** card counts separately.
+- The primary learning button is full-width inside its card.
+- Reading and Smart Practice each get a distinct icon and a short supporting description.
+- Consider a compact circular daily-progress indicator built from existing data. Today the Home screen derives progress as reviews done today ÷ (reviews done today + cards still due); there is no daily-goal setting, so the mockup's "Today's goal 8 / 20" was invented and must not be reproduced.
+- Avoid heavy shadows, gradients and decoration.
+- Remove the permanent "Everything works offline" banner. Show an informational banner only when it is useful in context, and distinguish core offline functionality from optional online services.
+- No invented metrics, functionality or learning recommendations.
+
+### About screen
+
+Calm, refined and spacious, in the Indigo Mist direction:
+- Centred approved Yamora brand lockup.
+- "Open Source · Free Forever".
+- An accurate product description.
+- The application version, resolved dynamically.
+- MIT project license; maintainer: Rahmani Lab.
+- A clearly identifiable GitHub button linking to the official repository.
+- Accurate open-source dependency licence information, where available.
+- Privacy information only when valid content is available.
+- Optional footer: "Premium quality is not a premium feature."
+
+New or changed strings must be localised in all 10 locales, and the live About description stays as is until Phase B.
+
 ## 6. Working method and repository structure
 
 ```text
