@@ -35,3 +35,6 @@ com.google.guava:guava|33.8.0-jre|Guava advisories (SECURITY_CONSTRAINTS.md#guav
 com.google.protobuf:protobuf-java|3.25.9|protobuf-java advisory GHSA-735f-pc8j-v9w8 (SECURITY_CONSTRAINTS.md#protobuf)
 com.google.protobuf:protobuf-java-util|3.25.9|protobuf-java advisory GHSA-735f-pc8j-v9w8 (SECURITY_CONSTRAINTS.md#protobuf)
 com.google.protobuf:protobuf-kotlin|3.25.9|protobuf-java advisory GHSA-735f-pc8j-v9w8 (SECURITY_CONSTRAINTS.md#protobuf)
+
+# --- commons-compress ---
+org.apache.commons:commons-compress|1.28.0|commons-compress advisories (SECURITY_CONSTRAINTS.md#commons-compress)
