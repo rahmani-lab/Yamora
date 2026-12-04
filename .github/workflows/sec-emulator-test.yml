@@ -62,6 +62,7 @@ jobs:
           JAVA_TOOL_OPTIONS="-Xlog:class+load:file=$RUNNER_TEMP/cl/cl-%p.log" ./gradlew --console=plain --no-build-cache :app:connectedDebugAndroidTest --info > connected.log 2>&1
           echo "gradle-exit=$?"
           kill $SAMPLER || true
+          set +e
           echo "=====BEGIN-RESULT"
           grep -E "BUILD (SUCCESSFUL|FAILED)|Starting [0-9]+ tests|tests completed|FAILED|MainActivitySmokeTest|Finished [0-9]+ tests" connected.log | head -20
           find app/build/outputs/androidTest-results -name '*.xml' -o -name 'test-result.pb' | head
