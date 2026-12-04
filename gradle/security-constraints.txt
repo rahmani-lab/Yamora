@@ -38,3 +38,6 @@ com.google.protobuf:protobuf-kotlin|3.25.9|protobuf-java advisory GHSA-735f-pc8j
 
 # --- commons-compress ---
 org.apache.commons:commons-compress|1.28.0|commons-compress advisories (SECURITY_CONSTRAINTS.md#commons-compress)
+
+# --- jose4j ---
+org.bitbucket.b_c:jose4j|0.9.7|jose4j advisory GHSA-3677-xxcr-wjqv (SECURITY_CONSTRAINTS.md#jose4j)
