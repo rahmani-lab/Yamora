@@ -1,0 +1,105 @@
+name: Security constraints verification (experiment, never merged)
+
+# Throwaway and read-only (contents: read). Builds release artifacts, checks 16 KB ELF/zip alignment, inspects
+# dependencies and signs with a DISPOSABLE key generated inside the job. No production key or secret is used.
+on:
+  push:
+    branches: [ 'experiment/sec-verify' ]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-disabled: true
+      - name: Tool locations
+        run: |
+          chmod +x ./gradlew
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          echo "BT=$BT" >> $GITHUB_ENV
+          echo "build-tools: $(ls $ANDROID_HOME/build-tools | tr '\n' ' ')"
+          echo "platforms: $(ls $ANDROID_HOME/platforms | tr '\n' ' ')"
+          ls $BT | grep -E "^(zipalign|apksigner|aapt2)$" || true
+          echo "APKANALYZER=$(find $ANDROID_HOME -name apkanalyzer -type f | head -1)" >> $GITHUB_ENV
+      - name: Resolved dependency trees
+        run: |
+          ./gradlew --console=plain --no-build-cache buildEnvironment > buildenv.txt
+          ./gradlew --console=plain --no-build-cache :app:dependencies > appdeps.txt
+          echo "=====BEGIN-BUILDENV"; cat buildenv.txt; echo "=====END-BUILDENV"
+          echo "=====BEGIN-APPDEPS"; cat appdeps.txt; echo "=====END-APPDEPS"
+      - name: Debug build, unit tests, lint (full)
+        run: ./gradlew --console=plain --no-build-cache :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue
+      - name: Release APK and AAB (unsigned)
+        run: |
+          ./gradlew --console=plain --no-build-cache :app:assembleRelease :app:bundleRelease
+          ls -la app/build/outputs/apk/release app/build/outputs/bundle/release
+      - name: Alignment and dependency inspection (unsigned artifacts)
+        run: |
+          set +e
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1); AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1)
+          echo "APK=$APK AAB=$AAB"
+          mkdir -p x/apk x/aab; unzip -q -o "$APK" -d x/apk; unzip -q -o "$AAB" -d x/aab
+          echo "=====BEGIN-ELF"
+          for f in $(find x/apk x/aab -name '*.so' | sort); do
+            al=$(readelf -lW "$f" | awk '$1=="LOAD"{print $NF}' | sort -u | tr '\n' ',')
+            ok=OK; for a in $(echo $al | tr ',' ' '); do [ $((a)) -lt 16384 ] && ok=FAIL-ALIGN; done
+            echo "$ok $f LOAD-align=$al"
+          done
+          echo "=====END-ELF"
+          echo "=====BEGIN-ZIPALIGN"
+          "$BT/zipalign" -c -P 16 -v 4 "$APK" | grep -E "\.so|Verification" ; echo "zipalign-exit=${PIPESTATUS[0]}"
+          echo "=====END-ZIPALIGN"
+          echo "=====BEGIN-DEPS-IN-ARTIFACTS"
+          "$APKANALYZER" dex packages --defined-only "$APK" > dexpkgs.txt
+          echo "release apk dex package lines: $(wc -l < dexpkgs.txt)"
+          grep -cE "io\.netty|org\.bouncycastle|com\.google\.common\.|com\.google\.protobuf|org\.apache\.commons|org\.jdom|org\.jose4j|org\.bitbucket|kotlin\.gradle" dexpkgs.txt
+          echo "AAB library metadata (strings):"
+          ls x/aab/BUNDLE-METADATA/ 2>/dev/null; unzip -p "$AAB" 'BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb' 2>/dev/null | strings | grep -ciE "netty|bouncycastle|guava|protobuf-java|commons-io|commons-compress|jose4j|jdom|kotlin-gradle"
+          unzip -p "$AAB" 'BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb' 2>/dev/null | strings | grep -iE "^[a-z0-9.-]+:[a-z0-9._-]+$|^[0-9][0-9a-zA-Z.-]+$" | head -0
+          echo "AAB base dex files:"; ls x/aab/base/dex 2>/dev/null
+          echo "=====END-DEPS-IN-ARTIFACTS"
+      - name: bundletool checks on the AAB
+        run: |
+          set +e
+          gh release download -R google/bundletool --pattern 'bundletool-all-*.jar' -O bundletool.jar
+          java -jar bundletool.jar version
+          AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1)
+          echo "=====BEGIN-BUNDLETOOL"
+          java -jar bundletool.jar dump config --bundle="$AAB" | grep -iE "uncompress|pageAlign|native|alignment" 
+          echo "=====END-BUNDLETOOL"
+      - name: Sign with a DISPOSABLE key (AGP signing path) and verify
+        run: |
+          set +e
+          PW=$(openssl rand -hex 12); echo "::add-mask::$PW"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/disposable.jks" -storepass "$PW" -keypass "$PW" -alias disposable \
+            -keyalg RSA -keysize 3072 -validity 2 -dname "CN=Disposable Test Key, O=none" >/dev/null 2>&1
+          ./gradlew --console=plain --no-build-cache :app:assembleRelease :app:bundleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/disposable.jks" \
+            -Pandroid.injected.signing.store.password="$PW" \
+            -Pandroid.injected.signing.key.alias=disposable \
+            -Pandroid.injected.signing.key.password="$PW"
+          echo "gradle-exit=$?"
+          echo "=====BEGIN-SIGN"
+          ls -la app/build/outputs/apk/release app/build/outputs/bundle/release
+          for a in app/build/outputs/apk/release/*.apk; do
+            echo "-- $a"; "$BT/apksigner" verify --verbose --print-certs "$a" | grep -E "Verifies|Verified using|Number of signers|certificate (DN|SHA-256)|WARNING|ERROR"
+            echo "apksigner-exit=${PIPESTATUS[0]}"
+            "$BT/zipalign" -c -P 16 -v 4 "$a" | grep -E "Verification"
+          done
+          for b in app/build/outputs/bundle/release/*.aab; do
+            echo "-- $b"; jarsigner -verify -certs "$b" | head -3; echo "jarsigner-exit=${PIPESTATUS[0]}"
+          done
+          echo "=====END-SIGN"
+          rm -f "$RUNNER_TEMP/disposable.jks"
