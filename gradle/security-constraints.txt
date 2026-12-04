@@ -9,3 +9,16 @@
 #
 # A constraint that matches no module in a configuration has no effect there. Remove a line when its removal
 # condition in the document is met (usually: the toolchain migration brings a patched version).
+
+# --- Netty (all modules aligned) ---
+io.netty:netty-buffer|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-codec|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-codec-http|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-codec-http2|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-codec-socks|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-common|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-handler|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-handler-proxy|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-resolver|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-transport|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-transport-native-unix-common|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
