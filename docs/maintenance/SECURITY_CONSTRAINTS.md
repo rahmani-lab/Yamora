@@ -109,6 +109,41 @@ smoke test passes (and the report states whether it exercised UTP/gRPC); resolve
 every targeted configuration with no older version left; the application classpaths are identical to `main`; the
 APK/AAB contents and 16 KB checks remain valid. Results are recorded in the pull request.
 
+### Verification results (GitHub Actions, 4 December 2026; same tree as this PR)
+
+Run on throwaway branches (`experiment/sec-verify`, `experiment/sec-baseline`) with read-only tokens and a disposable
+key. **Not run on a physical device or on your Windows emulator.**
+
+| Check | Result |
+|---|---|
+| Debug build, full unit tests, lint | pass |
+| Release APK and AAB build | pass |
+| Disposable-key signing through AGP (Bouncy Castle 1.87 in the signing path) | pass; `apksigner verify`: "Verifies", scheme v2, 1 signer (the disposable certificate); `jarsigner -verify` on the AAB: "jar verified" |
+| 16 KB: `zipalign -c -P 16`; AAB `PAGE_ALIGNMENT_16K`; ELF alignment | zipalign pass; AAB config 16K; all 64-bit libraries 16 KB aligned; the 32-bit ML Kit libraries stay 4 KB (unchanged, accepted) |
+| Release APK dex / AAB metadata scan | none of the alerted libraries are in the artifacts |
+| Instrumented smoke test, **baseline** (no constraints), API 36 x86_64 emulator, 4096-byte pages | pass (1 test) |
+| Instrumented smoke test **with the constraints**, same emulator | pass (1 test) |
+| Application runtime, compile, unit-test and androidTest classpaths vs `main` | **identical** (10 configurations compared) |
+
+**Patched versions in the resolved trees** (every scope that contains the module; no older version left):
+Netty 4.1.141.Final (all 11 modules) in the build-script classpath and the UTP configurations; Bouncy Castle 1.87
+(`bcprov`, `bcpkix`, `bcutil`); Guava 33.8.0-jre in the build-script, KSP and UTP configurations (the Room compiler's
+31.1-jre is gone); protobuf 3.25.9 (`java`, `java-util`, `kotlin`); commons-compress 1.28.0; jose4j 0.9.7; jdom2 2.0.6.1.
+
+**Side effects on tooling-only artifacts** (27 artifacts resolve to a different version, none in the application
+classpaths): `commons-lang3` 3.18.0 and `jspecify` 1.0.1 appear (from the newer commons-compress/Guava); `failureaccess`
+1.0.3, `commons-io` 2.20.0 alongside 2.16.1, `commons-codec` 1.19.0, `error_prone_annotations` 2.52.0, `j2objc-annotations` 3.1;
+`checker-qual` now resolves to 2.5.8 because Guava 33.8.0 no longer depends on it (an annotations-only jar). These are
+checked by GitHub when the graph is resubmitted; I do not claim they are free of advisories.
+
+**Did the smoke test exercise the affected tooling?** Yes. Class-load logging of every JVM during
+`connectedDebugAndroidTest` shows Unified Test Platform plugins, gRPC (`grpc-netty`, `grpc-core`), Netty, protobuf, Guava
+and Bouncy Castle classes loaded. Baseline: Netty **4.1.110 and 4.1.93**, Bouncy Castle **1.79**, protobuf **3.24.4 and
+3.25.5**, Guava 32.0.1 / 33.3.1. With the constraints: Netty **4.1.141.Final** only (no 4.1.93 or 4.1.110 jar loaded),
+Bouncy Castle **1.87**, protobuf **3.25.9**, Guava **33.8.0-jre**. A Guava 32.1.2-jre jar also loads in both runs; by its
+name and because it appears unchanged it is part of Gradle's own distribution, not this project's graph (inferred; the
+jar path was not captured).
+
 ## 5. Running the instrumented smoke test on Windows (PowerShell)
 
 The test is `app/src/androidTest/java/com/rahmanilab/yamora/MainActivitySmokeTest.kt`. It launches `MainActivity`,
