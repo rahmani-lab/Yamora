@@ -1,0 +1,57 @@
+name: Dependency Submission
+
+# Submits the Gradle dependency graph (direct and transitive dependencies) to GitHub's Dependency Graph, which feeds
+# Dependabot alerts and security updates. GitHub cannot read gradle/libs.versions.toml on its own, so without this
+# workflow only the GitHub Actions used by the repository are visible to Dependabot.
+#
+# Safety properties (see docs/maintenance/DEPENDENCY_POLICY.md):
+#   * Runs only on pushes to main (already-reviewed, merged code) and on manual dispatch of main. It never runs on
+#     pull_request events, so no untrusted pull-request code is executed with a write token. A manual dispatch from any
+#     other branch is accepted by GitHub but the job is skipped (see the `if:` guard on the job).
+#   * contents: write (needed by the Dependency Submission API) is granted to this one job only; the workflow default is
+#     read-only. The job additionally refuses to run from any ref other than main.
+#   * It resolves dependencies only. It does not build, test or publish the app.
+#   * No cache is used (cache-disabled), so nothing is restored from or written to a shared cache by a write-enabled job,
+#     and no caching provider, proprietary or otherwise, is involved. Gradle Actions v5 stays our approved version.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-submission-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-submission:
+    name: Submit Gradle dependency graph
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # Dependency Submission API; only this job gets it.
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      # JDK 17: same as Android CI (Android Gradle Plugin 8.6, Java 17 source/target).
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate and submit Gradle dependency graph
+        uses: gradle/actions/dependency-submission@v5
+        with:
+          # Reject a tampered gradle-wrapper.jar, as in Android CI.
+          validate-wrappers: true
+          # Submit directly; do not also store the snapshot as a workflow artifact.
+          dependency-graph: generate-and-submit
+          # No Gradle User Home cache at all (read or write) for this write-enabled job.
+          cache-disabled: true
