@@ -39,7 +39,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@v7
 
-      # JDK 17: same as Android CI (Android Gradle Plugin 8.6, Java 17 source/target).
+      # JDK 17: same as Android CI (Android Gradle Plugin 8.13, Java 17 source/target).
       - name: Set up JDK 17 (Temurin)
         uses: actions/setup-java@v6
         with:
