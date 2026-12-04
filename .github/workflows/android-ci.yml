@@ -26,8 +26,8 @@ jobs:
       - name: Check out
         uses: actions/checkout@v7
 
-      # JDK 17: the Android Gradle Plugin 8.6 requires it, and app/build.gradle.kts targets Java 17
-      # (sourceCompatibility / jvmTarget = 17). The wrapper uses Gradle 8.9.
+      # JDK 17: the Android Gradle Plugin 8.13 requires it, and app/build.gradle.kts targets Java 17
+      # (sourceCompatibility / jvmTarget = 17). The wrapper uses Gradle 8.13.
       - name: Set up JDK 17 (Temurin)
         uses: actions/setup-java@v6
         with:
