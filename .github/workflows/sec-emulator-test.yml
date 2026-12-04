@@ -58,7 +58,8 @@ jobs:
           chmod +x ./gradlew
           ( while true; do ps -eo pid,args | grep -E "utp|unified|grpc|netty" | grep -v grep >> procs.raw; sleep 1; done ) &
           SAMPLER=$!
-          ./gradlew --console=plain --no-build-cache :app:connectedDebugAndroidTest --info > connected.log 2>&1
+          mkdir -p "$RUNNER_TEMP/cl"
+          JAVA_TOOL_OPTIONS="-Xlog:class+load:file=$RUNNER_TEMP/cl/cl-%p.log" ./gradlew --console=plain --no-build-cache :app:connectedDebugAndroidTest --info > connected.log 2>&1
           echo "gradle-exit=$?"
           kill $SAMPLER || true
           echo "=====BEGIN-RESULT"
@@ -71,6 +72,15 @@ jobs:
           echo "-- distinct tooling process command lines (trimmed):"
           sed -E 's/^ *[0-9]+ //' procs.raw | cut -c1-200 | sort -u | head -12
           echo "=====END-PROCS"
+          echo "=====BEGIN-CLASSLOAD"
+          echo "jvm class-load logs: $(ls $RUNNER_TEMP/cl | wc -l)"
+          for f in $RUNNER_TEMP/cl/cl-*.log; do
+            n=$(grep -cE "com\.android\.tools\.utp|io\.grpc\.|io\.netty\." "$f")
+            [ "$n" -gt 0 ] && echo "$(basename $f): matching class loads=$n"
+          done
+          echo "-- jars that supplied loaded UTP/grpc/netty/protobuf/guava/bouncycastle classes:"
+          cat $RUNNER_TEMP/cl/cl-*.log | grep -E "\] (com\.android\.tools\.utp\.|io\.grpc\.|io\.netty\.|com\.google\.protobuf\.|com\.google\.common\.|org\.bouncycastle\.)" | grep -oE "source: [^ ]+" | sed -E 's#source: (jar:)?file:##' | sed -E 's#.*/##' | sort | uniq -c | sort -rn | head -40
+          echo "=====END-CLASSLOAD"
           echo "=====BEGIN-UTPLOG"
           grep -iE "utp|unified test platform|grpc|netty" connected.log | cut -c1-200 | sort -u | head -25
           find / -name 'utp*.log' -newer connected.log -o -name 'utp*.log' 2>/dev/null | head -5
