@@ -30,3 +30,8 @@ org.bouncycastle:bcutil-jdk18on|1.87|Bouncy Castle advisories (SECURITY_CONSTRAI
 
 # --- Guava (JVM -jre flavour for build tooling) ---
 com.google.guava:guava|33.8.0-jre|Guava advisories (SECURITY_CONSTRAINTS.md#guava)
+
+# --- protobuf 3.x (java, java-util and kotlin aligned) ---
+com.google.protobuf:protobuf-java|3.25.9|protobuf-java advisory GHSA-735f-pc8j-v9w8 (SECURITY_CONSTRAINTS.md#protobuf)
+com.google.protobuf:protobuf-java-util|3.25.9|protobuf-java advisory GHSA-735f-pc8j-v9w8 (SECURITY_CONSTRAINTS.md#protobuf)
+com.google.protobuf:protobuf-kotlin|3.25.9|protobuf-java advisory GHSA-735f-pc8j-v9w8 (SECURITY_CONSTRAINTS.md#protobuf)
