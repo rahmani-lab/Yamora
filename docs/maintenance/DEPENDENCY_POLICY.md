@@ -90,7 +90,7 @@ State read on 2026-12-03 (public repository `rahmani-lab/Yamora`):
 | Secret scanning + push protection | enabled | none |
 | Dependabot security updates | **disabled** | enable |
 | Dependabot alerts | could not be read or changed with the session's token | enable and verify |
-| Dependency graph | could not be verified (the SBOM endpoint returned 404) | enable and verify |
+| Dependency graph | enabled by the maintainer, but GitHub only detects the GitHub Actions on its own (it cannot read `gradle/libs.versions.toml`) | add Gradle dependency submission (section 4a) |
 
 The automation used for this maintenance work cannot change these settings (the API paths are not permitted), so the
 maintainer must do it in the GitHub UI:
@@ -104,6 +104,51 @@ maintainer must do it in the GitHub UI:
    graph** for the detected manifests (`gradle/libs.versions.toml`, `.github/workflows`).
 7. Triage every alert. Security fixes for the toolchain (Gradle, AGP, Kotlin, KSP) may not arrive as Dependabot PRs
    because of the ignores in section 2; apply them manually.
+
+## 4a. Gradle dependency submission (`.github/workflows/dependency-submission.yml`)
+
+GitHub's dependency graph does not parse the Gradle version catalog, so before this workflow only four GitHub Actions
+were visible to Dependabot alerts and security updates; none of the app's libraries were. The workflow submits the
+resolved Gradle dependency graph through the GitHub Dependency Submission API
+(`gradle/actions/dependency-submission@v5`, the approved v5 line).
+
+| Aspect | Setting |
+|---|---|
+| Triggers | `push` to `main`, and `workflow_dispatch`. **Never `pull_request`**, so no untrusted pull-request code runs with a write token. |
+| Permissions | Workflow default `contents: read`. `contents: write` (needed by the Submission API) only on the one job. The job also refuses to run from any ref other than `main`. |
+| What runs | Dependency resolution only (`:ForceDependencyResolutionPlugin_resolveAllDependencies`). No build, test or publish. |
+| Wrapper | `validate-wrappers: true`, as in Android CI. |
+| Caching | `cache-disabled: true`: no Gradle cache is read or written, so there is no caching provider (proprietary or otherwise) and no cache written by a write-enabled job. |
+| Snapshot storage | `generate-and-submit`: submitted directly, no workflow artifact. |
+| Versions | Gradle wrapper, AGP, Kotlin, KSP and all app dependencies are unchanged. |
+| Android CI | Unchanged; its required status check "Unit tests, lint and debug build" is not affected. |
+
+Pre-merge verification (throwaway branch `experiment/ds-dryrun`, read-only token, nothing submitted): the same action
+and inputs produced a snapshot in about one minute with `BUILD SUCCESSFUL` and no warnings:
+
+- Detector: GitHub Dependency Graph Gradle Plugin 1.4.1.
+- **404 resolved dependencies**: 203 direct, 201 indirect (transitive).
+- Includes the app libraries (for example Room 2.6.1, Material 3 1.3.0, Coil 2.7.0, ML Kit Translate 17.0.3,
+  DataStore, WorkManager, Navigation Compose, kotlinx coroutines/serialization), the test libraries (JUnit 4.13.2),
+  and the build classpath (Android Gradle Plugin, Kotlin Gradle plugin, KSP).
+- No unresolved or failed dependency resolutions were reported.
+
+Limitations:
+
+- The snapshot reflects what Gradle *resolves* at the commit. It does not include dependencies of other ecosystems,
+  and it is only refreshed on pushes to `main` (or a manual run). Run the workflow manually after changing dependencies
+  outside `main` if an immediate refresh is needed.
+- "Direct" in the snapshot means resolved at the top of a configuration, which includes build-classpath artifacts
+  (Android Gradle Plugin, Kotlin Gradle plugin, KSP) as well as libraries declared in `libs.versions.toml`.
+- Alerts only cover artifacts that GitHub's advisory database knows (Maven coordinates). A new alert for a toolchain
+  component follows the "exception, not deferral" rule in section 2 and is reviewed manually.
+- The workflow downloads the open-source GitHub Dependency Graph Gradle Plugin from the Gradle plugin portal at run
+  time, through the action.
+- Pull requests do not get a dependency-diff check; this is not configured.
+
+After merging, verify: the "Dependency Submission" run on `main` is green; **Insights -> Dependency graph** lists
+Gradle packages (not only GitHub Actions); then review **Security -> Dependabot** and triage any alerts by hand.
+Do not dismiss alerts and do not auto-merge security PRs.
 
 ## 5. Branch protection for `main` (maintainer action required)
 
