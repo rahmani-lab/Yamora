@@ -22,3 +22,8 @@ io.netty:netty-handler-proxy|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINT
 io.netty:netty-resolver|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
 io.netty:netty-transport|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
 io.netty:netty-transport-native-unix-common|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+
+# --- Bouncy Castle (provider, pkix and util aligned) ---
+org.bouncycastle:bcprov-jdk18on|1.87|Bouncy Castle advisories (SECURITY_CONSTRAINTS.md#bouncy-castle)
+org.bouncycastle:bcpkix-jdk18on|1.87|Bouncy Castle advisories (SECURITY_CONSTRAINTS.md#bouncy-castle)
+org.bouncycastle:bcutil-jdk18on|1.87|Bouncy Castle advisories (SECURITY_CONSTRAINTS.md#bouncy-castle)
