@@ -24,18 +24,30 @@ jobs:
           validate-wrappers: true
           dependency-graph: generate-and-upload
           cache-disabled: true
-      - name: Summarize snapshot (log only)
+      - name: Ancestors of vulnerable packages (log only)
         if: always()
         run: |
           python3 - <<'PY'
           import json,glob,collections
-          for f in glob.glob('dependency-graph-reports/*.json'):
-              s=json.load(open(f))
-              print("FILE",f,"detector",s.get("detector"),"job",s.get("job",{}).get("correlator"),"ref",s.get("ref"))
-              for mname,m in s.get("manifests",{}).items():
-                  res=m.get("resolved",{})
-                  c=collections.Counter((v.get("relationship"),v.get("scope")) for v in res.values())
-                  print("MANIFEST",mname,"resolved",len(res),dict(c))
-                  for k,v in sorted(res.items()):
-                      print("DEP",v.get("relationship"),v.get("scope"),k,"->",len(v.get("dependencies",[])),"children", v.get("metadata",{}) )
+          vuln=("io.netty:","org.bouncycastle:","com.google.guava:guava:","com.google.protobuf:protobuf-java:","commons-io:","org.bitbucket.b_c:","org.jdom:","org.apache.commons:commons-compress","org.jetbrains.kotlin:kotlin-gradle-plugin:")
+          f=glob.glob('dependency-graph-reports/*.json')[0]
+          s=json.load(open(f)); res=list(s["manifests"].values())[0]["resolved"]
+          parents=collections.defaultdict(set)
+          for k,v in res.items():
+              for c in v.get("dependencies",[]): parents[c].add(k)
+          # find roots: names with no parents
+          roots={k for k in res if not parents[k]}
+          print("ROOTS",len(roots))
+          def top(k,seen=None):
+              seen=seen or set()
+              if k in seen: return set()
+              seen=seen|{k}
+              if k in roots: return {k}
+              out=set()
+              for p in parents[k]: out|=top(p,seen)
+              return out
+          for k in sorted(res):
+              if k.startswith(vuln):
+                  rs=sorted(top(k))
+                  print("VULN",k,"<- roots:",", ".join(r.rsplit(":",1)[0] for r in rs)[:300])
           PY
