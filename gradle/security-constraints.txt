@@ -1,0 +1,46 @@
+# Security constraints for BUILD TOOLING only (docs/maintenance/SECURITY_CONSTRAINTS.md).
+#
+# One constraint per line:   group:artifact | version | reason
+# Applied (as dependency constraints, never as a global force) to exactly these configurations:
+#   - the build-script classpath (AGP, Kotlin and KSP Gradle plugins)         -> root build.gradle.kts
+#   - the KSP processor classpaths (ksp*ProcessorClasspath, *_kspClasspath)   -> gradle/security-constraints.gradle.kts
+#   - AGP's Unified Test Platform configurations (_internal-unified-test-platform-*)  -> same script
+# Application runtime and compile classpaths are never touched.
+#
+# A constraint that matches no module in a configuration has no effect there. Remove a line when its removal
+# condition in the document is met (usually: the toolchain migration brings a patched version).
+
+# --- Netty (all modules aligned) ---
+io.netty:netty-buffer|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-codec|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-codec-http|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-codec-http2|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-codec-socks|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-common|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-handler|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-handler-proxy|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-resolver|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-transport|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+io.netty:netty-transport-native-unix-common|4.1.141.Final|Netty advisories (SECURITY_CONSTRAINTS.md#netty)
+
+# --- Bouncy Castle (provider, pkix and util aligned) ---
+org.bouncycastle:bcprov-jdk18on|1.87|Bouncy Castle advisories (SECURITY_CONSTRAINTS.md#bouncy-castle)
+org.bouncycastle:bcpkix-jdk18on|1.87|Bouncy Castle advisories (SECURITY_CONSTRAINTS.md#bouncy-castle)
+org.bouncycastle:bcutil-jdk18on|1.87|Bouncy Castle advisories (SECURITY_CONSTRAINTS.md#bouncy-castle)
+
+# --- Guava (JVM -jre flavour for build tooling) ---
+com.google.guava:guava|33.8.0-jre|Guava advisories (SECURITY_CONSTRAINTS.md#guava)
+
+# --- protobuf 3.x (java, java-util and kotlin aligned) ---
+com.google.protobuf:protobuf-java|3.25.9|protobuf-java advisory GHSA-735f-pc8j-v9w8 (SECURITY_CONSTRAINTS.md#protobuf)
+com.google.protobuf:protobuf-java-util|3.25.9|protobuf-java advisory GHSA-735f-pc8j-v9w8 (SECURITY_CONSTRAINTS.md#protobuf)
+com.google.protobuf:protobuf-kotlin|3.25.9|protobuf-java advisory GHSA-735f-pc8j-v9w8 (SECURITY_CONSTRAINTS.md#protobuf)
+
+# --- commons-compress ---
+org.apache.commons:commons-compress|1.28.0|commons-compress advisories (SECURITY_CONSTRAINTS.md#commons-compress)
+
+# --- jose4j ---
+org.bitbucket.b_c:jose4j|0.9.7|jose4j advisory GHSA-3677-xxcr-wjqv (SECURITY_CONSTRAINTS.md#jose4j)
+
+# --- jdom2 ---
+org.jdom:jdom2|2.0.6.1|jdom2 advisory GHSA-2363-cqg2-863c (SECURITY_CONSTRAINTS.md#jdom2)

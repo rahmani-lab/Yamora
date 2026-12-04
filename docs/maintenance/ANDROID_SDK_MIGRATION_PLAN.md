@@ -214,3 +214,15 @@ base actually does today.
 - The exact AGP 8.13 patch and Gradle patch to pin are decided in the migration PR.
 - AGP 8.x is a dead end after 8.13; Option B is not optional in the long run.
 - Android Studio versions listed are the minimum for each AGP; use a current stable Studio.
+
+## 10. Dates that bound the future toolchain migration (recorded 4 December 2026)
+
+These come from the maintainer; the automation could not open the official pages (`netty.io`, `protobuf.dev`).
+
+| Component | Date | Consequence |
+|---|---|---|
+| Protobuf Java 3.25.x maintenance support ends | **31 March 2027** | The toolchain migration (AGP 9, Kotlin, AGP's test tooling) must move to a supported protobuf line before this. |
+| Netty 4.1 end of life | **1 July 2027** | Same: the build tooling pins Netty 4.1.141.Final (`SECURITY_CONSTRAINTS.md`); move to a supported Netty line before this. |
+
+Until then the scoped security constraints keep the build-tooling dependencies on the latest patched 4.1.x / 3.25.x
+releases. Kotlin >= 2.4.20 (alert #55) is also part of that migration.
