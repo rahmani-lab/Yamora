@@ -126,3 +126,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
+
+// Security constraints for build tooling only (KSP processor classpaths and AGP test tooling); app classpaths untouched.
+apply(from = rootProject.file("gradle/security-constraints.gradle.kts"))

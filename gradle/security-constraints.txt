@@ -1,0 +1,11 @@
+# Security constraints for BUILD TOOLING only (docs/maintenance/SECURITY_CONSTRAINTS.md).
+#
+# One constraint per line:   group:artifact | version | reason
+# Applied (as dependency constraints, never as a global force) to exactly these configurations:
+#   - the build-script classpath (AGP, Kotlin and KSP Gradle plugins)         -> root build.gradle.kts
+#   - the KSP processor classpaths (ksp*ProcessorClasspath, *_kspClasspath)   -> gradle/security-constraints.gradle.kts
+#   - AGP's Unified Test Platform configurations (_internal-unified-test-platform-*)  -> same script
+# Application runtime and compile classpaths are never touched.
+#
+# A constraint that matches no module in a configuration has no effect there. Remove a line when its removal
+# condition in the document is met (usually: the toolchain migration brings a patched version).
