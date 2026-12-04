@@ -29,3 +29,23 @@ Regenerate:
 python3 docs/design/previews/tools/build_previews.py
 node    docs/design/previews/tools/render.js     # Playwright + Chromium
 ```
+
+## Phase B1: Home screen concept sheet
+
+[`home/`](home/) holds the conceptual mockups for the Home screen proposal ([`../HOME_SCREEN_PROPOSAL.md`](../HOME_SCREEN_PROPOSAL.md)).
+They are drawn from `tokens.json` (not Compose renders, not app screenshots) and **every number is illustrative**.
+
+| File | Contents |
+|---|---|
+| `home/home-01-surfaces.png` | Indigo Mist on Clean Light, Warm Paper, Material Dark and AMOLED |
+| `home/home-02-states.png` | Due and new, new workspace, nothing due, reviews done, general-study workspace |
+| `home/home-03-rtl-persian.png` | Persian (RTL) on three surfaces |
+| `home/home-04-font-scale.png` | Font scale 100, 150 and 200 % |
+| `home/home-05-other-palettes.png` | Indigo Slate (default), Teal and Terracotta |
+| `home/home-b1-concept.html` | The whole sheet as a web page |
+
+```bash
+python3 docs/design/previews/tools/build_home_previews.py
+node    docs/design/previews/tools/render_home.js
+```
+
