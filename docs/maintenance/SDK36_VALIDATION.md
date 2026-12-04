@@ -2,8 +2,9 @@
 
 Status: verification of the Option A migration (PR "build: target Android 16 (SDK 36) with AGP 8.13.2 and Gradle 8.13").
 Plan: `ANDROID_SDK_MIGRATION_PLAN.md`. This document reports what the automated CI verification **actually showed** and
-what it did **not** show. **No runtime validation on a device or emulator has been performed**; the checks in sections 6
-and 7 are for the maintainer.
+what it did **not** show. The automated CI verification did not run the app. **The maintainer then validated the app on a
+physical device and on a 16 KB-page emulator; the reported results are recorded in section 8.** The guide and checklist
+in sections 6 and 7 are kept for repeat validation.
 
 ## 1. What changed
 
@@ -50,10 +51,10 @@ The release APK and AAB contain three native libraries for each of four ABIs. EL
 
 - **All 64-bit libraries (arm64-v8a, x86_64) are 16 KB aligned.** Only the 32-bit ML Kit libraries (`armeabi-v7a`, `x86`)
   are 4 KB aligned.
-- My understanding is that devices running with 16 KB pages are 64-bit only, so the 32-bit ML Kit libraries should not
-  affect Google Play's 16 KB requirement. **This is not verified.** Confirm it with the Play Console pre-launch
-  report or Android Studio's APK Analyzer before release. If it turns out to matter, the remedy is an ML Kit Translate
-  update, which is **not** part of this PR and needs separate approval.
+- **Maintainer decision:** Android's documentation states the 16 KB requirement for 64-bit devices (arm64-v8a and
+  x86_64), so the existing 32-bit ABI support and the ML Kit Translate version are **preserved**; no ABI is removed and
+  ML Kit is not upgraded because of the 4 KB alignment of its 32-bit libraries. A Play Console pre-launch report has not
+  been run (not part of this PR).
 
 ## 4. Dependency trees before and after
 
@@ -201,9 +202,9 @@ Remove-Variable pw
 .\gradlew.bat :app:dependencies --configuration releaseRuntimeClasspath > release-runtime-after.txt
 ```
 
-## 7. Manual device-testing checklist (not yet performed by this work)
+## 7. Manual device-testing checklist
 
-Nothing in this checklist has been run by the automated verification. Record each result in the PR.
+The automated verification ran none of this checklist. The maintainer's reported device validation is in section 8, which does not itemise the checklist rows; use the table for repeat validation.
 
 Devices: an Android 16 phone (target-36 behaviour); an older phone on Android 8 or 9 (minSdk 26); an Android 13 or 14
 device (permission model); a tablet or tablet emulator (>= 600 dp); a 16 KB-page emulator image. Run light and dark
@@ -225,3 +226,19 @@ themes, English and one right-to-left language (Persian or Arabic), gesture and 
 | 12 | Large screens | Rotate and resize (split-screen / freeform) on a tablet: layouts reflow, no clipped content. |
 | 13 | Images and files | Pick an image for a card (photo picker); create and open documents through the system picker. |
 | 14 | Release build | Repeat the smoke test on the signed release build (R8 enabled) to catch shrinker-related crashes. |
+
+## 8. Device validation results (reported by the maintainer, 4 December 2026)
+
+Validated on the SDK 36 branch (PR head `807e8a4e189b2eada4090b456d27728191befedc`):
+
+| Device | Android | Page size | Result |
+|---|---|---|---|
+| Physical Samsung Galaxy A73 5G | API 36 | 4096 bytes | Installed and tested successfully |
+| Android Emulator, x86_64 | API 36 | **16384 bytes** (16 KB) | Installed and tested successfully |
+
+Reported outcome on both: the application launches, the core functionality works, and ML Kit translation works, without
+relying on the page-size compatibility mode. The 16 KB emulator run is the actual runtime validation that the 64-bit
+(x86_64) native libraries load with 16 KB pages.
+
+Recorded as reported, not independently re-run by the automation. Not covered by this report: individual checklist rows
+of section 7, an arm64-v8a device with 16 KB pages, a Play Console pre-launch report, and production signing.
