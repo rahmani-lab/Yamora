@@ -40,13 +40,18 @@ jobs:
           validate-wrappers: true
           # Only the default branch writes the cache; pull requests read it.
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          # Defence in depth: keep Gradle build-cache entries out of the Actions cache. Dependency caching
+          # (caches/modules-2 and the wrapper) is unaffected. See docs/maintenance/DEPENDENCY_POLICY.md.
+          gradle-home-cache-excludes: |
+            caches/build-cache-1
 
       - name: Make the Gradle wrapper executable
         run: chmod +x ./gradlew
 
       # --continue keeps going after a failure so the lint and test reports are both produced.
+      # --no-build-cache: CI never reuses Gradle build-cache outputs (gradle.properties enables the cache locally).
       - name: Unit tests, lint and assemble (debug)
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue --stacktrace --no-build-cache
 
       - name: Upload lint and test reports
         if: failure()

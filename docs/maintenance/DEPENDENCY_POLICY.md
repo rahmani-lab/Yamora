@@ -104,6 +104,18 @@ Operating rules:
 - Security fixes for the toolchain (Gradle, AGP, Kotlin, KSP, Compose compiler) may not arrive as Dependabot PRs
   because of the ignores in section 2. Review and apply them manually (the "exception, not deferral" rule).
 
+### 4-bis. CI build-cache hardening (defence in depth)
+
+Android CI (`android-ci.yml`) does not reuse Gradle build-cache outputs (`--no-build-cache`) and keeps
+`caches/build-cache-1` out of the GitHub Actions cache (`gradle-home-cache-excludes`). Dependency and wrapper caching
+are unchanged, pull requests keep the read-only token and `cache-read-only` caching, and local developer builds still use
+the local build cache (`org.gradle.caching=true`).
+
+This is **defence in depth, not a confirmed fix** for the Kotlin Gradle plugin advisory GHSA-r937-wjx7-w2jp
+(CVE-2026-53914). The advisory does not say which cache it concerns, so it may also involve Kotlin's own incremental
+files under `build/`, which this setting does not control. The actual fix is Kotlin >= 2.4.20 in the later toolchain
+migration (`SECURITY_ASSESSMENT.md`, section 5.3). The related Dependabot alert stays open.
+
 ## 4a. Gradle dependency submission (`.github/workflows/dependency-submission.yml`)
 
 GitHub's dependency graph does not parse the Gradle version catalog, so before this workflow only four GitHub Actions
