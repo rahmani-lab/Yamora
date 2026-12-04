@@ -1,0 +1,20 @@
+name: AGP versions probe (experiment, never merged)
+on:
+  push:
+    branches: [ 'experiment/agp-versions-probe' ]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: List AGP 8.13.x and related versions from Google Maven
+        run: |
+          curl -fsS https://dl.google.com/android/maven2/com/android/tools/build/gradle/maven-metadata.xml -o agp.xml
+          echo "AGP 8.13.x:"; grep -oE '<version>8\.13\.[^<]*' agp.xml | sed 's/<version>//' | tr '\n' ' '; echo
+          echo "AGP 8.12/8.11 last:"; grep -oE '<version>8\.1[12]\.[^<]*' agp.xml | sed 's/<version>//' | tr '\n' ' '; echo
+          echo "AGP 9.0 first:"; grep -oE '<version>9\.0\.[^<]*' agp.xml | sed 's/<version>//' | tr '\n' ' '; echo
+          for v in 8.13.0 8.13.1 8.13.2 8.13.3; do printf "%s plugin-marker http=" $v; curl -s -o /dev/null -w '%{http_code}\n' https://dl.google.com/android/maven2/com/android/application/com.android.application.gradle.plugin/$v/com.android.application.gradle.plugin-$v.pom; done
+      - name: Android SDK on runner
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"; ls $ANDROID_HOME/platforms | tr '\n' ' '; echo; ls $ANDROID_HOME/build-tools | tr '\n' ' '; echo; ls $ANDROID_HOME/cmdline-tools 2>/dev/null | tr '\n' ' '
