@@ -5,8 +5,9 @@ name: Dependency Submission
 # workflow only the GitHub Actions used by the repository are visible to Dependabot.
 #
 # Safety properties (see docs/maintenance/DEPENDENCY_POLICY.md):
-#   * Runs only on pushes to main (already-reviewed, merged code) and on manual dispatch. It never runs on pull_request
-#     events, so no untrusted pull-request code is executed with a write token.
+#   * Runs only on pushes to main (already-reviewed, merged code) and on manual dispatch of main. It never runs on
+#     pull_request events, so no untrusted pull-request code is executed with a write token. A manual dispatch from any
+#     other branch is accepted by GitHub but the job is skipped (see the `if:` guard on the job).
 #   * contents: write (needed by the Dependency Submission API) is granted to this one job only; the workflow default is
 #     read-only. The job additionally refuses to run from any ref other than main.
 #   * It resolves dependencies only. It does not build, test or publish the app.

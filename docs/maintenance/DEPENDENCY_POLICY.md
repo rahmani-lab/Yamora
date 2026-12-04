@@ -81,29 +81,28 @@ Throwaway investigation PRs (closed unmerged; **the branches are kept** so the e
 no known vulnerabilities: Dependabot alerts were disabled when the audit ran, so advisories could not be listed.
 Enable the features in section 4 and re-assess.
 
-## 4. Repository security settings (maintainer action required)
+## 4. Repository security settings
 
-State read on 2026-12-03 (public repository `rahmani-lab/Yamora`):
+State on 2026-12-04 (public repository `rahmani-lab/Yamora`). The maintainer enabled the features below in the GitHub UI
+(the automation used for this maintenance work cannot change repository settings).
 
-| Feature | State | Action |
-|---|---|---|
-| Secret scanning + push protection | enabled | none |
-| Dependabot security updates | **disabled** | enable |
-| Dependabot alerts | could not be read or changed with the session's token | enable and verify |
-| Dependency graph | enabled by the maintainer, but GitHub only detects the GitHub Actions on its own (it cannot read `gradle/libs.versions.toml`) | add Gradle dependency submission (section 4a) |
+| Feature | State |
+|---|---|
+| Secret scanning + push protection | enabled |
+| Dependency graph | **enabled** (maintainer). On its own it only detects the GitHub Actions; the Gradle dependencies arrive through the dependency submission workflow, section 4a |
+| Dependabot alerts | **enabled** (maintainer) |
+| Dependabot security updates | **enabled** (maintainer) |
+| Grouped security updates | optional, not required |
 
-The automation used for this maintenance work cannot change these settings (the API paths are not permitted), so the
-maintainer must do it in the GitHub UI:
+Where to find them: **Settings -> Advanced Security** (labelled *Code security and analysis* on older UIs). Alerts are in
+**Security -> Dependabot**; the dependency list is in **Insights -> Dependency graph**.
 
-1. Repository -> **Settings** -> **Advanced Security** (labelled *Code security and analysis* on older UIs).
-2. **Dependency graph** -> *Enable*.
-3. **Dependabot alerts** -> *Enable*.
-4. **Dependabot security updates** -> *Enable*.
-5. Optional: **Grouped security updates** -> *Enable*, to batch related security PRs.
-6. After a few minutes check the **Security** tab -> **Dependabot** for alerts, and **Insights** -> **Dependency
-   graph** for the detected manifests (`gradle/libs.versions.toml`, `.github/workflows`).
-7. Triage every alert. Security fixes for the toolchain (Gradle, AGP, Kotlin, KSP) may not arrive as Dependabot PRs
-   because of the ignores in section 2; apply them manually.
+Operating rules:
+
+- Triage every alert by hand. **Do not dismiss alerts** and **do not auto-merge security fixes**; a security-update PR
+  is an ordinary PR that needs green CI and a manual merge.
+- Security fixes for the toolchain (Gradle, AGP, Kotlin, KSP, Compose compiler) may not arrive as Dependabot PRs
+  because of the ignores in section 2. Review and apply them manually (the "exception, not deferral" rule).
 
 ## 4a. Gradle dependency submission (`.github/workflows/dependency-submission.yml`)
 
@@ -114,7 +113,7 @@ resolved Gradle dependency graph through the GitHub Dependency Submission API
 
 | Aspect | Setting |
 |---|---|
-| Triggers | `push` to `main`, and `workflow_dispatch`. **Never `pull_request`**, so no untrusted pull-request code runs with a write token. |
+| Triggers | `push` to `main`, and `workflow_dispatch`. **Never `pull_request`**, so no untrusted pull-request code runs with a write token. The job runs **only from `main`**: a manual dispatch must select the `main` branch; if another branch is selected, the job is skipped (a no-op), not run. |
 | Permissions | Workflow default `contents: read`. `contents: write` (needed by the Submission API) only on the one job. The job also refuses to run from any ref other than `main`. |
 | What runs | Dependency resolution only (`:ForceDependencyResolutionPlugin_resolveAllDependencies`). No build, test or publish. |
 | Wrapper | `validate-wrappers: true`, as in Android CI. |
@@ -136,8 +135,9 @@ and inputs produced a snapshot in about one minute with `BUILD SUCCESSFUL` and n
 Limitations:
 
 - The snapshot reflects what Gradle *resolves* at the commit. It does not include dependencies of other ecosystems,
-  and it is only refreshed on pushes to `main` (or a manual run). Run the workflow manually after changing dependencies
-  outside `main` if an immediate refresh is needed.
+  and it is only refreshed on pushes to `main` or a manual run **of the `main` branch** (Actions -> Dependency Submission ->
+  Run workflow -> branch `main`). Manual runs from other branches are skipped by design, so dependency changes on a
+  feature branch only appear in the graph after they are merged.
 - "Direct" in the snapshot means resolved at the top of a configuration, which includes build-classpath artifacts
   (Android Gradle Plugin, Kotlin Gradle plugin, KSP) as well as libraries declared in `libs.versions.toml`.
 - Alerts only cover artifacts that GitHub's advisory database knows (Maven coordinates). A new alert for a toolchain
@@ -150,10 +150,10 @@ After merging, verify: the "Dependency Submission" run on `main` is green; **Ins
 Gradle packages (not only GitHub Actions); then review **Security -> Dependabot** and triage any alerts by hand.
 Do not dismiss alerts and do not auto-merge security PRs.
 
-## 5. Branch protection for `main` (maintainer action required)
+## 5. Branch protection for `main`
 
-No ruleset or branch protection exists on `main` at the time of writing. Recommended ruleset, in
-`rulesets/protect-main.json`:
+Status: the ruleset **"Protect main" is active** (imported by the maintainer from `rulesets/protect-main.json` and
+manually verified on 2026-12-04). It enforces:
 
 - Block deletion of `main`.
 - Block force pushes (non-fast-forward updates).
@@ -164,13 +164,10 @@ No ruleset or branch protection exists on `main` at the time of writing. Recomme
 - No bypass actors. If the maintainer needs an emergency path, add the *Repository admin* role as a bypass actor
   deliberately rather than relaxing the rules.
 
-How to apply:
+Consequences for day-to-day work: every change, including Dependabot and maintenance PRs, goes through a PR; each PR is
+updated against the latest `main` (merge the base branch into it), re-runs CI, and is merged with a normal merge commit
+once green. The `dependency-submission.yml` workflow is not a required check (it runs only after merge).
 
-1. Repository -> **Settings** -> **Rules** -> **Rulesets** -> **New ruleset** -> **Import a ruleset**, and choose
-   `docs/maintenance/rulesets/protect-main.json` (download it from the repository first).
-2. Review the imported rules, then set *Enforcement status* to **Active** and save.
-3. If the status check does not appear in the picker, run one PR through CI first; GitHub only offers checks that
-   have run in the repository.
-
-Note: "require up to date" means every PR must be updated against the latest `main` and re-run CI before merging,
-which fits the one-at-a-time merge order used for dependency PRs.
+To re-create the ruleset (for example in a new repository): **Settings -> Rules -> Rulesets -> New ruleset ->
+Import a ruleset**, choose `docs/maintenance/rulesets/protect-main.json`, review the rules, set *Enforcement status*
+to **Active** and save. GitHub only offers a status check in the picker after it has run once in the repository.
