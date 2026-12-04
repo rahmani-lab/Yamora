@@ -1,0 +1,65 @@
+name: Instrumented smoke test on an emulator (experiment, never merged)
+
+# Throwaway, read-only (contents: read). Runs :app:connectedDebugAndroidTest on a headless emulator and records
+# evidence of whether the AGP Unified Test Platform (UTP) / gRPC / Netty tooling really ran. No secrets.
+on:
+  push:
+    branches: [ 'experiment/sec-*' ]
+
+permissions:
+  contents: read
+
+jobs:
+  connected:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-disabled: true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: Create and boot an emulator
+        run: |
+          SDKM=$(find $ANDROID_HOME -name sdkmanager -type f | head -1); AVDM=$(find $ANDROID_HOME -name avdmanager -type f | head -1)
+          IMG="system-images;android-36;google_apis;x86_64"
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "$IMG" "emulator" "platform-tools" 2>&1 | tail -3
+          echo no | "$AVDM" create avd -n ci -k "$IMG" -d pixel_6 --force
+          nohup $ANDROID_HOME/emulator/emulator -avd ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel on -memory 3072 > emulator.log 2>&1 &
+          ADB=$ANDROID_HOME/platform-tools/adb
+          $ADB wait-for-device
+          for i in $(seq 1 120); do [ "$($ADB shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 5; done
+          $ADB shell getprop ro.build.version.sdk; $ADB shell getconf PAGE_SIZE
+          echo "ANDROID_SERIAL=$($ADB devices | awk 'NR==2{print $1}')" >> $GITHUB_ENV
+      - name: Run connectedDebugAndroidTest and sample the tooling processes
+        run: |
+          chmod +x ./gradlew
+          ( while true; do ps -eo pid,args | grep -E "utp|unified|grpc|netty" | grep -v grep >> procs.raw; sleep 1; done ) &
+          SAMPLER=$!
+          ./gradlew --console=plain --no-build-cache :app:connectedDebugAndroidTest --info > connected.log 2>&1
+          echo "gradle-exit=$?"
+          kill $SAMPLER || true
+          echo "=====BEGIN-RESULT"
+          grep -E "BUILD (SUCCESSFUL|FAILED)|Starting [0-9]+ tests|tests completed|FAILED|MainActivitySmokeTest|Finished [0-9]+ tests" connected.log | head -20
+          find app/build/outputs/androidTest-results -name '*.xml' -o -name 'test-result.pb' | head
+          for f in $(find app/build/outputs/androidTest-results -name '*.xml' | head -3); do grep -E "<testsuite |<testcase" $f | head -5; done
+          echo "=====END-RESULT"
+          echo "=====BEGIN-PROCS"
+          sed -E 's/[[:space:]]+/ /g' procs.raw | grep -oE "(netty|grpc|protobuf|guava|bcprov|bcpkix|commons-io)[a-z0-9._-]*[0-9]+\.[0-9][0-9a-zA-Z._-]*\.jar" | sort -u
+          echo "-- distinct tooling process command lines (trimmed):"
+          sed -E 's/^ *[0-9]+ //' procs.raw | cut -c1-200 | sort -u | head -12
+          echo "=====END-PROCS"
+          echo "=====BEGIN-UTPLOG"
+          grep -iE "utp|unified test platform|grpc|netty" connected.log | cut -c1-200 | sort -u | head -25
+          find / -name 'utp*.log' -newer connected.log -o -name 'utp*.log' 2>/dev/null | head -5
+          echo "=====END-UTPLOG"
+          exit 0
