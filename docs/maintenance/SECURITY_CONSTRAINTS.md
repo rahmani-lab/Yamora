@@ -140,9 +140,27 @@ checked by GitHub when the graph is resubmitted; I do not claim they are free of
 `connectedDebugAndroidTest` shows Unified Test Platform plugins, gRPC (`grpc-netty`, `grpc-core`), Netty, protobuf, Guava
 and Bouncy Castle classes loaded. Baseline: Netty **4.1.110 and 4.1.93**, Bouncy Castle **1.79**, protobuf **3.24.4 and
 3.25.5**, Guava 32.0.1 / 33.3.1. With the constraints: Netty **4.1.141.Final** only (no 4.1.93 or 4.1.110 jar loaded),
-Bouncy Castle **1.87**, protobuf **3.25.9**, Guava **33.8.0-jre**. A Guava 32.1.2-jre jar also loads in both runs; by its
-name and because it appears unchanged it is part of Gradle's own distribution, not this project's graph (inferred; the
-jar path was not captured).
+Bouncy Castle **1.87**, protobuf **3.25.9**, Guava **33.8.0-jre**. A Guava 32.1.2-jre jar also loads in both runs. **Confirmed from the actual class-load path:** it is
+`.../.gradle/wrapper/dists/gradle-8.13-bin/<hash>/gradle-8.13/lib/guava-32.1.2-jre.jar`, loaded by the Gradle JVMs
+themselves (Gradle's own distribution `lib` directory, the only Guava jar there). It is not in the resolved-dependency
+cache (`caches/modules-2`) and not in any resolved project configuration, so no constraint can or should affect it, and
+Gradle's bundled libraries are intentionally not modified. It is out of Dependabot's reach; it is removed by moving to a
+Gradle release that ships a newer Guava (part of the toolchain migration).
+
+### Local instrumented test result (reported by the maintainer, 4 December 2026)
+
+| Item | Result |
+|---|---|
+| Test class | `com.rahmanilab.yamora.MainActivitySmokeTest` |
+| Tests / failures / skipped | 1 / 0 / 0 (100% success) |
+| Duration | 3.712 seconds |
+| Command | `.\gradlew.bat :app:connectedDebugAndroidTest --no-build-cache` (Gradle 8.13) |
+| Environment | Windows 11; emulator `Yamora_API36_16KB`; Android API 36; x86_64; **page size 16384 bytes** |
+
+The maintainer ran the branch at the commit given in the pull request, `45dd46d0d7137b0c05d90b528a7084e20d123c49`. The
+automation could not independently verify the commit that was checked out locally (`git rev-parse HEAD` on the tested
+checkout confirms it). Commits added after that one change documentation only (checked by diff against `45dd46d`). This
+is the first run on a 16 KB-page emulator with the constraints applied; the CI runs earlier used 4 KB-page emulators.
 
 ## 5. Running the instrumented smoke test on Windows (PowerShell)
 
