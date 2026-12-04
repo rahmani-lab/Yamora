@@ -24,3 +24,18 @@ jobs:
           validate-wrappers: true
           dependency-graph: generate-and-upload
           cache-disabled: true
+      - name: Summarize snapshot (log only)
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json,glob,collections
+          for f in glob.glob('dependency-graph-reports/*.json'):
+              s=json.load(open(f))
+              print("FILE",f,"detector",s.get("detector"),"job",s.get("job",{}).get("correlator"),"ref",s.get("ref"))
+              for mname,m in s.get("manifests",{}).items():
+                  res=m.get("resolved",{})
+                  c=collections.Counter((v.get("relationship"),v.get("scope")) for v in res.values())
+                  print("MANIFEST",mname,"resolved",len(res),dict(c))
+                  for k,v in sorted(res.items()):
+                      print("DEP",v.get("relationship"),v.get("scope"),k,"->",len(v.get("dependencies",[])),"children", v.get("metadata",{}) )
+          PY
