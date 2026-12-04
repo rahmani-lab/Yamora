@@ -1,0 +1,44 @@
+name: Alert diagnostics (experiment, never merged)
+
+# Throwaway, read-only. Prints resolved dependency trees so vulnerable packages can be traced to their ancestors and
+# classified (build tooling / test / runtime / packaged in the release build). Changes nothing.
+on:
+  push:
+    branches: [ 'experiment/alert-diag-*' ]
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-disabled: true
+      - name: Build script classpath (AGP, Kotlin plugin, KSP)
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --console=plain buildEnvironment > buildenv.txt
+          echo "=====BEGIN-BUILDENV"; cat buildenv.txt; echo "=====END-BUILDENV"
+      - name: App dependency trees (all configurations)
+        run: |
+          ./gradlew --console=plain :app:dependencies > appdeps.txt
+          echo "=====BEGIN-APPDEPS"; cat appdeps.txt; echo "=====END-APPDEPS"
+      - name: Release build (unsigned) and inspect packaged classes
+        continue-on-error: true
+        run: |
+          ./gradlew --console=plain :app:assembleRelease
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1); echo "APK=$APK"; ls -la "$APK"
+          AA=$(find "$ANDROID_HOME" -name apkanalyzer -type f 2>/dev/null | head -1); echo "apkanalyzer=$AA"
+          "$AA" dex packages --defined-only "$APK" > dexpkgs.txt || true
+          echo "=====BEGIN-DEXPKGS"; grep -E "io\.netty|org\.bouncycastle|com\.google\.common|com\.google\.protobuf|org\.apache\.commons|org\.jdom|org\.jose4j|org\.bitbucket|org\.jetbrains\.kotlin\.gradle|kotlin\.metadata" dexpkgs.txt | head -50; echo "=====END-DEXPKGS"
+          echo "dexpkgs lines: $(wc -l < dexpkgs.txt)"
+          unzip -l "$APK" | grep -iE "netty|bouncycastle|jose4j|jdom|\.so$" | head -40 || true
+          echo "=====END-APK"
