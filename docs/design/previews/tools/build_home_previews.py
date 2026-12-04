@@ -35,6 +35,7 @@ IC = {
     "search": "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
     "chart": "M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z",
     "gear": "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 00-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 110-7.2 3.6 3.6 0 010 7.2z",
+    "chev": "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
     "swap": "M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z",
 }
 
@@ -62,14 +63,14 @@ STR = {
                today="Today's progress", done="Reviews done", still="Still due", streak="Day streak",
                head_due="You have cards to review", head_caught="You're all caught up!", head_new="Welcome to Yamora",
                welcome="Add your first card to start building your vocabulary.", general_welcome="Add your first card to start learning anything you want.",
-               nothing_due="Nothing is due today", ws="Persian → German", ws_mode="Language learning", ws_gen="Biology 101", ws_gen_mode="General study",
+               nothing="Nothing to review right now", ws="Persian → German", ws_mode="Language learning", ws_gen="Biology 101", ws_gen_mode="General study",
                nav=["Home", "Decks", "Browse", "Stats", "Settings"], ws_label="Workspace", of="of"),
     "fa": dict(dir="rtl", lang="fa", due="سررسید", new="جدید", start="شروع مرور", add="افزودن کارت", reading="مطالعه", practice="تمرین هوشمند",
                reading_d="متن بخوانید و واژه‌های تازه را ذخیره کنید", practice_d="تمرین‌های تطبیقی از واژه‌های خودتان",
                today="پیشرفت امروز", done="مرور انجام‌شده", still="مانده", streak="روزهای پیاپی",
                head_due="کارت‌هایی برای مرور دارید", head_caught="همه‌چیز مرور شد!", head_new="به Yamora خوش آمدید",
                welcome="برای شروع ساخت واژگان خود، اولین کارت را اضافه کنید.", general_welcome="اولین کارت خود را اضافه کنید.",
-               nothing_due="امروز چیزی سررسید نیست", ws="فارسی → آلمانی", ws_mode="یادگیری زبان", ws_gen="زیست‌شناسی", ws_gen_mode="مطالعهٔ عمومی",
+               nothing="اکنون چیزی برای مرور نیست", ws="فارسی → آلمانی", ws_mode="یادگیری زبان", ws_gen="زیست‌شناسی", ws_gen_mode="مطالعهٔ عمومی",
                nav=["خانه", "دسته‌ها", "مرور آزاد", "آمار", "تنظیمات"], ws_label="فضای کار", of="از"),
 }
 DRAFT_FA = "پیشرفت امروز، مرور انجام‌شده، مانده، توضیح کارت‌های مطالعه و تمرین"  # strings flagged as drafts in the sheet
@@ -77,82 +78,63 @@ DRAFT_FA = "پیشرفت امروز، مرور انجام‌شده، مانده�
 FONT = "Inter,Roboto,'Segoe UI','Noto Sans Arabic','Vazirmatn',Tahoma,Arial,sans-serif"
 
 
-def phone(t, s, state, mode="language", scale=1.0, label=None):
-    """state: due | new_workspace | caught_up_quiet | completed ; mode: language | general"""
-    D = s["dir"] == "rtl"
+def phone(t, s, state, mode="language", scale=1.0):
+    """state: due | new_only | caught_up | new_workspace | loading ; mode: language | general"""
     fs = lambda px: "%.1fpx" % (px * scale)
-    due, new, done, streak = {"due": (18, 5, 12, 9), "new_workspace": (0, 0, 0, 0), "caught_up_quiet": (0, 0, 0, 0), "completed": (0, 0, 21, 9)}[state]
-    has_cards = state != "new_workspace"
-    total = due + new
-    # --- top bar: wordmark only (art stays LTR); workspace access is the chip below ---
-    bar = '<div style="display:flex;align-items:center;height:%dpx;padding:0 16px;background:%s;justify-content:flex-start">%s</div>' % (
-        56, t["canvas"], '<div dir="ltr" style="display:flex">%s</div>' % wordmark(t["accent"], 104))
+    counts = {"due": (18, 5), "new_only": (0, 5), "caught_up": (0, 0), "new_workspace": (0, 0), "loading": (0, 0)}
+    due, new = counts[state]
+    ph = lambda w, h, r=8: '<div style="width:%s;height:%dpx;border-radius:%dpx;background:%s"></div>' % (w, h, r, t["border"])  # loading placeholder
+    # --- 1 wordmark (art stays LTR; the slot mirrors in RTL) ---
+    bar = '<div style="display:flex;align-items:center;height:56px;padding:0 16px;background:%s">%s</div>' % (
+        t["canvas"], '<div dir="ltr" style="display:flex">%s</div>' % wordmark(t["accent"], 104))
+    # --- 2 compact workspace switcher ---
     ws_title = s["ws"] if mode == "language" else s["ws_gen"]
     ws_mode = s["ws_mode"] if mode == "language" else s["ws_gen_mode"]
-    chip = ('<div style="display:flex;align-items:center;gap:8px;min-height:48px">'
-            '<div style="display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:12px;background:%s;border:1px solid %s;color:%s;font-size:%s;font-weight:600">'
+    chip = ('<div style="display:flex;align-items:center;min-height:48px"><div style="display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:12px;background:%s;border:1px solid %s;color:%s;font-size:%s;font-weight:600">'
             '%s<span>%s · <span style="font-weight:500;color:%s">%s</span></span>%s</div></div>') % (
         t["surfaceSoft"], t["border"], t["textPrimary"], fs(13), icon("globe", t["accent"], 18), html.escape(ws_title),
         t["textSecondary"], html.escape(ws_mode), icon("swap", t["textSecondary"], 18))
-    # --- context heading ---
-    heading = s["head_new"] if state == "new_workspace" else (s["head_due"] if total > 0 else s["head_caught"])
-    head = '<div style="font-size:%s;line-height:1.3;font-weight:600;color:%s;padding:4px 0">%s</div>' % (fs(24), t["textPrimary"], html.escape(heading))
-    # --- primary card ---
-    def btn(label, ic, enabled=True):
-        bg, fg = (t["accent"], t["onAccent"]) if enabled else (t["border"], t["textSecondary"])
-        return ('<div style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;background:%s;color:%s;font-weight:600;font-size:%s;opacity:%s;padding:8px 16px;text-align:center">%s<span>%s</span></div>' % (
-            bg, fg, fs(14), "1" if enabled else ".6", icon(ic, fg, 20), html.escape(label)))
-    def count(n, label, strong):
-        col = t["textPrimary"] if strong else t["textSecondary"]
+    # --- 3 contextual heading ---
+    if state == "loading":
+        head = '<div style="padding:8px 0">%s</div>' % ph("70%", 24, 8)
+    else:
+        heading = s["head_new"] if state == "new_workspace" else (s["head_caught"] if state == "caught_up" else s["head_due"])
+        head = '<div style="font-size:%s;line-height:1.3;font-weight:600;color:%s;padding:4px 0">%s</div>' % (fs(24), t["textPrimary"], html.escape(heading))
+    # --- 4 primary learning card ---
+    def btn(label, ic):
+        return ('<div style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;background:%s;color:%s;font-weight:600;font-size:%s;padding:8px 16px;text-align:center">%s<span>%s</span></div>' % (
+            t["accent"], t["onAccent"], fs(14), icon(ic, t["onAccent"], 20), html.escape(label)))
+    def count(n, label):
         return ('<div style="flex:1;background:%s;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px">'
                 '<span style="font-size:%s;line-height:1.1;font-weight:700;color:%s">%d</span><span style="font-size:%s;color:%s;font-weight:500">%s</span></div>') % (
-            t["surfaceSoft"], fs(36), col, n, fs(12), t["textSecondary"], html.escape(label))
-    if state == "new_workspace":
-        primary = ('<div style="background:%s;border:1px solid %s;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;align-items:stretch">'
-                   '<div dir="ltr" style="align-self:center">%s</div><div style="font-size:%s;color:%s;text-align:center">%s</div>%s</div>') % (
-            t["surface"], t["border"], bp.lockup(t["accent"], t["textSecondary"], 180), fs(14), t["textSecondary"],
+            t["surfaceSoft"], fs(36), t["textPrimary"], n, fs(12), t["textSecondary"], html.escape(label))
+    card = "background:%s;border:1px solid %s;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:16px" % (t["surface"], t["border"])
+    if state == "loading":
+        primary = '<div style="%s"><div style="display:flex;gap:12px"><div style="flex:1;background:%s;border-radius:12px;padding:12px;height:84px"></div><div style="flex:1;background:%s;border-radius:12px;padding:12px;height:84px"></div></div><div style="height:48px;border-radius:12px;background:%s"></div></div>' % (card, t["surfaceSoft"], t["surfaceSoft"], t["border"])
+    elif state == "new_workspace":
+        primary = ('<div style="%s;gap:12px"><div dir="ltr" style="align-self:center">%s</div><div style="font-size:%s;color:%s;text-align:center">%s</div>%s</div>') % (
+            card, bp.lockup(t["accent"], t["textSecondary"], 180), fs(14), t["textSecondary"],
             html.escape(s["welcome"] if mode == "language" else s["general_welcome"]), btn(s["add"], "add"))
+    elif state == "caught_up":
+        ok = t["status"]["success"]
+        primary = ('<div style="%s"><div style="display:flex;align-items:center;gap:12px;background:%s;color:%s;border-radius:12px;padding:16px">%s'
+                   '<span style="font-size:%s;font-weight:600">%s</span></div></div>') % (
+            card, ok["container"], ok["onContainer"], icon("check", ok["content"], 28), fs(15), html.escape(s["nothing"]))
     else:
-        primary = ('<div style="background:%s;border:1px solid %s;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:16px">'
-                   '<div style="display:flex;gap:12px">%s%s</div>%s</div>') % (
-            t["surface"], t["border"], count(due, s["due"], due > 0), count(new, s["new"], new > 0), btn(s["start"], "play", total > 0))
-    # --- reading / practice ---
-    def action(ic, title, desc):
-        return ('<div style="flex:1;min-width:%dpx;background:%s;border:1px solid %s;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;min-height:48px">'
-                '<div style="width:40px;height:40px;border-radius:12px;background:%s;display:flex;align-items:center;justify-content:center">%s</div>'
-                '<div style="font-size:%s;font-weight:600;color:%s">%s</div><div style="font-size:%s;color:%s;line-height:1.35">%s</div></div>') % (
-            120 if scale < 1.4 else 0, t["surfaceSoft"], t["border"], t["accentContainer"], icon(ic, t["onAccentContainer"], 22),
-            fs(14), t["textPrimary"], html.escape(title), fs(12), t["textSecondary"], html.escape(desc))
-    stacked = scale >= 1.4
-    acts = action("book", s["reading"], s["reading_d"]) + (action("spark", s["practice"], s["practice_d"]) if mode == "language" else "")
-    actions = '<div style="display:flex;gap:12px;flex-direction:%s">%s</div>' % ("column" if stacked else "row", acts)
-    # --- today's progress ---
-    total_day = done + due
-    frac = (done / total_day) if total_day > 0 else 0.0
-    if total_day == 0:
-        center = '<span style="font-size:%s;font-weight:700;color:%s">0</span>' % (fs(24), t["textSecondary"])
-        note = s["nothing_due"]
-    elif due == 0:
-        center = icon("check", t["accent"], 30)
-        note = s["head_caught"]
-    else:
-        center = '<span style="font-size:%s;font-weight:700;color:%s">%d</span><span style="font-size:%s;color:%s">%s %d</span>' % (fs(26), t["textPrimary"], done, fs(11), t["textSecondary"], s["of"], total_day)
-        note = None
-    rsize = int(96 * min(scale, 1.75))  # the ring diameter scales with the font size (capped)
-    stat = lambda ic, n, lab: ('<div style="display:flex;align-items:center;gap:10px;min-height:32px">%s<div><span style="font-size:%s;font-weight:700;color:%s">%d</span> <span style="font-size:%s;color:%s">%s</span></div></div>' % (
-        icon(ic, t["accent"], 20), fs(16), t["textPrimary"], n, fs(12), t["textSecondary"], html.escape(lab)))
-    stats = ('<div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:0">%s%s%s</div>' % (
-        stat("check", done, s["done"]), stat("play", due, s["still"]), stat("fire", streak, s["streak"])))
-    note_html = ('<div style="font-size:%s;color:%s">%s</div>' % (fs(12), t["textSecondary"], html.escape(note))) if note else ""
-    progress = ('<div style="background:%s;border:1px solid %s;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px">'
-                '<div style="font-size:%s;font-weight:600;color:%s">%s</div>'
-                '<div style="display:flex;gap:16px;align-items:center;flex-direction:%s">%s%s</div>%s</div>') % (
-        t["surfaceSoft"], t["border"], fs(14), t["textSecondary"], html.escape(s["today"]), "column" if stacked else "row",
-        ring(t, frac, rsize, int(10 * min(scale, 1.5)), center), stats, note_html)
-    addb = ('<div style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1px solid %s;color:%s;font-weight:600;font-size:%s;background:transparent">%s<span>%s</span></div>' % (
-        t["border"], t["accent"], fs(14), icon("add", t["accent"], 20), html.escape(s["add"])))
-    body_parts = [chip, head, primary, actions, progress] + ([] if state == "new_workspace" and False else [addb if state != "new_workspace" else ""])
-    body = '<div style="flex:1;display:flex;flex-direction:column;gap:16px;padding:0 16px 16px;background:%s;overflow:hidden">%s</div>' % (t["canvas"], "".join(body_parts))
+        primary = '<div style="%s"><div style="display:flex;gap:12px">%s%s</div>%s</div>' % (card, count(due, s["due"]), count(new, s["new"]), btn(s["start"], "play"))
+    # --- 5/6 Reading and Smart Practice: full-width rows ---
+    def row(ic, title, desc):
+        return ('<div style="background:%s;border:1px solid %s;border-radius:16px;padding:16px;display:flex;align-items:center;gap:16px;min-height:72px">'
+                '<div style="width:44px;height:44px;border-radius:12px;background:%s;display:flex;align-items:center;justify-content:center;flex:none">%s</div>'
+                '<div style="flex:1;min-width:0"><div style="font-size:%s;font-weight:600;color:%s">%s</div><div style="font-size:%s;color:%s;line-height:1.35">%s</div></div>%s</div>') % (
+            t["surfaceSoft"], t["border"], t["accentContainer"], icon(ic, t["onAccentContainer"], 24), fs(15), t["textPrimary"], html.escape(title),
+            fs(12), t["textSecondary"], html.escape(desc), '<span style="flex:none;transform:scaleX(%d)">%s</span>' % (-1 if s["dir"] == "rtl" else 1, icon("chev", t["textSecondary"], 20)))
+    rows = row("book", s["reading"], s["reading_d"]) + (row("spark", s["practice"], s["practice_d"]) if mode == "language" else "")
+    # --- 7 Add a card (once: the welcome card already carries it in an empty workspace) ---
+    addb = ('<div style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1px solid %s;color:%s;font-weight:600;font-size:%s">%s<span>%s</span></div>' % (
+        t["border"], t["accent"], fs(14), icon("add", t["accent"], 20), html.escape(s["add"]))) if state != "new_workspace" else ""
+    body = '<div style="flex:1;display:flex;flex-direction:column;gap:16px;padding:0 16px 20px;background:%s">%s%s%s%s%s</div>' % (t["canvas"], chip, head, primary, rows, addb)
+    # --- 8 existing bottom navigation ---
     nav_icons = ["home", "decks", "search", "chart", "gear"]
     nav = "".join('<div style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;color:%s;font-size:11px">%s<span>%s</span></div>' % (
         t["accent"] if i == 0 else t["textSecondary"], '<div style="width:56px;height:30px;border-radius:15px;background:%s;display:flex;align-items:center;justify-content:center">%s</div>' % (t["accentContainer"] if i == 0 else "transparent", icon(nav_icons[i], t["onAccentContainer"] if i == 0 else t["textSecondary"], 22)), html.escape(n)) for i, n in enumerate(s["nav"]))
@@ -170,31 +152,27 @@ def build():
     S = []
     en, fa = STR["en"], STR["fa"]
     th = lambda pal, surf: theme(pal, surf)
-    # 1. Four surfaces
-    row = "".join(panel(n, phone(th("indigoMist", k), en, "due"), "Indigo Mist · illustrative numbers") for k, n in [("cleanLight", "Clean Light"), ("warmPaper", "Warm Paper"), ("materialDark", "Material Dark"), ("amoled", "AMOLED")])
-    S.append(("home-01-surfaces", "1 · Indigo Mist on the four surfaces (due and new cards available)", row))
-    # 2. States
     cl = th("indigoMist", "cleanLight")
+    row = "".join(panel(n, phone(th("indigoMist", k), en, "due"), "Indigo Mist · illustrative counts") for k, n in [("cleanLight", "Clean Light"), ("warmPaper", "Warm Paper"), ("materialDark", "Material Dark"), ("amoled", "AMOLED")])
+    S.append(("home-01-surfaces", "1 · Indigo Mist on the four surfaces (due and new cards available)", row))
     row = "".join([
-        panel("A · Cards due and new", phone(cl, en, "due"), "Primary action enabled; ring partially filled"),
-        panel("B · New workspace, no cards", phone(cl, en, "new_workspace"), "Welcome card is the primary card; ring shows 'nothing due'"),
-        panel("C · Nothing due, none done", phone(cl, en, "caught_up_quiet"), "Start review disabled; heading explains why; ring empty, no division by zero"),
-        panel("D · Today's reviews done, none left", phone(cl, en, "completed"), "Full ring with a check mark; calm, no streak pressure"),
-        panel("E · General-study workspace", phone(cl, en, "due", mode="general"), "No Smart Practice (language workspaces only); Reading fills the row"),
+        panel("A · Cards due and new", phone(cl, en, "due"), "One primary action: Start review"),
+        panel("B · Only new cards available", phone(cl, en, "new_only"), "Start review stays available for new cards"),
+        panel("C · Caught up", phone(cl, en, "caught_up"), "Calm, positive state with a status icon and text; no disabled button, no counts to read as zero"),
+        panel("D · New workspace, no cards", phone(cl, en, "new_workspace"), "The welcome card is the primary card and carries the only Add a card; none is repeated below"),
+        panel("E · General-study workspace", phone(cl, en, "due", mode="general"), "No Smart Practice (language workspaces only)"),
+        panel("F · Loading", phone(cl, en, "loading"), "Neutral placeholders instead of misleading zeros"),
     ])
     S.append(("home-02-states", "2 · Home states (Indigo Mist, Clean Light)", row))
-    # 3. RTL
     row = "".join([
-        panel("Persian, Clean Light", phone(th("indigoMist", "cleanLight"), fa, "due"), "Layout mirrors; wordmark art stays LTR; numerals shown as in the app today"),
-        panel("Persian, AMOLED", phone(th("indigoMist", "amoled"), fa, "due"), "Same hierarchy in RTL"),
+        panel("Persian, Clean Light", phone(th("indigoMist", "cleanLight"), fa, "due"), "Layout mirrors; wordmark art stays LTR; chevrons mirror"),
+        panel("Persian, AMOLED, caught up", phone(th("indigoMist", "amoled"), fa, "caught_up"), "Same hierarchy in RTL"),
         panel("Persian, Warm Paper, new workspace", phone(th("indigoMist", "warmPaper"), fa, "new_workspace"), "Welcome state in RTL"),
     ])
     S.append(("home-03-rtl-persian", "3 · Persian (RTL)", row))
-    # 4. Font scale
-    row = "".join([panel("Font scale 100 %", phone(cl, en, "due", scale=1.0)), panel("Font scale 150 %", phone(cl, en, "due", scale=1.5), "Cards stack, ring above the values"), panel("Font scale 200 %", phone(cl, en, "due", scale=2.0), "Scrolls; nothing clipped")])
-    S.append(("home-04-font-scale", "4 · Font scaling (long content scrolls; two-column cards stack)", row))
-    # 5. Default palette
-    row = "".join([panel("Indigo Slate (default), Clean Light", phone(th("indigoSlate", "cleanLight"), en, "due")), panel("Indigo Slate, Material Dark", phone(th("indigoSlate", "materialDark"), en, "due")),
+    row = "".join([panel("Font scale 100 %", phone(cl, en, "due", scale=1.0)), panel("Font scale 150 %", phone(cl, en, "due", scale=1.5)), panel("Font scale 200 %", phone(cl, en, "due", scale=2.0), "Scrolls; nothing clipped; rows keep their layout")])
+    S.append(("home-04-font-scale", "4 · Font scaling", row))
+    row = "".join([panel("Indigo Slate (default), Clean Light", phone(th("indigoSlate", "cleanLight"), en, "due")), panel("Indigo Slate, Material Dark", phone(th("indigoSlate", "materialDark"), en, "caught_up")),
                    panel("Teal, Warm Paper", phone(th("teal", "warmPaper"), en, "due"), "Small accent text on soft cards needs the approved accentText role"), panel("Terracotta, AMOLED", phone(th("terracotta", "amoled"), en, "due"))])
     S.append(("home-05-other-palettes", "5 · Existing palettes still work (default Indigo Slate unchanged)", row))
     css = """*{box-sizing:border-box}body{margin:0;background:#EEF0F5;color:#0F172A;font:15px/1.45 Inter,Roboto,'Segoe UI',Arial,sans-serif}
@@ -203,7 +181,7 @@ def build():
 section{background:#fff;border:1px solid #D5DAE4;border-radius:16px;padding:22px 24px;margin:22px 0}
 .row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}.pcell{display:flex;flex-direction:column;gap:8px}
 .ptitle{font-weight:700;font-size:13px;color:#334155}.note{font-size:12px;color:#475569;max-width:360px}"""
-    parts = ['<h1>Yamora · Phase B1 · Home screen concept sheet</h1><div class="banner">CONCEPTUAL MOCKUPS, NOT APP SCREENSHOTS. Drawn in HTML/CSS from tokens.json. All numbers are ILLUSTRATIVE layout values; the app shows its real counts. Persian text reuses the existing app strings where they exist; new strings are drafts for native review.</div>']
+    parts = ['<h1>Yamora · Phase B1 (revised) · Home screen concept sheet</h1><div class="banner">CONCEPTUAL MOCKUPS, NOT APP SCREENSHOTS. Drawn in HTML/CSS from tokens.json. Counts are ILLUSTRATIVE layout values; the app shows its real counts. The progress section, ring, percentages, reviews today and streak are intentionally NOT part of Home. Persian text reuses the existing app strings where they exist; new strings are drafts for native review.</div>']
     for sid, title, row in S:
         parts.append('<section id="%s"><h2>%s</h2><div class="row">%s</div></section>' % (sid, html.escape(title), row))
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Yamora Phase B1 Home concept</title><style>%s</style></head><body><div class="wrap">%s</div></body></html>' % (css, "".join(parts)), [s[0] for s in S]
