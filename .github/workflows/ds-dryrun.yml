@@ -1,0 +1,26 @@
+name: Dependency Submission dry run (experiment, never merged)
+
+# Throwaway: generates the dependency graph with a READ-ONLY token and saves it as an artifact. Nothing is submitted.
+on:
+  push:
+    branches: [ 'experiment/ds-dryrun' ]
+
+permissions:
+  contents: read
+
+jobs:
+  dryrun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Generate dependency graph (no submission)
+        uses: gradle/actions/dependency-submission@v5
+        with:
+          validate-wrappers: true
+          dependency-graph: generate-and-upload
+          cache-disabled: true
