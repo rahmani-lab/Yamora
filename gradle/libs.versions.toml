@@ -15,7 +15,7 @@ datastore = "1.1.1"
 workManager = "2.9.1"
 coil = "2.7.0"
 kotlinxSerializationJson = "1.7.3"
-kotlinxCoroutines = "1.8.1"
+kotlinxCoroutines = "1.11.0"
 
 junit = "4.13.2"
 androidxJunit = "1.2.1"
