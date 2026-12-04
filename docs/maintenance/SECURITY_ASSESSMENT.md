@@ -160,6 +160,9 @@ the assumptions marked above and is revisited after each remediation step.
 
 ## 6. Proposed target versions (nothing applied)
 
+> **Superseded by section 11** (re-checked on 4 December 2026 after the SDK 36 migration): Netty target 4.1.141.Final,
+> Bouncy Castle target 1.87. The table below is kept as the earlier record.
+
 Floors come from the Dependabot alert data plus the 2 December advisories. Targets must be re-verified at
 implementation time and confirmed in the resolved dependency trees, not assumed from a declared constraint.
 
@@ -286,3 +289,82 @@ the versions resolved with AGP 8.13.0.
 | 4 | low | `guava` (`com.google.guava`) | 31.1-jre, 32.0.1-jre | GHSA-5mg8-w23w-74h3 / CVE-2020-8908 | 32.0.0-android | 31.1-jre, 32.0.1-jre, 33.3.1-jre | still-affected |
 | 20 | low | `netty-codec-http` (`io.netty`) | 4.1.93.Final | GHSA-fghv-69vj-qj49 / CVE-2025-58056 | 4.1.125.Final | 4.1.110.Final, 4.1.93.Final | still-affected |
 | 29 | low | `netty-handler-proxy` (`io.netty`) | 4.1.93.Final | GHSA-45q3-82m4-75jr / CVE-2026-42578 | 4.1.133.Final | 4.1.110.Final, 4.1.93.Final | still-affected |
+
+## 10. Reassessment after the SDK 36 migration (4 December 2026)
+
+State: `main` at the merge of the SDK 36 / AGP 8.13.2 / Gradle 8.13 migration (PR #26); dependency submission
+re-ran successfully on that commit and GitHub recomputed the alerts. Nothing was dismissed.
+
+| | Before (AGP 8.6.1) | After (AGP 8.13.2) |
+|---|---|---|
+| Open alerts | 63 | **57** |
+| Critical / high / medium / low | 3 / 24 / 33 / 3 | **3 / 24 / 27 / 3** |
+| Fixed by the migration | | 7 (#8, #9, #10, #13, #17, #22 Bouncy Castle 1.77 to 1.79: medium; #12 commons-io 2.16.1: high), as predicted |
+| New alert | | **#64** (high): `com.google.protobuf:protobuf-kotlin` 3.24.4, GHSA-735f-pc8j-v9w8 (fixed in 3.25.5). `protobuf-kotlin` is one of the 12 tooling artifacts the new AGP added; the same advisory already applied to `protobuf-java`. |
+
+Still open by package: netty-codec-http 19, netty-codec-http2 9, netty-handler 7 (1 critical), bcprov 5 (2 critical),
+guava 3, netty-codec 3, netty-common 2, commons-compress 2, and 1 each for protobuf-java, protobuf-kotlin, kotlin-gradle-plugin,
+netty-handler-proxy, bcpkix, jose4j and jdom2. Every one is still build or test tooling; application runtime
+classpaths are unchanged (see `SDK36_VALIDATION.md`).
+
+**Not yet reflected by Dependabot:** the five Netty advisories published on 2 December 2026 (GHSA-jp47-57pp-4qpp,
+GHSA-268p-9r42-7qp4, GHSA-x436-m93c-g2q9, GHSA-5h6f-wp3f-6hmv, GHSA-c7hc-m259-xhcr) are not among the open alerts, and
+Dependabot's own advisory data for `netty-handler` stops at 4.1.136.Final. Expect additional alerts; the Netty target
+below accounts for them.
+
+**Dependabot security updates cannot fix these.** The `gradle ... for <package>` security-update runs fail with
+`security_update_dependency_not_found`: the vulnerable libraries are transitive tooling dependencies that are not declared
+in the manifest, so Dependabot has nothing to update. No security PR was opened and none is expected.
+
+## 11. Scoped remediation proposal (not implemented, requires approval)
+
+Versions re-checked on 4 December 2026. This is a proposal: no dependency constraint exists in the repository.
+
+| Package family | Resolved now | Proposed target | Floor and reasoning |
+|---|---|---|---|
+| `io.netty:*` (every module aligned) | 4.1.93 / 4.1.110 | **4.1.141.Final** | Floor 4.1.139.Final (the 2 December batch). The 4.1.140 release notes list eight further advisories (including a netty-handler mTLS session-resumption bypass, GHSA-6xv6-9mgg-mfvc, and netty-buffer/codec-http2/codec-http fixes) and 4.1.140 had a glibc regression that 4.1.141 reverts. Netty 4.1 reaches end of life on 1 July 2027. Compatibility note: HTTP/2 header validation is on by default since 4.1.138. |
+| `org.bouncycastle:bcprov/bcpkix/bcutil-jdk18on` (aligned) | 1.77 / 1.79 | **1.87** | Alerts floor 1.85. The 1.86 tag lists thirteen CVEs I could not read, so 1.85 is not a safe stopping point; 1.87 is the latest. Release notes were unreachable, so compatibility with AGP signing is verified only by the acceptance test. |
+| `com.google.guava:guava` | 31.1-jre, 32.0.1-jre, 33.3.1-jre | **33.8.0-jre** | Floor 33.7.2-jre (GHSA-xxph-c9ww-hj94). 33.8.0 adds hash-flooding defences and a `ForwardingMap.StandardValues` signature change that the Room compiler and AGP could in theory hit; verified only by the build. |
+| `com.google.protobuf:protobuf-java`, `-java-util`, `-kotlin` (aligned) | 3.22.3 to 3.25.5 | **3.25.9** | Floor 3.25.5 (GHSA-735f-pc8j-v9w8). Stay on 3.x. Whether 3.25.x is still maintained was not determined. |
+| `commons-io:commons-io` | 2.16.1 | keep (no action) | Fixed; AGP 8.13.2 already ships 2.16.1. |
+| `org.apache.commons:commons-compress` | 1.21 | **1.28.0** (fallback 1.26.2) | Floor 1.26.0. 1.27/1.28 changed exception types and stream-closing behaviour (from a summarised change list); verify with the build. |
+| `org.bitbucket.b_c:jose4j` | 0.9.5 | **0.9.7** | Floor 0.9.6. |
+| `org.jdom:jdom2` | 2.0.6 | **2.0.6.1** | Only/latest fixed version. |
+| `org.jetbrains.kotlin:kotlin-gradle-plugin` | 2.0.21 | **no constraint** | Fixed only by the Kotlin upgrade (alert #55); remains open until the toolchain migration. |
+
+Evaluated against the 57 open alerts, these targets clear **56**; only #55 remains. The alerts are re-evaluated by GitHub
+after the dependency graph is resubmitted, which is the authoritative check.
+
+### Mechanism (no global force)
+
+Constraints are attached only to the configurations that carry the vulnerable libraries and only to the modules
+above, each with a `because` reason:
+
+- the **build-script classpath** (`buildscript` / plugin classpath: AGP, Kotlin plugin, KSP plugin),
+- the **KSP processor classpaths** (`ksp*`, `_agp_internal_javaPreCompile*_kspClasspath`: Room compiler's Guava 31.1),
+- the AGP-managed **`_internal-unified-test-platform-*`** configurations (UTP, grpc-netty, Netty, protobuf, commons-io).
+
+No `force` on all configurations, no change to any application `*RuntimeClasspath` or `*CompileClasspath`. Whether a
+constraint takes effect on each of these configurations is **not assumed**: it is proven by the resolved trees
+(`buildEnvironment`, `:app:dependencies`) in the PR. Some AGP-created configurations are created late, so the rule
+may need `configurations.matching { ... }.configureEach { ... }` rather than a plain `constraints` block.
+
+### Acceptance criteria (agreed earlier, restated)
+
+Debug build, unit tests and lint pass; release APK **and AAB** build; patched versions confirmed in the actual resolved
+trees; application runtime dependencies unchanged (tree diff); Room schema and storage contracts unchanged; signed
+test APK passes `apksigner verify` with a **disposable** key; instrumented or managed-device testing exercises the
+affected test tooling; dependency submission succeeds and each remaining alert is accounted for.
+
+Open point needing a decision: the project has **no instrumented test sources** (`app/src/androidTest` does not exist),
+so UTP would only be resolved, not exercised. Proposal: add one minimal instrumented smoke test in the same PR (test
+code only; the `androidTestImplementation` dependencies already exist) and run it on the 16 KB x86_64 emulator with
+`connectedDebugAndroidTest`.
+
+### Order
+
+1. Approve the target table (or adjust it).
+2. One PR implementing the scoped constraints, plus the optional smoke test, with the verification above.
+3. Resubmit the graph (automatic on merge) and re-assess; alert #55 and any newly published advisories stay open and
+   are reported.
+4. Kotlin / AGP 9 migration remains separate and not started.
