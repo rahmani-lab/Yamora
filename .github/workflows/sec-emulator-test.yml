@@ -81,6 +81,11 @@ jobs:
           done
           echo "-- jars that supplied loaded UTP/grpc/netty/protobuf/guava/bouncycastle classes:"
           cat $RUNNER_TEMP/cl/cl-*.log | grep -E "\] (com\.android\.tools\.utp\.|io\.grpc\.|io\.netty\.|com\.google\.protobuf\.|com\.google\.common\.|org\.bouncycastle\.)" | grep -oE "source: [^ ]+" | sed -E 's#source: (jar:)?file:##' | sed -E 's#.*/##' | sort | uniq -c | sort -rn | head -40
+          echo "-- guava-32.1.2 class-load sources (full path), per JVM log:"
+          for f in $RUNNER_TEMP/cl/cl-*.log; do c=$(grep -c "guava-32.1.2" "$f"); [ "$c" -gt 0 ] && { echo "$(basename $f): $c loads"; grep -m1 -oE "source: [^ ]*guava-32.1.2[^ ]*" "$f"; }; done
+          echo "-- Gradle distribution lib guava jars:"; ls $HOME/.gradle/wrapper/dists/*/*/gradle-*/lib 2>/dev/null | grep -i guava
+          echo "-- guava-32.1.2 in the resolved-dependency cache (modules-2):"; find $HOME/.gradle/caches/modules-2 -name 'guava-32.1.2*' 2>/dev/null | head -3; echo "(end of modules-2 search)"
+          echo "-- other guava jars on disk:"; find $HOME/.gradle -name 'guava-*.jar' 2>/dev/null | sed -E 's#.*/##' | sort -u
           echo "=====END-CLASSLOAD"
           echo "=====BEGIN-UTPLOG"
           grep -iE "utp|unified test platform|grpc|netty" connected.log | cut -c1-200 | sort -u | head -25
