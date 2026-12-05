@@ -76,6 +76,9 @@ This is not a complete route inventory; reconcile with the actual application be
 
 ### Home screen
 
+> **Superseded for Home (maintainer decision, Phase B1 review):** Home focuses on learning actions and has **no** "Today's progress" section, circular ring, progress percentage, reviews-today count or day streak. Those belong to Stats and to the Statistics and Learning Analytics phases. The progress requirements below (hierarchy item 6, the "Today's progress" bullet and the related empty cases) no longer apply to Home; see [`HOME_SCREEN_PROPOSAL.md`](HOME_SCREEN_PROPOSAL.md) for the revised hierarchy.
+
+
 The Phase A concept was clean but too generic; aim for a more distinctive, refined Modern Premium learning experience. Hierarchy, top to bottom:
 
 1. Approved Yamora wordmark and workspace access.

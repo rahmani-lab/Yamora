@@ -1,0 +1,173 @@
+# Yamora — Phase B1: Home Screen design proposal (revised)
+
+**Status:** revised proposal for final review. **Nothing is implemented.** No application code, string resource, token or
+dependency is changed by this document. Implementation happens in a dedicated pull request after final approval.
+
+**Scope:** the Home screen only. Decks, Browse, Review, Statistics, Settings and the other screens are not part of B1.
+Navigation (Home, Decks, Browse, Stats, Settings), learning algorithms, storage contracts and user data are preserved.
+
+**Previews:** [`previews/home/`](previews/home/) are **conceptual mockups drawn from `tokens/tokens.json`**: not Compose
+renders and not app screenshots. The Due and New counts in them are **illustrative layout values**; the app shows its real
+counts. Persian text reuses the app's existing strings where they exist; the one new string shown is a draft for native review.
+
+## 0. Maintainer decision that shaped this revision
+
+**Home focuses on learning actions; Stats focuses on learning activity, progress and performance.** Removed from the Home
+design: the "Today's progress" section, the circular progress ring, progress percentages, "reviews completed today" and the
+day streak. Consequences, all recorded here:
+
+- `YamoraCircularProgress` is **not** built in B1.
+- No new statistics queries, progress calculations or analytics changes. Existing Statistics functionality and the
+  underlying learning data are untouched.
+- Progress semantics, workspace-specific statistics, global activity and streaks are revisited in the Statistics and
+  Learning Analytics phases.
+- Refreshing the streak when Home resumes is **no longer required** for B1 (it was decision D4 of the first proposal).
+- The space freed is **not** filled with decorative or extra information.
+- The earlier progress requirements in `UI_UX_ROADMAP.md` §5.1 and the progress item in `DESIGN_SYSTEM.md` §11.7 are
+  superseded for Home by this decision (both documents carry a note).
+
+## 1. What was reviewed
+
+- Design direction: `DESIGN_VISION.md`, `DESIGN_SYSTEM.md` (including §11, Phase A), `UI_UX_ROADMAP.md` §5.1 and §5.2.
+- Phase A foundations: `tokens/tokens.json`, `ui/theme/YamoraColors.kt`, `ui/theme/tokens/*`, the Indigo Mist palette, and `ui/components/` (`YamoraCard`, `YamoraPrimaryButton` / `YamoraSecondaryButton`, `YamoraSectionHeader`, `YamoraStatusChip`, `YamoraFeedbackBanner`, `YamoraBrand`).
+- The current Home: `ui/home/HomeScreen.kt`, `HomeViewModel.kt`, `StatsRepository`, `SettingsRepository`, `LocalWorkspaceMode`, the navigation in `YamoraApp.kt` / `YamoraDestinations.kt`, and the `home_*` strings in all ten locales.
+
+## 2. The current Home and what changes
+
+Today (top to bottom): a top bar with the wordmark and a globe icon (opens the workspace screen); a text label with the
+workspace name and mode; a welcome card when the workspace has no cards; a progress card (reviews today, day streak, a
+linear bar); the review card (brand **gradient**, Due and New counts, Start review); Reading and Smart Practice shortcut
+cards (icon and title); a tonal "Add a card" button; the bottom navigation.
+
+| Finding | Evidence | Effect on the revised proposal |
+|---|---|---|
+| Primary card uses a brand gradient and Material `Button` / `Card` / `ElevatedCard` | `ReviewCard` uses `brandGradientColors()` | Replace with flat Yamora components (`YamoraCard`, `YamoraPrimaryButton`); no gradient, no shadow |
+| A progress card sits between the workspace label and the review card | `ProgressCard` (reviews today, streak, linear bar) | **Removed from Home** (section 0); its data stays in Stats |
+| A disabled "Start review" button is shown when nothing is due | `Button(enabled = total > 0)` | Replaced by a calm, positive caught-up state (section 4) |
+| The welcome card and the "Add a card" button both offer the same action in an empty workspace | `WelcomeCard` and the bottom `FilledTonalButton` | One "Add a card" only in an empty workspace |
+| Numbers show `0` while data loads | `HomeUiState()` defaults are zeros, `loading = true` | Neutral placeholders until loaded |
+| Reading and Smart Practice have no supporting text | `ActionCard` is icon plus title | One short, accurate line each |
+| The permanent "Everything works offline" banner | Not present on today's Home (checked in `HomeScreen.kt` and the strings) | Nothing to remove; none is added |
+
+## 3. Real data used on Home
+
+| Shown on Home | Source today | Scope |
+|---|---|---|
+| Active workspace name and mode | `HomeUiState.workspaceTitle`, `LocalWorkspaceMode` | active workspace |
+| **Due** cards | `StatsRepository.observeDueCountForPair(pairId)` | active workspace |
+| **New** cards available today | `min(observeNewCountForPair(pairId), dailyNewLimit - newCardsStudiedToday)` (the existing daily new-card limit setting) | active workspace |
+| "Has cards" (welcome state) | `observeTotalCardsForPair(pairId)` | active workspace |
+| Loading flag | `HomeUiState.loading` | n/a |
+
+Nothing else is shown: no progress, percentage, reviews-today count, streak, goal, retention, study time or
+recommendation. No new query or calculation is introduced.
+
+## 4. Revised Home design
+
+Hierarchy, top to bottom:
+
+| # | Element | Design | Components |
+|---|---|---|---|
+| 1 | Wordmark | Approved Yamora wordmark in the top bar, 104 dp wide; the art stays left-to-right, the slot mirrors in RTL | `YamoraWordmark` (existing) |
+| 2 | Workspace switcher | A compact tappable chip under the bar (globe icon, workspace name, mode, swap icon). It opens the workspace screen exactly as the globe button does today and replaces both the globe button and the text label | new small screen-local composable on the neutral chip tokens |
+| 3 | Contextual heading | One calm 24 sp heading from existing state only: no cards: "Welcome to Yamora"; cards due or new: "You have cards to review"; nothing to review: "You're all caught up!". A heading for TalkBack | existing strings |
+| 4 | **Primary learning card** | The one elevated card: **Due** and **New** counts as large numerals in two soft tiles and a full-width **Start review** button (48 dp+, play icon). States below | `YamoraCard(Elevated)`, `YamoraPrimaryButton` |
+| 5 | Reading | A full-width soft row: icon, title, one-line description, chevron (mirrors in RTL) | `YamoraCard(Soft, onClick)` |
+| 6 | Smart Practice | Same row design, language workspaces only (as today) | `YamoraCard(Soft, onClick)` |
+| 7 | Add a card | Full-width secondary button, always available **except in an empty workspace**, where the welcome card already carries it (no duplicate) | `YamoraSecondaryButton` |
+| 8 | Bottom navigation | Unchanged: Home, Decks, Browse, Stats, Settings | existing `NavigationBar` |
+
+Reading and Smart Practice are full-width rows rather than two side-by-side tiles: more room for the description, one
+layout at every width and font size (nothing to stack), and a calmer rhythm now that the progress card is gone.
+
+**Layout and spacing (tokens):** screen inset 16 dp (24 dp on wide layouts); 16 dp between sections, 12 dp inside rows;
+card radius 16 dp, the primary card 20 dp (`panel`); card padding 16 dp, primary 20 dp; touch targets at least 48 dp
+(rows at least 72 dp); count numerals `displaySmall` (36/46), heading `headlineSmall` (24/36); hairline borders, no shadows,
+no gradients. The bottom of the screen is simply the end of the list: nothing is added to fill space.
+
+**Brand integration:** the wordmark top-left (top-right in RTL); the empty-workspace welcome card keeps the approved
+lockup; the Indigo accent is used for the primary action, small icons and selected navigation; surfaces are neutral and tonal.
+
+**Primary card states** (previews 2A to 2F):
+
+| State | Behaviour |
+|---|---|
+| Due and/or new cards | Counts and an enabled **Start review** (due = 0 with new cards still starts a review of the new cards, as today) |
+| Caught up (cards exist, none due or new) | **No disabled button and no zero counts.** A calm status panel in the `success` tone with a check icon and the text "Nothing to review right now" (new string); the heading says "You're all caught up!". The next steps are the Reading and Smart Practice rows and Add a card; nothing is recommended |
+| New workspace, no cards | The welcome card (lockup, one sentence, **Add a card**) is the primary card; the separate Add a card button is not shown |
+| General-study workspace | No Smart Practice; Reading and Add a card remain; general-study welcome wording as today |
+| Loading | Neutral placeholders in the heading, tiles and button; **no `0` is shown until data arrives** |
+
+**Contextual banner policy:** Home has no permanent banner. A `YamoraFeedbackBanner` appears only when an observed
+condition makes it useful. None is proposed for B1.
+
+## 5. Accessibility and font scaling
+
+- **Semantics:** the heading is a heading; each count tile is one merged node ("Due, 18"); the caught-up panel is read as text (the check icon is decorative); rows read as buttons with title and description; the loading placeholders are one "Loading" state, not empty nodes; reading order follows the visual order.
+- **Targets:** every interactive element is at least 48 dp (workspace chip, Start review, both rows, Add a card).
+- **Font scale 100 to 200 %** (preview 4): headings and the workspace chip wrap to several lines, nothing is clipped, the screen scrolls; the full-width rows need no stacking because they already are one column.
+- **Contrast:** colours come from the Phase A roles that `ThemeContrastTest` and `SemanticContrastTest` already cover, including the `success` tone used by the caught-up panel (icon plus text, never colour alone). The approved `accentText` corrections (Teal `#0F746C`, Terracotta `#BA3E0C` on Warm Paper soft cards) are implemented with this work, with the tests extended. **Not verified yet:** contrast of this exact composition in all 20 palette × surface combinations (the tests will assert it).
+- **Motion:** none is added. The existing ripple and navigation transitions stay.
+
+## 6. Surfaces, palettes and RTL
+
+- **Surfaces:** canvas, elevated surface, soft card, border, text and status roles come from `MaterialTheme.yamora` and cover Clean Light, Warm Paper, Material Dark and AMOLED (preview 1). The default palette stays Indigo Slate; Indigo Mist and the other palettes work unchanged (preview 5).
+- **RTL (Persian, Arabic):** the layout mirrors, the wordmark art stays left-to-right, workspace names keep `TextDirection.Content`, chevrons mirror (preview 3). Numerals stay Latin digits as the app shows them today.
+- **Not verified:** on-device RTL and TalkBack behaviour; they are acceptance checks of the implementation PR.
+
+## 7. Components to reuse, extend or add
+
+| Component | Use on Home | Change |
+|---|---|---|
+| `YamoraCard` | Primary (Elevated), Reading and Smart Practice rows (Soft) | none |
+| `YamoraPrimaryButton`, `YamoraSecondaryButton` | Start review, welcome Add a card, Add a card | none |
+| `YamoraWordmark`, `YamoraBrandLockup` | top bar, welcome card | none |
+| `YamoraStatusChip`, `YamoraFeedbackBanner`, `YamoraSectionHeader`, `YamoraProgressIndicator` | not used on Home | none |
+| ~~`YamoraCircularProgress`~~ | **not built in B1** | none |
+| Workspace chip, count tile, action row, caught-up panel, loading placeholder | screen-local composables | new, private to Home; promoted to shared components only if another screen needs them |
+| `brandGradientColors()` | no longer used on Home | stays for other screens |
+
+**New strings** (all ten locales: en, de, es, fr, tr, ja, ko, zh, ar, fa; translations need native review):
+`home_reading_desc` ("Read texts and save new words"), `home_practice_desc` ("Adaptive drills from your own words",
+consistent with the Smart Practice intro), `home_nothing_to_review` ("Nothing to review right now"), and the loading
+state description. Existing strings are reused: Due, New, Start review, Add a card, the three headings and the welcome
+texts. The progress strings (`home_daily_progress`, `home_reviews_today`, `home_day_streak`) are no longer used by Home;
+the implementation PR checks whether Stats uses them and removes only strings that no screen uses.
+
+## 8. What stays unchanged
+
+The Due, New and has-cards data flows, the navigation callbacks (`onStartReview`, `onAddCard`, `onOpenWorkspace`,
+`onOpenPractice`, `onOpenReading`), the daily new-card limit, scheduling and rating logic, the Room schema, storage
+contracts, backup, offline-first behaviour, the Statistics screen and its data. In `HomeViewModel` the implementation
+**removes** the now-unused reviews-today and streak flows (and `computeStatistics()` call) from Home; it adds no query.
+
+## 9. Implementation plan (after final approval, one dedicated PR, Home only)
+
+1. Home composables rebuilt on the Yamora components: wordmark, workspace chip, heading, primary card, Reading and Smart Practice rows, Add a card; remove the progress card and gradient.
+2. State handling: due/new, caught up, empty workspace (single Add a card), general-study workspace, loading placeholders.
+3. `HomeViewModel`: stop collecting reviews-today and streak; keep every other flow.
+4. Strings in all ten locales; implement the `accentText` role and extend `TokensParityTest`, `ThemeContrastTest`, `SemanticContrastTest`.
+5. Tests: unit tests for the state-selection function (due/new, caught up, empty, loading); Compose previews for the states, four surfaces, Persian/RTL and 200 % font scale; the existing CI and the instrumented smoke test.
+6. Manual checks by the maintainer: Indigo Mist and Indigo Slate on all four surfaces, Persian and Arabic, 200 % font scale, TalkBack, small and large phones, navigation to every action.
+
+Out of scope: other screens, dependencies, toolchain, statistics, analytics, any learning behaviour.
+
+## 10. Decisions (revised)
+
+Removed by the maintainer decision: the ring (old D2), the global-vs-workspace progress scope (D3), streak refresh (D4),
+and ring animation (D10).
+
+| ID | Question | Recommendation |
+|---|---|---|
+| D1 | Replace the top-bar globe button and the text label with the workspace chip (same action)? | Yes |
+| D2 | Reading and Smart Practice as full-width rows (instead of two tiles)? | Yes |
+| D3 | Caught-up state: success-tone panel with check icon and text, no disabled button, no zero counts? | Yes |
+| D4 | In an empty workspace, the welcome card carries the only Add a card? | Yes |
+| D5 | Placeholders instead of `0` while loading? | Yes |
+| D6 | Approve the two description lines and "Nothing to review right now"? | Yes, wording adjustable |
+| D7 | "Add a card" as a secondary (outlined) button? | Yes |
+| D8 | Keep Latin digits in all locales as today? | Yes (localized numerals are a separate decision) |
+
+## 11. Next step
+
+On final approval, the implementation PR above. Until then nothing in the app changes.
