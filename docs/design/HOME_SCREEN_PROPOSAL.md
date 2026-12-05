@@ -1,7 +1,8 @@
 # Yamora — Phase B1: Home Screen design proposal (revised)
 
-**Status:** revised proposal for final review. **Nothing is implemented.** No application code, string resource, token or
-dependency is changed by this document. Implementation happens in a dedicated pull request after final approval.
+**Status:** approved by the maintainer (decisions D1–D8 accepted). Implemented in the Phase B1 implementation pull
+request (branch `feat/phase-b1-home-redesign`); see section 12 for what was built and the points the implementation
+settled. The sections above are the approved proposal and are kept unchanged.
 
 **Scope:** the Home screen only. Decks, Browse, Review, Statistics, Settings and the other screens are not part of B1.
 Navigation (Home, Decks, Browse, Stats, Settings), learning algorithms, storage contracts and user data are preserved.
@@ -171,3 +172,18 @@ and ring animation (D10).
 ## 11. Next step
 
 On final approval, the implementation PR above. Until then nothing in the app changes.
+
+## 12. Implementation notes (Phase B1 pull request)
+
+Built exactly as approved (hierarchy, states, components, strings); the following points were settled during the work.
+
+- **State model.** `HomeUiState(workspaceTitle, content)` with `HomeContent` = `Loading`, `EmptyWorkspace`, `Review(due, new)`, `CaughtUp`. The pure function `selectHomeContent` chooses the state and is unit-tested (`HomeStateSelectionTest`).
+- **No stale counts.** Counts are tagged with the workspace (language pair) they were observed for; if they do not belong to the active workspace the state is `Loading`. The `stateIn` also uses `replayExpirationMillis = 0`, so after Home has been off screen long enough for collection to stop, the previous value is dropped and a returning Home never flashes an earlier workspace's title or numbers (a brief placeholder shows instead).
+- **Data boundary.** `HomeViewModel` no longer collects reviews-today or the streak and no longer calls `computeStatistics()`. The Due, New and total flows, the daily new-card limit (`min(available, limit − studied today)`) and every repository are unchanged; no query, migration or calculation was added. Statistics is untouched (`observeReviewsToday` and `computeStatistics` are still used by their other callers).
+- **Add a card** is shown for `Review` and `CaughtUp` only: not in an empty workspace (the welcome card carries it) and not while loading (it would otherwise appear and vanish).
+- **Count tiles** sit side by side and stack vertically from system font scale 1.6 so numbers never clip at 200 %.
+- **Reading** is shown in every workspace; its description ("Read texts and save new words") fits both modes because Reading's word lookup works in both. Smart Practice stays language-only.
+- **Strings.** New in all ten locales: `home_reading_desc`, `home_practice_desc`, `home_nothing_to_review`, `home_loading`. The Persian texts are the maintainer-approved ones; the other eight are drafts that need native review. The now-unused `home_daily_progress`, `home_reviews_today` and `home_day_streak` were removed from all locales (no other screen used them).
+- **`accentText`** is implemented (`YamoraColors.accentText`, `YamoraAccentText`, `primitive.color.accentText.*` and `semantic.*.accentText` in `tokens.json`) and asserted by `TokensParityTest` and `HomeContrastTest`; it is used for the workspace chip's mode label and icon, the small accent text on a soft card.
+- **Removed from Home code:** the brand gradient (`brandGradientColors()` remains for other screens), the progress card, `LinearProgressIndicator`, Material `Card` / `ElevatedCard` / `Button` / `FilledTonalButton`.
+- **Previews:** `ui/home/HomePreviews.kt` (Compose previews for all states, four surfaces, Teal and Terracotta on Warm Paper, Persian and Arabic RTL, 200 % font scale).

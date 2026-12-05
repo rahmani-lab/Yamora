@@ -126,8 +126,8 @@ New or changed strings must be localised in all 10 locales, and the live About d
 
 | Item | Candidate | Implement in |
 |---|---|---|
-| Teal small text on Warm Paper soft cards (`accentText`) | `#0F746C` | Phase B, with the components that show small accent text on soft cards (Home, About, shared components) |
-| Terracotta small text on Warm Paper soft cards (`accentText`) | `#BA3E0C` | Phase B (same) |
+| Teal small text on Warm Paper soft cards (`accentText`) | `#0F746C` | **Implemented in Phase B1** (role `accentText`, used on Home); About and the other shared components adopt it in their own phases |
+| Terracotta small text on Warm Paper soft cards (`accentText`) | `#BA3E0C` | **Implemented in Phase B1** (same role) |
 | Light `hard` rating fill (`srs.hard`) | `#CD6A00` | **Phase C** (Review rating buttons) — Phase B if a rating colour appears earlier |
 | Light `good` rating fill (`srs.good`) | `#2D9641` | **Phase C** (same) |
 
