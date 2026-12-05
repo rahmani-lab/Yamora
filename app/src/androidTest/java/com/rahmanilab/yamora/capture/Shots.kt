@@ -32,8 +32,8 @@ object Shots {
         if (text.isNotEmpty() || n.isClickable || n.isScrollable) {
             out.append("  ".repeat(depth)).append(n.className).append(" | ").append(text).append(" | clickable=").append(n.isClickable)
                 .append(" scrollable=").append(n.isScrollable)
-                .append(" | dp=[").append("%.1f,%.1f,%.1f,%.1f".format(r.left / d, r.top / d, r.right / d, r.bottom / d)).append("] h=")
-                .append("%.1f".format(r.height() / d)).append('\n')
+                .append(" | dp=[").append("%.1f,%.1f,%.1f,%.1f".format(java.util.Locale.ROOT, r.left / d, r.top / d, r.right / d, r.bottom / d)).append("] h=")
+                .append("%.1f".format(java.util.Locale.ROOT, r.height() / d)).append('\n')
         }
         for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1, out, d)
     }
@@ -50,7 +50,12 @@ object Shots {
         val cut = ins?.displayCutout
         out.append("screenDp=${dm.widthPixels / dm.density}x${dm.heightPixels / dm.density} density=${dm.density} fontScale=${activity.resources.configuration.fontScale} layoutDir=${activity.resources.configuration.layoutDirection} locale=${activity.resources.configuration.locales[0]}\n")
         out.append("statusBarTopDp=${(sb?.top ?: 0) / dm.density} navBarBottomDp=${(nb?.bottom ?: 0) / dm.density} navigation_mode=${Settings.Secure.getInt(activity.contentResolver, "navigation_mode", -1)} cutoutTopDp=${(cut?.safeInsetTop ?: 0) / dm.density}\n")
-        walk(inst.uiAutomation.rootInActiveWindow, 0, out, dm.density)
+        // The first accessibility query after a launch can return an empty tree; retry until Home's nodes are there.
+        var tries = 0
+        var root = inst.uiAutomation.rootInActiveWindow
+        while ((root == null || root.childCount == 0) && tries < 8) { Thread.sleep(700); root = inst.uiAutomation.rootInActiveWindow; tries++ }
+        out.append("accessibilityTries=$tries\n")
+        walk(root, 0, out, dm.density)
         File(dir(), "measure-$name.txt").writeText(out.toString())
     }
 }
