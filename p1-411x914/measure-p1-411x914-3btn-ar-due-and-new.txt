@@ -1,0 +1,32 @@
+screenDp=411.42856x914.2857 density=2.625 fontScale=1.0 layoutDir=1 locale=ar
+statusBarTopDp=48.761906 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=48.761906
+accessibilityTries=1
+                    android.widget.ImageView | Yamora | clickable=false scrollable=false | dp=[291.4,73.9,395.4,96.0] h=22.1
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,125.0,395.4,181.0] h=56.0
+                      android.view.View | مساحات العمل: Persian → English, تعلّم اللغات | clickable=false scrollable=false | dp=[16.0,125.0,395.4,181.0] h=56.0
+                      android.widget.TextView | Persian → English | clickable=false scrollable=false | dp=[239.2,142.1,350.9,164.2] h=22.1
+                      android.view.View | مستحقّة, 18 | clickable=false scrollable=false | dp=[206.5,231.2,395.4,301.0] h=69.7
+                      android.widget.TextView | 18 | clickable=false scrollable=false | dp=[280.4,231.2,321.5,277.3] h=46.1
+                      android.widget.TextView | مستحقّة | clickable=false scrollable=false | dp=[279.6,277.3,322.3,301.0] h=23.6
+                      android.view.View | جديدة, 6 | clickable=false scrollable=false | dp=[16.0,231.2,205.3,301.0] h=69.7
+                      android.widget.TextView | 6 | clickable=false scrollable=false | dp=[100.6,231.2,121.1,277.3] h=46.1
+                      android.widget.TextView | جديدة | clickable=false scrollable=false | dp=[94.1,277.3,127.6,301.0] h=23.6
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,321.1,395.4,373.3] h=52.2
+                      android.widget.TextView | بدء المراجعة | clickable=false scrollable=false | dp=[160.0,335.6,223.2,359.2] h=23.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[16.0,423.6,395.4,507.0] h=83.4
+                        android.widget.TextView | القراءة | clickable=false scrollable=false | dp=[286.5,439.6,327.2,467.4] h=27.8
+                        android.widget.TextView | اقرأ واحفظ كلمات جديدة | clickable=false scrollable=false | dp=[203.4,467.4,327.2,491.0] h=23.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[16.0,508.2,395.4,591.6] h=83.4
+                        android.widget.TextView | تمرين ذكي | clickable=false scrollable=false | dp=[265.1,524.2,327.2,552.0] h=27.8
+                        android.widget.TextView | تمارين من كلماتك | clickable=false scrollable=false | dp=[243.4,552.0,327.2,575.6] h=23.6
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,691.8,395.4,739.8] h=48.0
+                      android.widget.TextView | إضافة بطاقة | clickable=false scrollable=false | dp=[159.6,704.0,224.0,727.6] h=23.6
+                      android.widget.TextView | الرئيسية | clickable=false scrollable=false | dp=[357.3,833.1,389.3,851.4] h=18.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[251.4,786.3,327.2,866.3] h=80.0
+                      android.widget.TextView | المجموعات | clickable=false scrollable=false | dp=[268.2,833.1,310.9,851.4] h=18.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[167.6,786.3,243.4,866.3] h=80.0
+                      android.widget.TextView | تصفّح | clickable=false scrollable=false | dp=[194.3,833.1,217.1,851.4] h=18.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[83.8,786.3,159.6,866.3] h=80.0
+                      android.widget.TextView | الإحصاءات | clickable=false scrollable=false | dp=[101.0,833.1,142.9,851.4] h=18.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[0.0,786.3,75.8,866.3] h=80.0
+                      android.widget.TextView | الإعدادات | clickable=false scrollable=false | dp=[19.4,833.1,56.4,851.4] h=18.3
