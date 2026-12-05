@@ -1,0 +1,26 @@
+screenDp=392.72726x850.9091 density=2.75 fontScale=1.0 layoutDir=0 locale=en_US
+statusBarTopDp=45.454544 navBarBottomDp=24.0 navigation_mode=2 cutoutTopDp=45.454544
+                    android.widget.ImageView | Yamora | clickable=false scrollable=false | dp=[16.0,108.0,120.0,130.2] h=22.2
+                    android.view.View |  | clickable=true scrollable=false | dp=[184.0,94.9,376.7,143.3] h=48.4
+                      android.view.View | Workspaces: Persian → English, Language learning | clickable=false scrollable=false | dp=[184.0,94.9,376.7,143.3] h=48.4
+                      android.widget.TextView | Persian → English | clickable=false scrollable=false | dp=[224.0,98.9,336.7,121.1] h=22.2
+                      android.widget.TextView | Language learning | clickable=false scrollable=false | dp=[224.0,121.1,323.3,139.3] h=18.2
+                    android.widget.TextView | You're all caught up! | clickable=false scrollable=false | dp=[16.0,155.3,232.7,191.3] h=36.0
+                      android.widget.TextView | Nothing to review right now | clickable=false scrollable=false | dp=[76.0,222.2,273.5,248.4] h=26.2
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,279.3,376.7,351.6] h=72.4
+                      android.widget.TextView | Reading | clickable=false scrollable=false | dp=[84.0,291.3,142.9,317.5] h=26.2
+                      android.widget.TextView | Read and save new words | clickable=false scrollable=false | dp=[84.0,317.5,243.3,339.6] h=22.2
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,363.6,376.7,436.0] h=72.4
+                      android.widget.TextView | Smart Practice | clickable=false scrollable=false | dp=[84.0,375.6,191.6,401.8] h=26.2
+                      android.widget.TextView | Drills from your own words | clickable=false scrollable=false | dp=[84.0,401.8,248.4,424.0] h=22.2
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,448.0,376.7,496.0] h=48.0
+                      android.widget.TextView | Add a card | clickable=false scrollable=false | dp=[177.8,461.1,243.3,483.3] h=22.2
+                      android.widget.TextView | Home | clickable=false scrollable=false | dp=[21.5,794.9,50.5,810.9] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[80.4,746.9,152.7,826.9] h=80.0
+                      android.widget.TextView | Decks | clickable=false scrollable=false | dp=[101.5,794.9,131.6,810.9] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[160.7,746.9,232.7,826.9] h=80.0
+                      android.widget.TextView | Browse | clickable=false scrollable=false | dp=[178.5,794.9,214.9,810.9] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[240.7,746.9,312.7,826.9] h=80.0
+                      android.widget.TextView | Stats | clickable=false scrollable=false | dp=[264.0,794.9,289.1,810.9] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[320.7,746.9,392.7,826.9] h=80.0
+                      android.widget.TextView | Settings | clickable=false scrollable=false | dp=[336.4,794.9,376.7,810.9] h=16.0

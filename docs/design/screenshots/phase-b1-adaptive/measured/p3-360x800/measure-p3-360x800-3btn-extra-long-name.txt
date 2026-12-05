@@ -1,0 +1,29 @@
+screenDp=360.0x800.0 density=3.0 fontScale=1.0 layoutDir=0 locale=en_US
+statusBarTopDp=42.666668 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=42.666668
+accessibilityTries=0
+                    android.widget.ImageView | Yamora | clickable=false scrollable=false | dp=[16.0,67.7,120.0,90.0] h=22.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,118.7,344.0,174.7] h=56.0
+                      android.view.View | Workspaces: Biology 101, General study | clickable=false scrollable=false | dp=[16.0,118.7,344.0,174.7] h=56.0
+                      android.widget.TextView | Biology 101 | clickable=false scrollable=false | dp=[60.0,135.7,134.7,157.7] h=22.0
+                      android.view.View | Due, 7 | clickable=false scrollable=false | dp=[16.0,224.7,179.3,292.7] h=68.0
+                      android.widget.TextView | 7 | clickable=false scrollable=false | dp=[87.3,224.7,108.0,270.7] h=46.0
+                      android.widget.TextView | Due | clickable=false scrollable=false | dp=[85.7,270.7,110.0,292.7] h=22.0
+                      android.view.View | New, 4 | clickable=false scrollable=false | dp=[180.3,224.7,344.0,292.7] h=68.0
+                      android.widget.TextView | 4 | clickable=false scrollable=false | dp=[252.0,224.7,272.7,270.7] h=46.0
+                      android.widget.TextView | New | clickable=false scrollable=false | dp=[248.3,270.7,276.3,292.7] h=22.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,312.7,344.0,364.7] h=52.0
+                      android.widget.TextView | Start review | clickable=false scrollable=false | dp=[156.3,327.7,232.0,349.7] h=22.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[16.0,414.7,344.0,494.7] h=80.0
+                        android.widget.TextView | Reading | clickable=false scrollable=false | dp=[84.0,430.7,142.7,456.7] h=26.0
+                        android.widget.TextView | Read and save new words | clickable=false scrollable=false | dp=[84.0,456.7,245.7,478.7] h=22.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,594.7,344.0,642.7] h=48.0
+                      android.widget.TextView | Add a card | clickable=false scrollable=false | dp=[160.3,607.7,228.0,629.7] h=22.0
+                      android.widget.TextView | Home | clickable=false scrollable=false | dp=[17.7,720.0,47.3,736.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[73.3,672.0,139.0,752.0] h=80.0
+                      android.widget.TextView | Decks | clickable=false scrollable=false | dp=[91.0,720.0,121.3,736.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[147.0,672.0,212.7,752.0] h=80.0
+                      android.widget.TextView | Browse | clickable=false scrollable=false | dp=[161.0,720.0,198.3,736.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[220.7,672.0,286.3,752.0] h=80.0
+                      android.widget.TextView | Stats | clickable=false scrollable=false | dp=[240.7,720.0,266.3,736.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[294.3,672.0,360.0,752.0] h=80.0
+                      android.widget.TextView | Settings | clickable=false scrollable=false | dp=[306.7,720.0,347.3,736.0] h=16.0

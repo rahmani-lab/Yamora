@@ -18,17 +18,16 @@
     <string name="nav_settings">تنظیمات</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">به Yamora خوش آمدید</string>
     <string name="home_welcome_message">برای شروع ساخت واژگان خود، اولین کارت را اضافه کنید.</string>
     <string name="home_welcome_message_general">اولین کارت خود را اضافه کنید و هر چیزی را که می‌خواهید یاد بگیرید.</string>
     <string name="home_add_card">افزودن کارت</string>
-    <string name="home_review_ready">کارت‌هایی برای مرور دارید</string>
-    <string name="home_caught_up">همه‌چیز مرور شد!</string>
     <string name="home_due">سررسید</string>
     <string name="home_new">جدید</string>
     <string name="home_start_review">شروع مرور</string>
-    <string name="home_reviews_today">مرورهای امروز</string>
-    <string name="home_day_streak">روزهای پیاپی</string>
+    <string name="home_reading_desc">خواندن متن و ذخیرهٔ واژه‌ها</string>
+    <string name="home_practice_desc">تمرین با واژه‌های شما</string>
+    <string name="home_nothing_to_review">فعلاً کارتی برای مرور ندارید</string>
+    <string name="home_loading">در حال بارگذاری…</string>
     <string name="home_smart_practice">تمرین هوشمند</string>
     <string name="home_language_pairs">جفت‌زبان‌ها</string>
 
@@ -373,7 +372,6 @@
     <!-- Redesign: themes, Study decks tree, review, reader -->
     <string name="action_collapse">بستن</string>
     <string name="action_expand">باز کردن</string>
-    <string name="home_daily_progress">پیشرفت روزانه</string>
     <string name="palette_indigo_slate">نیلی خاکستری (پیش‌فرض)</string>
     <string name="palette_indigo">نیلی مدرن</string>
     <string name="palette_teal">سبزآبی عمیق (مطالعهٔ آرام)</string>

@@ -1,7 +1,8 @@
 # Yamora — Phase B1: Home Screen design proposal (revised)
 
-**Status:** revised proposal for final review. **Nothing is implemented.** No application code, string resource, token or
-dependency is changed by this document. Implementation happens in a dedicated pull request after final approval.
+**Status:** approved by the maintainer (decisions D1–D8 accepted). Implemented in the Phase B1 implementation pull
+request (branch `feat/phase-b1-home-redesign`); see section 12 for what was built and the points the implementation
+settled. The sections above are the approved proposal and are kept unchanged.
 
 **Scope:** the Home screen only. Decks, Browse, Review, Statistics, Settings and the other screens are not part of B1.
 Navigation (Home, Decks, Browse, Stats, Settings), learning algorithms, storage contracts and user data are preserved.
@@ -171,3 +172,75 @@ and ring animation (D10).
 ## 11. Next step
 
 On final approval, the implementation PR above. Until then nothing in the app changes.
+
+## 12. Implementation notes (Phase B1 pull request)
+
+Built exactly as approved (hierarchy, states, components, strings); the following points were settled during the work.
+
+- **State model.** `HomeUiState(workspaceTitle, content)` with `HomeContent` = `Loading`, `EmptyWorkspace`, `Review(due, new)`, `CaughtUp`. The pure function `selectHomeContent` chooses the state and is unit-tested (`HomeStateSelectionTest`).
+- **No stale counts.** Counts are tagged with the workspace (language pair) they were observed for; if they do not belong to the active workspace the state is `Loading`. The `stateIn` also uses `replayExpirationMillis = 0`, so after Home has been off screen long enough for collection to stop, the previous value is dropped and a returning Home never flashes an earlier workspace's title or numbers (a brief placeholder shows instead).
+- **Data boundary.** `HomeViewModel` no longer collects reviews-today or the streak and no longer calls `computeStatistics()`. The Due, New and total flows, the daily new-card limit (`min(available, limit − studied today)`) and every repository are unchanged; no query, migration or calculation was added. Statistics is untouched (`observeReviewsToday` and `computeStatistics` are still used by their other callers).
+- **Add a card** is shown for `Review` and `CaughtUp` only: not in an empty workspace (the welcome card carries it) and not while loading (it would otherwise appear and vanish).
+- **Count tiles** sit side by side and stack vertically from system font scale 1.6 so numbers never clip at 200 %.
+- **Reading** is shown in every workspace; its description ("Read texts and save new words") fits both modes because Reading's word lookup works in both. Smart Practice stays language-only.
+- **Strings.** New in all ten locales: `home_reading_desc`, `home_practice_desc`, `home_nothing_to_review`, `home_loading`. The Persian texts are the maintainer-approved ones; the other eight are drafts that need native review. The now-unused `home_daily_progress`, `home_reviews_today` and `home_day_streak` were removed from all locales (no other screen used them).
+- **`accentText`** is implemented (`YamoraColors.accentText`, `YamoraAccentText`, `primitive.color.accentText.*` and `semantic.*.accentText` in `tokens.json`) and asserted by `TokensParityTest` and `HomeContrastTest`; it is used for the workspace chip's mode label and icon, the small accent text on a soft card.
+- **Removed from Home code:** the brand gradient (`brandGradientColors()` remains for other screens), the progress card, `LinearProgressIndicator`, Material `Card` / `ElevatedCard` / `Button` / `FilledTonalButton`.
+- **Previews:** `ui/home/HomePreviews.kt` (Compose previews for all states, four surfaces, Teal and Terracotta on Warm Paper, Persian and Arabic RTL, 200 % font scale).
+
+### 12.1 Visual refinement (after the maintainer's emulator test)
+
+The first implementation needed scrolling to reach Add a card. The refinement makes Home compact without changing any
+state, data, token, ViewModel or navigation behaviour:
+
+| Element | First version | Refined (default font scale) |
+|---|---|---|
+| Header | top app bar (64 dp) + 8 dp + chip row below the wordmark | no top app bar; the wordmark and the workspace chip share one row; the chip stacks under the wordmark from font scale 1.3 so long names have room |
+| Workspace chip | ~56 dp, one name line + mode line | min 48 dp (4 dp vertical padding); name up to two lines then ellipsis (nothing is cut at 130 % and above) |
+| Heading | `headlineSmall` | unchanged |
+| Primary card padding | 20 dp | 16 dp (the card token default) |
+| Due / New tiles | ~100 dp, `displaySmall` numerals | ~78 dp, `headlineLarge` numerals; stack vertically from font scale 1.6 |
+| Start review | 48 dp | 48 dp (min) |
+| Reading / Smart Practice rows | ~80 dp | 72 dp min (12 dp vertical padding) |
+| Add a card | 48 dp | 48 dp |
+| Spacing between sections | 16 dp | 12 dp |
+| Page padding | 16 dp | 16 dp (24 dp on wide layouts) |
+| Welcome card lockup | 200 dp wide | 160 dp wide |
+| Descriptions | "Read texts and save new words" / "Adaptive drills from your own words" | "Read and save new words" / "Drills from your own words", shortened in all ten locales |
+
+Heights are design targets from the code; rows, chip and tiles grow with font scale and long text. No global token changed.
+The two Persian descriptions were shortened too, so they differ from the maintainer-approved texts and **need approval**:
+"خواندن متن و ذخیرهٔ واژه‌ها" (was "متن بخوانید و واژه‌های جدید را ذخیره کنید") and "تمرین با واژه‌های شما" (was
+"تمرین‌های متناسب با واژه‌های شما"). "فعلاً کارتی برای مرور ندارید" and "در حال بارگذاری…" are unchanged.
+
+### 12.2 Layout B (approved after the second emulator review)
+
+The refined layout of §12.1 was not accepted. The maintainer chose **Alternative B, flat hero, grouped list**
+(`HOME_LAYOUT_ALTERNATIVES.md`) and approved a Home-local correction of the duplicated system-bar insets.
+
+| Element | Layout B as built |
+|---|---|
+| Wordmark | its own row, 40 dp tall (the wordmark art is ~22 dp), start-aligned (end-aligned in RTL, art stays LTR) |
+| Workspace switcher | full-width soft row, min 48 dp; globe icon, name or language pair, swap icon; no mode subtitle (screen readers still hear the mode); one line for a normal pair, two lines then ellipsis for long names at default scale, never cut from font scale 1.3 |
+| Contextual heading | removed (the `home_review_ready`, `home_caught_up` and `home_welcome_title` strings were removed from all ten locales, no other screen used them) |
+| Hero | Due and New side by side directly on the page (no card, no tile backgrounds), a 1 dp divider, then Start review (48 dp, the one accent block); the empty workspace keeps the welcome card, the caught-up state keeps the success panel |
+| Reading / Smart Practice | one shared soft card, two 64 dp rows separated by a hairline inset to the text start; Smart Practice only in language workspaces |
+| Add a card | outlined button (48 dp), hidden in an empty workspace and while loading |
+| Spacing | 16 dp between hero, grouped card and Add a card; 4 dp between the wordmark row and the switcher; 16 dp page gutter (24 dp on wide layouts); content capped at 640 dp |
+| Insets | `Scaffold(contentWindowInsets = WindowInsets(0))` so Home does not re-apply the status-bar and navigation insets the app shell already applies; a horizontal display-cutout inset keeps content clear of a cutout beside it in landscape. `YamoraApp`, the NavHost and the other screens are unchanged; the wider issue is documented in `KNOWN_ISSUE_SYSTEM_INSETS.md` |
+| Unchanged | `HomeViewModel`, `selectHomeContent`, all repositories, navigation destinations, tokens, dependencies, learning logic |
+
+Verification evidence (real emulator screenshots, measured bounds, before and after): `screenshots/phase-b1/`.
+
+### 12.3 Adaptive vertical spacing
+
+On a physical Galaxy A73 5G layout B left a large empty band between Add a card and the bottom navigation. The vertical rhythm is
+now adaptive, still layout B, still Home only (`ui/home/HomeSpacing.kt`, `HomeScreen.kt`):
+
+- **Measured, not assumed.** Home measures its real viewport (what is left after the system bars and the bottom navigation, with the duplicated insets already removed) and the height of the content at the compact spacing; the difference is the spare height. Zero spare height gives exactly the compact layout; content taller than the viewport (small screens, large fonts) scrolls as before.
+- **Bounded and spread across sections.** Spare height is handed out in proportion to a weight, each part limited by its own cap: top space +8, wordmark row 40 → up to 56, wordmark to switcher +8, switcher 48 → up to 56, switcher to hero +20, hero padding +10 each side, counts to Start review +8, Start review 48 → up to 52, hero to grouped surface +20, Reading / Smart Practice rows 64 → up to 80, grouped surface to Add a card +20, space under Add a card +12. At 80 dp of spare height the Due / New numerals step up from `headlineLarge` to the existing `displaySmall` role (+2 dp of line height).
+- **Add a card moves toward the bottom navigation.** What is still left after all caps goes into the gap above Add a card, up to 64 dp. Anything beyond that (very tall screens) stays below Add a card; nothing is stretched without a bound and no filler is added.
+- **Unchanged:** font sizes (no text shrinks), touch targets (all at least 48 dp), tokens, RTL, accessibility, navigation, `HomeViewModel`, learning logic, other screens. `HomeSpacingTest` covers the pure allocation (zero spare height = compact, never more than the spare height, caps, monotonic growth, one-row general-study workspaces, no Add button).
+- **Not improved:** the empty workspace keeps its content in the upper part of tall screens (nothing to anchor, nothing added to fill space).
+
+Evidence: `screenshots/phase-b1-adaptive/`.

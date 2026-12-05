@@ -18,17 +18,16 @@
     <string name="nav_settings">الإعدادات</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">مرحبًا بك في Yamora</string>
     <string name="home_welcome_message">أضف بطاقتك الأولى لتبدأ في بناء مفرداتك.</string>
     <string name="home_welcome_message_general">أضف بطاقتك الأولى لتبدأ بتعلّم ما تريد.</string>
     <string name="home_add_card">إضافة بطاقة</string>
-    <string name="home_review_ready">لديك بطاقات للمراجعة</string>
-    <string name="home_caught_up">أنجزت كل شيء!</string>
     <string name="home_due">مستحقّة</string>
     <string name="home_new">جديدة</string>
     <string name="home_start_review">بدء المراجعة</string>
-    <string name="home_reviews_today">مراجعات اليوم</string>
-    <string name="home_day_streak">أيام متتالية</string>
+    <string name="home_reading_desc">اقرأ واحفظ كلمات جديدة</string>
+    <string name="home_practice_desc">تمارين من كلماتك</string>
+    <string name="home_nothing_to_review">لا شيء للمراجعة الآن</string>
+    <string name="home_loading">جارٍ التحميل…</string>
     <string name="home_smart_practice">تمرين ذكي</string>
     <string name="home_language_pairs">أزواج اللغات</string>
 
@@ -377,7 +376,6 @@
     <!-- Redesign: themes, Study decks tree, review, reader -->
     <string name="action_collapse">طيّ</string>
     <string name="action_expand">توسيع</string>
-    <string name="home_daily_progress">التقدم اليومي</string>
     <string name="palette_indigo_slate">نيلي رمادي أردوازي (الافتراضي)</string>
     <string name="palette_indigo">نيلي عصري</string>
     <string name="palette_teal">أخضر مزرق عميق (قراءة هادئة)</string>

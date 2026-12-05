@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.toArgb
 import com.rahmanilab.yamora.data.preferences.model.BrandPalette
 import com.rahmanilab.yamora.data.preferences.model.SurfaceMode
 import com.rahmanilab.yamora.ui.theme.tokens.SurfaceKind
+import com.rahmanilab.yamora.ui.theme.tokens.YamoraAccentText
 import com.rahmanilab.yamora.ui.theme.tokens.YamoraAlpha
 import com.rahmanilab.yamora.ui.theme.tokens.YamoraComponent
 import com.rahmanilab.yamora.ui.theme.tokens.YamoraIconSize
@@ -81,6 +82,8 @@ object TokenCatalog {
             m["primitive.color.indigoMistTone.$id.outline"] = hex(t.outline)
             m["primitive.color.indigoMistTone.$id.outlineVariant"] = hex(t.outlineVariant)
         }
+        m["primitive.color.accentText.tealOnWarmPaper"] = hex(YamoraAccentText.tealOnWarmPaper)
+        m["primitive.color.accentText.terracottaOnWarmPaper"] = hex(YamoraAccentText.terracottaOnWarmPaper)
         for ((side, dark) in listOf("light" to false, "dark" to true)) {
             for (status in YamoraStatus.entries) {
                 val t = YamoraStatusTokens.tone(status, dark)
@@ -108,6 +111,7 @@ object TokenCatalog {
                 m["$p.textPrimary"] = hex(c.textPrimary)
                 m["$p.textSecondary"] = hex(c.textSecondary)
                 m["$p.accent"] = hex(c.accent)
+                m["$p.accentText"] = hex(c.accentText)
                 m["$p.onAccent"] = hex(c.onAccent)
                 m["$p.accentContainer"] = hex(c.accentContainer)
                 m["$p.onAccentContainer"] = hex(c.onAccentContainer)

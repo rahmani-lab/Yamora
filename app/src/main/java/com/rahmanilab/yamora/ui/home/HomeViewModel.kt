@@ -11,24 +11,53 @@ import com.rahmanilab.yamora.data.repository.displayTitle
 import com.rahmanilab.yamora.ui.appContainer
 import com.rahmanilab.yamora.util.DateUtils
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
+
+/** What the primary learning area of Home shows. Exactly one applies at any time. */
+sealed interface HomeContent {
+    /** The active workspace's numbers have not arrived yet: placeholders, never zeros. */
+    data object Loading : HomeContent
+
+    /** The active workspace has no cards: the welcome card, which carries the only "Add a card". */
+    data object EmptyWorkspace : HomeContent
+
+    /** Cards exist and at least one is due or new today: counts and "Start review". */
+    data class Review(val dueCount: Int, val newCount: Int) : HomeContent
+
+    /** Cards exist but none is due or new today: a calm "nothing to review" state, no action. */
+    data object CaughtUp : HomeContent
+}
 
 data class HomeUiState(
-    val dueCount: Int = 0,
-    val newCount: Int = 0,
-    val reviewsToday: Int = 0,
-    val streak: Int = 0,
-    val hasCards: Boolean = false,
-    /** Name of the active workspace, e.g. "Persian → German". */
+    /** Name of the active workspace, e.g. "Persian → German". Blank until it is known. */
     val workspaceTitle: String = "",
-    val loading: Boolean = true
+    val content: HomeContent = HomeContent.Loading
 )
+
+/** Due, new-available and total card counts of one workspace (language pair). */
+data class HomeCounts(val pairId: Long, val due: Int, val newAvailable: Int, val total: Int)
+
+/**
+ * Chooses the [HomeContent] for the active workspace. Pure, so every state is unit-tested.
+ *
+ * [counts] belong to the workspace they were observed for ([HomeCounts.pairId]). If they do not belong
+ * to [activePairId] (the user has just switched workspace and the new numbers have not arrived yet), or
+ * there are none yet, the result is [HomeContent.Loading]: stale counts of the previous workspace are
+ * never shown. [remainingNewToday] is the daily new-card limit minus the new cards already studied today.
+ */
+fun selectHomeContent(counts: HomeCounts?, activePairId: Long?, remainingNewToday: Int?): HomeContent {
+    if (counts == null || activePairId == null || remainingNewToday == null || counts.pairId != activePairId) {
+        return HomeContent.Loading
+    }
+    if (counts.total <= 0) return HomeContent.EmptyWorkspace
+    val due = counts.due.coerceAtLeast(0)
+    val new = minOf(counts.newAvailable, remainingNewToday.coerceAtLeast(0)).coerceAtLeast(0)
+    return if (due + new > 0) HomeContent.Review(due, new) else HomeContent.CaughtUp
+}
 
 class HomeViewModel(
     private val stats: StatsRepository,
@@ -38,17 +67,15 @@ class HomeViewModel(
 
     private val today = DateUtils.todayEpochDay()
 
-    private data class Counts(val due: Int, val newAvailable: Int, val reviews: Int, val total: Int)
-
-    // Counts follow the active language pair; reviews-today stays global.
+    // Counts follow the active workspace. Each emission is tagged with the workspace it belongs to, so
+    // after a switch the previous workspace's numbers can be recognised as stale (see selectHomeContent).
     @OptIn(ExperimentalCoroutinesApi::class)
     private val countsFlow = settings.activePairId.flatMapLatest { pairId ->
         combine(
             stats.observeDueCountForPair(pairId),
             stats.observeNewCountForPair(pairId),
-            stats.observeReviewsToday(),
             stats.observeTotalCardsForPair(pairId)
-        ) { due, newAvailable, reviews, total -> Counts(due, newAvailable, reviews, total) }
+        ) { due, newAvailable, total -> HomeCounts(pairId, due, newAvailable, total) }
     }
 
     private val remainingNewFlow = combine(
@@ -61,31 +88,24 @@ class HomeViewModel(
         languagePairRepository.activePairId
     ) { pairs, id -> (pairs.firstOrNull { it.id == id } ?: pairs.firstOrNull())?.displayTitle.orEmpty() }
 
-    /** Streak is a heavier computation, refreshed on load and whenever the screen resumes. */
-    private val streakFlow = MutableStateFlow(0)
-
     val uiState: StateFlow<HomeUiState> =
-        combine(countsFlow, remainingNewFlow, streakFlow, workspaceTitleFlow) { counts, remainingNew, streak, title ->
+        combine(
+            countsFlow,
+            remainingNewFlow,
+            workspaceTitleFlow,
+            settings.activePairId
+        ) { counts, remainingNew, title, activePairId ->
             HomeUiState(
-                dueCount = counts.due,
-                newCount = minOf(counts.newAvailable, remainingNew),
-                reviewsToday = counts.reviews,
-                streak = streak,
-                hasCards = counts.total > 0,
                 workspaceTitle = title,
-                loading = false
+                content = selectHomeContent(counts, activePairId, remainingNew)
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
-
-    init {
-        refreshStreak()
-    }
-
-    fun refreshStreak() {
-        viewModelScope.launch {
-            streakFlow.value = stats.computeStatistics().currentStreak
-        }
-    }
+        }.stateIn(
+            viewModelScope,
+            // replayExpirationMillis = 0: once Home has been off screen long enough for collection to stop, the
+            // last value is dropped, so coming back never flashes the numbers or title of an earlier workspace.
+            SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000, replayExpirationMillis = 0),
+            HomeUiState()
+        )
 
     companion object {
         val Factory = viewModelFactory {

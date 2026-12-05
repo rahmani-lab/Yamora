@@ -18,17 +18,16 @@
     <string name="nav_settings">Ajustes</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">Bienvenido a Yamora</string>
     <string name="home_welcome_message">Añade tu primera tarjeta para empezar a construir tu vocabulario.</string>
     <string name="home_welcome_message_general">Añade tu primera tarjeta para empezar a aprender lo que quieras.</string>
     <string name="home_add_card">Añadir tarjeta</string>
-    <string name="home_review_ready">Tienes tarjetas para repasar</string>
-    <string name="home_caught_up">¡Todo al día!</string>
     <string name="home_due">Pendientes</string>
     <string name="home_new">Nuevas</string>
     <string name="home_start_review">Empezar repaso</string>
-    <string name="home_reviews_today">Repasos de hoy</string>
-    <string name="home_day_streak">Días seguidos</string>
+    <string name="home_reading_desc">Lee y guarda palabras nuevas</string>
+    <string name="home_practice_desc">Ejercicios con tus palabras</string>
+    <string name="home_nothing_to_review">No hay nada que repasar ahora</string>
+    <string name="home_loading">Cargando…</string>
     <string name="home_smart_practice">Práctica inteligente</string>
     <string name="home_language_pairs">Pares de idiomas</string>
 
@@ -373,7 +372,6 @@
     <!-- Redesign: themes, Study decks tree, review, reader -->
     <string name="action_collapse">Contraer</string>
     <string name="action_expand">Expandir</string>
-    <string name="home_daily_progress">Progreso diario</string>
     <string name="palette_indigo_slate">Índigo pizarra (predeterminado)</string>
     <string name="palette_indigo">Índigo moderno</string>
     <string name="palette_teal">Verde azulado profundo (lectura tranquila)</string>
