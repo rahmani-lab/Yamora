@@ -187,3 +187,28 @@ Built exactly as approved (hierarchy, states, components, strings); the followin
 - **`accentText`** is implemented (`YamoraColors.accentText`, `YamoraAccentText`, `primitive.color.accentText.*` and `semantic.*.accentText` in `tokens.json`) and asserted by `TokensParityTest` and `HomeContrastTest`; it is used for the workspace chip's mode label and icon, the small accent text on a soft card.
 - **Removed from Home code:** the brand gradient (`brandGradientColors()` remains for other screens), the progress card, `LinearProgressIndicator`, Material `Card` / `ElevatedCard` / `Button` / `FilledTonalButton`.
 - **Previews:** `ui/home/HomePreviews.kt` (Compose previews for all states, four surfaces, Teal and Terracotta on Warm Paper, Persian and Arabic RTL, 200 % font scale).
+
+### 12.1 Visual refinement (after the maintainer's emulator test)
+
+The first implementation needed scrolling to reach Add a card. The refinement makes Home compact without changing any
+state, data, token, ViewModel or navigation behaviour:
+
+| Element | First version | Refined (default font scale) |
+|---|---|---|
+| Header | top app bar (64 dp) + 8 dp + chip row below the wordmark | no top app bar; the wordmark and the workspace chip share one row; the chip stacks under the wordmark from font scale 1.3 so long names have room |
+| Workspace chip | ~56 dp, one name line + mode line | min 48 dp (4 dp vertical padding); name up to two lines then ellipsis (nothing is cut at 130 % and above) |
+| Heading | `headlineSmall` | unchanged |
+| Primary card padding | 20 dp | 16 dp (the card token default) |
+| Due / New tiles | ~100 dp, `displaySmall` numerals | ~78 dp, `headlineLarge` numerals; stack vertically from font scale 1.6 |
+| Start review | 48 dp | 48 dp (min) |
+| Reading / Smart Practice rows | ~80 dp | 72 dp min (12 dp vertical padding) |
+| Add a card | 48 dp | 48 dp |
+| Spacing between sections | 16 dp | 12 dp |
+| Page padding | 16 dp | 16 dp (24 dp on wide layouts) |
+| Welcome card lockup | 200 dp wide | 160 dp wide |
+| Descriptions | "Read texts and save new words" / "Adaptive drills from your own words" | "Read and save new words" / "Drills from your own words", shortened in all ten locales |
+
+Heights are design targets from the code; rows, chip and tiles grow with font scale and long text. No global token changed.
+The two Persian descriptions were shortened too, so they differ from the maintainer-approved texts and **need approval**:
+"خواندن متن و ذخیرهٔ واژه‌ها" (was "متن بخوانید و واژه‌های جدید را ذخیره کنید") and "تمرین با واژه‌های شما" (was
+"تمرین‌های متناسب با واژه‌های شما"). "فعلاً کارتی برای مرور ندارید" and "در حال بارگذاری…" are unchanged.
