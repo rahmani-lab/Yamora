@@ -18,12 +18,9 @@
     <string name="nav_settings">Optionen</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">Willkommen bei Yamora</string>
     <string name="home_welcome_message">Füge deine erste Karte hinzu, um deinen Wortschatz aufzubauen.</string>
     <string name="home_welcome_message_general">Füge deine erste Karte hinzu und lerne, was immer du willst.</string>
     <string name="home_add_card">Karte hinzufügen</string>
-    <string name="home_review_ready">Du hast Karten zum Wiederholen</string>
-    <string name="home_caught_up">Alles erledigt!</string>
     <string name="home_due">Fällig</string>
     <string name="home_new">Neu</string>
     <string name="home_start_review">Wiederholung starten</string>

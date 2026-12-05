@@ -22,12 +22,9 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">Welcome to Yamora</string>
     <string name="home_welcome_message">Add your first card to start building your vocabulary.</string>
     <string name="home_welcome_message_general">Add your first card to start learning anything you want.</string>
     <string name="home_add_card">Add a card</string>
-    <string name="home_review_ready">You have cards to review</string>
-    <string name="home_caught_up">You\'re all caught up!</string>
     <string name="home_due">Due</string>
     <string name="home_new">New</string>
     <string name="home_start_review">Start review</string>

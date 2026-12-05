@@ -18,12 +18,9 @@
     <string name="nav_settings">Ayarlar</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">Yamora\'ya hoş geldiniz</string>
     <string name="home_welcome_message">Kelime dağarcığınızı oluşturmaya başlamak için ilk kartınızı ekleyin.</string>
     <string name="home_welcome_message_general">İstediğiniz her şeyi öğrenmeye başlamak için ilk kartınızı ekleyin.</string>
     <string name="home_add_card">Kart ekle</string>
-    <string name="home_review_ready">Tekrar edilecek kartlarınız var</string>
-    <string name="home_caught_up">Her şey tamam!</string>
     <string name="home_due">Zamanı gelen</string>
     <string name="home_new">Yeni</string>
     <string name="home_start_review">Tekrara başla</string>

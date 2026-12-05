@@ -18,12 +18,9 @@
     <string name="nav_settings">设置</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">欢迎使用 Yamora</string>
     <string name="home_welcome_message">添加你的第一张卡片，开始积累词汇。</string>
     <string name="home_welcome_message_general">添加你的第一张卡片，开始学习任何你想学的内容。</string>
     <string name="home_add_card">添加卡片</string>
-    <string name="home_review_ready">你有卡片待复习</string>
-    <string name="home_caught_up">全部复习完毕！</string>
     <string name="home_due">待复习</string>
     <string name="home_new">新卡</string>
     <string name="home_start_review">开始复习</string>

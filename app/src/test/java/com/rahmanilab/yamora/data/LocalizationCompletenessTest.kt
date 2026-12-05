@@ -113,10 +113,10 @@ class LocalizationCompletenessTest {
     }
 
     @Test
-    fun homeProgressStrings_areGone_becauseNoScreenUsesThem() {
+    fun homeProgressAndHeadingStrings_areGone_becauseNoScreenUsesThem() {
         for (folder in listOf("values") + locales.map { "values-$it" }) {
             val strings = load(folder)
-            for (key in listOf("home_daily_progress", "home_reviews_today", "home_day_streak")) {
+            for (key in listOf("home_daily_progress", "home_reviews_today", "home_day_streak", "home_review_ready", "home_caught_up", "home_welcome_title")) {
                 assertFalse("$folder still has $key", key in strings)
             }
         }

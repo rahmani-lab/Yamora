@@ -82,6 +82,21 @@ class HomeContrastTest {
     }
 
     @Test
+    fun heroCounts_andStartReview_onTheCanvas_areReadable() {
+        // Layout B draws Due and New straight on the page (no card) and Start review directly on the canvas.
+        val f = Failures()
+        for ((palette, mode) in allCombinations()) {
+            val c = yamoraFor(palette, mode)
+            f.check("$palette/$mode count numeral on canvas", c.textPrimary, c.canvas, 4.5)
+            f.check("$palette/$mode count label on canvas", c.textSecondary, c.canvas, 4.5)
+            f.check("$palette/$mode Start review fill on canvas", c.accent, c.canvas, 3.0)
+            f.check("$palette/$mode switcher name on soft", c.textPrimary, c.surfaceSoft, 4.5)
+            f.check("$palette/$mode switcher globe icon on soft", c.accentText, c.surfaceSoft, 3.0)
+        }
+        assertTrue(f.list.toString(), f.list.isEmpty())
+    }
+
+    @Test
     fun caughtUpPanel_textAndIcon_areReadable() {
         val f = Failures()
         for ((palette, mode) in allCombinations()) {

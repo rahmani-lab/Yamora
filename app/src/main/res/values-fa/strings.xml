@@ -18,12 +18,9 @@
     <string name="nav_settings">تنظیمات</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">به Yamora خوش آمدید</string>
     <string name="home_welcome_message">برای شروع ساخت واژگان خود، اولین کارت را اضافه کنید.</string>
     <string name="home_welcome_message_general">اولین کارت خود را اضافه کنید و هر چیزی را که می‌خواهید یاد بگیرید.</string>
     <string name="home_add_card">افزودن کارت</string>
-    <string name="home_review_ready">کارت‌هایی برای مرور دارید</string>
-    <string name="home_caught_up">همه‌چیز مرور شد!</string>
     <string name="home_due">سررسید</string>
     <string name="home_new">جدید</string>
     <string name="home_start_review">شروع مرور</string>

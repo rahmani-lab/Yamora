@@ -18,12 +18,9 @@
     <string name="nav_settings">Ajustes</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">Bienvenido a Yamora</string>
     <string name="home_welcome_message">Añade tu primera tarjeta para empezar a construir tu vocabulario.</string>
     <string name="home_welcome_message_general">Añade tu primera tarjeta para empezar a aprender lo que quieras.</string>
     <string name="home_add_card">Añadir tarjeta</string>
-    <string name="home_review_ready">Tienes tarjetas para repasar</string>
-    <string name="home_caught_up">¡Todo al día!</string>
     <string name="home_due">Pendientes</string>
     <string name="home_new">Nuevas</string>
     <string name="home_start_review">Empezar repaso</string>

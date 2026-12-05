@@ -18,12 +18,9 @@
     <string name="nav_settings">الإعدادات</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">مرحبًا بك في Yamora</string>
     <string name="home_welcome_message">أضف بطاقتك الأولى لتبدأ في بناء مفرداتك.</string>
     <string name="home_welcome_message_general">أضف بطاقتك الأولى لتبدأ بتعلّم ما تريد.</string>
     <string name="home_add_card">إضافة بطاقة</string>
-    <string name="home_review_ready">لديك بطاقات للمراجعة</string>
-    <string name="home_caught_up">أنجزت كل شيء!</string>
     <string name="home_due">مستحقّة</string>
     <string name="home_new">جديدة</string>
     <string name="home_start_review">بدء المراجعة</string>

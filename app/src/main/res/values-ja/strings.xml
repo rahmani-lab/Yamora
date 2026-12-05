@@ -18,12 +18,9 @@
     <string name="nav_settings">設定</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">Yamora へようこそ</string>
     <string name="home_welcome_message">最初のカードを追加して語彙を増やし始めましょう。</string>
     <string name="home_welcome_message_general">最初のカードを追加して、学びたいことを何でも学び始めましょう。</string>
     <string name="home_add_card">カードを追加</string>
-    <string name="home_review_ready">復習するカードがあります</string>
-    <string name="home_caught_up">すべて完了しました！</string>
     <string name="home_due">期限</string>
     <string name="home_new">新規</string>
     <string name="home_start_review">復習を開始</string>
