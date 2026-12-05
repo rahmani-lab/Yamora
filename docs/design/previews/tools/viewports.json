@@ -1,0 +1,11 @@
+{
+  "_note": "Placeholder values until replaced by the emulator measurement (status bar, system navigation inset, Material NavigationBar height).",
+  "bottomNavHeight": 80,
+  "navInset": {"gesture": 24, "threebutton": 48},
+  "viewports": [
+    {"id": "411x914", "w": 411, "h": 914, "status": 24},
+    {"id": "393x851", "w": 393, "h": 851, "status": 24},
+    {"id": "360x800", "w": 360, "h": 800, "status": 24},
+    {"id": "360x640", "w": 360, "h": 640, "status": 24}
+  ]
+}
