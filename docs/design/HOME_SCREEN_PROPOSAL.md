@@ -212,3 +212,22 @@ Heights are design targets from the code; rows, chip and tiles grow with font sc
 The two Persian descriptions were shortened too, so they differ from the maintainer-approved texts and **need approval**:
 "خواندن متن و ذخیرهٔ واژه‌ها" (was "متن بخوانید و واژه‌های جدید را ذخیره کنید") and "تمرین با واژه‌های شما" (was
 "تمرین‌های متناسب با واژه‌های شما"). "فعلاً کارتی برای مرور ندارید" and "در حال بارگذاری…" are unchanged.
+
+### 12.2 Layout B (approved after the second emulator review)
+
+The refined layout of §12.1 was not accepted. The maintainer chose **Alternative B, flat hero, grouped list**
+(`HOME_LAYOUT_ALTERNATIVES.md`) and approved a Home-local correction of the duplicated system-bar insets.
+
+| Element | Layout B as built |
+|---|---|
+| Wordmark | its own row, 40 dp tall (the wordmark art is ~22 dp), start-aligned (end-aligned in RTL, art stays LTR) |
+| Workspace switcher | full-width soft row, min 48 dp; globe icon, name or language pair, swap icon; no mode subtitle (screen readers still hear the mode); one line for a normal pair, two lines then ellipsis for long names at default scale, never cut from font scale 1.3 |
+| Contextual heading | removed (the `home_review_ready`, `home_caught_up` and `home_welcome_title` strings were removed from all ten locales, no other screen used them) |
+| Hero | Due and New side by side directly on the page (no card, no tile backgrounds), a 1 dp divider, then Start review (48 dp, the one accent block); the empty workspace keeps the welcome card, the caught-up state keeps the success panel |
+| Reading / Smart Practice | one shared soft card, two 64 dp rows separated by a hairline inset to the text start; Smart Practice only in language workspaces |
+| Add a card | outlined button (48 dp), hidden in an empty workspace and while loading |
+| Spacing | 16 dp between hero, grouped card and Add a card; 4 dp between the wordmark row and the switcher; 16 dp page gutter (24 dp on wide layouts); content capped at 640 dp |
+| Insets | `Scaffold(contentWindowInsets = WindowInsets(0))` so Home does not re-apply the status-bar and navigation insets the app shell already applies; a horizontal display-cutout inset keeps content clear of a cutout beside it in landscape. `YamoraApp`, the NavHost and the other screens are unchanged; the wider issue is documented in `KNOWN_ISSUE_SYSTEM_INSETS.md` |
+| Unchanged | `HomeViewModel`, `selectHomeContent`, all repositories, navigation destinations, tokens, dependencies, learning logic |
+
+Verification evidence (real emulator screenshots, measured bounds, before and after): `screenshots/phase-b1/`.

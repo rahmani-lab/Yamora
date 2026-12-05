@@ -1,7 +1,6 @@
 # Yamora: Phase B1 Home layout reconsideration: three conceptual alternatives
 
-**Status:** for the maintainer's decision. **Nothing is implemented.** PR #31 stays open and unmerged. No ViewModel, learning
-logic, navigation, dependency or other screen changes in any alternative.
+**Status:** the maintainer approved **Alternative B (flat hero, grouped list)** and the Home-local double-inset correction; B is implemented in PR #31 (see `HOME_SCREEN_PROPOSAL.md` §12.2 and `screenshots/phase-b1/`). This document is kept as the decision record. No ViewModel, learning logic, navigation, dependency or other screen changes in any alternative.
 
 **What these images are:** conceptual HTML/CSS mockups at true dp scale (1 CSS px = 1 dp), drawn from `tokens.json`
 (`docs/design/previews/tools/build_home_layouts.py`). They are not Compose renders or app screenshots. Every frame is a
