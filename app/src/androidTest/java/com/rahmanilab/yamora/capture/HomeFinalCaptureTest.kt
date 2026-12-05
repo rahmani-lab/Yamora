@@ -67,7 +67,7 @@ class HomeFinalCaptureTest {
                     else -> error("unknown state $s")
                 }
                 Thread.sleep(2000)
-                sc.onActivity { a -> Shots.measure(a, "$tag-$s") }
+                var act: MainActivity? = null; sc.onActivity { act = it }; Shots.measure(act!!, "$tag-$s")
                 Shots.save("$tag-$s")
             }
             activate(main)

@@ -64,7 +64,7 @@ class HomeLoadingShellTest {
                 }
             }
             Thread.sleep(1500)
-            sc.onActivity { a -> Shots.measure(a, "$tag-loading") }
+            var act: MainActivity? = null; sc.onActivity { act = it }; Shots.measure(act!!, "$tag-loading")
             Shots.save("$tag-loading")
         }
     }
