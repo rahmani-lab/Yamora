@@ -231,3 +231,16 @@ The refined layout of §12.1 was not accepted. The maintainer chose **Alternativ
 | Unchanged | `HomeViewModel`, `selectHomeContent`, all repositories, navigation destinations, tokens, dependencies, learning logic |
 
 Verification evidence (real emulator screenshots, measured bounds, before and after): `screenshots/phase-b1/`.
+
+### 12.3 Adaptive vertical spacing
+
+On a physical Galaxy A73 5G layout B left a large empty band between Add a card and the bottom navigation. The vertical rhythm is
+now adaptive, still layout B, still Home only (`ui/home/HomeSpacing.kt`, `HomeScreen.kt`):
+
+- **Measured, not assumed.** Home measures its real viewport (what is left after the system bars and the bottom navigation, with the duplicated insets already removed) and the height of the content at the compact spacing; the difference is the spare height. Zero spare height gives exactly the compact layout; content taller than the viewport (small screens, large fonts) scrolls as before.
+- **Bounded and spread across sections.** Spare height is handed out in proportion to a weight, each part limited by its own cap: top space +8, wordmark row 40 → up to 56, wordmark to switcher +8, switcher 48 → up to 56, switcher to hero +20, hero padding +10 each side, counts to Start review +8, Start review 48 → up to 52, hero to grouped surface +20, Reading / Smart Practice rows 64 → up to 80, grouped surface to Add a card +20, space under Add a card +12. At 80 dp of spare height the Due / New numerals step up from `headlineLarge` to the existing `displaySmall` role (+2 dp of line height).
+- **Add a card moves toward the bottom navigation.** What is still left after all caps goes into the gap above Add a card, up to 64 dp. Anything beyond that (very tall screens) stays below Add a card; nothing is stretched without a bound and no filler is added.
+- **Unchanged:** font sizes (no text shrinks), touch targets (all at least 48 dp), tokens, RTL, accessibility, navigation, `HomeViewModel`, learning logic, other screens. `HomeSpacingTest` covers the pure allocation (zero spare height = compact, never more than the spare height, caps, monotonic growth, one-row general-study workspaces, no Add button).
+- **Not improved:** the empty workspace keeps its content in the upper part of tall screens (nothing to anchor, nothing added to fill space).
+
+Evidence: `screenshots/phase-b1-adaptive/`.
