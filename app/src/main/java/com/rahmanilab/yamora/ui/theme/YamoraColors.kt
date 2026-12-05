@@ -7,7 +7,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.rahmanilab.yamora.data.preferences.model.BrandPalette
+import com.rahmanilab.yamora.data.preferences.model.SurfaceMode
 import com.rahmanilab.yamora.ui.theme.tokens.StatusTone
+import com.rahmanilab.yamora.ui.theme.tokens.YamoraAccentText
 import com.rahmanilab.yamora.ui.theme.tokens.YamoraAlpha
 import com.rahmanilab.yamora.ui.theme.tokens.YamoraStatus
 import com.rahmanilab.yamora.ui.theme.tokens.YamoraStatusTokens
@@ -34,6 +37,11 @@ data class YamoraColors(
     val textDisabled: Color,
     /** The brand accent (Yamora Indigo) for actions, links and selection. */
     val accent: Color,
+    /**
+     * The accent as small text or icons on any surface tier, including the soft card. Equals [accent]
+     * except Teal and Terracotta on Warm Paper, where a slightly deeper value reaches 4.5:1 on the soft card.
+     */
+    val accentText: Color,
     val onAccent: Color,
     val accentContainer: Color,
     val onAccentContainer: Color,
@@ -60,8 +68,16 @@ data class YamoraColors(
     }
 }
 
+/** The `accentText` role for a palette on a surface mode (see [YamoraAccentText]); the plain [accent] otherwise. */
+fun accentTextFor(palette: BrandPalette, surfaceMode: SurfaceMode, accent: Color): Color = when {
+    surfaceMode != SurfaceMode.WARM_PAPER -> accent
+    palette == BrandPalette.TEAL -> YamoraAccentText.tealOnWarmPaper
+    palette == BrandPalette.TERRACOTTA -> YamoraAccentText.terracottaOnWarmPaper
+    else -> accent
+}
+
 /** Derives the semantic roles from the resolved [scheme]. Pure, so it is unit-tested for every palette × surface. */
-fun yamoraColors(scheme: ColorScheme, dark: Boolean): YamoraColors = YamoraColors(
+fun yamoraColors(scheme: ColorScheme, dark: Boolean, accentText: Color = scheme.primary): YamoraColors = YamoraColors(
     canvas = scheme.background,
     surface = scheme.surface,
     surfaceSoft = scheme.surfaceVariant,
@@ -71,6 +87,7 @@ fun yamoraColors(scheme: ColorScheme, dark: Boolean): YamoraColors = YamoraColor
     textSecondary = scheme.onSurfaceVariant,
     textDisabled = scheme.onSurface.copy(alpha = YamoraAlpha.DISABLED_CONTENT),
     accent = scheme.primary,
+    accentText = accentText,
     onAccent = scheme.onPrimary,
     accentContainer = scheme.primaryContainer,
     onAccentContainer = scheme.onPrimaryContainer,

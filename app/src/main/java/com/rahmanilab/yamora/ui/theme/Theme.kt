@@ -59,7 +59,9 @@ fun YamoraTheme(
         }
     }
 
-    val yamora = remember(scheme, dark) { yamoraColors(scheme, dark) }
+    val yamora = remember(scheme, dark, palette, surfaceMode) {
+        yamoraColors(scheme, dark, accentTextFor(palette, surfaceMode, scheme.primary))
+    }
 
     CompositionLocalProvider(
         LocalSrsColors provides if (dark) SrsColors.Dark else SrsColors.Light,

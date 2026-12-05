@@ -32,5 +32,7 @@ fun over(foreground: Color, background: Color): Color {
 fun schemeFor(palette: BrandPalette, mode: SurfaceMode) =
     buildColorScheme(palette, surfaceColors(mode, systemDark = false))
 
-fun yamoraFor(palette: BrandPalette, mode: SurfaceMode) =
-    yamoraColors(schemeFor(palette, mode), dark = surfaceColors(mode, systemDark = false).dark)
+fun yamoraFor(palette: BrandPalette, mode: SurfaceMode): YamoraColors {
+    val scheme = schemeFor(palette, mode)
+    return yamoraColors(scheme, dark = surfaceColors(mode, systemDark = false).dark, accentText = accentTextFor(palette, mode, scheme.primary))
+}
