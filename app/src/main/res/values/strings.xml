@@ -31,8 +31,8 @@
     <string name="home_due">Due</string>
     <string name="home_new">New</string>
     <string name="home_start_review">Start review</string>
-    <string name="home_reading_desc">Read texts and save new words</string>
-    <string name="home_practice_desc">Adaptive drills from your own words</string>
+    <string name="home_reading_desc">Read and save new words</string>
+    <string name="home_practice_desc">Drills from your own words</string>
     <string name="home_nothing_to_review">Nothing to review right now</string>
     <string name="home_loading">Loading…</string>
     <string name="home_smart_practice">Smart Practice</string>

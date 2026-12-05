@@ -67,6 +67,17 @@ private fun StateGeneralStudyEmpty() = HomeSample(HomeContent.EmptyWorkspace, ti
 @Composable
 private fun StateLoading() = HomeSample(HomeContent.Loading, title = "")
 
+@Preview(name = "State · long workspace name", showBackground = true, widthDp = WIDTH, heightDp = HEIGHT)
+@Composable
+private fun StateLongWorkspaceName() = HomeSample(
+    HomeContent.Review(dueCount = 18, newCount = 6),
+    title = "Persian (Farsi) → Brazilian Portuguese · Medical vocabulary"
+)
+
+@Preview(name = "State · small phone 360 × 640", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun StateSmallPhone() = HomeSample(HomeContent.Review(dueCount = 18, newCount = 6))
+
 // ---- Surfaces (Indigo Mist)
 
 @Preview(name = "Mist · Clean Light", showBackground = true, widthDp = WIDTH, heightDp = HEIGHT)
@@ -116,6 +127,13 @@ private fun RtlArabicEmpty() = HomeSample(HomeContent.EmptyWorkspace, title = "�
 @Preview(name = "Font 200 % · due and new", showBackground = true, widthDp = WIDTH, heightDp = 1500, fontScale = 2f)
 @Composable
 private fun FontScale200() = HomeSample(HomeContent.Review(18, 6))
+
+@Preview(name = "Font 200 % · long workspace name", showBackground = true, widthDp = WIDTH, heightDp = 1500, fontScale = 2f)
+@Composable
+private fun FontScale200LongName() = HomeSample(
+    HomeContent.Review(18, 6),
+    title = "Persian (Farsi) → Brazilian Portuguese · Medical vocabulary"
+)
 
 @Preview(name = "Font 200 % · caught up", showBackground = true, widthDp = WIDTH, heightDp = 1300, fontScale = 2f)
 @Composable

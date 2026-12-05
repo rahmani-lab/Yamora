@@ -27,8 +27,8 @@
     <string name="home_due">Zamanı gelen</string>
     <string name="home_new">Yeni</string>
     <string name="home_start_review">Tekrara başla</string>
-    <string name="home_reading_desc">Metinler okuyun ve yeni sözcükleri kaydedin</string>
-    <string name="home_practice_desc">Kendi sözcüklerinize uygun alıştırmalar</string>
+    <string name="home_reading_desc">Okuyun, yeni sözcükleri kaydedin</string>
+    <string name="home_practice_desc">Sözcüklerinizle alıştırma</string>
     <string name="home_nothing_to_review">Şu anda tekrar edilecek bir şey yok</string>
     <string name="home_loading">Yükleniyor…</string>
     <string name="home_smart_practice">Akıllı Alıştırma</string>

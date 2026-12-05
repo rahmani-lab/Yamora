@@ -27,8 +27,8 @@
     <string name="home_due">مستحقّة</string>
     <string name="home_new">جديدة</string>
     <string name="home_start_review">بدء المراجعة</string>
-    <string name="home_reading_desc">اقرأ نصوصًا واحفظ كلمات جديدة</string>
-    <string name="home_practice_desc">تمارين مناسبة لكلماتك</string>
+    <string name="home_reading_desc">اقرأ واحفظ كلمات جديدة</string>
+    <string name="home_practice_desc">تمارين من كلماتك</string>
     <string name="home_nothing_to_review">لا شيء للمراجعة الآن</string>
     <string name="home_loading">جارٍ التحميل…</string>
     <string name="home_smart_practice">تمرين ذكي</string>

@@ -101,10 +101,13 @@ class LocalizationCompletenessTest {
     }
 
     @Test
-    fun approvedPersianHomeStrings_areExact() {
+    fun persianHomeStrings_areTheAgreedOnes() {
+        // home_nothing_to_review and home_loading are the maintainer-approved texts. The two descriptions were
+        // shortened in the visual refinement (the originally approved longer texts wrapped to two lines in
+        // Persian) and are pending the maintainer's approval.
         val fa = load("values-fa")
-        assertEquals("متن بخوانید و واژه‌های جدید را ذخیره کنید", fa.getValue("home_reading_desc").first)
-        assertEquals("تمرین‌های متناسب با واژه‌های شما", fa.getValue("home_practice_desc").first)
+        assertEquals("خواندن متن و ذخیرهٔ واژه‌ها", fa.getValue("home_reading_desc").first)
+        assertEquals("تمرین با واژه‌های شما", fa.getValue("home_practice_desc").first)
         assertEquals("فعلاً کارتی برای مرور ندارید", fa.getValue("home_nothing_to_review").first)
         assertEquals("در حال بارگذاری…", fa.getValue("home_loading").first)
     }

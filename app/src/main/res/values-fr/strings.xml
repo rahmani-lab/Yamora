@@ -27,8 +27,8 @@
     <string name="home_due">À réviser</string>
     <string name="home_new">Nouvelles</string>
     <string name="home_start_review">Commencer la révision</string>
-    <string name="home_reading_desc">Lisez des textes et enregistrez de nouveaux mots</string>
-    <string name="home_practice_desc">Exercices adaptés à vos propres mots</string>
+    <string name="home_reading_desc">Lisez et enregistrez des mots</string>
+    <string name="home_practice_desc">Exercices avec vos mots</string>
     <string name="home_nothing_to_review">Rien à réviser pour le moment</string>
     <string name="home_loading">Chargement…</string>
     <string name="home_smart_practice">Pratique intelligente</string>

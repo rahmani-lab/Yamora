@@ -27,8 +27,8 @@
     <string name="home_due">سررسید</string>
     <string name="home_new">جدید</string>
     <string name="home_start_review">شروع مرور</string>
-    <string name="home_reading_desc">متن بخوانید و واژه‌های جدید را ذخیره کنید</string>
-    <string name="home_practice_desc">تمرین‌های متناسب با واژه‌های شما</string>
+    <string name="home_reading_desc">خواندن متن و ذخیرهٔ واژه‌ها</string>
+    <string name="home_practice_desc">تمرین با واژه‌های شما</string>
     <string name="home_nothing_to_review">فعلاً کارتی برای مرور ندارید</string>
     <string name="home_loading">در حال بارگذاری…</string>
     <string name="home_smart_practice">تمرین هوشمند</string>

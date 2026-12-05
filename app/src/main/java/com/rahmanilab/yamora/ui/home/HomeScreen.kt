@@ -27,14 +27,11 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -47,6 +44,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -94,7 +92,6 @@ fun HomeScreen(
 }
 
 /** Stateless Home, driven only by [state]; this is what the previews and the screen share. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeScreenContent(
     state: HomeUiState,
@@ -106,16 +103,7 @@ internal fun HomeScreenContent(
     onOpenReading: () -> Unit
 ) {
     val colors = MaterialTheme.yamora
-    Scaffold(
-        containerColor = colors.canvas,
-        topBar = {
-            TopAppBar(
-                // Brand wordmark (cropped art). The art stays left-to-right; the title slot itself mirrors in RTL.
-                title = { YamoraWordmark(modifier = Modifier.semantics { heading() }, width = 104.dp, cropped = true) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.canvas, scrolledContainerColor = colors.canvas)
-            )
-        }
-    ) { padding ->
+    Scaffold(containerColor = colors.canvas) { padding ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             val gutter = if (maxWidth >= 600.dp) YamoraSpacing.xxl else YamoraSpacing.lg
             Column(
@@ -123,10 +111,10 @@ internal fun HomeScreenContent(
                     .widthIn(max = ContentMaxWidth)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = gutter, vertical = YamoraSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(YamoraSpacing.lg)
+                    .padding(start = gutter, end = gutter, top = YamoraSpacing.xs, bottom = YamoraSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(YamoraSpacing.md)
             ) {
-                WorkspaceChip(state.workspaceTitle, languageMode, onOpenWorkspace)
+                HomeHeader(state.workspaceTitle, languageMode, onOpenWorkspace)
 
                 ContextHeading(state.content)
 
@@ -137,22 +125,20 @@ internal fun HomeScreenContent(
                     HomeContent.CaughtUp -> CaughtUpPanel()
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(YamoraSpacing.md)) {
+                ActionRow(
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    title = stringResource(R.string.home_reading),
+                    description = stringResource(R.string.home_reading_desc),
+                    onClick = onOpenReading
+                )
+                // Vocabulary Smart Practice (and the Writing coach behind it) is language-only.
+                if (languageMode) {
                     ActionRow(
-                        icon = Icons.AutoMirrored.Filled.MenuBook,
-                        title = stringResource(R.string.home_reading),
-                        description = stringResource(R.string.home_reading_desc),
-                        onClick = onOpenReading
+                        icon = Icons.Filled.AutoAwesome,
+                        title = stringResource(R.string.home_smart_practice),
+                        description = stringResource(R.string.home_practice_desc),
+                        onClick = onOpenPractice
                     )
-                    // Vocabulary Smart Practice (and the Writing coach behind it) is language-only.
-                    if (languageMode) {
-                        ActionRow(
-                            icon = Icons.Filled.AutoAwesome,
-                            title = stringResource(R.string.home_smart_practice),
-                            description = stringResource(R.string.home_practice_desc),
-                            onClick = onOpenPractice
-                        )
-                    }
                 }
 
                 // In an empty workspace the welcome card already carries "Add a card"; while loading we do not
@@ -172,43 +158,74 @@ internal fun HomeScreenContent(
 
 private val ContentMaxWidth = 640.dp
 
-/** Compact tappable chip: the active workspace and its mode; opens the workspace screen. */
+/**
+ * The header: the wordmark and, on the same row, the compact workspace chip. At large font scales the chip
+ * moves under the wordmark and takes the full width, so long workspace names have room.
+ */
 @Composable
-private fun WorkspaceChip(title: String, languageMode: Boolean, onClick: () -> Unit) {
+private fun HomeHeader(title: String, languageMode: Boolean, onOpenWorkspace: () -> Unit) {
+    val largeText = LocalDensity.current.fontScale >= StackHeaderFontScale
+    // Brand wordmark (cropped art). The art stays left-to-right; the slot itself mirrors in RTL.
+    val wordmark: @Composable () -> Unit = { YamoraWordmark(modifier = Modifier.semantics { heading() }, width = 104.dp, cropped = true) }
+    if (largeText) {
+        Column(verticalArrangement = Arrangement.spacedBy(YamoraSpacing.sm)) {
+            Box(Modifier.heightIn(min = YamoraSize.minTouchTarget), contentAlignment = Alignment.CenterStart) { wordmark() }
+            WorkspaceChip(title, languageMode, onOpenWorkspace, expandedText = true)
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(YamoraSpacing.md)
+        ) {
+            wordmark()
+            Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+                WorkspaceChip(title, languageMode, onOpenWorkspace, expandedText = false)
+            }
+        }
+    }
+}
+
+private const val StackHeaderFontScale = 1.3f
+
+/** Compact tappable chip: the active workspace and its mode; opens the workspace screen. About 48 dp tall. */
+@Composable
+private fun WorkspaceChip(title: String, languageMode: Boolean, onClick: () -> Unit, expandedText: Boolean) {
     val colors = MaterialTheme.yamora
     val modeLabel = stringResource(if (languageMode) R.string.workspace_mode_language else R.string.workspace_mode_general)
     val workspaces = stringResource(R.string.workspace_title)
     val description = if (title.isBlank()) "$workspaces, $modeLabel" else "$workspaces: $title, $modeLabel"
-    Row(modifier = Modifier.fillMaxWidth()) {
-        Surface(
-            onClick = onClick,
-            modifier = Modifier
-                .heightIn(min = YamoraSize.minTouchTarget)
-                .semantics(mergeDescendants = true) { contentDescription = description },
-            shape = RoundedCornerShape(YamoraRadius.control),
-            color = colors.surfaceSoft,
-            border = BorderStroke(YamoraSize.borderHairline, colors.border)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .heightIn(min = YamoraSize.minTouchTarget)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        shape = RoundedCornerShape(YamoraRadius.control),
+        color = colors.surfaceSoft,
+        border = BorderStroke(YamoraSize.borderHairline, colors.border)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = YamoraSpacing.md, vertical = YamoraSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(YamoraSpacing.sm)
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = YamoraSpacing.md, vertical = YamoraSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(YamoraSpacing.sm)
-            ) {
-                Icon(Icons.Filled.Language, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(YamoraIconSize.compact))
-                Column(modifier = Modifier.weight(1f, fill = false)) {
-                    if (title.isBlank()) {
-                        Placeholder(width = 96.dp, height = 14.dp)
-                    } else {
-                        Text(
-                            title,
-                            style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Content),
-                            color = colors.textPrimary
-                        )
-                    }
-                    Text(modeLabel, style = MaterialTheme.typography.labelMedium, color = colors.accentText)
+            Icon(Icons.Filled.Language, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(YamoraIconSize.compact))
+            Column(modifier = Modifier.weight(1f, fill = false)) {
+                if (title.isBlank()) {
+                    Placeholder(width = 96.dp, height = 14.dp)
+                } else {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Content),
+                        color = colors.textPrimary,
+                        // Long names wrap to two lines then ellipsize; with large text nothing is cut.
+                        maxLines = if (expandedText) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Icon(Icons.Filled.SwapHoriz, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(YamoraIconSize.compact))
+                Text(modeLabel, style = MaterialTheme.typography.labelMedium, color = colors.accentText)
             }
+            Icon(Icons.Filled.SwapHoriz, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(YamoraIconSize.compact))
         }
     }
 }
@@ -238,8 +255,7 @@ private fun ContextHeading(content: HomeContent) {
 private fun ReviewCard(dueCount: Int, newCount: Int, onStartReview: () -> Unit) {
     YamoraCard(
         modifier = Modifier.fillMaxWidth(),
-        tone = YamoraCardTone.Elevated,
-        contentPadding = PaddingValues(YamoraSpacing.xl)
+        tone = YamoraCardTone.Elevated
     ) {
         CountTiles(
             first = { modifier -> CountTile(dueCount, stringResource(R.string.home_due), modifier) },
@@ -248,7 +264,7 @@ private fun ReviewCard(dueCount: Int, newCount: Int, onStartReview: () -> Unit) 
         YamoraPrimaryButton(
             onClick = onStartReview,
             text = stringResource(R.string.home_start_review),
-            modifier = Modifier.fillMaxWidth().padding(top = YamoraSpacing.lg),
+            modifier = Modifier.fillMaxWidth().padding(top = YamoraSpacing.md),
             leadingIcon = Icons.Filled.PlayArrow
         )
     }
@@ -280,9 +296,9 @@ private fun CountTile(count: Int, label: String, modifier: Modifier = Modifier) 
         shape = RoundedCornerShape(YamoraRadius.control),
         color = colors.surfaceSoft
     ) {
-        Column(modifier = Modifier.padding(YamoraSpacing.lg)) {
+        Column(modifier = Modifier.padding(horizontal = YamoraSpacing.lg, vertical = YamoraSpacing.xs + 2.dp)) {
             // Latin digits in every locale, as the app shows them today.
-            Text(count.toString(), style = MaterialTheme.typography.displaySmall, color = colors.textPrimary)
+            Text(count.toString(), style = MaterialTheme.typography.headlineLarge, color = colors.textPrimary)
             Text(label, style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
         }
     }
@@ -298,7 +314,7 @@ private fun CaughtUpPanel() {
         color = success.container
     ) {
         Row(
-            modifier = Modifier.padding(YamoraSpacing.xl),
+            modifier = Modifier.padding(YamoraSpacing.lg),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(YamoraSpacing.md)
         ) {
@@ -317,24 +333,23 @@ private fun CaughtUpPanel() {
 private fun WelcomeCard(languageMode: Boolean, onAddCard: () -> Unit) {
     YamoraCard(
         modifier = Modifier.fillMaxWidth(),
-        tone = YamoraCardTone.Elevated,
-        contentPadding = PaddingValues(YamoraSpacing.xl)
+        tone = YamoraCardTone.Elevated
     ) {
         YamoraBrandLockup(
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = YamoraSpacing.md),
-            width = 200.dp
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = YamoraSpacing.sm),
+            width = 160.dp
         )
         Text(
             // General (non-language) workspaces are not about vocabulary.
             stringResource(if (languageMode) R.string.home_welcome_message else R.string.home_welcome_message_general),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.yamora.textSecondary,
             textAlign = TextAlign.Start
         )
         YamoraPrimaryButton(
             onClick = onAddCard,
             text = stringResource(R.string.home_add_card),
-            modifier = Modifier.fillMaxWidth().padding(top = YamoraSpacing.lg),
+            modifier = Modifier.fillMaxWidth().padding(top = YamoraSpacing.md),
             leadingIcon = Icons.Filled.Add
         )
     }
@@ -347,8 +362,7 @@ private fun LoadingCard() {
     val loading = stringResource(R.string.home_loading)
     YamoraCard(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = loading },
-        tone = YamoraCardTone.Elevated,
-        contentPadding = PaddingValues(YamoraSpacing.xl)
+        tone = YamoraCardTone.Elevated
     ) {
         CountTiles(
             first = { modifier -> PlaceholderTile(modifier) },
@@ -356,7 +370,7 @@ private fun LoadingCard() {
         )
         Box(
             modifier = Modifier
-                .padding(top = YamoraSpacing.lg)
+                .padding(top = YamoraSpacing.md)
                 .fillMaxWidth()
                 .height(YamoraSize.buttonHeight)
                 .background(colors.surfaceSoft, RoundedCornerShape(YamoraRadius.control))
@@ -366,9 +380,13 @@ private fun LoadingCard() {
 
 @Composable
 private fun PlaceholderTile(modifier: Modifier) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(YamoraRadius.control), color = MaterialTheme.yamora.surfaceSoft) {
-        Column(modifier = Modifier.padding(YamoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(YamoraSpacing.sm)) {
-            Placeholder(width = 56.dp, height = 36.dp)
+    // Same height as a real tile (44 dp numeral line + 22 dp label line + 12 dp padding) so the card does not jump.
+    Surface(modifier = modifier.height(78.dp), shape = RoundedCornerShape(YamoraRadius.control), color = MaterialTheme.yamora.surfaceSoft) {
+        Column(
+            modifier = Modifier.padding(horizontal = YamoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(YamoraSpacing.sm, Alignment.CenterVertically)
+        ) {
+            Placeholder(width = 56.dp, height = 30.dp)
             Placeholder(width = 40.dp, height = 14.dp)
         }
     }
@@ -389,7 +407,8 @@ private fun ActionRow(icon: ImageVector, title: String, description: String, onC
     val colors = MaterialTheme.yamora
     YamoraCard(
         modifier = Modifier.fillMaxWidth().heightIn(min = ActionRowMinHeight),
-        onClick = onClick
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = YamoraSpacing.lg, vertical = YamoraSpacing.md)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(YamoraSpacing.md)) {
             Box(

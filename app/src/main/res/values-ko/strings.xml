@@ -27,8 +27,8 @@
     <string name="home_due">예정</string>
     <string name="home_new">신규</string>
     <string name="home_start_review">복습 시작</string>
-    <string name="home_reading_desc">글을 읽고 새 단어를 저장하세요</string>
-    <string name="home_practice_desc">내 단어에 맞춘 연습</string>
+    <string name="home_reading_desc">읽고 새 단어를 저장하세요</string>
+    <string name="home_practice_desc">내 단어로 연습</string>
     <string name="home_nothing_to_review">지금은 복습할 카드가 없어요</string>
     <string name="home_loading">로드 중…</string>
     <string name="home_smart_practice">스마트 연습</string>

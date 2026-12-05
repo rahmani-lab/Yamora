@@ -27,8 +27,8 @@
     <string name="home_due">Pendientes</string>
     <string name="home_new">Nuevas</string>
     <string name="home_start_review">Empezar repaso</string>
-    <string name="home_reading_desc">Lee textos y guarda palabras nuevas</string>
-    <string name="home_practice_desc">Ejercicios adaptados a tus propias palabras</string>
+    <string name="home_reading_desc">Lee y guarda palabras nuevas</string>
+    <string name="home_practice_desc">Ejercicios con tus palabras</string>
     <string name="home_nothing_to_review">No hay nada que repasar ahora</string>
     <string name="home_loading">Cargando…</string>
     <string name="home_smart_practice">Práctica inteligente</string>
