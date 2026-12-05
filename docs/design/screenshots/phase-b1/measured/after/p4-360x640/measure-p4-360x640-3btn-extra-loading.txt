@@ -1,0 +1,21 @@
+screenDp=360.0x640.0 density=3.0 fontScale=1.0 layoutDir=0 locale=en_US
+statusBarTopDp=34.0 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=34.0
+accessibilityTries=0
+                    android.widget.ImageView | Yamora | clickable=false scrollable=false | dp=[16.0,43.0,120.0,65.3] h=22.3
+                    android.view.View | Workspaces, Language learning | clickable=true scrollable=false | dp=[16.0,78.0,344.0,126.0] h=48.0
+                    android.view.View | Loading… | clickable=false scrollable=false | dp=[16.0,146.0,344.0,272.0] h=126.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[16.0,292.0,344.0,356.0] h=64.0
+                        android.widget.TextView | Reading | clickable=false scrollable=false | dp=[84.0,300.0,142.7,326.0] h=26.0
+                        android.widget.TextView | Read and save new words | clickable=false scrollable=false | dp=[84.0,326.0,245.7,348.0] h=22.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[16.0,357.0,344.0,421.0] h=64.0
+                        android.widget.TextView | Smart Practice | clickable=false scrollable=false | dp=[84.0,365.0,191.0,391.0] h=26.0
+                        android.widget.TextView | Drills from your own words | clickable=false scrollable=false | dp=[84.0,391.0,250.3,413.0] h=22.0
+                      android.widget.TextView | Home | clickable=false scrollable=false | dp=[17.7,560.0,47.3,576.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[73.3,512.0,139.0,592.0] h=80.0
+                      android.widget.TextView | Decks | clickable=false scrollable=false | dp=[91.0,560.0,121.3,576.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[147.0,512.0,212.7,592.0] h=80.0
+                      android.widget.TextView | Browse | clickable=false scrollable=false | dp=[161.0,560.0,198.3,576.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[220.7,512.0,286.3,592.0] h=80.0
+                      android.widget.TextView | Stats | clickable=false scrollable=false | dp=[240.7,560.0,266.3,576.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[294.3,512.0,360.0,592.0] h=80.0
+                      android.widget.TextView | Settings | clickable=false scrollable=false | dp=[306.7,560.0,347.3,576.0] h=16.0

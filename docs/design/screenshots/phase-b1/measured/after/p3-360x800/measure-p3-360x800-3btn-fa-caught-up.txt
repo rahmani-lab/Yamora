@@ -1,0 +1,32 @@
+screenDp=360.0x800.0 density=3.0 fontScale=1.0 layoutDir=1 locale=fa
+statusBarTopDp=42.666668 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=42.666668
+accessibilityTries=0
+                    android.widget.ImageView | Yamora | clickable=false scrollable=false | dp=[240.0,51.7,344.0,74.0] h=22.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,86.7,344.0,134.7] h=48.0
+                      android.view.View | فضاهای کاری: Persian → English, یادگیری زبان | clickable=false scrollable=false | dp=[16.0,86.7,344.0,134.7] h=48.0
+                      android.widget.TextView | Persian → English | clickable=false scrollable=false | dp=[185.3,99.7,300.0,121.7] h=22.0
+                      android.view.View | سررسید, 18 | clickable=false scrollable=false | dp=[180.7,154.7,344.0,222.7] h=68.0
+                      android.widget.TextView | 18 | clickable=false scrollable=false | dp=[244.0,154.7,280.7,198.7] h=44.0
+                      android.widget.TextView | سررسید | clickable=false scrollable=false | dp=[241.3,198.7,283.3,222.7] h=24.0
+                      android.view.View | جدید, 6 | clickable=false scrollable=false | dp=[16.0,154.7,179.7,222.7] h=68.0
+                      android.widget.TextView | 6 | clickable=false scrollable=false | dp=[88.7,154.7,107.0,198.7] h=44.0
+                      android.widget.TextView | جدید | clickable=false scrollable=false | dp=[84.3,198.7,111.7,222.7] h=24.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,234.7,344.0,282.7] h=48.0
+                      android.widget.TextView | شروع مرور | clickable=false scrollable=false | dp=[136.7,246.7,195.3,270.7] h=24.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[16.0,302.7,344.0,370.0] h=67.3
+                        android.widget.TextView | مطالعه | clickable=false scrollable=false | dp=[234.3,310.7,276.0,338.0] h=27.3
+                        android.widget.TextView | خواندن متن و ذخیرهٔ واژه‌ها | clickable=false scrollable=false | dp=[136.0,338.0,276.0,362.0] h=24.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[16.0,371.0,344.0,438.3] h=67.3
+                        android.widget.TextView | تمرین هوشمند | clickable=false scrollable=false | dp=[192.3,379.0,276.0,406.3] h=27.3
+                        android.widget.TextView | تمرین با واژه‌های شما | clickable=false scrollable=false | dp=[171.3,406.3,276.0,430.3] h=24.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,454.3,344.0,502.3] h=48.0
+                      android.widget.TextView | افزودن کارت | clickable=false scrollable=false | dp=[132.3,466.3,199.7,490.3] h=24.0
+                      android.widget.TextView | خانه | clickable=false scrollable=false | dp=[318.7,718.7,336.3,737.3] h=18.7
+                    android.view.View |  | clickable=true scrollable=false | dp=[221.0,672.0,286.7,752.0] h=80.0
+                      android.widget.TextView | دسته‌ها | clickable=false scrollable=false | dp=[239.3,718.7,268.7,737.3] h=18.7
+                    android.view.View |  | clickable=true scrollable=false | dp=[147.3,672.0,213.0,752.0] h=80.0
+                      android.widget.TextView | مرور | clickable=false scrollable=false | dp=[171.0,718.7,189.3,737.3] h=18.7
+                    android.view.View |  | clickable=true scrollable=false | dp=[73.7,672.0,139.3,752.0] h=80.0
+                      android.widget.TextView | آمار | clickable=false scrollable=false | dp=[99.3,718.7,113.7,737.3] h=18.7
+                    android.view.View |  | clickable=true scrollable=false | dp=[0.0,672.0,65.7,752.0] h=80.0
+                      android.widget.TextView | تنظیمات | clickable=false scrollable=false | dp=[16.3,718.7,49.3,737.3] h=18.7
