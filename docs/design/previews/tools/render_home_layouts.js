@@ -20,7 +20,7 @@ const dir = path.resolve(__dirname, '..', 'home-layouts');
         const add = d.querySelector('[data-add]');
         const cb = content.getBoundingClientRect();
         const rec = {
-          layout: d.dataset.layout, vp: d.dataset.vp, nav: d.dataset.nav, state: d.dataset.state,
+          layout: d.dataset.layout, vp: d.dataset.vp, status: +d.dataset.status, inset: +d.dataset.inset, double: d.dataset.double === '1', nav: d.dataset.nav, state: d.dataset.state,
           viewportHeight: +vp.height.toFixed(1), contentHeight: +cb.height.toFixed(1),
           addBottom: add ? +(add.getBoundingClientRect().bottom - vp.top).toFixed(1) : null,
           addTop: add ? +(add.getBoundingClientRect().top - vp.top).toFixed(1) : null,
@@ -28,12 +28,16 @@ const dir = path.resolve(__dirname, '..', 'home-layouts');
         rec.headroom = rec.addBottom === null ? null : +(rec.viewportHeight - rec.addBottom).toFixed(1);
         rec.overflow = +(rec.contentHeight - rec.viewportHeight).toFixed(1);
         rec.addVisible = rec.addBottom !== null && rec.addBottom <= rec.viewportHeight;
+        // Without the Home-local inset fix the app shell removes another status bar and navigation inset from Home's viewport.
+        rec.headroomWithoutFix = rec.double || rec.headroom === null ? rec.headroom : +(rec.headroom - rec.status - rec.inset).toFixed(1);
         out.push(rec);
         const cell = d.parentElement;
         const b = document.createElement('div');
-        b.className = 'badge ' + (rec.addVisible ? 'ok' : 'no');
-        b.textContent = rec.addBottom === null ? 'welcome card carries Add a card; content ' + (rec.overflow > 0 ? 'scrolls (+' + rec.overflow + ' dp)' : 'fits')
-          : rec.addVisible ? 'Add a card visible, ' + rec.headroom + ' dp to spare' : 'Add a card below the fold by ' + (-rec.headroom) + ' dp (scroll)';
+        b.className = 'badge ' + (rec.addVisible ? 'ok' : 'no'); b.style.maxWidth = d.style.width;
+        const fmt = (h) => h === null ? '' : (h >= 0 ? 'visible, ' + h + ' dp to spare' : 'below the fold by ' + (-h) + ' dp');
+        if (rec.addBottom === null) b.textContent = 'Add a card is in the welcome card; content ' + (rec.overflow > 0 ? 'scrolls (+' + rec.overflow + ' dp)' : 'fits');
+        else if (rec.double) b.textContent = 'As the app is today: Add a card ' + fmt(rec.headroom);
+        else b.textContent = 'Add a card ' + fmt(rec.headroom) + ' | without inset fix: ' + fmt(rec.headroomWithoutFix);
         cell.insertBefore(b, d);
         if (rec.overflow > 0) { const f = document.createElement('div'); f.className = 'fade'; d.querySelector('.vp').appendChild(f); }
       });

@@ -78,7 +78,7 @@ def switcher(c, name, border=True, margin=16, with_mode=False):
     mode = '<div style="%s">%s</div>' % (c.tx("labelMedium", t["accent"]), html.escape(c.s["ws_mode"])) if with_mode else ""
     return ('<div style="margin:0 %dpx;min-height:48px;display:flex;align-items:center;gap:12px;padding:6px 12px;background:%s;%sborder-radius:12px">'
             '%s<div style="flex:1;min-width:0"><div dir="auto" style="%s%s">%s</div>%s</div>%s</div>') % (
-        margin, t["surfaceSoft"], ("border:1px solid %s;" % t["border"]) if border else "",
+        margin, t["surfaceSoft"], ("box-shadow:inset 0 0 0 1px %s;" % t["border"]) if border else "",
         ic(c, "globe", t["accent"], 20), c.tx("titleSmall", t["textPrimary"]), clamp, html.escape(name), mode, ic(c, "swap", t["textSecondary"], 20))
 
 
@@ -90,7 +90,7 @@ def start_button(c):
 
 def add_button(c, attr=True):
     t = c.t
-    return ('<div %s style="min-height:48px;border-radius:12px;border:1px solid %s;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px">%s<span style="%s">%s</span></div>' % (
+    return ('<div %s style="min-height:48px;border-radius:12px;box-shadow:inset 0 0 0 1px %s;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px">%s<span style="%s">%s</span></div>' % (
         'data-add="1"' if attr else "", t["border"], ic(c, "add", t["accent"], 20), c.tx("labelLarge", t["accent"]), html.escape(c.s["add"])))
 
 
@@ -134,7 +134,7 @@ def action_row(c, ico, title, desc, vpad=8, box=True, border=True, pad_x=16):
         c.tx("bodyMedium", t["textSecondary"]), html.escape(desc), chev)
     st = "display:flex;align-items:center;gap:12px;padding:%dpx %dpx;" % (vpad, pad_x)
     if box:
-        st += "background:%s;border-radius:16px;%s" % (t["surfaceSoft"], ("border:1px solid %s;" % t["border"]) if border else "")
+        st += "background:%s;border-radius:16px;%s" % (t["surfaceSoft"], ("box-shadow:inset 0 0 0 1px %s;" % t["border"]) if border else "")
     return '<div style="%s">%s</div>' % (st, body)
 
 
@@ -152,7 +152,7 @@ def add_row(c):
 def card(c, inner, pad=16, tone="surface", radius=16, border=True):
     t = c.t
     return '<div style="background:%s;%sborder-radius:%dpx;padding:%dpx">%s</div>' % (
-        t[tone], ("border:1px solid %s;" % t["border"]) if border else "", radius, pad, inner)
+        t[tone], ("box-shadow:inset 0 0 0 1px %s;" % t["border"]) if border else "", radius, pad, inner)
 
 
 # ---------------------------------------------------------------- the layouts
@@ -162,7 +162,7 @@ def layout_current(c, state, name, general):
     t, s = c.t, c.s
     g = 16
     wm = '<div dir="ltr" style="display:flex">%s</div>' % wordmark(t["accent"], 104)
-    chip = ('<div style="min-height:48px;display:flex;align-items:center;gap:8px;padding:4px 12px;background:%s;border:1px solid %s;border-radius:12px;flex:0 1 auto;max-width:100%%">'
+    chip = ('<div style="min-height:48px;display:flex;align-items:center;gap:8px;padding:4px 12px;background:%s;box-shadow:inset 0 0 0 1px %s;border-radius:12px;flex:0 1 auto;max-width:100%%">'
             '%s<div style="min-width:0"><div dir="auto" style="%s">%s</div><div style="%s">%s</div></div>%s</div>') % (
         t["surfaceSoft"], t["border"], ic(c, "globe", t["accent"], 20), c.tx("titleSmall", t["textPrimary"]), html.escape(name),
         c.tx("labelMedium", t["accent"]), html.escape(s["ws_mode"]), ic(c, "swap", t["textSecondary"], 20))
@@ -215,7 +215,7 @@ def layout_b(c, state, name, general):
     rows = action_row(c, "book", s["reading"], s["reading_d"], box=False)
     if not general:
         rows += hair(c, 68) + action_row(c, "spark", s["practice"], s["practice_d"], box=False)
-    grouped = '<div style="background:%s;border:1px solid %s;border-radius:16px;overflow:hidden">%s</div>' % (t["surfaceSoft"], t["border"], rows)
+    grouped = '<div style="background:%s;box-shadow:inset 0 0 0 1px %s;border-radius:16px;overflow:hidden">%s</div>' % (t["surfaceSoft"], t["border"], rows)
     add = add_button(c) if state != "empty" else ""
     return ('%s<div style="height:4px"></div>%s<div style="padding:16px 16px 12px;display:flex;flex-direction:column;gap:16px">%s%s%s</div>') % (
         wordmark_row(c, 40), switcher(c, name), primary, grouped, add)
@@ -279,11 +279,18 @@ def device(c, layout, vp, nav_mode, state, name, general):
     inset = CFG["navInset"][nav_mode]
     nav = CFG["bottomNavHeight"]
     content = LAYOUTS[layout](c, state, name, general)
-    return ('<div class="device" data-layout="%s" data-vp="%dx%d" data-nav="%s" data-state="%s" dir="%s" lang="%s" '
+    # The app shell today applies the system-bar insets twice (outer Scaffold padding + the Home Scaffold's own
+    # insets), so Home's viewport loses another status-bar height at the top and navigation-inset at the bottom.
+    # "current" models that; the alternatives assume a Home-local fix (contentWindowInsets = 0).
+    double = layout == "current"
+    if double:
+        content = '<div style="height:%.1fpx"></div>%s' % (status, content)
+    vp_margin = "margin-bottom:%dpx;" % inset if double else ""
+    return ('<div class="device" data-layout="%s" data-vp="%s" data-nav="%s" data-state="%s" data-status="%.1f" data-inset="%d" data-double="%d" dir="%s" lang="%s" '
             'style="width:%dpx;height:%dpx;display:flex;flex-direction:column;background:%s;color:%s;font-family:%s;overflow:hidden;position:relative">'
-            '%s<div class="vp" style="flex:1;min-height:0;overflow:hidden;position:relative"><div class="content">%s</div></div>%s</div>') % (
-        layout, w, h, nav_mode, state, c.s["dir"], c.s["lang"], w, h, t["canvas"], t["textPrimary"], FONT,
-        status_bar(c, status), content, bottom_nav(c, nav, inset, nav_mode))
+            '%s<div class="vp" style="flex:1;min-height:0;overflow:hidden;position:relative;%s"><div class="content">%s</div></div>%s</div>') % (
+        layout, vp["id"], nav_mode, state, status, inset, 1 if double else 0, c.s["dir"], c.s["lang"], w, h, t["canvas"], t["textPrimary"], FONT,
+        status_bar(c, status), vp_margin, content, bottom_nav(c, nav, inset, nav_mode))
 
 
 def cell(title, inner, sub=""):
@@ -306,12 +313,12 @@ def build():
     VP = {v["id"]: v for v in CFG["viewports"]}
     sheets = []
     # 1) viewport sheets: every layout on the representative viewports, due-and-new state
-    plan = [("411x914", "gesture"), ("393x851", "threebutton"), ("360x800", "gesture"), ("360x800", "threebutton"), ("360x640", "threebutton")]
+    plan = [("411x914", "gesture"), ("393x851", "threebutton"), ("360x800", "gesture"), ("360x800", "threebutton"), ("360x800t", "threebutton"), ("360x640", "threebutton")]
     for L in ["current", "A", "B", "C"]:
         cells = []
         for vid, nav in plan:
             c = Ctx(th["mist"], S["en"], 1.0, "en")
-            cells.append(cell("%s dp · %s navigation" % (vid.replace("x", " × "), "gesture" if nav == "gesture" else "3-button"), device(c, L, VP[vid], nav, "due", S["en"]["ws"], False)))
+            cells.append(cell("%s dp · %s navigation" % (vid.replace("x", " × ").replace("t", ""), "gesture" if nav == "gesture" else "3-button"), device(c, L, VP[vid], nav, "due", S["en"]["ws"], False), "status bar %.1f dp · %s" % (VP[vid]["status"], VP[vid]["note"])))
         sheets.append(("viewports-%s" % L, page("Home layout %s, viewports" % L, cells)))
     # 2) state sheets on 360x800 (3-button navigation = the tighter, common case)
     vp = VP["360x800"]
