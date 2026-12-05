@@ -27,8 +27,10 @@
     <string name="home_due">سررسید</string>
     <string name="home_new">جدید</string>
     <string name="home_start_review">شروع مرور</string>
-    <string name="home_reviews_today">مرورهای امروز</string>
-    <string name="home_day_streak">روزهای پیاپی</string>
+    <string name="home_reading_desc">متن بخوانید و واژه‌های جدید را ذخیره کنید</string>
+    <string name="home_practice_desc">تمرین‌های متناسب با واژه‌های شما</string>
+    <string name="home_nothing_to_review">فعلاً کارتی برای مرور ندارید</string>
+    <string name="home_loading">در حال بارگذاری…</string>
     <string name="home_smart_practice">تمرین هوشمند</string>
     <string name="home_language_pairs">جفت‌زبان‌ها</string>
 
@@ -373,7 +375,6 @@
     <!-- Redesign: themes, Study decks tree, review, reader -->
     <string name="action_collapse">بستن</string>
     <string name="action_expand">باز کردن</string>
-    <string name="home_daily_progress">پیشرفت روزانه</string>
     <string name="palette_indigo_slate">نیلی خاکستری (پیش‌فرض)</string>
     <string name="palette_indigo">نیلی مدرن</string>
     <string name="palette_teal">سبزآبی عمیق (مطالعهٔ آرام)</string>

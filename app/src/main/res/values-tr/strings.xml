@@ -27,8 +27,10 @@
     <string name="home_due">Zamanı gelen</string>
     <string name="home_new">Yeni</string>
     <string name="home_start_review">Tekrara başla</string>
-    <string name="home_reviews_today">Bugünkü tekrarlar</string>
-    <string name="home_day_streak">Gün serisi</string>
+    <string name="home_reading_desc">Metinler okuyun ve yeni sözcükleri kaydedin</string>
+    <string name="home_practice_desc">Kendi sözcüklerinize uygun alıştırmalar</string>
+    <string name="home_nothing_to_review">Şu anda tekrar edilecek bir şey yok</string>
+    <string name="home_loading">Yükleniyor…</string>
     <string name="home_smart_practice">Akıllı Alıştırma</string>
     <string name="home_language_pairs">Dil çiftleri</string>
 
@@ -373,7 +375,6 @@
     <!-- Redesign: themes, Study decks tree, review, reader -->
     <string name="action_collapse">Daralt</string>
     <string name="action_expand">Genişlet</string>
-    <string name="home_daily_progress">Günlük ilerleme</string>
     <string name="palette_indigo_slate">Çivit Arduvaz (Varsayılan)</string>
     <string name="palette_indigo">Modern Çivit</string>
     <string name="palette_teal">Derin Petrol (Sakin Okuma)</string>

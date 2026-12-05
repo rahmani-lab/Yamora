@@ -27,8 +27,10 @@
     <string name="home_due">Fällig</string>
     <string name="home_new">Neu</string>
     <string name="home_start_review">Wiederholung starten</string>
-    <string name="home_reviews_today">Wiederholungen heute</string>
-    <string name="home_day_streak">Tage in Folge</string>
+    <string name="home_reading_desc">Lies Texte und speichere neue Wörter</string>
+    <string name="home_practice_desc">Übungen passend zu deinen Wörtern</string>
+    <string name="home_nothing_to_review">Gerade gibt es nichts zu wiederholen</string>
+    <string name="home_loading">Wird geladen …</string>
     <string name="home_smart_practice">Smart-Übung</string>
     <string name="home_language_pairs">Sprachpaare</string>
 
@@ -373,7 +375,6 @@
     <!-- Redesign: themes, Study decks tree, review, reader -->
     <string name="action_collapse">Einklappen</string>
     <string name="action_expand">Ausklappen</string>
-    <string name="home_daily_progress">Tagesfortschritt</string>
     <string name="palette_indigo_slate">Indigo Schiefer (Standard)</string>
     <string name="palette_indigo">Indigo Modern</string>
     <string name="palette_teal">Tiefes Petrol (ruhiges Lesen)</string>

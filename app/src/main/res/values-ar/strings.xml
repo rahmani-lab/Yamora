@@ -27,8 +27,10 @@
     <string name="home_due">مستحقّة</string>
     <string name="home_new">جديدة</string>
     <string name="home_start_review">بدء المراجعة</string>
-    <string name="home_reviews_today">مراجعات اليوم</string>
-    <string name="home_day_streak">أيام متتالية</string>
+    <string name="home_reading_desc">اقرأ نصوصًا واحفظ كلمات جديدة</string>
+    <string name="home_practice_desc">تمارين مناسبة لكلماتك</string>
+    <string name="home_nothing_to_review">لا شيء للمراجعة الآن</string>
+    <string name="home_loading">جارٍ التحميل…</string>
     <string name="home_smart_practice">تمرين ذكي</string>
     <string name="home_language_pairs">أزواج اللغات</string>
 
@@ -377,7 +379,6 @@
     <!-- Redesign: themes, Study decks tree, review, reader -->
     <string name="action_collapse">طيّ</string>
     <string name="action_expand">توسيع</string>
-    <string name="home_daily_progress">التقدم اليومي</string>
     <string name="palette_indigo_slate">نيلي رمادي أردوازي (الافتراضي)</string>
     <string name="palette_indigo">نيلي عصري</string>
     <string name="palette_teal">أخضر مزرق عميق (قراءة هادئة)</string>
