@@ -226,4 +226,23 @@ class RecoveryBackupStoreTest {
         assertTrue(s.delete(a.fileName))
         assertEquals(listOf(b.fileName, b.fileName + ".meta"), files())
     }
+
+    /** The app writes recovery backups compactly: same format and content, no pretty-printing, smaller, fully verified. */
+    @Test
+    fun compactRecoveryBackupsHaveTheSameContentAndAreSmaller() {
+        val pretty = store().create(data, RecoveryOperation.RESTORE, 10_000)
+        now += 1
+        val compactStore = RecoveryBackupStore(dir, CompactBackupJson, { synced += it }, usableSpace = { Long.MAX_VALUE }, clock = { now })
+        val compact = compactStore.create(data, RecoveryOperation.RESTORE, 10_000)
+        val text = compact.file.readText()
+        assertFalse("no pretty-printing", text.contains("\n  "))
+        assertTrue(compact.sizeBytes < pretty.sizeBytes)
+        val fromCompact = (checkFullBackup(text, FullBackupJson) as FullBackupCheck.Valid).backup
+        val fromPretty = (checkFullBackup(pretty.file.readText(), FullBackupJson) as FullBackupCheck.Valid).backup
+        assertEquals(fromPretty, fromCompact)
+        assertEquals(
+            (FullBackupJson.parseToJsonElement(pretty.file.readText()) as kotlinx.serialization.json.JsonObject).keys,
+            (FullBackupJson.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject).keys
+        )
+    }
 }
