@@ -1,0 +1,87 @@
+# Hierarchical decks — B2.0 baseline: schema, integrity tests and known-defect register
+
+Phase **B2.0** of the hierarchical deck system (decision record: `docs/design/HIERARCHICAL_DECKS_CONSULTATION.md`
+§11). It changes **no application behaviour and no production schema**. It adds:
+
+1. the committed Room **v9 schema** (`app/schemas/com.rahmanilab.yamora.data.local.YamoraDatabase/9.json`), generated
+   by the build and checked by required CI;
+2. permanent **integrity tooling** for tests (`HierarchyIntegrityProbe`, `V9Fixture`, `HierarchyTestEnv`);
+3. **reproductions** of every known hierarchy defect, and **invariants** that must survive B2.1–B2.7;
+4. an **instrumented-test workflow** on API 26 (minSdk) and API 36.
+
+## 1. What runs where
+
+| Suite | Location | Runs in | Purpose |
+|---|---|---|---|
+| `HierarchyPureLogicBaselineTest` | `app/src/test/…/hierarchy/` | **required CI** (`Android CI`, JVM) | Pure helpers: HD-13, HD-14, HD-15 reproductions; ordering/cycle invariants |
+| `SchemaBaselineTest` | `app/src/androidTest/…/hierarchy/` | `Android instrumented tests` (API 26, 36) | `MigrationTestHelper` builds v9 from the JSON; the current code must open it (identity hash) and read the v9 fixture |
+| `KnownHierarchyDefectsTest` | same | same | HD-01 … HD-12 reproductions with the real DAOs, repositories and `DecksViewModel` |
+| `HierarchyBaselineInvariantsTest` | same | same | Behaviour that is correct today and must stay so |
+| Schema drift gate | `.github/workflows/android-ci.yml` | **required CI** | Fails when a build regenerates `app/schemas` differently from what is committed |
+
+Isolation: every instrumented test uses an in-memory database, except `SchemaBaselineTest`, which uses its own test
+file (`b2-schema-baseline-test.db`, deleted after each test). The app's database is never opened. The app's settings
+are only **read** (active workspace, daily limits, excluded decks); two tests that depend on the global queue are
+skipped (JUnit *assume*) on a device whose settings exclude decks.
+
+## 2. How the reproductions work
+
+A reproduction asserts today's **defective** behaviour, so it passes now and documents the defect exactly. When a
+phase fixes the defect the reproduction fails on purpose; the fixing PR replaces it with a regression test for the
+**target** behaviour below and updates this register. A defect therefore cannot be fixed silently, or return
+silently. Main's required CI stays green throughout.
+
+## 3. Known-defect register
+
+| ID | Defect (verified) | Reproduction | Fix phase | Target behaviour |
+|---|---|---|---|---|
+| HD-01 | Decks screen shows only roots and their direct children; depth ≥ 3 is invisible | `KnownHierarchyDefectsTest.hd01_…` | B2.4 | Every deck is reachable on the Decks screen |
+| HD-02 | Ancestor totals/due/new include only direct children | `hd02_…` | B2.1 / B2.4 | Subtree aggregates (L0 of the 5-chain: 25 / 10 / 10) |
+| HD-03 | Studying a deck queues itself + direct children only | `hd03_…` | B2.2 | Whole subtree by default; "this deck only" as an option |
+| HD-04 | "Delete with sub-decks" deletes direct children only; grandchildren orphaned, invisible | `hd04_…` | B2.2 | Whole subtree deleted atomically, counts shown first |
+| HD-05 | Deleting a deck with children orphans them; their cards stay in the global queue | `hd05_…` | B2.2 / B2.3 | No delete path can orphan; FK rejects it |
+| HD-06 | "Delete, keep sub-decks" promotes children to root, not to the deleted deck's parent | `hd06_…` | B2.2 | Re-parent to the deleted deck's parent; direct cards moved or explicitly deleted |
+| HD-07 | `createDeck` accepts a missing parent and a parent in another workspace | `hd07_…` | B2.2 | Rejected in the repository |
+| HD-08 | `decks.parentId` has no foreign key | `hd08_…` | B2.3 | Self-referencing FK, **no** deck-level cascade |
+| HD-09 | The restore insert step stores self-parents and cycles; such decks are invisible everywhere | `hd09_…` | B2.3 | Restore validates/repairs before inserting |
+| HD-10 | `restoreBackupJson` wipes all tables **before** its insert transaction: a failing backup leaves an empty database | `hd10_…` | B2.3 | Atomic restore; on failure existing data untouched |
+| HD-11 | A valid selective bundle creates depth > 2 that the Decks screen cannot show | `hd11_…` | B2.4 | Imported decks visible |
+| HD-12 | Card queries bind one SQL variable per deck id; large lists fail | `hd12_…` | B2.2 | Recursive-CTE subtree queries |
+| HD-13 | `buildDeckForest` drops decks on (and below) a parent cycle | `HierarchyPureLogicBaselineTest.hd13_…` | B2.1 | Every deck appears once; cycle cut |
+| HD-14 | Recursive helpers overflow the stack on very deep chains | `hd14_…` | B2.1 (tree), B2.6 (import plan) | Iterative, any depth |
+| HD-15 | The import plan keeps a self-reference for a self-parented deck (resolved to root by the importer) | `hd15_…` | B2.6 | Plan emits no self-reference |
+
+Also noted (not separately reproduced): `deleteDeckAndChildren` and `deleteDeckPromotingChildren` are several DAO calls
+without a transaction (fix with B2.2's atomic operations); the Browse deck filter is exact-deck only and the
+Edit-card / Browse deck pickers are flat name lists (B2.5); CSV/JSON card exchange is flat by design and stays
+importable (B2.6).
+
+## 4. Invariants (must not change)
+
+`HierarchyBaselineInvariantsTest`: global queue covers every depth without duplicates; a deck queue has no
+duplicates; a leaf studies its own cards; Home counts are workspace-wide at every depth; selective export → import
+preserves the whole hierarchy and re-import is idempotent; the bundle importer breaks cycles; deleting a deck row
+cascades only to its own cards and their schedule, review history, tag and card links; moving a card keeps its id,
+schedule and history; reading-book/chapter deck references are soft; the Decks screen shows only the active
+workspace. `HierarchyPureLogicBaselineTest`: subtree selection at depth and on cycles; missing parent → root; import
+plan orders parents first and breaks cycles.
+
+## 5. Schema baseline and what B2.3 builds on
+
+* `9.json` is produced by KSP (`room.schemaLocation`) and is now source-controlled; it is packaged as an androidTest
+  asset (`app/build.gradle.kts`, test-only) for `MigrationTestHelper`.
+* `SchemaBaselineTest` proves the file matches the code (Room's identity-hash check) and that `V9Fixture` — clean
+  chain, mixed card/sub-deck deck, wide root, dangling parent, self-parent, cycle with a deck below it,
+  cross-workspace parent, duplicate sibling name, cards with schedules, review logs, tags, links and soft reading
+  references — is read correctly by today's code. B2.3 migrates the same fixture to v10 and compares
+  `HierarchyIntegrityProbe` reports and every dependent table before and after.
+* **Not yet available:** exported schemas for versions 1–8 (export was configured after those versions shipped). They
+  can be regenerated from the repository history (the commits that introduced each version) for the full migration
+  chain test required in B2.3; which old versions are "supported" (ever shipped to users) needs to be confirmed.
+
+## 6. Tooling changes (test-only)
+
+* `app/build.gradle.kts`: `androidTest` assets include `app/schemas` (no effect on the app APK).
+* `android-ci.yml`: one step, the schema drift gate.
+* `android-instrumented.yml` (new, not a required check): builds the APKs, boots an emulator from the runner's
+  Android SDK (API 26 and 36), runs `connectedDebugAndroidTest`, prints a summary. No new dependencies or actions.

@@ -1,0 +1,118 @@
+name: Android instrumented tests
+
+# Runs the androidTest suite (Room schema baseline, hierarchy integrity reproductions and invariants, the smoke test)
+# on emulators: the minimum supported API level (minSdk 26) and the current target (36). These tests need a device:
+# Room's MigrationTestHelper and the real DAOs run on Android's SQLite, which differs between API levels.
+#
+# Test-only tooling: no new dependencies or third-party actions; the emulator comes from the runner's Android SDK.
+# Not a required check: an emulator job is slower and can be flaky for infrastructure reasons.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  connected:
+    name: Instrumented tests (API ${{ matrix.api }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 36]
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle (with caching)
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          validate-wrappers: true
+          cache-read-only: true
+          gradle-home-cache-excludes: |
+            caches/build-cache-1
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build the app and test APKs
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace --no-build-cache
+
+      - name: Create and boot the emulator
+        timeout-minutes: 25
+        env:
+          API: ${{ matrix.api }}
+        run: |
+          SDKM=$(find "$ANDROID_HOME" -name sdkmanager -type f | head -1)
+          AVDM=$(find "$ANDROID_HOME" -name avdmanager -type f | head -1)
+          IMG="system-images;android-${API};google_apis;x86_64"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" --install "$IMG" emulator platform-tools > /dev/null
+          echo no | "$AVDM" create avd -n ci -k "$IMG" -d pixel_6 --force
+          export ANDROID_AVD_HOME="$HOME/.config/.android/avd"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect \
+            -no-snapshot -no-metrics -accel on -memory 3072 > emulator.log 2>&1 &
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          for i in $(seq 1 120); do
+            [ "$("$ADB" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+            sleep 5
+          done
+          [ "$("$ADB" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] || { tail -40 emulator.log; exit 1; }
+          for k in window_animation_scale transition_animation_scale animator_duration_scale; do "$ADB" shell settings put global $k 0; done
+          "$ADB" shell input keyevent 82 || true
+
+      - name: Run the instrumented tests
+        run: ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-build-cache
+
+      - name: Summarise the results
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True)
+          total = failed = skipped = 0
+          for f in files:
+              for case in ET.parse(f).getroot().iter('testcase'):
+                  total += 1
+                  name = case.get('classname', '').split('.')[-1] + '.' + case.get('name', '')
+                  if case.find('failure') is not None or case.find('error') is not None:
+                      failed += 1
+                      node = case.find('failure') if case.find('failure') is not None else case.find('error')
+                      print('FAILED', name, '\n   ', (node.text or '').strip().splitlines()[0][:300])
+                  elif case.find('skipped') is not None:
+                      skipped += 1
+                      print('SKIPPED', name)
+          print(f'{total} tests, {failed} failed, {skipped} skipped')
+          PY
+
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: instrumented-reports-api${{ matrix.api }}
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: ignore
+          retention-days: 7

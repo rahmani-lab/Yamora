@@ -76,7 +76,7 @@ UI; no temporary two-level UI. Phases, each a separate reviewed PR with a verifi
 
 | Phase | Scope | Status |
 |---|---|---|
-| B2.0 | Room v9 schema baseline; permanent integrity diagnostics and regression tests | **next** |
+| B2.0 | Room v9 schema baseline; permanent integrity diagnostics and regression tests | **in review** (see `docs/engineering/HIERARCHY_BASELINE.md`) |
 | B2.1 | Iterative, cycle-safe tree domain engine | planned |
 | B2.2 | Subtree-aware repository operations (study, delete, move, validation; recursive CTEs) | planned |
 | B2.3 | v9 → v10 repair + self-FK migration; minimum import/restore validation | planned |

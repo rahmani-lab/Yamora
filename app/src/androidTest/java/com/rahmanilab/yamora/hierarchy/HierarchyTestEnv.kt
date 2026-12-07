@@ -1,0 +1,110 @@
+package com.rahmanilab.yamora.hierarchy
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.rahmanilab.yamora.YamoraApplication
+import com.rahmanilab.yamora.data.backup.BundleRepository
+import com.rahmanilab.yamora.data.local.YamoraDatabase
+import com.rahmanilab.yamora.data.local.entity.CardEntity
+import com.rahmanilab.yamora.data.local.entity.CardScheduleEntity
+import com.rahmanilab.yamora.data.local.entity.DeckEntity
+import com.rahmanilab.yamora.data.preferences.SettingsRepository
+import com.rahmanilab.yamora.data.repository.CardRepository
+import com.rahmanilab.yamora.data.repository.DeckRepository
+import com.rahmanilab.yamora.data.repository.ReviewRepository
+import com.rahmanilab.yamora.data.repository.StatsRepository
+import com.rahmanilab.yamora.domain.scheduler.FsrsScheduler
+import com.rahmanilab.yamora.domain.scheduler.Sm2Scheduler
+import com.rahmanilab.yamora.ui.decks.DeckGroup
+import com.rahmanilab.yamora.ui.decks.DecksViewModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * Test support for the hierarchy baseline (phase B2.0).
+ *
+ * Every test gets its own **in-memory** Room database and the app's real DAOs, repositories and
+ * [DecksViewModel]. Nothing here opens the app's database file. The app's settings are **only read**
+ * (the active workspace id, daily limits and excluded decks used by [ReviewRepository]); tests create
+ * their decks in the currently active workspace so the real code paths see them. No test writes settings.
+ */
+class HierarchyTestEnv : AutoCloseable {
+
+    val ctx: YamoraApplication get() = ApplicationProvider.getApplicationContext()
+    val db: YamoraDatabase = Room.inMemoryDatabaseBuilder(ctx, YamoraDatabase::class.java).allowMainThreadQueries().build()
+    val settings = SettingsRepository(ctx)
+    val decks = DeckRepository(db.deckDao())
+    val cards = CardRepository(db)
+    val bundle = BundleRepository(db, cards, decks, settings)
+    val review = ReviewRepository(db, Sm2Scheduler(), FsrsScheduler(), settings)
+    val stats = StatsRepository(db)
+    val now = System.currentTimeMillis()
+
+    /** The workspace the real code paths (review queue, Decks screen) look at; read, never written. */
+    val pair: Long = runBlocking { settings.currentActivePairId() }
+
+    private var seq = 0
+
+    fun deck(name: String, parent: Long? = null, pair: Long = this.pair): Long =
+        runBlocking { decks.createDeck(name, "", pair, parent) }
+
+    fun deckEntity(id: Long): DeckEntity = runBlocking { decks.getDeck(id) }!!
+
+    /** Adds cards: [due] reviewed and overdue, [new] never studied, [learned] reviewed and not yet due. */
+    fun fill(deckId: Long, due: Int = 2, new: Int = 2, learned: Int = 1): List<Long> = runBlocking {
+        val dao = db.cardDao()
+        val sd = db.cardScheduleDao()
+        val ids = ArrayList<Long>()
+        suspend fun card(): Long =
+            dao.insert(CardEntity(deckId = deckId, word = "w$deckId-${seq++}", meaning = "m", createdAt = now, updatedAt = now)).also { ids += it }
+        repeat(due) { sd.upsert(CardScheduleEntity(cardId = card(), state = "REVIEW", dueAt = now - 3_600_000, repetitions = 3, intervalDays = 5)) }
+        repeat(new) { sd.upsert(CardScheduleEntity(cardId = card(), state = "NEW", dueAt = now)) }
+        repeat(learned) { sd.upsert(CardScheduleEntity(cardId = card(), state = "REVIEW", dueAt = now + 3 * 86_400_000L, repetitions = 3, intervalDays = 5)) }
+        ids
+    }
+
+    /** `L0 › L1 › … › L(depth-1)`, each deck with 2 due, 2 new and 1 learned card. Returns the ids root first. */
+    fun chain(depth: Int = 5, prefix: String = "L"): List<Long> {
+        val ids = ArrayList<Long>()
+        for (i in 0 until depth) {
+            ids += deck("$prefix$i", ids.lastOrNull())
+            fill(ids.last())
+        }
+        return ids
+    }
+
+    fun allDecks(): List<DeckEntity> = runBlocking { db.deckDao().getAll() }
+    fun deckNames(): Set<String> = allDecks().map { it.name }.toSet()
+    fun cardCount(): Int = runBlocking { db.cardDao().getAllCards().size }
+
+    /** Deck names whose parent id points at no existing deck. */
+    fun orphanNames(): Set<String> {
+        val all = allDecks()
+        val ids = all.map { it.id }.toSet()
+        return all.filter { it.parentId != null && it.parentId !in ids }.map { it.name }.toSet()
+    }
+
+    /** What the real Decks screen ViewModel publishes for the active workspace. */
+    fun decksScreen(): List<DeckGroup> = runBlocking {
+        val vm = DecksViewModel(decks, settings, bundle)
+        withTimeoutOrNull(10_000) { vm.groups.first { it.isNotEmpty() } } ?: emptyList()
+    }
+
+    fun visibleOnDecksScreen(): Set<String> =
+        decksScreen().flatMap { g -> listOf(g.parent.name) + g.children.map { it.name } }.toSet()
+
+    /** Due / new counts of the real review queue for [deckId] (null = global session), ignoring the daily cap. */
+    fun queue(deckId: Long?): Pair<Int, Int> = runBlocking {
+        val q = review.buildQueue(deckId, includeNew = true, respectDailyLimit = false)
+        q.dueCount to q.newCount
+    }
+
+    fun queueCardIds(deckId: Long?): List<Long> = runBlocking {
+        review.buildQueue(deckId, includeNew = true, respectDailyLimit = false).cards.map { it.card.id }
+    }
+
+    fun integrity(): HierarchyIntegrityProbe.Report = HierarchyIntegrityProbe.inspect(db.openHelper.readableDatabase)
+
+    override fun close() = db.close()
+}

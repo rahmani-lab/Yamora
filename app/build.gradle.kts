@@ -63,6 +63,12 @@ android {
             isReturnDefaultValues = true
         }
     }
+
+    // Test-only: the committed Room schema files (app/schemas) are packaged as androidTest assets so
+    // MigrationTestHelper can build databases from the real exported schemas. No effect on the app APK.
+    sourceSets {
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
 }
 
 // Export the Room schema so migrations can be validated and tracked in version control.
