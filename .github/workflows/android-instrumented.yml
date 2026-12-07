@@ -92,6 +92,11 @@ jobs:
             rc=${PIPESTATUS[0]}
             set -e
             [ "$rc" -eq 0 ] && exit 0
+            # Never retry once any test has run (a failure, or results on disk): only a pure download failure qualifies.
+            if grep -qE "Tests on .* failed|There w(as|ere) [0-9]+ failure" run.log \
+              || [ -n "$(find app/build/outputs/androidTest-results -name '*.xml' 2> /dev/null | head -1)" ]; then
+              exit "$rc"
+            fi
             grep -q "Could not resolve all files for configuration" run.log || exit "$rc"
             echo "::warning::Dependency download failed (attempt $attempt); retrying in 60 s."
             sleep 60

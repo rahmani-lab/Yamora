@@ -19,6 +19,10 @@ Phase **B2.0** of the hierarchical deck system (decision record: `docs/design/HI
 | `HierarchyBaselineInvariantsTest` | same | same | Behaviour that is correct today and must stay so |
 | Schema drift gate | `.github/workflows/android-ci.yml` | **required CI** | Fails when a build regenerates `app/schemas` differently from what is committed (Room rewrites the file only when the schema *content* differs, so a hand-edited identity hash alone is caught by `SchemaBaselineTest`, not by the gate) |
 
+**Review rule (maintainer, 2026-12-07):** the instrumented workflow is not a branch-protection check, but a green
+run on **both API 26 and API 36** on the final head is a **mandatory review criterion** for every hierarchy and
+migration PR. Branch protection is not changed in this phase.
+
 Isolation: every instrumented test uses an in-memory database, except `SchemaBaselineTest`, which uses its own test
 file (`b2-schema-baseline-test.db`, deleted after each test). The app's database is never opened. The app's settings
 are only **read** (active workspace, daily limits, excluded decks); two tests that depend on the global queue are
