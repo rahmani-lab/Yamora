@@ -85,6 +85,18 @@ class LanguagePairRepository(
         return pairDao.getById(id)!!
     }
 
+    /**
+     * Makes sure the active workspace id names an existing workspace; if it does not (for example after a restore whose
+     * final preference write failed), the first workspace becomes active. Returns the active id.
+     */
+    suspend fun ensureActivePairValid(): Long {
+        val active = settingsRepository.currentActivePairId()
+        if (pairDao.getById(active) != null) return active
+        val fallback = ensureDefault()
+        if (fallback.id != active) settingsRepository.setActivePairId(fallback.id)
+        return fallback.id
+    }
+
     /** Create (or reuse) a language pair and return its id. */
     suspend fun createPair(sourceCode: String, targetCode: String): Long =
         createWorkspace(WorkspaceMode.LANGUAGE, sourceCode, targetCode, name = "").id

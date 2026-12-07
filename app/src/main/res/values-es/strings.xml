@@ -171,6 +171,9 @@
     <string name="settings_restore_choice_message">Combinar añade las tarjetas de la copia a tus datos y omite duplicados. Reemplazar elimina primero TODOS los mazos, tarjetas e historial actuales.</string>
     <string name="settings_restore_merge">Combinar</string>
     <string name="settings_restore_replace">Reemplazar</string>
+    <string name="settings_restore_empty_title">Copia de seguridad vacía</string>
+    <string name="settings_restore_empty_message">Esta copia no contiene mazos, tarjetas ni libros de lectura. Restaurarla eliminará para siempre todos tus mazos, tarjetas e historial de aprendizaje actuales y dejará la app vacía.</string>
+    <string name="settings_restore_empty_confirm">Borrar todo y restaurar</string>
 
     <!-- Dictionary source -->
     <string name="settings_dictionary">Diccionario</string>
