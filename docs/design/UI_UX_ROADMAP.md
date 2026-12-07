@@ -61,7 +61,7 @@ P0 = foundation or release-critical issue; P1 = important improvement scheduled 
 
 | Wave | Screens / flows | Key acceptance checks |
 |---|---|---|
-| A — Daily learning | Home; Review/flashcards; rating controls | Clear next action; reveal and ratings work; scheduling and history behavior unchanged; fast, accessible input. |
+| A — Daily learning | **Home (Phase B1: complete, device-approved, see `HOME_SCREEN_PROPOSAL.md` §12.4)**; Review/flashcards; rating controls | Clear next action; reveal and ratings work; scheduling and history behavior unchanged; fast, accessible input. |
 | B — Vocabulary management | Decks; Browse; Add/Edit Card; lookup and card viewer | Capture, search, hierarchy, editing, pronunciation and destructive confirmations remain usable. |
 | C — Applied learning | Smart Practice; Writing Practice; Reader; reading library/books | Clear tasks and feedback; correct/incorrect states; comfortable long reading; offline/AI failure recovery; no lost edits. |
 | D — Progress and trust | Statistics; Settings; workspace; backup/export/import; Help | Clear metric definitions; settings persist; selective backup/restore verified; full localization and clear confirmations. |

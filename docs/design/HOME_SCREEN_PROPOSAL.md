@@ -1,8 +1,6 @@
 # Yamora — Phase B1: Home Screen design proposal (revised)
 
-**Status:** approved by the maintainer (decisions D1–D8 accepted). Implemented in the Phase B1 implementation pull
-request (branch `feat/phase-b1-home-redesign`); see section 12 for what was built and the points the implementation
-settled. The sections above are the approved proposal and are kept unchanged.
+**Status:** **complete** (Phase B1, Home Screen Redesign). Approved by the maintainer (decisions D1–D8 accepted), implemented in PR #31 (`feat/phase-b1-home-redesign`) and **visually approved on a physical Samsung Galaxy A73 5G** (§12.4). Sections 12.1 to 12.4 record what was built and the points the implementation settled; the sections above are the approved proposal and are kept unchanged.
 
 **Scope:** the Home screen only. Decks, Browse, Review, Statistics, Settings and the other screens are not part of B1.
 Navigation (Home, Decks, Browse, Stats, Settings), learning algorithms, storage contracts and user data are preserved.
@@ -244,3 +242,15 @@ now adaptive, still layout B, still Home only (`ui/home/HomeSpacing.kt`, `HomeSc
 - **Not improved:** the empty workspace keeps its content in the upper part of tall screens (nothing to anchor, nothing added to fill space).
 
 Evidence: `screenshots/phase-b1-adaptive/`.
+
+### 12.4 Physical-device visual approval and completion
+
+The maintainer tested the adaptive layout on a **physical Samsung Galaxy A73 5G** and **approved the visual result**. Recorded decisions:
+
+- Layout B (flat hero, grouped list) stays, with the Home-local inset correction.
+- The adaptive spacing algorithm and its caps (`ui/home/HomeSpacing.kt`) stay as they are.
+- Typography, component sizes and the visual hierarchy stay as they are; no further visual refinement is required.
+- No filler content is added and the empty-workspace layout is not changed (it keeps its content in the upper part of tall screens; nothing to anchor).
+- The wider double-inset issue is documented separately in `KNOWN_ISSUE_SYSTEM_INSETS.md` and is **not** fixed in the app shell by Phase B1.
+
+**Phase B1 is complete.** No other screen is redesigned until the maintainer and the team agree the next design direction. Remaining follow-ups that are not part of B1: native-speaker review of eight locales' new strings, approval of the two shortened Persian descriptions, and the global inset issue.
