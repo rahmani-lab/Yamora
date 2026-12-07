@@ -301,13 +301,6 @@ class ImportExportRepository(
     // ---------------------------------------------------------------- restore
 
     /**
-     * Non-destructive counterpart to [restoreBackupJson]: appends a backup's contents to the current
-     * database instead of replacing it. Decks are matched by name within the active language pair
-     * (created when missing) and cards whose word + part of speech already exist in the target deck are skipped, so
-     * merging the same file twice never duplicates anything. Each imported card keeps its own
-     * learning schedule, with ids remapped to the newly inserted rows.
-     */
-    /**
      * Test seam only: called after each card a merge processes (with its 0-based index), so tests can inject a failure or
      * a cancellation part-way through. Always null in the app.
      */
