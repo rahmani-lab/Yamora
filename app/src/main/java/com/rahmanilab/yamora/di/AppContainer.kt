@@ -8,8 +8,11 @@ import com.rahmanilab.yamora.data.autofill.DefaultAutoFillEngine
 import com.rahmanilab.yamora.data.autofill.DictionaryClient
 import com.rahmanilab.yamora.data.autofill.MerriamWebsterClient
 import com.rahmanilab.yamora.data.autofill.LlmClient
+import com.rahmanilab.yamora.data.backup.AndroidFileSync
 import com.rahmanilab.yamora.data.backup.BundleRepository
+import com.rahmanilab.yamora.data.backup.FullBackupJson
 import com.rahmanilab.yamora.data.backup.ImportExportRepository
+import com.rahmanilab.yamora.data.backup.RecoveryBackupStore
 import com.rahmanilab.yamora.data.local.YamoraDatabase
 import com.rahmanilab.yamora.data.practice.PracticeRepository
 import com.rahmanilab.yamora.data.practice.WritingPromptRepository
@@ -37,6 +40,7 @@ import com.rahmanilab.yamora.work.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.io.File
 
 /**
  * Manual dependency-injection container. A single instance lives on [com.rahmanilab.yamora.YamoraApplication]
@@ -77,8 +81,20 @@ class AppContainer(context: Context) {
 
     val statsRepository: StatsRepository by lazy { StatsRepository(database) }
 
+    /**
+     * Recovery (safety) backups: app-private, persistent, never cleared by the system and outside Android Auto Backup
+     * (`noBackupFilesDir`).
+     */
+    val recoveryBackupStore: RecoveryBackupStore by lazy {
+        RecoveryBackupStore(
+            directory = File(appContext.noBackupFilesDir, "recovery-backups"),
+            json = FullBackupJson,
+            syncDirectory = AndroidFileSync::syncDirectory
+        )
+    }
+
     val importExportRepository: ImportExportRepository by lazy {
-        ImportExportRepository(database, deckRepository, cardRepository, settingsRepository)
+        ImportExportRepository(database, deckRepository, cardRepository, settingsRepository, recoveryBackupStore)
     }
 
     val bundleRepository: BundleRepository by lazy {

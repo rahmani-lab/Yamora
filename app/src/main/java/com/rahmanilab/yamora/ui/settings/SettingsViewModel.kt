@@ -377,7 +377,13 @@ class SettingsViewModel(
     fun restoreBackup(resolver: ContentResolver, uri: Uri, allowEmptyBackup: Boolean = false) = viewModelScope.launch {
         _pendingEmptyRestore.value = null
         val result = try {
-            importExportRepository.restoreBackupJson(readText(resolver, uri), allowEmptyBackup)
+            importExportRepository.restoreBackupJson(
+                readText(resolver, uri),
+                // B2.0.2a ships the recovery-backup engine only; the option, its UI and recovery management arrive
+                // together in B2.0.2b, so no recovery backup is created until users can find and manage them.
+                ImportExportRepository.SafetyBackup.SKIP,
+                allowEmptyBackup
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -394,7 +400,7 @@ class SettingsViewModel(
 
     /** Non-destructive alternative to [restoreBackup]: appends the file, skipping duplicates. */
     fun mergeBackup(resolver: ContentResolver, uri: Uri) = viewModelScope.launch {
-        runCatching { importExportRepository.mergeBackupJson(readText(resolver, uri)) }
+        runCatching { importExportRepository.mergeBackupJson(readText(resolver, uri), ImportExportRepository.SafetyBackup.SKIP) }
             .onSuccess { _messages.tryEmit(it.message) }
             .onFailure { _messages.tryEmit("Merge failed: ${it.message}") }
     }

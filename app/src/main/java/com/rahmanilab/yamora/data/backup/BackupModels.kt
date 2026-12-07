@@ -14,6 +14,7 @@ import com.rahmanilab.yamora.domain.model.Example
 import com.rahmanilab.yamora.domain.model.WordForm
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNames
 
 /**
@@ -104,5 +105,17 @@ data class ImportResult(
      * Full restore only: the file is a valid backup that holds no learning data, so restoring it would leave an empty
      * database. Nothing was changed; the caller must ask the user and call again with `allowEmptyBackup = true`.
      */
-    val needsEmptyBackupConfirmation: Boolean = false
+    val needsEmptyBackupConfirmation: Boolean = false,
+    /** Full restore / merge only: the recovery backup made before the operation, when one was requested and published. */
+    val recoveryBackup: RecoveryBackup? = null
 )
+
+/**
+ * The JSON configuration of full backups (export, restore, merge and recovery backups): pretty-printed, every field
+ * written (`encodeDefaults`, which every historical full backup also used), unknown keys ignored when reading.
+ */
+val FullBackupJson: Json = Json {
+    prettyPrint = true
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+}

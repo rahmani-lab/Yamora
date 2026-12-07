@@ -111,6 +111,8 @@ jobs:
       - name: Summarise the results
         if: always()
         run: |
+          # Measurements some tests report (e.g. how long a restore holds the database write lock).
+          "$ANDROID_HOME/platform-tools/adb" logcat -d -s YamoraTestMetrics:I 2> /dev/null | grep YamoraTestMetrics || true
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
           files = glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True)

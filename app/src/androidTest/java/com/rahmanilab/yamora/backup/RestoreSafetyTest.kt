@@ -7,6 +7,7 @@ import com.rahmanilab.yamora.data.backup.BundleCard
 import com.rahmanilab.yamora.data.backup.BundleDeck
 import com.rahmanilab.yamora.data.backup.ImportExportRepository
 import com.rahmanilab.yamora.data.backup.ImportExportRepository.RestoreStage
+import com.rahmanilab.yamora.data.backup.ImportExportRepository.SafetyBackup
 import com.rahmanilab.yamora.data.backup.ImportResult
 import com.rahmanilab.yamora.data.backup.ImportSelection
 import com.rahmanilab.yamora.data.backup.SelectiveBundle
@@ -67,7 +68,7 @@ class RestoreSafetyTest {
         fun exclusions() = runBlocking { settings.currentExcludedDeckIds() }
         fun activePair() = runBlocking { settings.currentActivePairId() }
         fun restorePending() = runBlocking { settings.isFullRestorePending() }
-        fun restore(text: String, allowEmpty: Boolean = false): ImportResult = runBlocking { repo.restoreBackupJson(text, allowEmpty) }
+        fun restore(text: String, allowEmpty: Boolean = false): ImportResult = runBlocking { repo.restoreBackupJson(text, SafetyBackup.SKIP, allowEmpty) }
         fun launchApp() = runBlocking {
             DatabaseSeeder(env.decks, env.cards, settings, LanguagePairRepository(env.db, settings)).seedIfNeeded()
         }
@@ -332,7 +333,7 @@ class RestoreSafetyTest {
         lateinit var job: Job
         repo.restoreObserver = { if (it == stage) { job.cancel(); yield() } }
         runBlocking {
-            job = launch(Dispatchers.Default, start = CoroutineStart.LAZY) { result = repo.restoreBackupJson(backup().encoded()) }
+            job = launch(Dispatchers.Default, start = CoroutineStart.LAZY) { result = repo.restoreBackupJson(backup().encoded(), SafetyBackup.SKIP) }
             job.start()
             job.join()
         }
@@ -405,7 +406,7 @@ class RestoreSafetyTest {
 
     @Test
     fun mergeAndSelectiveImportKeepTheExclusions() = withOriginalDatabase {
-        runBlocking { repo.mergeBackupJson(backup().encoded()) }
+        runBlocking { repo.mergeBackupJson(backup().encoded(), SafetyBackup.SKIP) }
         assertEquals(oldExclusions, exclusions())
         val bundle = SelectiveBundle(decks = listOf(BundleDeck(1, null, "Imported", cards = listOf(BundleCard(word = "w", meaning = "m")))))
         runBlocking { env.bundle.import(bundle, ImportSelection(setOf(1L), emptySet(), true)) }
