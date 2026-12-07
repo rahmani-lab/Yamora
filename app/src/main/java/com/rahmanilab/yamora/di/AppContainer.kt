@@ -65,7 +65,7 @@ class AppContainer(context: Context) {
 
     val fsrsScheduler: Scheduler by lazy { FsrsScheduler() }
 
-    val deckRepository: DeckRepository by lazy { DeckRepository(database.deckDao()) }
+    val deckRepository: DeckRepository by lazy { DeckRepository(database.deckDao(), database) }
 
     val cardRepository: CardRepository by lazy { CardRepository(database) }
 

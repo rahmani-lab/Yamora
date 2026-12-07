@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.entity.LanguagePairEntity
 import com.rahmanilab.yamora.data.repository.LanguagePairRepository
 import com.rahmanilab.yamora.domain.model.Language
@@ -27,6 +28,13 @@ class WorkspaceViewModel(
     private val repository: LanguagePairRepository
 ) : ViewModel() {
 
+    /**
+     * The dataset this screen's data comes from: every write runs in it, so a write prepared before a restore replaced
+     * the data is refused instead of changing an unrelated restored entity (see [DatasetGeneration]).
+     */
+    private val dataSession = DatasetGeneration.session()
+
+
     val uiState: StateFlow<WorkspaceUiState> =
         combine(repository.observePairs(), repository.activePairId) { pairs, active ->
             WorkspaceUiState(pairs = pairs, activePairId = active)
@@ -35,10 +43,10 @@ class WorkspaceViewModel(
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 2)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
-    fun setActive(id: Long) = viewModelScope.launch { repository.setActive(id) }
+    fun setActive(id: Long) = viewModelScope.launch(dataSession) { repository.setActive(id) }
 
     /** Creates a workspace of the chosen [mode] and makes it the active one. */
-    fun createWorkspace(mode: WorkspaceMode, source: Language, target: Language, name: String) = viewModelScope.launch {
+    fun createWorkspace(mode: WorkspaceMode, source: Language, target: Language, name: String) = viewModelScope.launch(dataSession) {
         if (mode == WorkspaceMode.GENERAL && name.isBlank()) {
             _messages.tryEmit("Give the workspace a name.")
             return@launch
@@ -64,11 +72,11 @@ class WorkspaceViewModel(
         mode: WorkspaceMode,
         source: Language?,
         target: Language?
-    ) = viewModelScope.launch {
+    ) = viewModelScope.launch(dataSession) {
         repository.updateWorkspace(pair.id, name, mode, source?.code, target?.code)?.let { _messages.tryEmit(it) }
     }
 
-    fun deletePair(pair: LanguagePairEntity) = viewModelScope.launch {
+    fun deletePair(pair: LanguagePairEntity) = viewModelScope.launch(dataSession) {
         repository.deletePair(pair)?.let { _messages.tryEmit(it) }
     }
 

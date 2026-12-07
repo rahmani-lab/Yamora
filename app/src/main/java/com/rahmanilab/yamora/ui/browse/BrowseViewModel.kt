@@ -7,6 +7,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.data.local.relation.CardWithDetails
@@ -52,6 +53,13 @@ class BrowseViewModel(
     private val settings: SettingsRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    /**
+     * The dataset this screen's data comes from: every write runs in it, so a write prepared before a restore replaced
+     * the data is refused instead of changing an unrelated restored entity (see [DatasetGeneration]).
+     */
+    private val dataSession = DatasetGeneration.session()
+
 
     private val query = MutableStateFlow("")
     private val deckFilter = MutableStateFlow(savedStateHandle.get<Long>(Routes.ARG_DECK_ID)?.takeIf { it > 0 })
@@ -120,7 +128,7 @@ class BrowseViewModel(
     fun setStateFilter(value: BrowseFilter) { stateFilter.value = value }
 
     fun deleteCard(card: CardWithDetails) {
-        viewModelScope.launch { cardRepository.deleteCard(card.card) }
+        viewModelScope.launch(dataSession) { cardRepository.deleteCard(card.card) }
     }
 
     companion object {

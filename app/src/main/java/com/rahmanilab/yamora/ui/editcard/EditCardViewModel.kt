@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.data.preferences.SettingsRepository
@@ -87,6 +88,13 @@ class EditCardViewModel(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
+    /**
+     * The dataset this screen's data comes from: every write runs in it, so a write prepared before a restore replaced
+     * the data is refused instead of changing an unrelated restored entity (see [DatasetGeneration]).
+     */
+    private val dataSession = DatasetGeneration.session()
+
+
     private var activePairId: Long = DeckEntity.DEFAULT_PAIR_ID
     private var activeSourceCode: String = "fa"
     private var activeTargetCode: String = "en"
@@ -105,7 +113,7 @@ class EditCardViewModel(
     private var originalCreatedAt: Long = 0L
 
     init {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             // Decks/tags for the active language pair, for the selector and suggestions.
             val activePair = languagePairRepository.activePair()
             activePairId = activePair.id
@@ -282,7 +290,7 @@ class EditCardViewModel(
         }
         // A part of speech the user already chose pins the sense the engine must describe.
         val pinnedPos = form.partOfSpeech.trim()
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             _uiState.update { it.copy(autoFilling = true) }
             when (val outcome = autoFillEngine.enrich(word, activeSourceCode, activeTargetCode, pinnedPos)) {
                 is AutoFillOutcome.Success -> {
@@ -326,7 +334,7 @@ class EditCardViewModel(
             _uiState.update { it.copy(duplicateWarning = false) }
             return
         }
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             val duplicate = cardRepository.isDuplicate(
                 form.deckId, form.word, form.partOfSpeech,
                 excludeCardId = if (_uiState.value.isEditing) cardId else 0
@@ -338,7 +346,7 @@ class EditCardViewModel(
     fun save() {
         val state = _uiState.value
         if (!state.canSave) return
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             val form = state.form
             val deckId = ensureDeck(form.deckId)
             // Same deck + word + part of speech is blocked; a different part of speech is fine.

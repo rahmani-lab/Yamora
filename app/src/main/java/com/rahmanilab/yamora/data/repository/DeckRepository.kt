@@ -1,11 +1,22 @@
 package com.rahmanilab.yamora.data.repository
 
+import androidx.room.RoomDatabase
+import androidx.room.withTransaction
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.dao.DeckDao
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.data.local.projection.DeckStats
 import kotlinx.coroutines.flow.Flow
 
-class DeckRepository(private val deckDao: DeckDao) {
+class DeckRepository(
+    private val deckDao: DeckDao,
+    /** Gives every write its own transaction with the dataset check (see [DatasetGeneration]); tests may omit it. */
+    private val db: RoomDatabase? = null
+) {
+
+    /** A write in one transaction, refused when its caller loaded its data from a dataset a restore has replaced. */
+    private suspend fun <T> fenced(block: suspend () -> T): T =
+        db?.withTransaction { DatasetGeneration.checkCaller(); block() } ?: run { DatasetGeneration.checkCaller(); block() }
 
     fun observeDecks(): Flow<List<DeckEntity>> = deckDao.observeAll()
 
@@ -28,7 +39,7 @@ class DeckRepository(private val deckDao: DeckDao) {
         description: String = "",
         languagePairId: Long = DeckEntity.DEFAULT_PAIR_ID,
         parentId: Long? = null
-    ): Long =
+    ): Long = fenced {
         deckDao.insert(
             DeckEntity(
                 name = name.trim(),
@@ -38,20 +49,21 @@ class DeckRepository(private val deckDao: DeckDao) {
                 parentId = parentId
             )
         )
+    }
 
-    suspend fun updateDeck(deck: DeckEntity) = deckDao.update(deck)
+    suspend fun updateDeck(deck: DeckEntity) = fenced { deckDao.update(deck) }
 
     /** Delete a single deck; its cards cascade via the foreign key. */
-    suspend fun deleteDeck(deck: DeckEntity) = deckDao.delete(deck)
+    suspend fun deleteDeck(deck: DeckEntity) = fenced { deckDao.delete(deck) }
 
     /** Delete a book together with all its lessons (and, by cascade, every card in them). */
-    suspend fun deleteDeckAndChildren(deck: DeckEntity) {
+    suspend fun deleteDeckAndChildren(deck: DeckEntity) = fenced {
         deckDao.getChildren(deck.id).forEach { deckDao.delete(it) }
         deckDao.delete(deck)
     }
 
     /** Delete a book but keep its lessons, promoting them to top-level decks. */
-    suspend fun deleteDeckPromotingChildren(deck: DeckEntity) {
+    suspend fun deleteDeckPromotingChildren(deck: DeckEntity) = fenced {
         deckDao.getChildren(deck.id).forEach { deckDao.update(it.copy(parentId = null)) }
         deckDao.delete(deck)
     }

@@ -6,6 +6,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.relation.CardWithDetails
 import com.rahmanilab.yamora.data.preferences.SettingsRepository
 import com.rahmanilab.yamora.data.repository.ReviewRepository
@@ -57,6 +58,13 @@ class ReviewViewModel(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
+    /**
+     * The dataset this screen's data comes from: every write runs in it, so a write prepared before a restore replaced
+     * the data is refused instead of changing an unrelated restored entity (see [DatasetGeneration]).
+     */
+    private val dataSession = DatasetGeneration.session()
+
+
     private val deckId: Long? = savedStateHandle.get<Long>(Routes.ARG_DECK_ID)?.takeIf { it > 0 }
 
     private val queue = ArrayDeque<CardWithDetails>()
@@ -78,7 +86,7 @@ class ReviewViewModel(
     }
 
     fun start() {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             val settings = settingsRepository.current()
             sessionLimitMillis = settings.sessionLengthMinutes * 60_000L
             sessionStart = System.currentTimeMillis()
@@ -155,7 +163,7 @@ class ReviewViewModel(
 
     fun rate(rating: Rating) {
         val current = _uiState.value.current ?: return
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             val now = System.currentTimeMillis()
             val responseTime = now - cardShownAt
             val updated = reviewRepository.answer(current, rating, responseTimeMillis = responseTime, now = now)

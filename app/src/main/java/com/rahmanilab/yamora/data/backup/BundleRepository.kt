@@ -3,6 +3,8 @@ package com.rahmanilab.yamora.data.backup
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.room.withTransaction
+import com.rahmanilab.yamora.data.DataOperationBusyException
+import com.rahmanilab.yamora.data.DataOperations
 import com.rahmanilab.yamora.data.local.YamoraDatabase
 import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.entity.CardScheduleEntity
@@ -149,7 +151,12 @@ class BundleRepository(
 
     // ------------------------------------------------------------------ import
 
-    suspend fun import(bundle: SelectiveBundle, selection: ImportSelection): ImportReport = db.withTransaction {
+    /** Imports the selection; refused ([DataOperationBusyException]) while another bulk data operation runs. */
+    suspend fun import(bundle: SelectiveBundle, selection: ImportSelection): ImportReport =
+        DataOperations.runExclusive(DataOperations.Kind.IMPORT, { throw DataOperationBusyException() }) { importNow(bundle, selection) }
+
+    private suspend fun importNow(bundle: SelectiveBundle, selection: ImportSelection): ImportReport = db.withTransaction {
+        // The workspace is read inside the transaction, so a restore cannot replace it between reading and writing.
         val workspaceId = settings.currentActivePairId()
         val keepProgress = shouldKeepProgress(bundle, selection.resetProgress)
 

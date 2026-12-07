@@ -6,6 +6,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.entity.ReadingChapterEntity
 import com.rahmanilab.yamora.data.repository.ReadingRepository
 import com.rahmanilab.yamora.ui.appContainer
@@ -32,6 +33,13 @@ class ChapterEditorViewModel(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
+    /**
+     * The dataset this screen's data comes from: every write runs in it, so a write prepared before a restore replaced
+     * the data is refused instead of changing an unrelated restored entity (see [DatasetGeneration]).
+     */
+    private val dataSession = DatasetGeneration.session()
+
+
     private val bookId: Long = savedStateHandle[Routes.ARG_BOOK_ID] ?: Routes.NO_ID
     private val chapterId: Long = savedStateHandle[Routes.ARG_CHAPTER_ID] ?: Routes.NO_ID
 
@@ -41,7 +49,7 @@ class ChapterEditorViewModel(
     val uiState: StateFlow<ChapterEditorUiState> = _uiState.asStateFlow()
 
     init {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             val chapter = if (chapterId != Routes.NO_ID) repository.getChapter(chapterId) else null
             original = chapter
             _uiState.update {
@@ -60,7 +68,7 @@ class ChapterEditorViewModel(
     fun save() {
         val state = _uiState.value
         if (!state.canSave) return
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             val existing = original
             if (existing != null) {
                 repository.updateChapter(existing, state.title, state.content)

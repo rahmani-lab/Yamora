@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.backup.BundleRepository
 import com.rahmanilab.yamora.data.local.entity.ReadingBookEntity
@@ -27,6 +28,13 @@ class ReadingLibraryViewModel(
     private val bundleRepository: BundleRepository
 ) : ViewModel() {
 
+    /**
+     * The dataset this screen's data comes from: every write runs in it, so a write prepared before a restore replaced
+     * the data is refused instead of changing an unrelated restored entity (see [DatasetGeneration]).
+     */
+    private val dataSession = DatasetGeneration.session()
+
+
     private val _messages = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
     val messages: SharedFlow<UiText> = _messages.asSharedFlow()
 
@@ -38,7 +46,7 @@ class ReadingLibraryViewModel(
         includeLinkedDeck: Boolean,
         includeProgress: Boolean
     ) {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             bundleRepository.exportToUri(
                 resolver, uri,
                 deckIds = emptySet(), bookIds = setOf(bookId),
@@ -56,15 +64,15 @@ class ReadingLibraryViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun createBook(title: String, description: String) {
-        viewModelScope.launch { repository.createBook(title, description) }
+        viewModelScope.launch(dataSession) { repository.createBook(title, description) }
     }
 
     fun updateBook(book: ReadingBookEntity, title: String, description: String) {
-        viewModelScope.launch { repository.updateBook(book, title, description) }
+        viewModelScope.launch(dataSession) { repository.updateBook(book, title, description) }
     }
 
     fun deleteBook(book: ReadingBookEntity) {
-        viewModelScope.launch { repository.deleteBook(book.id) }
+        viewModelScope.launch(dataSession) { repository.deleteBook(book.id) }
     }
 
     companion object {

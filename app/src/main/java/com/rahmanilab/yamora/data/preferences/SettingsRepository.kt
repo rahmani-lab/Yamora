@@ -155,7 +155,7 @@ class SettingsRepository(
     // --- Cross-workspace saving: the vocabulary deck words were last saved to ---
 
     suspend fun currentLastVocabularyDeckId(): Long =
-        store.data.first()[Keys.LAST_VOCAB_DECK] ?: -1L
+        store.data.first().let { if (it[Keys.FULL_RESTORE_PENDING] == true) null else it[Keys.LAST_VOCAB_DECK] } ?: -1L
 
     suspend fun setLastVocabularyDeckId(id: Long) = edit { it[Keys.LAST_VOCAB_DECK] = id }
 
@@ -171,7 +171,10 @@ class SettingsRepository(
 
     // --- Add-card convenience: the deck the user last added a card to ---
 
-    suspend fun currentLastDeckId(): Long = store.data.first()[Keys.LAST_DECK] ?: -1L
+    // Like the study-deck exclusions, the remembered decks name ids of the database they were saved with: ignored while a
+    // full restore is pending and dropped when it completes, so a restored deck that reuses the id is never preselected.
+    suspend fun currentLastDeckId(): Long =
+        store.data.first().let { if (it[Keys.FULL_RESTORE_PENDING] == true) null else it[Keys.LAST_DECK] } ?: -1L
 
     suspend fun setLastDeckId(id: Long) = edit { it[Keys.LAST_DECK] = id }
 
@@ -216,12 +219,14 @@ class SettingsRepository(
     suspend fun abortFullRestore() = edit { it.remove(Keys.FULL_RESTORE_PENDING) }
 
     /**
-     * The restore committed: in **one** atomic preference write, drop the exclusions of the replaced database, switch to
-     * the restored workspace and clear the marker. If this write fails the marker stays, so the old exclusions remain
+     * The restore committed: in **one** atomic preference write, drop the exclusions and remembered decks of the replaced
+     * database, switch to the restored workspace and clear the marker. If this write fails the marker stays, so the old exclusions remain
      * ignored, and [recoverInterruptedFullRestore] finishes the job at the next launch.
      */
     suspend fun completeFullRestore(activePairId: Long) = edit {
         it.remove(Keys.EXCLUDED_DECKS)
+        it.remove(Keys.LAST_DECK)
+        it.remove(Keys.LAST_VOCAB_DECK)
         it[Keys.ACTIVE_PAIR] = activePairId
         it.remove(Keys.FULL_RESTORE_PENDING)
     }
@@ -235,6 +240,8 @@ class SettingsRepository(
         if (store.data.first()[Keys.FULL_RESTORE_PENDING] != true) return false
         edit {
             it.remove(Keys.EXCLUDED_DECKS)
+            it.remove(Keys.LAST_DECK)
+            it.remove(Keys.LAST_VOCAB_DECK)
             it.remove(Keys.FULL_RESTORE_PENDING)
         }
         return true

@@ -460,4 +460,6 @@
     <string name="yamora_status_error">Erreur</string>
     <string name="yamora_status_info">Information</string>
     <string name="yamora_state_loading">Chargement</string>
+    <string name="stale_write_rejected">Vos données ont été remplacées par une restauration ; cette modification n\'a donc pas été enregistrée. L\'écran affiche maintenant les données restaurées.</string>
+    <string name="data_operation_busy">Une autre opération sur les données est en cours. Réessayez lorsqu\'elle sera terminée.</string>
 </resources>
