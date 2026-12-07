@@ -1,0 +1,19 @@
+screenDp=411.42856x914.2857 density=2.625 fontScale=1.0 layoutDir=0 locale=en_US
+statusBarTopDp=48.761906 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=48.761906
+accessibilityTries=0
+                  android.widget.TextView | No decks yet | clickable=false scrollable=false | dp=[159.2,441.9,252.6,468.2] h=26.3
+                  android.widget.TextView | Create a deck to group related words together. | clickable=false scrollable=false | dp=[64.8,476.2,347.0,498.3] h=22.1
+                  android.view.View |  | clickable=true scrollable=false | dp=[152.0,522.7,259.8,570.7] h=48.0
+                    android.widget.TextView | New deck | clickable=false scrollable=false | dp=[176.0,535.6,235.8,557.7] h=22.1
+                    android.widget.TextView | Decks | clickable=false scrollable=false | dp=[16.4,113.5,76.2,145.5] h=32.0
+                  android.view.View |  | clickable=true scrollable=false | dp=[339.4,666.3,395.4,722.3] h=56.0
+                    android.view.View | New deck | clickable=false scrollable=false | dp=[355.4,682.3,379.4,706.3] h=24.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[0.0,786.3,76.2,866.3] h=80.0
+                      android.widget.TextView | Home | clickable=false scrollable=false | dp=[23.6,834.3,52.2,850.3] h=16.0
+                      android.widget.TextView | Decks | clickable=false scrollable=false | dp=[107.4,834.3,136.8,850.3] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[168.0,786.3,243.8,866.3] h=80.0
+                      android.widget.TextView | Browse | clickable=false scrollable=false | dp=[187.8,834.3,223.6,850.3] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[251.8,786.3,327.6,866.3] h=80.0
+                      android.widget.TextView | Stats | clickable=false scrollable=false | dp=[277.3,834.3,301.7,850.3] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[335.6,786.3,411.4,866.3] h=80.0
+                      android.widget.TextView | Settings | clickable=false scrollable=false | dp=[353.9,834.3,393.1,850.3] h=16.0
