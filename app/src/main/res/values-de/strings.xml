@@ -474,7 +474,7 @@
     <string name="recovery_op_before_restore">Vor der Wiederherstellung</string>
     <string name="recovery_op_before_merge">Vor dem Zusammenführen</string>
     <string name="recovery_op_before_recovery">Vor dem Wiederherstellen einer Wiederherstellungssicherung</string>
-    <string name="recovery_contents">%1$d Karten · %2$d Stapel · %3$d Wiederholungen</string>
+    <string name="recovery_contents">Karten: %1$d · Stapel: %2$d · Wiederholungen: %3$d</string>
     <string name="recovery_contents_unknown">Inhalt nicht verfügbar</string>
     <string name="recovery_action_restore">Wiederherstellen</string>
     <string name="recovery_action_save_copy">Kopie speichern…</string>
@@ -489,10 +489,10 @@
     <string name="recovery_restore_message">Deine aktuellen Daten werden durch die am %1$s gespeicherten Daten ersetzt.</string>
     <string name="recovery_undo_title">Rückgängig machen?</string>
     <string name="recovery_undo_message">Deine Daten kehren zum Stand vom %1$s zurück.</string>
-    <string name="recovery_reviews_since">Seitdem wurden %1$d Wiederholungen aufgezeichnet. Sie werden ebenfalls ersetzt.</string>
+    <string name="recovery_reviews_since">Seitdem aufgezeichnete Wiederholungen: %1$d. Sie werden ebenfalls ersetzt.</string>
     <string name="safety_option">Vorher aktuelle Daten sichern</string>
     <string name="safety_off_warning">Ohne Wiederherstellungssicherung lassen sich deine aktuellen Daten nicht zurückholen, falls dies die falsche Datei ist.</string>
-    <string name="restore_contains">Diese Sicherung enthält %1$d Karten, %2$d Stapel und %3$d Wiederholungen.</string>
+    <string name="restore_contains">In dieser Sicherung — Karten: %1$d · Stapel: %2$d · Wiederholungen: %3$d</string>
     <string name="progress_checking">Datei wird geprüft …</string>
     <string name="progress_saving">Wiederherstellungssicherung deiner aktuellen Daten wird gespeichert …</string>
     <string name="progress_replacing">Deine Daten werden ersetzt …</string>

@@ -474,7 +474,7 @@
     <string name="recovery_op_before_restore">Avant la restauration</string>
     <string name="recovery_op_before_merge">Avant la fusion</string>
     <string name="recovery_op_before_recovery">Avant la restauration d\'une sauvegarde de récupération</string>
-    <string name="recovery_contents">%1$d cartes · %2$d paquets · %3$d révisions</string>
+    <string name="recovery_contents">Cartes : %1$d · Paquets : %2$d · Révisions : %3$d</string>
     <string name="recovery_contents_unknown">Contenu indisponible</string>
     <string name="recovery_action_restore">Restaurer</string>
     <string name="recovery_action_save_copy">Enregistrer une copie…</string>
@@ -489,10 +489,10 @@
     <string name="recovery_restore_message">Vos données actuelles seront remplacées par les données enregistrées le %1$s.</string>
     <string name="recovery_undo_title">Défaire ?</string>
     <string name="recovery_undo_message">Vos données reviendront à leur état du %1$s.</string>
-    <string name="recovery_reviews_since">%1$d révisions ont été enregistrées depuis. Elles seront également remplacées.</string>
+    <string name="recovery_reviews_since">Révisions enregistrées depuis : %1$d. Elles seront également remplacées.</string>
     <string name="safety_option">Sauvegarder d\'abord les données actuelles</string>
     <string name="safety_off_warning">Sans sauvegarde de récupération, vos données actuelles ne pourront pas être récupérées si ce fichier n\'est pas le bon.</string>
-    <string name="restore_contains">Cette sauvegarde contient %1$d cartes, %2$d paquets et %3$d révisions.</string>
+    <string name="restore_contains">Dans cette sauvegarde — Cartes : %1$d · Paquets : %2$d · Révisions : %3$d</string>
     <string name="progress_checking">Vérification du fichier…</string>
     <string name="progress_saving">Enregistrement d\'une sauvegarde de récupération de vos données…</string>
     <string name="progress_replacing">Remplacement de vos données…</string>

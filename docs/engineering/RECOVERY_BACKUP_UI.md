@@ -1,0 +1,120 @@
+# B2.0.2b — Recovery Backup UI and Integration
+
+Builds on the recovery-backup engine (B2.0.2a, `RECOVERY_BACKUP_ENGINE.md`), the dataset fence
+(`CONCURRENT_WRITE_SAFETY.md`), the atomic merge and compact recovery files (B2.0.2). The decisions it implements are
+`PRE_RESTORE_SAFETY_BACKUP.md` §11 and the B2.0.2a review. **Status: draft PR #42 — not to be merged before the
+physical-device review (Galaxy A73 5G).**
+
+## 1. What the user sees
+
+**Settings › Data › Restore a backup** (the existing entry point; the Backup & Restore section is not redesigned):
+
+1. The system file picker. The file is then **read and recognised first, with nothing changed** ("Checking the file…").
+   Anything that is not a Yamora full backup is rejected here with its reason (card export, selective export, newer
+   format, damaged file, unrelated JSON).
+2. A confirmation that states what the file contains (cards, decks, reviews) and offers **Merge** (the default,
+   non-destructive) or **Replace**. An empty backup keeps its own explicit "Delete everything and restore" wording.
+3. **Back up current data first** — on by default for restore and merge. Switching it off shows a warning: without a
+   recovery backup the current data cannot be brought back if this turns out to be the wrong file.
+4. Progress shows the **real stage** reached, never a percentage: *Checking the file… → Saving a recovery backup of your
+   current data… → Replacing your data… / Adding the backup's data… → Finishing…*
+5. On success with a recovery backup: a snackbar with **Undo**.
+
+**Settings › Data › Recovery backups** (new screen):
+
+* count and space used; a warning when they use a lot of space (over 200 MB, or more than half of the free space);
+* "kept only on this device, inside Yamora; uninstalling or clearing storage deletes them; use Save a copy…";
+* what a recovery backup contains and what it does not (settings, AI keys, dictionary cache, card images, voices and
+  translation models);
+* each backup: what it was made before (restore / merge / restoring a recovery backup), date and time, size, contents;
+  actions **Restore**, **Save a copy…** (system file picker, byte-for-byte copy) and **Delete** (confirmation; the only
+  way a recovery backup is ever removed).
+
+**Undo** (from the snackbar) and **Restore** (from the list) use the same validated, atomic restore pipeline as any
+restore. They ask first; Undo warns how many reviews were recorded since (they would be replaced too); both offer — on
+by default — a recovery backup of the data they replace ("Before restoring a recovery backup"), so Undo can itself be
+undone.
+
+## 2. Operation rules
+
+| Rule | How |
+|---|---|
+| One data operation at a time | Restore, merge, recovery restore, imports, Delete and Save a copy… all run under `DataOperations`; a second request is **refused** with "Another data operation is still running", never queued. The launch clean-up of incomplete files skips its turn instead. |
+| No duplicate submissions | The dialog's runner ignores a second Merge / Replace / Restore while one runs; the progress dialog cannot be dismissed. |
+| Cancellation boundary | **Cancel** is offered only while checking the file or writing the recovery backup — before any data changes. Cancelling then rolls back; the recovery backup, if it was already published, stays (it is a valid copy of data that is still current). From *Replacing / Adding* on, the dialog says "This step can't be cancelled. If anything fails, your data stays as it was." |
+| A cancellation that lost the race with the commit | Reported as "The restore had already finished when it was cancelled" (the dataset generation changed), never as "cancelled". |
+| Responsive | Files are read on the IO dispatcher by streaming; a cancelled read stops between reads. The database work runs on Room's transaction thread. |
+| Damaged recovery backup | Before a recovery backup is restored, its SHA-256 is compared with the one recorded when it was published; a mismatch (a changed byte that still parses as JSON, or a truncated file) is refused with nothing changed. |
+
+## 3. Reading the user's file by streaming
+
+Until now a restore read the whole file into a `String` and then built a JSON tree from it; for a large collection
+that is several times the file size in memory (the emulator test reading a 35 MB file that way ran out of memory on
+API 36). Restore and merge now use `readFullBackup(BackupSource, …)`: a strict streaming decoder whose required keys
+reject `{}`, unrelated JSON, card exports, selective exports, a quoted or unsupported `version` and wrong types —
+**the same verdict as `checkFullBackup`**, proven by `StreamingBackupReaderTest` on every document of the B2.0.1 tests
+and on more than a hundred systematic mutations of real backups (each top-level key removed or replaced by every wrong
+type, unknown keys, trailing garbage, truncation, a damaged field in every entity), in both the exported (pretty) and
+the recovery (compact) format. For a rejected file of up to 2 MB the reason is word for word the same; for a larger
+one it is the generic "not a Yamora full backup, or it is damaged".
+
+## 4. Process termination
+
+`ProcessKillTest` runs a real restore — with its recovery backup — in a **separate process** (a debug-only service,
+`KillableRestoreService` in `:killable`, not exported) on an isolated file database, preference file and recovery
+folder, and kills that process with **SIGKILL** at a chosen stage. Then, as the app would at its next launch, the
+test reopens everything and checks:
+
+| Killed at | Database after the restart | Recovery backup after the restart |
+|---|---|---|
+| backup temporary file written and fsynced | exactly the data before | not listed; the `.partial` file is removed by the clean-up |
+| backup verified | exactly the data before | not listed; cleaned up |
+| metadata published, backup not yet | exactly the data before | not listed; the orphan `.meta` and the `.partial` are cleaned up |
+| backup published | exactly the data before | listed; metadata agrees with the file (size, SHA-256, counts); restores the data before |
+| tables cleared (inside the transaction) | exactly the data before | listed, consistent, restorable |
+| cards being inserted | exactly the data before | listed, consistent, restorable |
+| last insert, just before the commit | exactly the data before | listed, consistent, restorable |
+| after the commit, before the preference step | exactly the restored backup | listed, consistent; **Undo after the restart** brings back the data before |
+
+Every case also checks `PRAGMA integrity_check` = ok, no foreign-key violation, and the launch recovery: the restore
+marker is cleared, the active workspace exists (the restored one after a commit), and launch recovery changes no
+learning data. As documented in `RESTORE_SAFETY.md`, an interrupted restore cannot tell at the next launch whether it
+committed, so the deck-exclusion settings are reset in the safe direction (every deck takes part in review again; no
+learning data is affected) — the tests confirm that behaviour; making it exact would need a commit marker stored in the
+database itself, which is a schema decision for later.
+
+A SIGKILL ends the process; data written to files survives it. A power cut is a different event, which the `fsync`
+of file and directory addresses and which an emulator cannot reproduce.
+
+The service's process runs `YamoraApplication.onCreate` too, so the app's start-up work (seeding, reminder scheduling,
+Quick Lookup sync) now runs **only in the main process**. The app itself has always had one process; nothing changes
+for it.
+
+## 5. Other tests
+
+* `RecoveryBackupFlowTest` (instrumented): the stages each operation reports; Undo after a restore and after a merge
+  (the data is exactly as before; every backup is kept; the undone state is itself backed up); reviews recorded since;
+  Save a copy… is byte-for-byte and restores the same data; Delete removes only the chosen backup and its metadata;
+  management is refused while a restore runs; damaged and truncated recovery backups are refused; no space for the
+  safety backup changes nothing; a large file is restored by streaming, with the heap growth of both ways logged.
+* `DataOperationRunnerTest` (JVM): stages in order; duplicate submissions ignored; Cancel only before data changes;
+  honest messages after a cancellation; Undo offered only when a recovery backup exists.
+* `RecoveryBackupScreenshots` (instrumented): device screenshots of the screen and every dialog in light, dark and
+  Persian RTL, uploaded by the instrumented workflow as `ui-screenshots-api26` / `ui-screenshots-api36`.
+* All B2.0.1, B2.0.2a and B2.0.2 restore-safety tests still run unchanged.
+
+## 6. Physical-device review (Galaxy A73 5G) — checklist
+
+1. With a realistic large collection: restore and merge with the safety backup on — duration of each stage, whether
+   the UI stays responsive, no "app not responding".
+2. Undo from the snackbar; Restore, Save a copy… (to Downloads and to a cloud provider) and Delete from the list.
+3. Rotate and switch apps during Save a copy… and during a restore.
+4. Storage figures and the warning; Settings › Apps › Yamora › Storage before and after deleting backups.
+5. Light, dark, Persian RTL and the largest font size.
+6. Cancel during *Checking* and *Saving a recovery backup*.
+
+## 7. Not in this phase
+
+The Android Auto Backup WAL issue (deferred to the Backup & Restore phase); a redesign of the Backup & Restore
+section; automatic deletion of recovery backups (never — only the user deletes them); plural-aware wording (the new
+strings use "Label: number", which reads correctly in every locale).

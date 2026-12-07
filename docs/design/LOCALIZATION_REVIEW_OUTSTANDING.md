@@ -57,4 +57,52 @@ native-speaker review (Persian included).
 | `stale_write_rejected` | Your data was replaced by a restore, so this change was not saved. The screen now shows the restored data. |
 | `data_operation_busy` | Another data operation is still running. Try again when it has finished. |
 
+## 6. B2.0.2b recovery-backup strings (drafts in every locale except `en`)
+
+The Recovery backups screen, the safety-backup option, Undo and the operation stages (39 keys). Counts are written
+as "Label: number" so that no plural forms are needed in any locale. All nine translations need native-speaker review
+(Persian included); they use each locale's existing terms for "deck", "card", "review" and "backup".
+
+| Key | en |
+|---|---|
+| `action_undo` | Undo |
+| `recovery_title` | Recovery backups |
+| `recovery_count` | Recovery backups: %1$d |
+| `recovery_storage_used` | Space used: %1$s |
+| `recovery_storage_warning` | Recovery backups are using a lot of space (%1$s). Delete the ones you no longer need. |
+| `recovery_device_only` | Recovery backups are kept only on this device, inside Yamora. Uninstalling Yamora or clearing its storage deletes them. Use Save a copy… to keep one somewhere else. |
+| `recovery_coverage_title` | What a recovery backup contains |
+| `recovery_coverage` | Included: workspaces, decks, cards, learning progress and review history, tags, linked cards and the reading library. Not included: settings, AI keys, the dictionary cache, card images, downloaded voices and translation models. |
+| `recovery_empty` | No recovery backups yet. One is made automatically before you restore or merge a backup, unless you turn it off. |
+| `recovery_op_before_restore` | Before restore |
+| `recovery_op_before_merge` | Before merge |
+| `recovery_op_before_recovery` | Before restoring a recovery backup |
+| `recovery_contents` | Cards: %1$d · Decks: %2$d · Reviews: %3$d |
+| `recovery_contents_unknown` | Contents not available |
+| `recovery_action_restore` | Restore |
+| `recovery_action_save_copy` | Save a copy… |
+| `recovery_action_delete` | Delete |
+| `recovery_delete_title` | Delete this recovery backup? |
+| `recovery_delete_message` | The recovery backup from %1$s (%2$s) will be removed from this device permanently. Your current data is not affected. |
+| `recovery_deleted` | Recovery backup deleted. |
+| `recovery_delete_failed` | The recovery backup could not be deleted. |
+| `recovery_copy_saved` | Copy saved. |
+| `recovery_copy_failed` | The copy could not be saved. |
+| `recovery_restore_title` | Restore this recovery backup? |
+| `recovery_restore_message` | Your current data will be replaced by the data saved on %1$s. |
+| `recovery_undo_title` | Undo? |
+| `recovery_undo_message` | Your data will go back to how it was on %1$s. |
+| `recovery_reviews_since` | Reviews recorded since then: %1$d. They will be replaced too. |
+| `safety_option` | Back up current data first |
+| `safety_off_warning` | Without a recovery backup, your current data cannot be brought back if this turns out to be the wrong file. |
+| `restore_contains` | In this backup — Cards: %1$d · Decks: %2$d · Reviews: %3$d |
+| `progress_checking` | Checking the file… |
+| `progress_saving` | Saving a recovery backup of your current data… |
+| `progress_replacing` | Replacing your data… |
+| `progress_merging` | Adding the backup’s data… |
+| `progress_finishing` | Finishing… |
+| `progress_no_cancel` | This step can’t be cancelled. If anything fails, your data stays as it was. |
+| `operation_cancelled` | Cancelled. Your data was not changed. |
+| `operation_completed_before_cancel` | The restore had already finished when it was cancelled. |
+
 Any new strings proposed by later phases are listed in their proposal documents and added here once implemented.

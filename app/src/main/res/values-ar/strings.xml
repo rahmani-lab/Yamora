@@ -478,7 +478,7 @@
     <string name="recovery_op_before_restore">قبل الاستعادة</string>
     <string name="recovery_op_before_merge">قبل الدمج</string>
     <string name="recovery_op_before_recovery">قبل استعادة نسخة استرداد</string>
-    <string name="recovery_contents">%1$d بطاقة · %2$d مجموعة · %3$d مراجعة</string>
+    <string name="recovery_contents">البطاقات: %1$d · المجموعات: %2$d · المراجعات: %3$d</string>
     <string name="recovery_contents_unknown">المحتوى غير متاح</string>
     <string name="recovery_action_restore">استعادة</string>
     <string name="recovery_action_save_copy">حفظ نسخة…</string>
@@ -493,10 +493,10 @@
     <string name="recovery_restore_message">ستُستبدل بياناتك الحالية بالبيانات المحفوظة في %1$s.</string>
     <string name="recovery_undo_title">تراجع؟</string>
     <string name="recovery_undo_message">ستعود بياناتك إلى ما كانت عليه في %1$s.</string>
-    <string name="recovery_reviews_since">سُجّلت %1$d مراجعة منذ ذلك الحين، وستُستبدل أيضًا.</string>
+    <string name="recovery_reviews_since">المراجعات المسجّلة منذ ذلك الحين: %1$d، وستُستبدل أيضًا.</string>
     <string name="safety_option">احفظ نسخة من البيانات الحالية أولًا</string>
     <string name="safety_off_warning">من دون نسخة استرداد، لا يمكن إعادة بياناتك الحالية إذا تبيّن أن الملف خاطئ.</string>
-    <string name="restore_contains">تحتوي هذه النسخة الاحتياطية على %1$d بطاقة و%2$d مجموعة و%3$d مراجعة.</string>
+    <string name="restore_contains">في هذه النسخة الاحتياطية — البطاقات: %1$d · المجموعات: %2$d · المراجعات: %3$d</string>
     <string name="progress_checking">جارٍ فحص الملف…</string>
     <string name="progress_saving">جارٍ حفظ نسخة استرداد من بياناتك الحالية…</string>
     <string name="progress_replacing">جارٍ استبدال بياناتك…</string>

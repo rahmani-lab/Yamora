@@ -474,7 +474,7 @@
     <string name="recovery_op_before_restore">Antes de restaurar</string>
     <string name="recovery_op_before_merge">Antes de combinar</string>
     <string name="recovery_op_before_recovery">Antes de restaurar una copia de recuperación</string>
-    <string name="recovery_contents">%1$d tarjetas · %2$d mazos · %3$d repasos</string>
+    <string name="recovery_contents">Tarjetas: %1$d · Mazos: %2$d · Repasos: %3$d</string>
     <string name="recovery_contents_unknown">Contenido no disponible</string>
     <string name="recovery_action_restore">Restaurar</string>
     <string name="recovery_action_save_copy">Guardar una copia…</string>
@@ -489,10 +489,10 @@
     <string name="recovery_restore_message">Tus datos actuales se sustituirán por los datos guardados el %1$s.</string>
     <string name="recovery_undo_title">¿Deshacer?</string>
     <string name="recovery_undo_message">Tus datos volverán a como estaban el %1$s.</string>
-    <string name="recovery_reviews_since">Desde entonces se registraron %1$d repasos. También se sustituirán.</string>
+    <string name="recovery_reviews_since">Repasos registrados desde entonces: %1$d. También se sustituirán.</string>
     <string name="safety_option">Hacer antes una copia de los datos actuales</string>
     <string name="safety_off_warning">Sin una copia de recuperación, no podrás recuperar tus datos actuales si resulta que este archivo era el equivocado.</string>
-    <string name="restore_contains">Esta copia contiene %1$d tarjetas, %2$d mazos y %3$d repasos.</string>
+    <string name="restore_contains">En esta copia — Tarjetas: %1$d · Mazos: %2$d · Repasos: %3$d</string>
     <string name="progress_checking">Comprobando el archivo…</string>
     <string name="progress_saving">Guardando una copia de recuperación de tus datos actuales…</string>
     <string name="progress_replacing">Sustituyendo tus datos…</string>
