@@ -146,20 +146,32 @@ class DataOperationRunnerTest {
         val runner = DataOperationRunner(this)
         val seen = Recorder(this, runner)
         runCurrent()
-        val generation = DatasetGeneration.current()
-        try {
-            runner.run { progress ->
-                progress(Phase.SAVING_RECOVERY_BACKUP)
-                DatasetGeneration.advance() // what a committed restore does
-                awaitCancellation()
-            }
-            runCurrent()
-            runner.cancel()
-            advanceUntilIdle()
-            assertEquals(listOf(R.string.operation_completed_before_cancel), seen.messages.map { it.resId() })
-        } finally {
-            DatasetGeneration.revertTo(generation)
+        runner.run { progress ->
+            progress(Phase.SAVING_RECOVERY_BACKUP)
+            DatasetGeneration.publish(DatasetGeneration.advance()) // what a committed restore does
+            awaitCancellation()
         }
+        runCurrent()
+        runner.cancel()
+        advanceUntilIdle()
+        assertEquals(listOf(R.string.operation_completed_before_cancel), seen.messages.map { it.resId() })
+    }
+
+    /** A restore that rolled back changed nothing: a cancellation then is reported as such. */
+    @Test
+    fun aCancellationAfterARollBackReportsThatNothingChanged() = runTest {
+        val runner = DataOperationRunner(this)
+        val seen = Recorder(this, runner)
+        runCurrent()
+        runner.run { progress ->
+            progress(Phase.SAVING_RECOVERY_BACKUP)
+            DatasetGeneration.rollBack(DatasetGeneration.advance()) // advanced inside the transaction, then rolled back
+            awaitCancellation()
+        }
+        runCurrent()
+        runner.cancel()
+        advanceUntilIdle()
+        assertEquals(listOf(R.string.operation_cancelled), seen.messages.map { it.resId() })
     }
 
     @Test
