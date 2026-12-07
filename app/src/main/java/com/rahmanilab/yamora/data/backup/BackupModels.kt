@@ -119,3 +119,10 @@ val FullBackupJson: Json = Json {
     ignoreUnknownKeys = true
     encodeDefaults = true
 }
+
+/**
+ * Recovery backups (B2.0.2): the same format and keys as [FullBackupJson], written without pretty-printing. Only the
+ * whitespace differs, so every reader of full backups (restore, merge, older app versions) reads them unchanged; the
+ * files are about half the size, which shortens the time the restore holds its write lock.
+ */
+val CompactBackupJson: Json = Json(FullBackupJson) { prettyPrint = false }

@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rahmanilab.yamora.data.backup.AndroidFileSync
 import com.rahmanilab.yamora.data.backup.BackupData
+import com.rahmanilab.yamora.data.backup.CompactBackupJson
 import com.rahmanilab.yamora.data.backup.FullBackupCheck
 import com.rahmanilab.yamora.data.backup.FullBackupJson
 import com.rahmanilab.yamora.data.backup.ImportExportRepository
@@ -32,6 +33,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -40,6 +42,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -56,8 +60,8 @@ class RecoveryBackupEngineTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
-    private class Rig(val env: HierarchyTestEnv, val prefs: IsolatedSettings, val dir: File, space: () -> Long) {
-        val store = RecoveryBackupStore(dir, FullBackupJson, AndroidFileSync::syncDirectory, usableSpace = { space() })
+    private class Rig(val env: HierarchyTestEnv, val prefs: IsolatedSettings, val dir: File, space: () -> Long, json: Json) {
+        val store = RecoveryBackupStore(dir, json, AndroidFileSync::syncDirectory, usableSpace = { space() })
         val repo = ImportExportRepository(env.db, env.decks, env.cards, env.settings, store)
         val sql get() = env.db.openHelper.writableDatabase
         fun snapshot() = DatabaseSnapshot.take(env.db.openHelper.readableDatabase)
@@ -65,7 +69,7 @@ class RecoveryBackupEngineTest {
         fun exclusions() = runBlocking { env.settings.currentExcludedDeckIds() }
     }
 
-    private fun rig(space: () -> Long = { Long.MAX_VALUE }, block: Rig.() -> Unit) {
+    private fun rig(space: () -> Long = { Long.MAX_VALUE }, json: Json = CompactBackupJson, block: Rig.() -> Unit) {
         val dir = File(ctx.noBackupFilesDir, "test-recovery-${UUID.randomUUID()}")
         try {
             IsolatedSettings(ctx).use { prefs ->
@@ -75,7 +79,7 @@ class RecoveryBackupEngineTest {
                         env.settings.setActivePairId(1L)
                         env.settings.setDecksIncludedInGlobal(setOf(4L), included = false)
                     }
-                    Rig(env, prefs, dir, space).block()
+                    Rig(env, prefs, dir, space, json).block()
                 }
             }
         } finally {
@@ -269,51 +273,82 @@ class RecoveryBackupEngineTest {
 
     // ---------------------------------------------------------------- size and lock duration
 
-    /** A large collection: the restore with its safety backup completes, and the time the write lock is held is reported. */
+    /**
+     * A large collection, once with the pretty-printed format (B2.0.2a) and once with the compact one (B2.0.2, used by
+     * the app): file size, Java-heap growth during the operation, time to create the backup and time the write lock is
+     * held are reported side by side (`YamoraTestMetrics` in the instrumented workflow log). Emulator figures.
+     */
     @Test
-    fun largeCollection() = rig {
-        val cards = 20_000
-        val logs = 40_000
-        sql.beginTransaction()
-        try {
-            for (i in 1..cards) {
-                val id = 100_000L + i
-                sql.execSQL(
-                    "INSERT INTO cards (id, deckId, cardType, word, partOfSpeech, phonetic, pronunciationHint, meaning, englishDefinition, examples, synonyms, antonyms, collocations, wordForms, notes, source, imageUri, languageCode, createdAt, updatedAt) " +
-                        "VALUES (?, 1, 'VOCABULARY', ?, 'noun', '/ˈwɜːd/', '', ?, 'A definition long enough to be realistic for a vocabulary card.', '[{\"text\":\"An example sentence.\",\"translation\":\"ترجمه\"}]', '[\"a\",\"b\"]', '[]', '[]', '[]', 'notes', 'source', NULL, 'en-US', 1, 1)",
-                    arrayOf<Any?>(id, "word$i", "معنی $i")
-                )
-                sql.execSQL("INSERT INTO card_schedule (cardId, state, dueAt, repetitions, lapses, intervalDays, easeFactor, learningStepIndex) VALUES (?, 'REVIEW', 1, 3, 0, 5, 2.5, 0)", arrayOf<Any?>(id))
+    fun largeCollection() {
+        val results = listOf("pretty" to FullBackupJson, "compact" to CompactBackupJson).map { (label, json) -> label to measureLarge(json) }
+        Log.i("YamoraTestMetrics", "recovery backup format comparison: " + results.joinToString(" | ") { "${it.first}: ${it.second}" })
+        val (prettyBytes, compactBytes) = results[0].second.bytes to results[1].second.bytes
+        assertTrue("compact ($compactBytes B) is smaller than pretty ($prettyBytes B)", compactBytes < prettyBytes)
+    }
+
+    private class Measurement(val bytes: Long, val heapGrowthKb: Long, val backupMillis: Long, val lockMillis: Long, val totalMillis: Long) {
+        override fun toString() = "file ${bytes / 1024} KB, heap growth ~$heapGrowthKb KB, backup $backupMillis ms, write lock $lockMillis ms, whole restore $totalMillis ms"
+    }
+
+    private fun measureLarge(json: Json): Measurement {
+        lateinit var measurement: Measurement
+        rig(json = json) {
+            val cards = 20_000
+            val logs = 40_000
+            sql.beginTransaction()
+            try {
+                for (i in 1..cards) {
+                    val id = 100_000L + i
+                    sql.execSQL(
+                        "INSERT INTO cards (id, deckId, cardType, word, partOfSpeech, phonetic, pronunciationHint, meaning, englishDefinition, examples, synonyms, antonyms, collocations, wordForms, notes, source, imageUri, languageCode, createdAt, updatedAt) " +
+                            "VALUES (?, 1, 'VOCABULARY', ?, 'noun', '/ˈwɜːd/', '', ?, 'A definition long enough to be realistic for a vocabulary card.', '[{\"text\":\"An example sentence.\",\"translation\":\"ترجمه\"}]', '[\"a\",\"b\"]', '[]', '[]', '[]', 'notes', 'source', NULL, 'en-US', 1, 1)",
+                        arrayOf<Any?>(id, "word$i", "معنی $i")
+                    )
+                    sql.execSQL("INSERT INTO card_schedule (cardId, state, dueAt, repetitions, lapses, intervalDays, easeFactor, learningStepIndex) VALUES (?, 'REVIEW', 1, 3, 0, 5, 2.5, 0)", arrayOf<Any?>(id))
+                }
+                for (i in 1..logs) {
+                    sql.execSQL("INSERT INTO review_logs (cardId, rating, reviewedAt, previousIntervalDays, nextIntervalDays) VALUES (?, 3, ?, 1, 2)", arrayOf<Any?>(100_000L + 1 + i % cards, i.toLong()))
+                }
+                sql.setTransactionSuccessful()
+            } finally {
+                sql.endTransaction()
             }
-            for (i in 1..logs) {
-                sql.execSQL("INSERT INTO review_logs (cardId, rating, reviewedAt, previousIntervalDays, nextIntervalDays) VALUES (?, 3, ?, 1, 2)", arrayOf<Any?>(100_000L + 1 + i % cards, i.toLong()))
+
+            var lockStart = 0L
+            var lockMillis = 0L
+            var backupMillis = 0L
+            repo.restoreObserver = { stage ->
+                if (stage == RestoreStage.STARTED) lockStart = System.nanoTime()
+                if (stage == RestoreStage.RECOVERY_BACKUP) backupMillis = (System.nanoTime() - lockStart) / 1_000_000
+                if (stage == RestoreStage.READING_CHAPTERS) lockMillis = (System.nanoTime() - lockStart) / 1_000_000
             }
-            sql.setTransactionSuccessful()
-        } finally {
-            sql.endTransaction()
+            // Heap sampling: Java-heap growth over the baseline while the operation runs (ART heap only, not native).
+            val runtime = Runtime.getRuntime()
+            System.gc()
+            Thread.sleep(200)
+            val baseline = runtime.totalMemory() - runtime.freeMemory()
+            val peak = AtomicLong(baseline)
+            val sampling = AtomicBoolean(true)
+            val sampler = thread {
+                while (sampling.get()) {
+                    peak.accumulateAndGet(runtime.totalMemory() - runtime.freeMemory()) { a, b -> maxOf(a, b) }
+                    Thread.sleep(10)
+                }
+            }
+
+            val t0 = System.nanoTime()
+            val result = runBlocking { repo.restoreBackupJson(incoming().encoded(), SafetyBackup.CREATE) }
+            val totalMillis = (System.nanoTime() - t0) / 1_000_000
+            sampling.set(false)
+            sampler.join()
+            assertTrue(result.message, result.success)
+            val recovery = result.recoveryBackup!!
+            assertEquals(cards + V9Fixture.DECKS.size * V9Fixture.CARDS_PER_DECK, recovery.summary!!.cards)
+            // Whatever the whitespace, the file is a full backup the restore pipeline accepts.
+            assertTrue(checkFullBackup(recovery.file.readText(), FullBackupJson) is FullBackupCheck.Valid)
+            assertTrue("lock held $lockMillis ms", lockMillis < 120_000)
+            measurement = Measurement(recovery.sizeBytes, (peak.get() - baseline) / 1024, backupMillis, lockMillis, totalMillis)
         }
-        var lockStart = 0L
-        var lockMillis = 0L
-        val phases = LinkedHashMap<String, Long>()
-        fun mark(name: String) { phases[name] = (System.nanoTime() - lockStart) / 1_000_000 }
-        repo.restoreObserver = { stage ->
-            if (stage == RestoreStage.STARTED) lockStart = System.nanoTime()
-            if (stage == RestoreStage.RECOVERY_BACKUP) mark("backup published")
-            if (stage == RestoreStage.READING_CHAPTERS) lockMillis = (System.nanoTime() - lockStart) / 1_000_000
-        }
-        store.stepObserver = { step -> mark(step.name.lowercase()) }
-        val t0 = System.nanoTime()
-        val result = runBlocking { repo.restoreBackupJson(incoming().encoded(), SafetyBackup.CREATE) }
-        val totalMillis = (System.nanoTime() - t0) / 1_000_000
-        assertTrue(result.message, result.success)
-        val recovery = result.recoveryBackup!!
-        assertEquals(cards + V9Fixture.DECKS.size * V9Fixture.CARDS_PER_DECK, recovery.summary!!.cards)
-        Log.i(
-            "YamoraTestMetrics",
-            "recovery backup: $cards extra cards, $logs extra review logs; file ${recovery.sizeBytes / 1024} KB; " +
-                "write lock held ${lockMillis} ms; whole restore $totalMillis ms; " +
-                "cumulative ms inside the lock: ${phases.entries.joinToString { "${it.key}=${it.value}" }}"
-        )
-        assertTrue("lock held $lockMillis ms", lockMillis < 120_000)
+        return measurement
     }
 }
