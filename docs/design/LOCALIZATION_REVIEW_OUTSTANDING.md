@@ -50,4 +50,11 @@ Added with the atomic-restore hotfix: the confirmation shown before restoring a 
 The other nine locales are in `values-*/strings.xml` and use each locale's existing term for "deck"; all need
 native-speaker review (Persian included).
 
+## 5. B2.0.2 concurrent-write safety strings (drafts in every locale except `en`)
+
+| Key | en |
+|---|---|
+| `stale_write_rejected` | Your data was replaced by a restore, so this change was not saved. The screen now shows the restored data. |
+| `data_operation_busy` | Another data operation is still running. Try again when it has finished. |
+
 Any new strings proposed by later phases are listed in their proposal documents and added here once implemented.

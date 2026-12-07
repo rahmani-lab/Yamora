@@ -460,4 +460,6 @@
     <string name="yamora_status_error">خطا</string>
     <string name="yamora_status_info">اطلاعات</string>
     <string name="yamora_state_loading">در حال بارگذاری</string>
+    <string name="stale_write_rejected">داده‌های شما با بازیابی جایگزین شد، به همین دلیل این تغییر ذخیره نشد. صفحه اکنون داده‌های بازیابی‌شده را نشان می‌دهد.</string>
+    <string name="data_operation_busy">عملیات دیگری روی داده‌ها در حال انجام است. پس از پایان آن دوباره تلاش کنید.</string>
 </resources>

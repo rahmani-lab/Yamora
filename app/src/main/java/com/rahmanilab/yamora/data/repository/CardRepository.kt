@@ -1,6 +1,7 @@
 package com.rahmanilab.yamora.data.repository
 
 import androidx.room.withTransaction
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.YamoraDatabase
 import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.entity.CardLinkCrossRef
@@ -67,6 +68,7 @@ class CardRepository(private val db: YamoraDatabase) {
      * single transaction so a card can never exist without a schedule.
      */
     suspend fun addCard(card: CardEntity, tags: List<String>): Long = db.withTransaction {
+        DatasetGeneration.checkCaller()
         val now = System.currentTimeMillis()
         val id = cardDao.insert(card.copy(id = 0, createdAt = now, updatedAt = now))
         scheduleDao.upsert(initialSchedule(id, now))
@@ -76,16 +78,19 @@ class CardRepository(private val db: YamoraDatabase) {
 
     /** Like [addCard], but returns null (and writes nothing) when the deck already has the word + part of speech. */
     suspend fun addCardIfNew(card: CardEntity, tags: List<String>): Long? = db.withTransaction {
+        DatasetGeneration.checkCaller()
         if (isDuplicate(card.deckId, card.word, card.partOfSpeech)) null else addCard(card, tags)
     }
 
     suspend fun updateCard(card: CardEntity, tags: List<String>) = db.withTransaction {
+        DatasetGeneration.checkCaller()
         cardDao.update(card.copy(updatedAt = System.currentTimeMillis()))
         applyTags(card.id, tags)
         tagDao.deleteOrphanTags()
     }
 
     suspend fun deleteCard(card: CardEntity) = db.withTransaction {
+        DatasetGeneration.checkCaller()
         cardDao.delete(card)
         tagDao.deleteOrphanTags()
     }
@@ -108,6 +113,7 @@ class CardRepository(private val db: YamoraDatabase) {
      * card finds the other; self-links are ignored.
      */
     suspend fun setLinkedCards(cardId: Long, linkedIds: List<Long>) = db.withTransaction {
+        DatasetGeneration.checkCaller()
         cardLinkDao.deleteAllForCard(cardId)
         val targets = linkedIds.filter { it > 0 && it != cardId }.distinct()
         if (targets.isNotEmpty()) {
@@ -120,6 +126,7 @@ class CardRepository(private val db: YamoraDatabase) {
     }
 
     suspend fun deleteCardById(id: Long) = db.withTransaction {
+        DatasetGeneration.checkCaller()
         cardDao.deleteById(id)
         tagDao.deleteOrphanTags()
     }

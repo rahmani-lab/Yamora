@@ -464,4 +464,6 @@
     <string name="yamora_status_error">خطأ</string>
     <string name="yamora_status_info">معلومات</string>
     <string name="yamora_state_loading">جارٍ التحميل</string>
+    <string name="stale_write_rejected">تم استبدال بياناتك بعملية استعادة، لذلك لم يُحفَظ هذا التغيير. تعرض الشاشة الآن البيانات المستعادة.</string>
+    <string name="data_operation_busy">هناك عملية أخرى على البيانات قيد التنفيذ. حاول مرة أخرى بعد انتهائها.</string>
 </resources>
