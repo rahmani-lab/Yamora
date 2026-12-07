@@ -44,7 +44,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
         with:
           validate-wrappers: true
-          cache-read-only: true
+          # Only trusted runs on the default branch save dependency-cache entries (they then include the test
+          # runner's artifacts, which only this job resolves); pull requests, forks and other refs only read.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          # Defence in depth, as in android-ci.yml: never put Gradle build-cache outputs into the Actions cache.
           gradle-home-cache-excludes: |
             caches/build-cache-1
 
