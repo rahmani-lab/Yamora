@@ -1,0 +1,41 @@
+screenDp=411.42856x914.2857 density=2.625 fontScale=1.0 layoutDir=0 locale=en_US
+statusBarTopDp=48.761906 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=48.761906
+accessibilityTries=0
+                  android.view.View |  | clickable=false scrollable=true | dp=[0.0,161.5,411.4,738.3] h=576.8
+                      android.widget.Button |  | clickable=true scrollable=false | dp=[32.4,193.9,80.0,241.9] h=48.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[80.0,193.9,331.4,241.9] h=48.0
+                        android.widget.TextView | German A1 | clickable=false scrollable=false | dp=[80.0,195.4,160.4,221.7] h=26.3
+                        android.widget.TextView | 4 lessons | clickable=false scrollable=false | dp=[80.0,221.7,130.3,240.0] h=18.3
+                      android.view.View |  | clickable=true scrollable=false | dp=[331.8,193.9,379.8,241.9] h=48.0
+                        android.view.View | More options | clickable=false scrollable=false | dp=[343.6,205.7,367.6,229.7] h=24.0
+                        android.widget.TextView | 110 total | clickable=false scrollable=false | dp=[44.2,257.5,91.8,275.8] h=18.3
+                        android.widget.TextView | 10 due | clickable=false scrollable=false | dp=[124.2,257.5,160.4,275.8] h=18.3
+                        android.widget.TextView | 6 new | clickable=false scrollable=false | dp=[192.8,257.5,224.4,275.8] h=18.3
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,306.3,379.4,354.3] h=48.0
+                        android.widget.TextView | Study all | clickable=false scrollable=false | dp=[195.4,319.2,248.0,341.3] h=22.1
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,382.1,395.4,600.4] h=218.3
+                      android.widget.TextView | My Words | clickable=false scrollable=false | dp=[32.0,409.1,104.0,435.4] h=26.3
+                      android.view.View |  | clickable=true scrollable=false | dp=[331.8,398.5,379.8,446.5] h=48.0
+                        android.view.View | More options | clickable=false scrollable=false | dp=[343.6,410.3,367.6,434.3] h=24.0
+                        android.widget.TextView | 120 total | clickable=false scrollable=false | dp=[44.2,462.1,91.8,480.4] h=18.3
+                        android.widget.TextView | 14 due | clickable=false scrollable=false | dp=[124.2,462.1,160.4,480.4] h=18.3
+                        android.widget.TextView | 8 new | clickable=false scrollable=false | dp=[192.8,462.1,224.4,480.4] h=18.3
+                      android.widget.TextView | 112 of 120 learned | clickable=false scrollable=false | dp=[32.0,510.5,122.3,526.5] h=16.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,536.8,379.4,584.8] h=48.0
+                        android.widget.TextView | Study | clickable=false scrollable=false | dp=[204.2,549.7,239.2,571.8] h=22.1
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,612.6,395.4,762.3] h=149.7
+                      android.widget.TextView | Persian (Farsi) → Brazilian Portuguese · Medical vocabulary — advanced clinical terms and abbreviations | clickable=false scrollable=false | dp=[32.0,628.6,331.4,707.4] h=78.9
+                      android.widget.TextView | Cardiology, neurology and pharmacology terms collected from lectures and textbooks, sorted by chapter | clickable=false scrollable=false | dp=[32.0,707.4,331.4,738.3] h=30.9
+                      android.view.View |  | clickable=true scrollable=false | dp=[331.8,662.9,379.8,710.9] h=48.0
+                    android.widget.TextView | Decks | clickable=false scrollable=false | dp=[16.4,113.5,76.2,145.5] h=32.0
+                  android.view.View |  | clickable=true scrollable=false | dp=[339.4,666.3,395.4,722.3] h=56.0
+                    android.view.View | New deck | clickable=false scrollable=false | dp=[355.4,682.3,379.4,706.3] h=24.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[0.0,786.3,76.2,866.3] h=80.0
+                      android.widget.TextView | Home | clickable=false scrollable=false | dp=[23.6,834.3,52.2,850.3] h=16.0
+                      android.widget.TextView | Decks | clickable=false scrollable=false | dp=[107.4,834.3,136.8,850.3] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[168.0,786.3,243.8,866.3] h=80.0
+                      android.widget.TextView | Browse | clickable=false scrollable=false | dp=[187.8,834.3,223.6,850.3] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[251.8,786.3,327.6,866.3] h=80.0
+                      android.widget.TextView | Stats | clickable=false scrollable=false | dp=[277.3,834.3,301.7,850.3] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[335.6,786.3,411.4,866.3] h=80.0
+                      android.widget.TextView | Settings | clickable=false scrollable=false | dp=[353.9,834.3,393.1,850.3] h=16.0

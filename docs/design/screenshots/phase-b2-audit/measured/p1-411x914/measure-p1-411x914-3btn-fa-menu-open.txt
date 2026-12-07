@@ -1,0 +1,9 @@
+screenDp=411.42856x914.2857 density=2.625 fontScale=1.0 layoutDir=1 locale=fa
+statusBarTopDp=48.761906 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=48.761906
+accessibilityTries=0
+          android.view.View |  | clickable=true scrollable=false | dp=[215.6,593.5,349.3,641.5] h=48.0
+            android.widget.TextView | ویرایش | clickable=false scrollable=false | dp=[261.0,605.7,301.0,629.3] h=23.6
+          android.view.View |  | clickable=true scrollable=false | dp=[215.6,641.5,349.3,689.5] h=48.0
+            android.widget.TextView | خروجی گرفتن | clickable=false scrollable=false | dp=[227.8,653.7,301.0,677.3] h=23.6
+          android.view.View |  | clickable=true scrollable=false | dp=[215.6,689.5,349.3,737.5] h=48.0
+            android.widget.TextView | حذف | clickable=false scrollable=false | dp=[273.9,701.7,301.0,725.3] h=23.6

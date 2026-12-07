@@ -190,11 +190,15 @@ def book_card(c, b, expanded):
 
 def header(c, show_button=True):
     t, s = c.t, c.s
-    btn = ('<div style="min-height:48px;padding:0 16px;border-radius:12px;box-shadow:inset 0 0 0 1px %s;display:flex;align-items:center;gap:8px">%s<span style="%s">%s</span></div>' % (
-        t["border"], ic(c, "add", t["accent"], 20), c.tx("labelLarge", t["accent"]), html.escape(s["decks_new"]))) if show_button else ""
-    return '<div style="display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px"><div style="%s">%s</div>%s</div>' % (
+    large = c.scale >= 1.3
+    btn = ('<div style="min-height:48px;padding:0 16px;border-radius:12px;box-shadow:inset 0 0 0 1px %s;display:flex;align-items:center;justify-content:%s;gap:8px;%s">%s<span style="%s">%s</span></div>' % (
+        t["border"], "center" if large else "flex-start", "width:100%" if large else "", ic(c, "add", t["accent"], 20), c.tx("labelLarge", t["accent"]), html.escape(s["decks_new"]))) if show_button else ""
+    ttl = '<div style="%s">%s</div>' % (
         c.tx("headlineMedium", t["textPrimary"]).replace("28.00px", "%.2fpx" % (24 * c.scale)).replace("40.00px", "%.2fpx" % (36 * c.scale)).replace("font-weight:700", "font-weight:600"),
-        html.escape(c.s["nav_decks"]), btn)
+        html.escape(c.s["nav_decks"]))
+    if large:   # at larger font sizes the action moves under the title and takes the full width
+        return '<div style="display:flex;flex-direction:column;gap:8px;padding:4px 16px 8px">%s%s</div>' % (ttl, btn)
+    return '<div style="display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px">%s%s</div>' % (ttl, btn)
 
 
 def list_wrap(items):
@@ -277,21 +281,22 @@ def screens():
                 suf = "%s-%s-%d" % (lang, mode, int(scale * 100))
                 base = [book_card(c, D["german"], False), deck_card(c, D["mywords"]), deck_card(c, D["long"]), book_card(c, D["spanish"], False), deck_card(c, D["biology"]), deck_card(c, D["travel"])]
                 exp = [book_card(c, D["german"], True), deck_card(c, D["mywords"]), deck_card(c, D["long"])]
-                for vp, nav in [("411x914", "gesture"), ("360x640", "threebutton")] if scale == 1.0 else [("360x800", "threebutton")]:
+                for vp, nav in [("411x914", "threebutton"), ("360x640", "threebutton")] if scale == 1.0 else [("411x914", "threebutton")]:
                     add("A-populated-%s-%s" % (vp, suf), c, vp, nav, header(c) + list_wrap(base))
                     add("A-expanded-%s-%s" % (vp, suf), c, vp, nav, header(c) + list_wrap(exp))
                 if scale == 1.0 and mode == "light":
-                    add("A-empty-360x800-%s" % suf, c, "360x800", "threebutton", header(c, False) + empty_state(c))
-                    add("A-spanish-360x800-%s" % suf, c, "360x800", "threebutton",
+                    add("A-empty-411x914-%s" % suf, c, "411x914", "threebutton", header(c, False) + empty_state(c))
+                    add("A-empty-360x640-%s" % suf, c, "360x640", "threebutton", header(c, False) + empty_state(c))
+                    add("A-spanish-411x914-%s" % suf, c, "411x914", "threebutton",
                         header(c) + list_wrap([book_card(c, D["spanish"], True)]))
     # alternative B: tree with a third level, on the same data
     c = C(th["light"], "en")
     rows = [tree_row(c, "German A1", 110, 10, 6, 0, "book", True)] + [tree_row(c, l["name"], l["total"], l["due"], l["new"], 1, "lesson") for l in DATA["en"]["german"]["lessons"]] + [
         tree_row(c, "Anatomy", 45, 9, 4, 0, "book", True), tree_row(c, "Cardiology", 35, 7, 3, 1, "lesson", True), tree_row(c, "Valves", 15, 3, 1, 2, "lesson"),
         tree_row(c, "Biology 101", 64, 5, 12, 0, "deck")]
-    add("B-tree-360x800-en-light-100", c, "360x800", "threebutton", header(c) + tree_surface(c, rows))
+    add("B-tree-411x914-en-light-100", c, "411x914", "threebutton", header(c) + tree_surface(c, rows))
     c = C(th["light"], "fa")
-    add("B-tree-360x800-fa-light-100", c, "360x800", "threebutton", header(c) + tree_surface(c, [
+    add("B-tree-411x914-fa-light-100", c, "411x914", "threebutton", header(c) + tree_surface(c, [
         tree_row(c, "آلمانی A1", 110, 10, 6, 0, "book", True), tree_row(c, "درس ۱ — احوال‌پرسی", 24, 3, 2, 1, "lesson"), tree_row(c, "درس ۲ — اعداد", 30, 0, 4, 1, "lesson"),
         tree_row(c, "آناتومی", 45, 9, 4, 0, "book", True), tree_row(c, "قلب", 35, 7, 3, 1, "lesson", True), tree_row(c, "دریچه‌ها", 15, 3, 1, 2, "lesson"),
         tree_row(c, "زیست‌شناسی ۱۰۱", 64, 5, 12, 0, "deck")]))

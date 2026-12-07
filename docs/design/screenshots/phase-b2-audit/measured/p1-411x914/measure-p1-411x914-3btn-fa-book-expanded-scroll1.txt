@@ -1,0 +1,45 @@
+screenDp=411.42856x914.2857 density=2.625 fontScale=1.0 layoutDir=1 locale=fa
+statusBarTopDp=48.761906 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=48.761906
+accessibilityTries=0
+                  android.view.View |  | clickable=false scrollable=true | dp=[0.0,161.5,411.4,738.3] h=576.8
+                      android.widget.Button |  | clickable=true scrollable=false | dp=[331.8,193.9,379.8,241.9] h=48.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[80.4,193.9,331.4,241.9] h=48.0
+                        android.widget.TextView | German A1 | clickable=false scrollable=false | dp=[251.0,194.3,331.4,220.6] h=26.3
+                        android.widget.TextView | ۴ درس | clickable=false scrollable=false | dp=[301.7,220.6,331.4,241.1] h=20.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.4,193.9,80.4,241.9] h=48.0
+                        android.view.View | گزینه‌های بیشتر | clickable=false scrollable=false | dp=[44.2,205.7,68.2,229.7] h=24.0
+                        android.widget.TextView | ۱۱۰ کل | clickable=false scrollable=false | dp=[341.0,257.5,367.2,278.1] h=20.6
+                        android.widget.TextView | ۱۰ سررسید | clickable=false scrollable=false | dp=[263.6,257.5,308.6,278.1] h=20.6
+                        android.widget.TextView | ۶ جدید | clickable=false scrollable=false | dp=[199.6,257.5,231.2,278.1] h=20.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,308.6,379.4,356.6] h=48.0
+                        android.widget.TextView | مطالعهٔ همه | clickable=false scrollable=false | dp=[160.8,320.8,219.0,344.4] h=23.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,366.1,361.5,541.7] h=175.6
+                        android.widget.TextView | Lektion 4 — Familie | clickable=false scrollable=false | dp=[92.6,391.2,349.3,413.3] h=22.1
+                        android.view.View |  | clickable=true scrollable=false | dp=[44.6,378.7,92.6,426.7] h=48.0
+                          android.view.View | گزینه‌های بیشتر | clickable=false scrollable=false | dp=[56.4,390.5,80.4,414.5] h=24.0
+                          android.widget.TextView | ۰ سررسید | clickable=false scrollable=false | dp=[296.0,438.5,337.1,459.0] h=20.6
+                          android.widget.TextView | ۰ جدید | clickable=false scrollable=false | dp=[235.4,438.5,265.5,459.0] h=20.6
+                        android.view.View |  | clickable=true scrollable=false | dp=[44.2,481.9,349.3,529.9] h=48.0
+                          android.widget.TextView | مطالعه | clickable=false scrollable=false | dp=[163.0,494.1,198.5,517.7] h=23.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,549.7,361.5,725.3] h=175.6
+                        android.widget.TextView | Lektion 3 — Essen und Trinken | clickable=false scrollable=false | dp=[92.6,574.9,349.3,597.0] h=22.1
+                        android.view.View |  | clickable=true scrollable=false | dp=[44.6,562.3,92.6,610.3] h=48.0
+                          android.view.View | گزینه‌های بیشتر | clickable=false scrollable=false | dp=[56.4,574.1,80.4,598.1] h=24.0
+                          android.widget.TextView | ۶ سررسید | clickable=false scrollable=false | dp=[294.5,622.1,337.1,642.7] h=20.6
+                          android.widget.TextView | ۰ جدید | clickable=false scrollable=false | dp=[233.9,622.1,264.0,642.7] h=20.6
+                        android.view.View |  | clickable=true scrollable=false | dp=[44.2,665.5,349.3,713.5] h=48.0
+                          android.widget.TextView | مطالعه | clickable=false scrollable=false | dp=[163.0,677.7,198.5,701.3] h=23.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,733.3,361.5,762.3] h=29.0
+                        android.view.View |  | clickable=true scrollable=false | dp=[44.6,745.9,92.6,762.3] h=16.4
+                    android.widget.TextView | دسته‌ها | clickable=false scrollable=false | dp=[334.9,110.9,395.0,148.2] h=37.3
+                  android.view.View |  | clickable=true scrollable=false | dp=[16.0,666.3,72.0,722.3] h=56.0
+                    android.view.View | دستهٔ جدید | clickable=false scrollable=false | dp=[32.0,682.3,56.0,706.3] h=24.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[335.2,786.3,411.4,866.3] h=80.0
+                      android.widget.TextView | خانه | clickable=false scrollable=false | dp=[364.6,833.1,382.1,851.4] h=18.3
+                      android.widget.TextView | دسته‌ها | clickable=false scrollable=false | dp=[275.4,833.1,303.6,851.4] h=18.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[167.6,786.3,243.4,866.3] h=80.0
+                      android.widget.TextView | مرور | clickable=false scrollable=false | dp=[196.6,833.1,214.5,851.4] h=18.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[83.8,786.3,159.6,866.3] h=80.0
+                      android.widget.TextView | آمار | clickable=false scrollable=false | dp=[114.7,833.1,128.8,851.4] h=18.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[0.0,786.3,75.8,866.3] h=80.0
+                      android.widget.TextView | تنظیمات | clickable=false scrollable=false | dp=[21.7,833.1,54.1,851.4] h=18.3
