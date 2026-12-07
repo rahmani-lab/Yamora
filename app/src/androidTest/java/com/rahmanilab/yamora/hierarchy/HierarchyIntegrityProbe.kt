@@ -45,7 +45,7 @@ object HierarchyIntegrityProbe {
         "card_links", "reading_books", "reading_chapters", "dictionary_cache"
     )
 
-    private const val UNREACHABLE = -1
+    private const val UNREACHABLE = Int.MIN_VALUE
 
     fun inspect(db: SupportSQLiteDatabase): Report {
         val parent = HashMap<Long, Long?>()
