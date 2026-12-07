@@ -86,7 +86,8 @@ jobs:
       # download failure is retried; a test failure is never retried.
       - name: Run the instrumented tests
         run: |
-          for attempt in 1 2 3; do
+          wait=60
+          for attempt in 1 2 3 4 5; do
             set +e
             ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-build-cache 2>&1 | tee run.log
             rc=${PIPESTATUS[0]}
@@ -98,8 +99,9 @@ jobs:
               exit "$rc"
             fi
             grep -q "Could not resolve all files for configuration" run.log || exit "$rc"
-            echo "::warning::Dependency download failed (attempt $attempt); retrying in 60 s."
-            sleep 60
+            echo "::warning::Dependency download failed (attempt $attempt); retrying in $wait s."
+            sleep "$wait"
+            wait=$((wait * 2))
           done
           exit 1
 
