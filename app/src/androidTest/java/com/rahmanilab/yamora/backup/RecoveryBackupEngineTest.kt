@@ -280,7 +280,10 @@ class RecoveryBackupEngineTest {
      */
     @Test
     fun largeCollection() {
-        val results = listOf("pretty" to FullBackupJson, "compact" to CompactBackupJson).map { (label, json) -> label to measureLarge(json) }
+        val results = listOf("pretty" to FullBackupJson, "compact" to CompactBackupJson).map { (label, json) ->
+            System.gc()
+            label to measureLarge(json)
+        }
         Log.i("YamoraTestMetrics", "recovery backup format comparison: " + results.joinToString(" | ") { "${it.first}: ${it.second}" })
         val (prettyBytes, compactBytes) = results[0].second.bytes to results[1].second.bytes
         assertTrue("compact ($compactBytes B) is smaller than pretty ($prettyBytes B)", compactBytes < prettyBytes)
@@ -344,8 +347,8 @@ class RecoveryBackupEngineTest {
             assertTrue(result.message, result.success)
             val recovery = result.recoveryBackup!!
             assertEquals(cards + V9Fixture.DECKS.size * V9Fixture.CARDS_PER_DECK, recovery.summary!!.cards)
-            // Whatever the whitespace, the file is a full backup the restore pipeline accepts.
-            assertTrue(checkFullBackup(recovery.file.readText(), FullBackupJson) is FullBackupCheck.Valid)
+            // (The store has already verified the file by streaming; re-reading 18–35 MB into a String here would only
+            // measure the test. Format acceptance of compact files is covered by the JVM test.)
             assertTrue("lock held $lockMillis ms", lockMillis < 120_000)
             measurement = Measurement(recovery.sizeBytes, (peak.get() - baseline) / 1024, backupMillis, lockMillis, totalMillis)
         }
