@@ -294,10 +294,14 @@ class RecoveryBackupEngineTest {
         }
         var lockStart = 0L
         var lockMillis = 0L
+        val phases = LinkedHashMap<String, Long>()
+        fun mark(name: String) { phases[name] = (System.nanoTime() - lockStart) / 1_000_000 }
         repo.restoreObserver = { stage ->
             if (stage == RestoreStage.STARTED) lockStart = System.nanoTime()
+            if (stage == RestoreStage.RECOVERY_BACKUP) mark("backup published")
             if (stage == RestoreStage.READING_CHAPTERS) lockMillis = (System.nanoTime() - lockStart) / 1_000_000
         }
+        store.stepObserver = { step -> mark(step.name.lowercase()) }
         val t0 = System.nanoTime()
         val result = runBlocking { repo.restoreBackupJson(incoming().encoded(), SafetyBackup.CREATE) }
         val totalMillis = (System.nanoTime() - t0) / 1_000_000
@@ -307,7 +311,8 @@ class RecoveryBackupEngineTest {
         Log.i(
             "YamoraTestMetrics",
             "recovery backup: $cards extra cards, $logs extra review logs; file ${recovery.sizeBytes / 1024} KB; " +
-                "write lock held ${lockMillis} ms; whole restore $totalMillis ms"
+                "write lock held ${lockMillis} ms; whole restore $totalMillis ms; " +
+                "cumulative ms inside the lock: ${phases.entries.joinToString { "${it.key}=${it.value}" }}"
         )
         assertTrue("lock held $lockMillis ms", lockMillis < 120_000)
     }
