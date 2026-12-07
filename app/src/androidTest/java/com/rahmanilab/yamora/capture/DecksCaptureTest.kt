@@ -67,55 +67,55 @@ class DecksCaptureTest {
         val states = (args.getString("states") ?: "empty,populated").split(',').map { it.trim() }
         val c = ApplicationProvider.getApplicationContext<YamoraApplication>().container
         val db = c.database
-        ActivityScenario.launch(MainActivity::class.java).use { sc ->
-            Thread.sleep(5000)
-            var act: MainActivity? = null; sc.onActivity { act = it }
-            val decksLabel = act!!.getString(R.string.nav_decks)
-            val moreLabel = act!!.getString(R.string.action_more)
-            val now = System.currentTimeMillis()
+        val now = System.currentTimeMillis()
 
-            fun wipe() = runBlocking { db.deckDao().getAll().forEach { db.deckDao().delete(it) } }
-            fun seed() = runBlocking {
-                val ids = HashMap<String, Long>()
-                var t = now - 10_000_000L
-                specs.forEach { s ->
-                    t += 1000   // later in the list = newer = shown first (newest first)
-                    val id = db.deckDao().insert(DeckEntity(name = s.name, description = s.desc, createdAt = t, languagePairId = 1L, parentId = s.parent?.let { ids[it] }))
-                    ids[s.name] = id
-                    for (i in 1..s.cards) {
-                        val state = if (i <= s.new) "NEW" else "REVIEW"
-                        val due = if (state == "NEW") now else if (i - s.new <= s.due) now - 3_600_000 else now + 3 * 86_400_000L
-                        val cid = db.cardDao().insert(CardEntity(deckId = id, word = "${s.name.take(6)}$i", meaning = "m", createdAt = now, updatedAt = now))
-                        db.cardScheduleDao().upsert(CardScheduleEntity(cardId = cid, state = state, dueAt = due, repetitions = if (state == "NEW") 0 else 3, intervalDays = if (state == "NEW") 0 else 5))
-                    }
+        fun wipe() = runBlocking { db.deckDao().getAll().forEach { db.deckDao().delete(it) } }
+        fun seed() = runBlocking {
+            val ids = HashMap<String, Long>()
+            var t = now - 10_000_000L
+            specs.forEach { s ->
+                t += 1000   // later in the list = newer = shown first (newest first)
+                val id = db.deckDao().insert(DeckEntity(name = s.name, description = s.desc, createdAt = t, languagePairId = 1L, parentId = s.parent?.let { ids[it] }))
+                ids[s.name] = id
+                for (i in 1..s.cards) {
+                    val state = if (i <= s.new) "NEW" else "REVIEW"
+                    val due = if (state == "NEW") now else if (i - s.new <= s.due) now - 3_600_000 else now + 3 * 86_400_000L
+                    val cid = db.cardDao().insert(CardEntity(deckId = id, word = "${s.name.take(6)}$i", meaning = "m", createdAt = now, updatedAt = now))
+                    db.cardScheduleDao().upsert(CardScheduleEntity(cardId = cid, state = state, dueAt = due, repetitions = if (state == "NEW") 0 else 3, intervalDays = if (state == "NEW") 0 else 5))
                 }
             }
-            val homeLabel = act!!.getString(R.string.nav_home)
-            fun clickNav(label: String) {
-                val nodes = ArrayList<AccessibilityNodeInfo>()
-                findAll(root(), nodes) { it.text?.toString() == label || it.contentDescription?.toString() == label }
-                // the bottom-navigation label is the last matching text on screen
-                nodes.lastOrNull()?.let { clickClickableAncestor(it) }
-                Thread.sleep(2500)
-            }
-            fun openDecks() { clickNav(homeLabel); clickNav(decksLabel) }   // via Home so the list is created fresh, at its top
-            fun shot(name: String) {
-                Thread.sleep(800)
-                var a: MainActivity? = null; sc.onActivity { a = it }
-                Shots.measure(a!!, "$tag-$name"); Shots.save("$tag-$name")
-            }
-            fun scrollable(): AccessibilityNodeInfo? { val l = ArrayList<AccessibilityNodeInfo>(); findAll(root(), l) { it.isScrollable }; return l.firstOrNull() }
-            fun scroll(forward: Boolean) { scrollable()?.performAction(if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD); Thread.sleep(1200) }
-            fun density() = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
-            fun screenW() = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.widthPixels
+        }
 
+        var scenario: ActivityScenario<MainActivity>? = null
+        var decksLabel = ""
+        var moreLabel = ""
+        fun launch() {
+            scenario?.close()
+            scenario = ActivityScenario.launch(MainActivity::class.java)
+            Thread.sleep(5000)
+            var act: MainActivity? = null; scenario!!.onActivity { act = it }
+            decksLabel = act!!.getString(R.string.nav_decks); moreLabel = act!!.getString(R.string.action_more)
+            val nodes = ArrayList<AccessibilityNodeInfo>()
+            findAll(root(), nodes) { it.text?.toString() == decksLabel || it.contentDescription?.toString() == decksLabel }
+            nodes.lastOrNull()?.let { clickClickableAncestor(it) }      // bottom-navigation label
+            Thread.sleep(2500)
+        }
+        fun shot(name: String) {
+            Thread.sleep(800)
+            var a: MainActivity? = null; scenario!!.onActivity { a = it }
+            Shots.measure(a!!, "$tag-$name"); Shots.save("$tag-$name")
+        }
+        fun scrollable(): AccessibilityNodeInfo? { val l = ArrayList<AccessibilityNodeInfo>(); findAll(root(), l) { it.isScrollable }; return l.firstOrNull() }
+        fun scroll(forward: Boolean) { scrollable()?.performAction(if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD); Thread.sleep(1200) }
+        fun density() = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
+
+        try {
             for (s in states) {
                 when (s) {
-                    "empty" -> { wipe(); openDecks(); shot("empty") }
-                    "populated" -> { wipe(); seed(); openDecks(); shot("populated-top") }
-                    "scroll" -> { scroll(true); shot("populated-scroll1"); scroll(true); shot("populated-scroll2"); scroll(true); shot("populated-scroll3"); repeat(6) { scroll(false) } }
+                    "empty" -> { wipe(); launch(); shot("empty") }
+                    "populated" -> { wipe(); seed(); launch(); shot("populated-top") }
+                    "scroll" -> { scroll(true); shot("populated-scroll1"); scroll(true); shot("populated-scroll2"); scroll(true); shot("populated-scroll3"); repeat(8) { scroll(false) } }
                     "expanded" -> {
-                        // expand the first book (the expand icon is a 48 dp button at the start edge of a book card)
                         val l = ArrayList<AccessibilityNodeInfo>(); findAll(root(), l) { it.isClickable && it.className == "android.widget.Button" }
                         val d = density()
                         // the expand/collapse chevron is a 48 dp icon button (class Button); the floating action button is 56 dp
@@ -132,6 +132,6 @@ class DecksCaptureTest {
                     else -> error("unknown state $s")
                 }
             }
-        }
+        } finally { scenario?.close() }
     }
 }
