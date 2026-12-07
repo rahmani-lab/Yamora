@@ -2,6 +2,8 @@
 
 Read-only investigation of the repository history (2026-12-07). No schema was fabricated; nothing here changes code.
 
+**Status:** approved in principle by the maintainer (2026-12-07); the binding policy is §5.
+
 ## 1. Provenance of every database version
 
 | DB version | Introduced by (first commit) | Date | App / applicationId | DB file | Room schema export configured? | Exported schema committed? |
@@ -49,10 +51,39 @@ treats each id as a different app with its own private storage, so:
    import into v10. This is where historical users' data actually comes from.
 3. All of the above runs on API 26 and API 36.
 
-## 4. Questions for the maintainer
+## 4. Maintainer answers (2026-12-07)
 
-1. Were any **LingoDo** installations in real use (yours or anyone's)? Their data does **not** upgrade in place to
-   Yamora (different applicationId); it must be exported in LingoDo and restored in Yamora. If that is unexpected, it
-   is a product issue on its own (an in-app note or a one-time import path), separate from B2.3.
-2. Were Lexico **1a** builds (the first 24 minutes) ever installed and used to export backups? If not, 1a is excluded
-   with the evidence above.
+1. The applicationId changes were **intentional**: Yamora is a separate application and repository; automatic in-place
+   migration from the old application ids is not required. Historical user data must be preserved through compatible
+   **backup and import formats**.
+2. Whether every historical LingoDo build or the earliest Lexico 1a build was used with real data or backups cannot be
+   confirmed, so **no** version is assumed unused.
+
+## 5. Approved compatibility policy
+
+* Yamora **v9 → v10** is the mandatory, release-blocking database migration; a **fresh v10 installation** is mandatory.
+* Reconstruct historical schemas (v1a, v1b, v2–v8) by building their commits, each labelled *reconstructed* with its
+  source commit and build provenance; `9.json` stays labelled *exported (current build)*. Nothing is invented.
+* Retain and test the supported **v1b → v10** migration chain. Reconstruct **v1a** for reference only; no direct v1a
+  database migration is invented for Yamora.
+* Test **actual historical backup formats** independently of database migration; preserve their compatibility where
+  reasonably achievable; document any genuinely unsupported format and its recovery options.
+* Lexico and LingoDo are not modified.
+* All of it runs on API 26 and API 36 (B2.3 test requirements).
+
+## 6. `persianMeaning` (Lexico 1a) — compatibility adapter investigation
+
+Lexico 1a builds wrote the card's meaning as `persianMeaning` in **three** places (verified at `469b388`): the full
+backup (`cards[].persianMeaning`, the serialized `CardEntity`), the JSON card export (`CardExportDto.persianMeaning`) and
+the CSV card export (header column `persianMeaning`). Today:
+
+| Format | Today | Small, safe adapter |
+|---|---|---|
+| Full backup | **rejected** ("damaged": `meaning` is required) | `@JsonNames("persianMeaning")` on `CardEntity.meaning` — decoding accepts either name; encoding keeps `meaning`. kotlinx-serialization 1.7.3 supports it (`@OptIn(ExperimentalSerializationApi::class)`; `useAlternativeNames` is on by default). No Room/schema effect: Room ignores serialization annotations. |
+| JSON card export | imports with an **empty meaning** (`CardExportDto.meaning` defaults to `""`) — silent data loss | add `"persianMeaning"` to the existing `@JsonNames("back", "answer")` on `CardExportDto.meaning` (the pattern is already in use) |
+| CSV card export | the `persianMeaning` column is **not recognised** → empty meanings | add `persianmeaning` to the recognised meaning-column names |
+
+Assessment: all three are additive, decoding-only changes with no effect on current files; each needs a fixture test
+built from the real 1a format. Recommended as a small, separate compatibility PR during B2.3 preparation (together
+with the historical backup-format fixtures), not inside the restore hotfix. The silent empty-meaning import of 1a
+JSON/CSV exports is the most important of the three to fix.
