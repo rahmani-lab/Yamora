@@ -444,10 +444,16 @@ Persian Home descriptions: the shortened texts are kept (recorded in `LOCALIZATI
 
 **Migration hazard to verify first in B2.3:** rebuilding `decks` with the standard *create new → copy → drop old →
 rename* sequence executes `DROP TABLE decks`; if foreign-key enforcement is active at that moment, SQLite performs
-an implicit `DELETE` that **cascades into `cards` and from there into schedules, review logs, tags and links**. The
-migration must run with enforcement off for the rebuild (or with an equivalent proven technique), then run
-`PRAGMA foreign_key_check` before commit and abort on any violation. B2.3's migration tests must assert unchanged
-row counts and contents for every dependent table, not only `decks`.
+an implicit `DELETE` that **cascades into `cards` and from there into schedules, review logs, tags and links**.
+
+**Constraint (maintainer, 2026-12-07):** `PRAGMA foreign_keys` cannot be changed inside an active transaction, and Room
+runs migrations inside one, so a `PRAGMA foreign_keys = OFF` inside a `Migration` must **not** be assumed to work.
+Before any production implementation, B2.3 must establish experimentally (API 26 and 36): the real Room/SQLite
+transaction lifecycle during migration; a verified non-destructive rebuild technique; that dropping/rebuilding `decks`
+cannot cascade-delete dependents; `PRAGMA foreign_key_check` before accepting the migration; foreign keys enabled in
+the resulting database; workspace and cycle invariants checked independently; **entity contents** compared before and
+after (not row counts or identity hashes); rollback and failure recovery through the real app database-opening path.
+No destructive fallback.
 
 ### 11.3 Implementation sequence (approved)
 
