@@ -78,6 +78,33 @@ Exactly what a manual full backup contains: workspaces, decks, cards, schedules 
 tags, card links, reading library. **Not included:** app settings and preferences, AI provider keys, the dictionary
 cache, card image files, offline translation models and TTS voices. B2.0.2b states this in the UI.
 
-## 6. Measurements
+## 6. Measurements (CI emulators, `largeCollection`)
 
-(Filled in from the instrumented run of this PR.)
+20 036 cards (20 000 realistic vocabulary cards added to the fixture), 20 036 schedules, 40 036 review logs; recovery
+file **34.7 MB** (pretty-printed JSON, as manual backups). Cumulative time inside the write lock:
+
+| Phase | API 26 | API 36 |
+|---|---:|---:|
+| Snapshot + streamed encoding + write + `fsync` | 2 978 ms | 12 254 ms |
+| Verification (re-read: SHA-256 + full decode) | +1 455 ms | +4 829 ms |
+| Metadata, rename, folder `fsync` | +5 ms | +3 ms |
+| Replacing the database (small incoming backup) | +185 ms | +118 ms |
+| **Write lock held in total** | **4 623 ms** | **17 204 ms** |
+
+Emulator figures (software-rendered x86_64 images; the API 36 image is markedly slower) — not device measurements.
+During the lock, **reads continue** (WAL; verified), so screens keep showing data; **writes wait** (by design: that is
+what keeps the snapshot exact). In B2.0.2b the restore is a modal operation with a progress state, so the user cannot
+start a write in the meantime; a background write (e.g. Quick Lookup's "save word") waits and then lands in the
+restored data.
+
+**Options to shorten the lock** (for decision; none applied here):
+1. Write recovery files as compact JSON instead of pretty-printed — same format and keys, whitespace only; roughly
+   halves the bytes to encode, write, hash and decode. Low risk.
+2. Verify with hash + a streaming structural count instead of a full decode — the full decode is about a quarter to a
+   third of the lock time. Medium risk (weaker check than today's).
+3. Take the snapshot and write the file under a WAL **read** transaction (does not block writers), then, inside the
+   write transaction, prove nothing changed since (for example `PRAGMA data_version`) or start again. Shortest lock,
+   but more complex and must itself be proven. Not recommended for B2.0.2.
+
+Recommendation: keep the exact-snapshot design; adopt option 1 in B2.0.2b if the maintainer agrees; validate on the
+Galaxy A73 with a realistic large collection during B2.0.2b device testing.
