@@ -552,7 +552,7 @@ class ImportExportRepository(
         }
 
         var recovery: RecoveryBackup? = null
-        var generationBefore: Long? = null
+        var advanced: DatasetGeneration.Advance? = null
         val failure: Exception? = try {
             db.withTransaction {
                 suspend fun step(stage: RestoreStage) {
@@ -589,8 +589,9 @@ class ImportExportRepository(
                 step(RestoreStage.READING_BOOKS)
                 db.readingDao().insertAllChapters(backup.readingChapters)
                 // From here on, writes prepared against the replaced data are refused. This transaction holds the write
-                // lock until it commits, so no other write can run in between; undone below if we roll back.
-                generationBefore = DatasetGeneration.advance()
+                // lock until it commits, so no other write can run in between; undone below if we roll back. Screens are
+                // told only after the commit (publish).
+                advanced = DatasetGeneration.advance()
                 step(RestoreStage.READING_CHAPTERS)
             }
             null
@@ -599,7 +600,7 @@ class ImportExportRepository(
         }
 
         if (failure != null) {
-            generationBefore?.let { DatasetGeneration.revertTo(it) }
+            advanced?.let { DatasetGeneration.rollBack(it) }
             // Rolled back: the old database is intact, so its exclusions are valid again. If this write fails too, the
             // marker stays and the exclusions are dropped at the next launch (safe direction; no learning data affected).
             runCatching { settingsRepository.abortFullRestore() }
@@ -611,6 +612,7 @@ class ImportExportRepository(
         }
 
         // Committed. From here on the restore is a success, whatever happens to the caller or the preference write.
+        advanced?.let { DatasetGeneration.publish(it) }
         runCatching { observe?.invoke(RestoreStage.COMMITTED) }
         progress(Phase.FINISHING)
         val preferencesDone = runCatching { settingsRepository.completeFullRestore(pairs.first().id) }.isSuccess

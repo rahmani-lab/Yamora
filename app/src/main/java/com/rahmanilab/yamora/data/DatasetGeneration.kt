@@ -17,29 +17,44 @@ import kotlin.coroutines.CoroutineContext
  * so a write prepared against the previous dataset can be recognised and refused instead of silently changing an
  * unrelated restored entity.
  *
- * How it is used:
- * * A screen captures a [session] when it is created (the generation its data was loaded under) and launches its
- *   writes in that context.
- * * Every repository write that takes ids from such a screen calls [checkCaller] **inside its write transaction**.
- * * The restore calls [advance] inside its own transaction, after its last insert, so no other write transaction can
- *   run between the advance and the commit; a write that was waiting behind the restore therefore sees the new
- *   generation and is refused ([StaleDatasetException]). If the restore then rolls back, [revertTo] undoes the advance.
+ * Two values, so that the generation and the restore's transaction outcome can never disagree:
+ * * The **fence** is what writes are checked against, inside their write transaction ([checkCaller]). The restore
+ *   advances it inside its own transaction after its last insert ([advance]), so no other write transaction can run
+ *   between the advance and the commit: a write waiting behind the restore sees the new fence and is refused. If the
+ *   restore rolls back, the fence goes back ([rollBack]).
+ * * The **published** generation ([value], [current]) is what screens see: the one a [session] captures and the one the
+ *   UI reacts to (forgetting the other tabs' screens, closing Quick Lookup). It changes only after the commit
+ *   ([publish]); a rolled-back restore is never published. A screen created while a restore is still running reads the
+ *   last committed data, and accordingly captures the last committed generation.
+ *
+ * Generation numbers are never reused: a restore that rolled back after advancing has used its number up, so a later
+ * restore gets a new one.
  *
  * Writes launched without a session (the restore itself, imports, first-run seeding) are not checked: they do not
- * carry ids from an earlier dataset. The value lives in memory: after a process restart every screen loads afresh.
+ * carry ids from an earlier dataset. The values live in memory: after a process restart every screen loads afresh.
  */
 object DatasetGeneration {
 
-    private val state = MutableStateFlow(0L)
+    private val lock = Any()
+
+    /** Checked inside write transactions. */
+    @Volatile
+    private var fence = 0L
+
+    /** The highest generation ever issued (never reused). Guarded by [lock]. */
+    private var issued = 0L
+
+    private val published = MutableStateFlow(0L)
     private val rejections = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
 
-    /** The current generation; observed by long-lived screens (e.g. Quick Lookup) to close when it changes. */
-    val value: StateFlow<Long> = state.asStateFlow()
+    /** The committed dataset's generation; observed by long-lived screens (e.g. Quick Lookup) to close when it changes. */
+    val value: StateFlow<Long> = published.asStateFlow()
 
     /** Emits once per write refused because it was prepared against an earlier dataset (shown to the user). */
     val staleWritesRejected: SharedFlow<Unit> = rejections.asSharedFlow()
 
-    fun current(): Long = state.value
+    /** The committed dataset's generation. */
+    fun current(): Long = published.value
 
     /** The context for a screen's writes: its generation, and a handler that reports (not crashes on) a refusal. */
     fun session(): CoroutineContext = DatasetSession(current()) + CoroutineExceptionHandler { _, e ->
@@ -58,22 +73,35 @@ object DatasetGeneration {
      */
     suspend fun checkCaller() {
         val session = currentCoroutineContext()[DatasetSession] ?: return
-        if (session.generation != state.value) {
+        if (session.generation != fence) {
             rejections.tryEmit(Unit)
             throw StaleDatasetException()
         }
     }
 
-    /** Restore only, inside its transaction after the last insert. Returns the previous generation for [revertTo]. */
-    internal fun advance(): Long {
-        val previous = state.value
-        state.value = previous + 1
-        return previous
+    /** What [advance] changed, for [publish] or [rollBack]. */
+    class Advance internal constructor(internal val previous: Long, internal val next: Long)
+
+    /** Restore only, inside its transaction after the last insert: from now on, writes from earlier screens are refused. */
+    internal fun advance(): Advance = synchronized(lock) {
+        val previous = fence
+        issued = maxOf(issued, fence) + 1
+        fence = issued
+        Advance(previous, issued)
     }
 
-    /** Restore only: its transaction rolled back after [advance], so the data is again the previous dataset. */
-    internal fun revertTo(previous: Long) {
-        state.value = previous
+    /** Restore only, after its transaction committed: screens learn that the data was replaced. */
+    internal fun publish(advance: Advance) {
+        val current = synchronized(lock) { fence == advance.next }
+        if (current) published.value = advance.next
+    }
+
+    /** Restore only: its transaction rolled back after [advance], so the database again holds the previous dataset. */
+    internal fun rollBack(advance: Advance) {
+        synchronized(lock) {
+            if (fence == advance.next) fence = advance.previous
+            Unit
+        }
     }
 }
 
