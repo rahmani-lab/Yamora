@@ -1,7 +1,8 @@
 # Pre-Restore Safety Backup — engineering consultation
 
-> **Status:** recommendation for the maintainer's decision. Nothing is implemented. Builds on the atomic restore of
-> B2.0.1 (`RESTORE_SAFETY.md`); no schema change, no backup-format change.
+> **Status: approved as B2.0.2 (maintainer, 2026-12-07).** The binding decisions are in **§11**, which takes
+> precedence over the recommendations in §§1–10 where they differ. Builds on the atomic restore of B2.0.1
+> (`RESTORE_SAFETY.md`); no schema change, no backup-format change.
 
 Atomic restore protects against a *failed* restore. It does not protect against a *successful* restore of the wrong
 file. The proposed feature keeps a recovery copy of the current data before every replacing restore.
@@ -80,8 +81,8 @@ the confirmation text says so.
 * The app's Android backup rules include only `lingodo.db` and `datastore/`, so `recovery-backups/` is **not** uploaded
   to the user's Google cloud backup or device transfer. Recommended: keep it that way (size, privacy; the database is
   already included). Worth recording separately for the Backup & Restore phase: those rules include `lingodo.db` but
-  not its `-wal` file, so a cloud backup may miss the most recent transactions not yet checkpointed (it is still a
-  consistent older snapshot) — pre-existing, not part of this feature.
+  not its `-wal` file, so a cloud backup may miss recent transactions that were not yet checkpointed — whether the
+  result is always a consistent older snapshot is **unverified** (see §11.8) — pre-existing, not part of this feature.
 
 ## 6. Recovery and export for the user
 
@@ -130,10 +131,65 @@ backup, the Auto Backup WAL question, and visual polish of the backup screens.
 New strings (about 15, ten locales) and the dialog/list layout need your approval before implementation; I can provide
 mockups with the implementation plan.
 
-## 10. Decisions needed
+## 10. Decisions that were needed (answered in §11)
 
 1. B2.0.2 as proposed (engine + minimal UI in one PR), or engine first and UI in a second PR?
 2. Storage: app-private internal storage (recommended), knowing copies are removed on uninstall unless saved elsewhere?
 3. Retention: keep all with a size warning (recommended), or keep the last *N*?
 4. Undo snackbar after a successful restore: yes (recommended) or no?
 5. Should merge (non-destructive) also offer a safety backup? Recommended: no.
+
+## 11. Maintainer decisions (2026-12-07)
+
+### 11.1 Implementation sequence
+Two small, independently reviewed PRs: **B2.0.2a — Recovery Backup Engine**, then **B2.0.2b — Recovery Backup UI and
+Integration**. No incomplete recovery feature is exposed to users before discovery, restoration and management are
+available (the engine ships without a user-visible entry point).
+
+### 11.2 Storage
+Persistent app-private internal storage, preferably **`noBackupFilesDir`** (excluded from Android cloud backup and
+device transfer without touching the backup rules). Never the cache directory or any storage Android may clear on its
+own. **Save a copy…** through the Storage Access Framework. The UI states that uninstalling Yamora removes internal
+recovery backups. No API keys, credentials or other secrets, ever.
+
+### 11.3 Retention
+Keep every successfully created recovery backup until the user deletes it: never overwrite, never delete silently;
+show the count and the total storage used; warn about excessive use; individual deletion with confirmation;
+collision-resistant timestamped file names. Automatic retention policies may be considered later (Backup & Restore
+phase).
+
+### 11.4 Undo
+Offer **Undo** after a successful restore when a verified recovery backup exists. Undo uses the same validated restore
+pipeline; if it would replace newer learning data, it asks for confirmation and offers a safety backup of that data. The
+original recovery backup is never silently deleted or overwritten, and recovery stays available from Settings after the
+Undo message disappears.
+
+### 11.5 Merge
+A safety backup is also offered before a **full-backup merge**, on by default with explicit opt-out, using the same
+engine. Selective-import protection is assessed separately; this phase does not extend to every import operation.
+
+### 11.6 Engine requirements
+Snapshot inside the restore transaction approved in principle, subject to verifying the real concurrency and transaction
+guarantees: validate the incoming backup first; no concurrent change may invalidate the snapshot; all exported entities
+from one consistent state; no full in-memory serialization; write to a temporary file; validate the completed file;
+**durably persist it before any destructive step**; publish by a safe same-filesystem rename (or an equivalent verified
+approach); abort the restore if the safety backup fails; never silently bypass an enabled safety backup; keep a valid
+completed recovery backup if the later restore fails; clean up incomplete temporary files safely; keep file-system and
+database transaction boundaries explicit (a Room rollback does not undo file operations). Tests: interruption and
+process death around file creation, publication, database replacement and post-commit settings recovery; insufficient
+storage; write failures; malformed files; cancellation; concurrent modification; large datasets; UI responsiveness and
+lock duration. Backup format unchanged; documentation states that a recovery backup covers what that format covers,
+not every setting or media file.
+
+### 11.7 UI
+Modern Premium design system: a default-enabled "Back up current data before restoring" option with an explicit warning
+when disabled; clear progress states; a **Recovery backups** screen under Settings › Backup & Restore showing date,
+time, size, operation type and a content summary, with Restore, Save a copy…, Delete with confirmation; Undo after a
+successful restore. The wider Backup & Restore experience is not redesigned in this phase.
+
+### 11.8 Android Auto Backup and the WAL file
+A separate engineering issue for the Backup & Restore phase. §5's statement that a backup without the `-wal` file is
+"still a consistent older snapshot" is **an assumption to verify, not a finding**: investigate the real Android backup
+lifecycle, SQLite checkpointing and database closing, and whether committed transactions can be lost or a restored
+database become inconsistent. The existing database's Auto Backup configuration is not changed in this phase (recovery
+backups in `noBackupFilesDir` are excluded by location).
