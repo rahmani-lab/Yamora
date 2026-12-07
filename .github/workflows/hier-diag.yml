@@ -1,0 +1,67 @@
+name: Hierarchy diagnostics on an emulator (experiment, never merged)
+
+# Throwaway, read-only diagnostics: runs an instrumented test that exercises the app's real DAOs, repositories and
+# DecksViewModel against ISOLATED in-memory databases, then publishes the text report to a plain branch. No secrets.
+on:
+  push:
+    branches: [ 'experiment/diag-*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-disabled: true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Create the AVD
+        timeout-minutes: 20
+        run: |
+          SDKM=$(find $ANDROID_HOME -name sdkmanager -type f | head -1); AVDM=$(find $ANDROID_HOME -name avdmanager -type f | head -1)
+          IMG="system-images;android-36;google_apis;x86_64"
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" --install "$IMG" "emulator" "platform-tools" 2>&1 | tail -3
+          echo no | "$AVDM" create avd -n ci -k "$IMG" -d pixel_6 --force
+      - name: Boot the emulator
+        timeout-minutes: 20
+        run: |
+          ADB=$ANDROID_HOME/platform-tools/adb
+          export ANDROID_AVD_HOME="$HOME/.config/.android/avd"
+          nohup $ANDROID_HOME/emulator/emulator -avd ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -accel on -memory 3072 > emulator.log 2>&1 &
+          for i in $(seq 1 100); do
+            [ "$($ADB shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { echo "booted"; break; }
+            sleep 6
+          done
+          [ "$($ADB shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] || { tail -30 emulator.log; exit 1; }
+      - name: Build, install and run the diagnostics
+        timeout-minutes: 40
+        run: |
+          chmod +x ./gradlew
+          ADB=$ANDROID_HOME/platform-tools/adb
+          ./gradlew --console=plain --no-build-cache :app:assembleDebug :app:assembleDebugAndroidTest > build.log 2>&1 || { tail -80 build.log; exit 1; }
+          APP=$(find app/build/outputs/apk/debug -name '*.apk' | head -1); TEST=$(find app/build/outputs/apk/androidTest -name '*.apk' | head -1)
+          $ADB install -r -g "$APP"; $ADB install -r -g "$TEST"
+          PKG=com.rahmanilab.yamora.debug
+          $ADB shell am instrument -w -e class com.rahmanilab.yamora.diag.HierarchyDiagnosticsTest $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.log | tail -15
+          mkdir -p out; $ADB pull /sdcard/Android/data/$PKG/files/shots/. out/ >/dev/null || true
+          ls out; cat out/diagnostics.txt || true
+      - name: Publish the report to a plain branch
+        run: |
+          set -e
+          cd out; ls
+          B="shots-${GITHUB_REF_NAME#experiment/}"
+          git init -q -b "$B"; git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git add -A; git commit -q -m "diagnostics for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/$B"
