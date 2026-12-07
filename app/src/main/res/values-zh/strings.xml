@@ -18,17 +18,16 @@
     <string name="nav_settings">设置</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">欢迎使用 Yamora</string>
     <string name="home_welcome_message">添加你的第一张卡片，开始积累词汇。</string>
     <string name="home_welcome_message_general">添加你的第一张卡片，开始学习任何你想学的内容。</string>
     <string name="home_add_card">添加卡片</string>
-    <string name="home_review_ready">你有卡片待复习</string>
-    <string name="home_caught_up">全部复习完毕！</string>
     <string name="home_due">待复习</string>
     <string name="home_new">新卡</string>
     <string name="home_start_review">开始复习</string>
-    <string name="home_reviews_today">今日复习</string>
-    <string name="home_day_streak">连续天数</string>
+    <string name="home_reading_desc">阅读并保存新单词</string>
+    <string name="home_practice_desc">用你的单词练习</string>
+    <string name="home_nothing_to_review">目前没有需要复习的内容</string>
+    <string name="home_loading">加载中…</string>
     <string name="home_smart_practice">智能练习</string>
     <string name="home_language_pairs">语言对</string>
 
@@ -372,7 +371,6 @@
     <!-- Redesign: themes, Study decks tree, review, reader -->
     <string name="action_collapse">收起</string>
     <string name="action_expand">展开</string>
-    <string name="home_daily_progress">今日进度</string>
     <string name="palette_indigo_slate">靛蓝石板灰（默认）</string>
     <string name="palette_indigo">靛蓝现代</string>
     <string name="palette_teal">深青（静心阅读）</string>

@@ -1,0 +1,33 @@
+screenDp=360.0x800.0 density=3.0 fontScale=1.0 layoutDir=0 locale=en_US
+statusBarTopDp=42.666668 navBarBottomDp=24.0 navigation_mode=2 cutoutTopDp=42.666668
+                    android.widget.ImageView | Yamora | clickable=false scrollable=false | dp=[16.0,102.3,120.0,124.7] h=22.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[149.3,89.3,344.0,137.3] h=48.0
+                      android.view.View | Workspaces: Persian → English, Language learning | clickable=false scrollable=false | dp=[149.3,89.3,344.0,137.3] h=48.0
+                      android.widget.TextView | Persian → English | clickable=false scrollable=false | dp=[189.3,93.3,304.0,115.3] h=22.0
+                      android.widget.TextView | Language learning | clickable=false scrollable=false | dp=[189.3,115.3,287.3,133.3] h=18.0
+                    android.widget.TextView | You have cards to review | clickable=false scrollable=false | dp=[16.0,149.3,284.0,185.3] h=36.0
+                        android.view.View | Due, 18 | clickable=false scrollable=false | dp=[32.0,213.3,174.0,291.3] h=78.0
+                        android.widget.TextView | 18 | clickable=false scrollable=false | dp=[48.0,219.3,84.7,263.3] h=44.0
+                        android.widget.TextView | Due | clickable=false scrollable=false | dp=[48.0,263.3,72.3,285.3] h=22.0
+                        android.view.View | New, 6 | clickable=false scrollable=false | dp=[186.0,213.3,328.0,291.3] h=78.0
+                        android.widget.TextView | 6 | clickable=false scrollable=false | dp=[202.0,219.3,220.3,263.3] h=44.0
+                        android.widget.TextView | New | clickable=false scrollable=false | dp=[202.0,263.3,230.0,285.3] h=22.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,303.3,328.0,351.3] h=48.0
+                        android.widget.TextView | Start review | clickable=false scrollable=false | dp=[156.3,316.3,232.0,338.3] h=22.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,379.3,344.0,451.3] h=72.0
+                      android.widget.TextView | Reading | clickable=false scrollable=false | dp=[84.0,391.3,142.7,417.3] h=26.0
+                      android.widget.TextView | Read and save new words | clickable=false scrollable=false | dp=[84.0,417.3,245.7,439.3] h=22.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,463.3,344.0,535.3] h=72.0
+                      android.widget.TextView | Smart Practice | clickable=false scrollable=false | dp=[84.0,475.3,191.0,501.3] h=26.0
+                      android.widget.TextView | Drills from your own words | clickable=false scrollable=false | dp=[84.0,501.3,250.3,523.3] h=22.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,547.3,344.0,595.3] h=48.0
+                      android.widget.TextView | Add a card | clickable=false scrollable=false | dp=[160.3,560.3,228.0,582.3] h=22.0
+                      android.widget.TextView | Home | clickable=false scrollable=false | dp=[17.7,744.0,47.3,760.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[73.3,696.0,139.0,776.0] h=80.0
+                      android.widget.TextView | Decks | clickable=false scrollable=false | dp=[91.0,744.0,121.3,760.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[147.0,696.0,212.7,776.0] h=80.0
+                      android.widget.TextView | Browse | clickable=false scrollable=false | dp=[161.0,744.0,198.3,760.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[220.7,696.0,286.3,776.0] h=80.0
+                      android.widget.TextView | Stats | clickable=false scrollable=false | dp=[240.7,744.0,266.3,760.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[294.3,696.0,360.0,776.0] h=80.0
+                      android.widget.TextView | Settings | clickable=false scrollable=false | dp=[306.7,744.0,347.3,760.0] h=16.0

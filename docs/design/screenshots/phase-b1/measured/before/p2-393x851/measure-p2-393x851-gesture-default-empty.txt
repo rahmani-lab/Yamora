@@ -1,0 +1,2 @@
+screenDp=392.72726x850.9091 density=2.75 fontScale=1.0 layoutDir=0 locale=en_US
+statusBarTopDp=45.454544 navBarBottomDp=24.0 navigation_mode=2 cutoutTopDp=45.454544

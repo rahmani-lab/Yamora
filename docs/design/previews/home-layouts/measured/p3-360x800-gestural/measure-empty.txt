@@ -1,0 +1,2 @@
+density=3.0 screenPx=1080x2400 screenDp=360.0x800.0
+statusBarTopPx=128 (dp 42.666668) navBarBottomPx=72 (dp 24.0) navigation_mode=2

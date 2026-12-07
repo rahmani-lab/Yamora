@@ -61,7 +61,7 @@ P0 = foundation or release-critical issue; P1 = important improvement scheduled 
 
 | Wave | Screens / flows | Key acceptance checks |
 |---|---|---|
-| A — Daily learning | Home; Review/flashcards; rating controls | Clear next action; reveal and ratings work; scheduling and history behavior unchanged; fast, accessible input. |
+| A — Daily learning | **Home (Phase B1: complete, device-approved, see `HOME_SCREEN_PROPOSAL.md` §12.4)**; Review/flashcards; rating controls | Clear next action; reveal and ratings work; scheduling and history behavior unchanged; fast, accessible input. |
 | B — Vocabulary management | Decks; Browse; Add/Edit Card; lookup and card viewer | Capture, search, hierarchy, editing, pronunciation and destructive confirmations remain usable. |
 | C — Applied learning | Smart Practice; Writing Practice; Reader; reading library/books | Clear tasks and feedback; correct/incorrect states; comfortable long reading; offline/AI failure recovery; no lost edits. |
 | D — Progress and trust | Statistics; Settings; workspace; backup/export/import; Help | Clear metric definitions; settings persist; selective backup/restore verified; full localization and clear confirmations. |
@@ -126,8 +126,8 @@ New or changed strings must be localised in all 10 locales, and the live About d
 
 | Item | Candidate | Implement in |
 |---|---|---|
-| Teal small text on Warm Paper soft cards (`accentText`) | `#0F746C` | Phase B, with the components that show small accent text on soft cards (Home, About, shared components) |
-| Terracotta small text on Warm Paper soft cards (`accentText`) | `#BA3E0C` | Phase B (same) |
+| Teal small text on Warm Paper soft cards (`accentText`) | `#0F746C` | **Implemented in Phase B1** (role `accentText`, used on Home); About and the other shared components adopt it in their own phases |
+| Terracotta small text on Warm Paper soft cards (`accentText`) | `#BA3E0C` | **Implemented in Phase B1** (same role) |
 | Light `hard` rating fill (`srs.hard`) | `#CD6A00` | **Phase C** (Review rating buttons) — Phase B if a rating colour appears earlier |
 | Light `good` rating fill (`srs.good`) | `#2D9641` | **Phase C** (same) |
 

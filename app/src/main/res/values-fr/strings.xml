@@ -18,17 +18,16 @@
     <string name="nav_settings">Réglages</string>
 
     <!-- Home -->
-    <string name="home_welcome_title">Bienvenue dans Yamora</string>
     <string name="home_welcome_message">Ajoutez votre première carte pour commencer à enrichir votre vocabulaire.</string>
     <string name="home_welcome_message_general">Ajoutez votre première carte pour apprendre tout ce que vous voulez.</string>
     <string name="home_add_card">Ajouter une carte</string>
-    <string name="home_review_ready">Vous avez des cartes à réviser</string>
-    <string name="home_caught_up">Tout est à jour !</string>
     <string name="home_due">À réviser</string>
     <string name="home_new">Nouvelles</string>
     <string name="home_start_review">Commencer la révision</string>
-    <string name="home_reviews_today">Révisions aujourd\'hui</string>
-    <string name="home_day_streak">Jours d\'affilée</string>
+    <string name="home_reading_desc">Lisez et enregistrez des mots</string>
+    <string name="home_practice_desc">Exercices avec vos mots</string>
+    <string name="home_nothing_to_review">Rien à réviser pour le moment</string>
+    <string name="home_loading">Chargement…</string>
     <string name="home_smart_practice">Pratique intelligente</string>
     <string name="home_language_pairs">Paires de langues</string>
 
@@ -373,7 +372,6 @@
     <!-- Redesign: themes, Study decks tree, review, reader -->
     <string name="action_collapse">Réduire</string>
     <string name="action_expand">Développer</string>
-    <string name="home_daily_progress">Progression du jour</string>
     <string name="palette_indigo_slate">Indigo ardoise (par défaut)</string>
     <string name="palette_indigo">Indigo moderne</string>
     <string name="palette_teal">Bleu-vert profond (lecture calme)</string>

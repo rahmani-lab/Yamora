@@ -33,6 +33,16 @@ object YamoraStatusTokens {
 }
 
 /**
+ * Small accent text on the Warm Paper soft card. Teal (#0F766E, 4.44:1) and Terracotta (#C2410C, 4.20:1)
+ * fall just short of 4.5:1 there, so the `accentText` role uses these approved, slightly deeper values
+ * for that one palette × surface pairing. Everywhere else `accentText` equals the accent.
+ */
+object YamoraAccentText {
+    val tealOnWarmPaper = Color(0xFF0F746C)
+    val terracottaOnWarmPaper = Color(0xFFBA3E0C)
+}
+
+/**
  * Indigo Mist's neutral tones for one concrete surface mode. Backgrounds and surfaces stay those of
  * the user's surface mode; Indigo Mist only refines the soft card tier, the text and the borders.
  */
