@@ -170,6 +170,9 @@
     <string name="settings_restore_choice_message">合并会把备份中的卡片添加到现有数据并跳过重复项。替换会先删除所有当前的卡组、卡片和学习记录。</string>
     <string name="settings_restore_merge">合并</string>
     <string name="settings_restore_replace">替换</string>
+    <string name="settings_restore_empty_title">空备份</string>
+    <string name="settings_restore_empty_message">此备份不包含任何卡组、卡片或阅读书籍。恢复它将永久删除你当前的所有卡组、卡片和学习记录，并使应用变为空白。</string>
+    <string name="settings_restore_empty_confirm">全部删除并恢复</string>
 
     <!-- Dictionary source -->
     <string name="settings_dictionary">词典</string>

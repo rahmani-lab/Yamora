@@ -26,7 +26,7 @@ Persian (`fa`) for the same keys: `home_reading_desc` = خواندن متن و �
 
 | Locale | Status |
 |---|---|
-| `fa` | `home_nothing_to_review`, `home_loading`: approved. Descriptions: decision pending (section 1). |
+| `fa` | Home: all four strings approved (section 1). Restore strings (section 4): draft. |
 | `de` | Draft: native-speaker review outstanding |
 | `es` | Draft: native-speaker review outstanding |
 | `fr` | Draft: native-speaker review outstanding |
@@ -36,5 +36,18 @@ Persian (`fa`) for the same keys: `home_reading_desc` = خواندن متن و �
 | `zh` | Draft: native-speaker review outstanding |
 | `ar` | Draft: native-speaker review outstanding |
 | `en` | Source language |
+
+## 4. B2.0.1 restore strings (drafts in every locale except `en`)
+
+Added with the atomic-restore hotfix: the confirmation shown before restoring a backup that contains no learning data.
+
+| Key | en |
+|---|---|
+| `settings_restore_empty_title` | Empty backup |
+| `settings_restore_empty_message` | This backup contains no decks, cards or reading books. Restoring it will permanently delete all your current decks, cards and learning history and leave the app empty. |
+| `settings_restore_empty_confirm` | Delete everything and restore |
+
+The other nine locales are in `values-*/strings.xml` and use each locale's existing term for "deck"; all need
+native-speaker review (Persian included).
 
 Any new strings proposed by later phases are listed in their proposal documents and added here once implemented.

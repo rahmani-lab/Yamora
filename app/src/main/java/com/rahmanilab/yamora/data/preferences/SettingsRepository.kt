@@ -27,11 +27,15 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
  * DataStore-backed store for [AppSettings] plus a couple of internal bookkeeping values (the
  * one-time seed flag and the per-day "new cards studied" counter used to enforce the daily limit).
  */
-class SettingsRepository(private val context: Context) {
+class SettingsRepository(
+    context: Context,
+    /** The preference store; the app always uses the default. Tests pass an isolated one. */
+    private val store: DataStore<Preferences> = context.dataStore
+) {
 
-    val settings: Flow<AppSettings> = context.dataStore.data.map { it.toAppSettings() }
+    val settings: Flow<AppSettings> = store.data.map { it.toAppSettings() }
 
-    suspend fun current(): AppSettings = context.dataStore.data.first().toAppSettings()
+    suspend fun current(): AppSettings = store.data.first().toAppSettings()
 
     suspend fun setThemeMode(mode: ThemeMode) = edit { it[Keys.THEME] = mode.name }
     suspend fun setBrandPalette(palette: BrandPalette) = edit { it[Keys.PALETTE] = palette.name }
@@ -55,74 +59,74 @@ class SettingsRepository(private val context: Context) {
 
     // --- active language pair (global workspace) ---
 
-    val activePairId: Flow<Long> = context.dataStore.data.map { it[Keys.ACTIVE_PAIR] ?: 1L }
+    val activePairId: Flow<Long> = store.data.map { it[Keys.ACTIVE_PAIR] ?: 1L }
 
-    suspend fun currentActivePairId(): Long = context.dataStore.data.first()[Keys.ACTIVE_PAIR] ?: 1L
+    suspend fun currentActivePairId(): Long = store.data.first()[Keys.ACTIVE_PAIR] ?: 1L
 
     suspend fun setActivePairId(id: Long) = edit { it[Keys.ACTIVE_PAIR] = id }
 
     // --- AI auto-fill provider selection (the key itself lives in SecureKeyStore) ---
 
-    val aiProviderName: Flow<String> = context.dataStore.data.map { it[Keys.AI_PROVIDER] ?: "GEMINI" }
+    val aiProviderName: Flow<String> = store.data.map { it[Keys.AI_PROVIDER] ?: "GEMINI" }
 
     suspend fun currentAiProviderName(): String =
-        context.dataStore.data.first()[Keys.AI_PROVIDER] ?: "GEMINI"
+        store.data.first()[Keys.AI_PROVIDER] ?: "GEMINI"
 
     suspend fun setAiProviderName(name: String) = edit { it[Keys.AI_PROVIDER] = name }
 
     // --- Dictionary source for auto-fill definitions/pronunciation ---
 
     val dictionarySourceName: Flow<String> =
-        context.dataStore.data.map { it[Keys.DICTIONARY_SOURCE] ?: "FREE_DICTIONARY" }
+        store.data.map { it[Keys.DICTIONARY_SOURCE] ?: "FREE_DICTIONARY" }
 
     suspend fun currentDictionarySourceName(): String =
-        context.dataStore.data.first()[Keys.DICTIONARY_SOURCE] ?: "FREE_DICTIONARY"
+        store.data.first()[Keys.DICTIONARY_SOURCE] ?: "FREE_DICTIONARY"
 
     suspend fun setDictionarySourceName(name: String) = edit { it[Keys.DICTIONARY_SOURCE] = name }
 
     // --- Smart Practice styles (custom prompt templates + active selection) ---
 
     val customPracticeStylesJson: Flow<String> =
-        context.dataStore.data.map { it[Keys.PRACTICE_STYLES] ?: "" }
+        store.data.map { it[Keys.PRACTICE_STYLES] ?: "" }
 
     suspend fun currentCustomPracticeStylesJson(): String =
-        context.dataStore.data.first()[Keys.PRACTICE_STYLES] ?: ""
+        store.data.first()[Keys.PRACTICE_STYLES] ?: ""
 
     suspend fun setCustomPracticeStylesJson(json: String) = edit { it[Keys.PRACTICE_STYLES] = json }
 
     val activePracticeStyleId: Flow<String> =
-        context.dataStore.data.map { it[Keys.ACTIVE_PRACTICE_STYLE] ?: "" }
+        store.data.map { it[Keys.ACTIVE_PRACTICE_STYLE] ?: "" }
 
     suspend fun currentActivePracticeStyleId(): String =
-        context.dataStore.data.first()[Keys.ACTIVE_PRACTICE_STYLE] ?: ""
+        store.data.first()[Keys.ACTIVE_PRACTICE_STYLE] ?: ""
 
     suspend fun setActivePracticeStyleId(id: String) = edit { it[Keys.ACTIVE_PRACTICE_STYLE] = id }
 
     // --- Master switch for every cloud AI feature (default on) ---
 
-    val aiEnabled: Flow<Boolean> = context.dataStore.data.map { it[Keys.AI_ENABLED] ?: true }
+    val aiEnabled: Flow<Boolean> = store.data.map { it[Keys.AI_ENABLED] ?: true }
 
-    suspend fun currentAiEnabled(): Boolean = context.dataStore.data.first()[Keys.AI_ENABLED] ?: true
+    suspend fun currentAiEnabled(): Boolean = store.data.first()[Keys.AI_ENABLED] ?: true
 
     suspend fun setAiEnabled(enabled: Boolean) = edit { it[Keys.AI_ENABLED] = enabled }
 
     // --- AI model per provider, and the optional fallback provider ---
 
     fun aiModel(providerName: String): Flow<String> =
-        context.dataStore.data.map { it[modelKey(providerName)] ?: "" }
+        store.data.map { it[modelKey(providerName)] ?: "" }
 
     suspend fun currentAiModel(providerName: String): String =
-        context.dataStore.data.first()[modelKey(providerName)] ?: ""
+        store.data.first()[modelKey(providerName)] ?: ""
 
     suspend fun setAiModel(providerName: String, model: String) = edit {
         if (model.isBlank()) it.remove(modelKey(providerName)) else it[modelKey(providerName)] = model.trim()
     }
 
     val aiFallbackProviderName: Flow<String> =
-        context.dataStore.data.map { it[Keys.AI_FALLBACK] ?: "" }
+        store.data.map { it[Keys.AI_FALLBACK] ?: "" }
 
     suspend fun currentAiFallbackProviderName(): String =
-        context.dataStore.data.first()[Keys.AI_FALLBACK] ?: ""
+        store.data.first()[Keys.AI_FALLBACK] ?: ""
 
     suspend fun setAiFallbackProviderName(name: String) = edit {
         if (name.isBlank()) it.remove(Keys.AI_FALLBACK) else it[Keys.AI_FALLBACK] = name
@@ -133,84 +137,127 @@ class SettingsRepository(private val context: Context) {
     // --- Writing & Grammar prompts (separate from the vocabulary Smart Practice styles) ---
 
     val customWritingPromptsJson: Flow<String> =
-        context.dataStore.data.map { it[Keys.WRITING_PROMPTS] ?: "" }
+        store.data.map { it[Keys.WRITING_PROMPTS] ?: "" }
 
     suspend fun currentCustomWritingPromptsJson(): String =
-        context.dataStore.data.first()[Keys.WRITING_PROMPTS] ?: ""
+        store.data.first()[Keys.WRITING_PROMPTS] ?: ""
 
     suspend fun setCustomWritingPromptsJson(json: String) = edit { it[Keys.WRITING_PROMPTS] = json }
 
     val activeWritingPromptId: Flow<String> =
-        context.dataStore.data.map { it[Keys.ACTIVE_WRITING_PROMPT] ?: "" }
+        store.data.map { it[Keys.ACTIVE_WRITING_PROMPT] ?: "" }
 
     suspend fun currentActiveWritingPromptId(): String =
-        context.dataStore.data.first()[Keys.ACTIVE_WRITING_PROMPT] ?: ""
+        store.data.first()[Keys.ACTIVE_WRITING_PROMPT] ?: ""
 
     suspend fun setActiveWritingPromptId(id: String) = edit { it[Keys.ACTIVE_WRITING_PROMPT] = id }
 
     // --- Cross-workspace saving: the vocabulary deck words were last saved to ---
 
     suspend fun currentLastVocabularyDeckId(): Long =
-        context.dataStore.data.first()[Keys.LAST_VOCAB_DECK] ?: -1L
+        store.data.first()[Keys.LAST_VOCAB_DECK] ?: -1L
 
     suspend fun setLastVocabularyDeckId(id: Long) = edit { it[Keys.LAST_VOCAB_DECK] = id }
 
     // --- Quick Word Lookup (IN_APP | SYSTEM_WIDE) ---
 
     val quickLookupModeName: Flow<String> =
-        context.dataStore.data.map { it[Keys.QUICK_LOOKUP] ?: "IN_APP" }
+        store.data.map { it[Keys.QUICK_LOOKUP] ?: "IN_APP" }
 
     suspend fun currentQuickLookupModeName(): String =
-        context.dataStore.data.first()[Keys.QUICK_LOOKUP] ?: "IN_APP"
+        store.data.first()[Keys.QUICK_LOOKUP] ?: "IN_APP"
 
     suspend fun setQuickLookupModeName(name: String) = edit { it[Keys.QUICK_LOOKUP] = name }
 
     // --- Add-card convenience: the deck the user last added a card to ---
 
-    suspend fun currentLastDeckId(): Long = context.dataStore.data.first()[Keys.LAST_DECK] ?: -1L
+    suspend fun currentLastDeckId(): Long = store.data.first()[Keys.LAST_DECK] ?: -1L
 
     suspend fun setLastDeckId(id: Long) = edit { it[Keys.LAST_DECK] = id }
 
     // --- Decks excluded from global (all-decks) review and practice ---
 
-    val excludedDeckIds: Flow<Set<Long>> =
-        context.dataStore.data.map { prefs -> prefs[Keys.EXCLUDED_DECKS].toDeckIds() }
+    //
+    // Deck ids only mean something for the database they were saved with. A full restore replaces that database, so the
+    // stored exclusions are invalid from the moment a restore starts until it is settled (see the full-restore section
+    // below): while the marker is set they are ignored, never applied to the restored decks.
 
-    suspend fun currentExcludedDeckIds(): Set<Long> =
-        context.dataStore.data.first()[Keys.EXCLUDED_DECKS].toDeckIds()
+    val excludedDeckIds: Flow<Set<Long>> = store.data.map { it.validExcludedDeckIds() }
+
+    suspend fun currentExcludedDeckIds(): Set<Long> = store.data.first().validExcludedDeckIds()
 
     suspend fun setDeckIncludedInGlobal(deckId: Long, included: Boolean) = edit { prefs ->
-        val current = prefs[Keys.EXCLUDED_DECKS].toDeckIds().toMutableSet()
+        val current = prefs.validExcludedDeckIds().toMutableSet()
         if (included) current.remove(deckId) else current.add(deckId)
         prefs[Keys.EXCLUDED_DECKS] = current.map { it.toString() }.toSet()
+        prefs.remove(Keys.FULL_RESTORE_PENDING)
     }
 
     /** Include/exclude many decks at once (a parent deck and all its descendants). */
     suspend fun setDecksIncludedInGlobal(deckIds: Collection<Long>, included: Boolean) = edit { prefs ->
-        val current = prefs[Keys.EXCLUDED_DECKS].toDeckIds().toMutableSet()
+        val current = prefs.validExcludedDeckIds().toMutableSet()
         if (included) current.removeAll(deckIds.toSet()) else current.addAll(deckIds)
         prefs[Keys.EXCLUDED_DECKS] = current.map { it.toString() }.toSet()
+        prefs.remove(Keys.FULL_RESTORE_PENDING)
     }
+
+    private fun Preferences.validExcludedDeckIds(): Set<Long> =
+        if (this[Keys.FULL_RESTORE_PENDING] == true) emptySet() else this[Keys.EXCLUDED_DECKS].toDeckIds()
 
     private fun Set<String>?.toDeckIds(): Set<Long> =
         this.orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
 
+    // --- Full database restore (ImportExportRepository.restoreBackupJson) ---
+
+    /** Before the restore transaction: from now on the stored deck exclusions are ignored. */
+    suspend fun beginFullRestore() = edit { it[Keys.FULL_RESTORE_PENDING] = true }
+
+    /** The restore did not commit (failure or cancellation): the old database and its exclusions stay valid. */
+    suspend fun abortFullRestore() = edit { it.remove(Keys.FULL_RESTORE_PENDING) }
+
+    /**
+     * The restore committed: in **one** atomic preference write, drop the exclusions of the replaced database, switch to
+     * the restored workspace and clear the marker. If this write fails the marker stays, so the old exclusions remain
+     * ignored, and [recoverInterruptedFullRestore] finishes the job at the next launch.
+     */
+    suspend fun completeFullRestore(activePairId: Long) = edit {
+        it.remove(Keys.EXCLUDED_DECKS)
+        it[Keys.ACTIVE_PAIR] = activePairId
+        it.remove(Keys.FULL_RESTORE_PENDING)
+    }
+
+    /**
+     * At launch: a marker left behind means a restore's preference step did not finish. Whether or not that restore
+     * committed cannot be known here, so the exclusions are dropped (the safe direction: every deck takes part in
+     * review again; no learning data is affected). Returns whether anything was recovered.
+     */
+    suspend fun recoverInterruptedFullRestore(): Boolean {
+        if (store.data.first()[Keys.FULL_RESTORE_PENDING] != true) return false
+        edit {
+            it.remove(Keys.EXCLUDED_DECKS)
+            it.remove(Keys.FULL_RESTORE_PENDING)
+        }
+        return true
+    }
+
+    suspend fun isFullRestorePending(): Boolean = store.data.first()[Keys.FULL_RESTORE_PENDING] == true
+
     // --- one-time database seeding flag ---
 
-    suspend fun isSeeded(): Boolean = context.dataStore.data.first()[Keys.SEEDED] ?: false
+    suspend fun isSeeded(): Boolean = store.data.first()[Keys.SEEDED] ?: false
 
     suspend fun markSeeded() = edit { it[Keys.SEEDED] = true }
 
     // --- daily "new cards studied" counter (resets automatically each day) ---
 
     suspend fun newCardsStudiedToday(todayEpochDay: Long): Int {
-        val prefs = context.dataStore.data.first()
+        val prefs = store.data.first()
         val storedDay = prefs[Keys.NEW_STUDIED_DAY] ?: -1L
         return if (storedDay == todayEpochDay) prefs[Keys.NEW_STUDIED_COUNT] ?: 0 else 0
     }
 
     fun newCardsStudiedTodayFlow(todayEpochDay: Long): Flow<Int> =
-        context.dataStore.data.map { prefs ->
+        store.data.map { prefs ->
             val storedDay = prefs[Keys.NEW_STUDIED_DAY] ?: -1L
             if (storedDay == todayEpochDay) prefs[Keys.NEW_STUDIED_COUNT] ?: 0 else 0
         }
@@ -226,7 +273,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
-        context.dataStore.edit(block)
+        store.edit(block)
     }
 
     private fun Preferences.toAppSettings() = AppSettings(
@@ -278,6 +325,7 @@ class SettingsRepository(private val context: Context) {
         val QUICK_LOOKUP = stringPreferencesKey("quick_lookup_mode")
         val LAST_DECK = longPreferencesKey("last_deck_id")
         val EXCLUDED_DECKS = stringSetPreferencesKey("excluded_deck_ids")
+        val FULL_RESTORE_PENDING = booleanPreferencesKey("full_restore_pending")
         val DICTIONARY_SOURCE = stringPreferencesKey("dictionary_source")
     }
 }

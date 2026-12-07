@@ -27,13 +27,16 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Every test gets its own **in-memory** Room database and the app's real DAOs, repositories and
  * [DecksViewModel]. Nothing here opens the app's database file. The app's settings are **only read**
  * (the active workspace id, daily limits and excluded decks used by [ReviewRepository]); tests create
- * their decks in the currently active workspace so the real code paths see them. No test writes settings.
+ * their decks in the currently active workspace so the real code paths see them. No test writes the app's settings;
+ * tests that must write settings pass an isolated store (`testsupport.IsolatedSettings`).
  */
-class HierarchyTestEnv : AutoCloseable {
+class HierarchyTestEnv(
+    /** The app's settings (read only) by default; restore tests pass an isolated store they may write. */
+    val settings: SettingsRepository = SettingsRepository(ApplicationProvider.getApplicationContext<YamoraApplication>())
+) : AutoCloseable {
 
     val ctx: YamoraApplication get() = ApplicationProvider.getApplicationContext()
     val db: YamoraDatabase = Room.inMemoryDatabaseBuilder(ctx, YamoraDatabase::class.java).allowMainThreadQueries().build()
-    val settings = SettingsRepository(ctx)
     val decks = DeckRepository(db.deckDao())
     val cards = CardRepository(db)
     val bundle = BundleRepository(db, cards, decks, settings)

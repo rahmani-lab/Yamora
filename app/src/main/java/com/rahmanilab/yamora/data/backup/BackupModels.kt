@@ -99,5 +99,10 @@ data class ImportResult(
     val imported: Int,
     val skipped: Int,
     val message: String,
-    val success: Boolean = true
+    val success: Boolean = true,
+    /**
+     * Full restore only: the file is a valid backup that holds no learning data, so restoring it would leave an empty
+     * database. Nothing was changed; the caller must ask the user and call again with `allowEmptyBackup = true`.
+     */
+    val needsEmptyBackupConfirmation: Boolean = false
 )

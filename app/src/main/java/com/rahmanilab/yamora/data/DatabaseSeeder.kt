@@ -21,6 +21,9 @@ class DatabaseSeeder(
     suspend fun seedIfNeeded() {
         // Always make sure a language pair exists and is active.
         val pair = languagePairRepository.ensureDefault()
+        // Finish a full restore whose last preference step was interrupted, and never stay on a missing workspace.
+        settingsRepository.recoverInterruptedFullRestore()
+        languagePairRepository.ensureActivePairValid()
 
         if (settingsRepository.isSeeded()) return
         if (deckRepository.deckCount() > 0) {

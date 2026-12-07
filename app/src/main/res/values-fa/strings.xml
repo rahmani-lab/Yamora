@@ -171,6 +171,9 @@
     <string name="settings_restore_choice_message">ادغام، کارت‌های پشتیبان را به داده‌های فعلی اضافه می‌کند و موارد تکراری را رد می‌کند. جایگزینی، ابتدا همهٔ دسته‌ها، کارت‌ها و تاریخچهٔ فعلی را حذف می‌کند.</string>
     <string name="settings_restore_merge">ادغام</string>
     <string name="settings_restore_replace">جایگزینی</string>
+    <string name="settings_restore_empty_title">پشتیبان خالی</string>
+    <string name="settings_restore_empty_message">این پشتیبان هیچ دسته، کارت یا کتاب خواندنی ندارد. بازیابی آن همهٔ دسته‌ها، کارت‌ها و سابقهٔ یادگیری فعلی شما را برای همیشه حذف می‌کند و برنامه را خالی می‌گذارد.</string>
+    <string name="settings_restore_empty_confirm">حذف همه و بازیابی</string>
 
     <!-- Dictionary source -->
     <string name="settings_dictionary">واژه‌نامه</string>

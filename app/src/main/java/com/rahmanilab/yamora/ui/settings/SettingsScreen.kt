@@ -177,6 +177,7 @@ fun SettingsScreen(
     val resolver = context.contentResolver
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingRestore by remember { mutableStateOf<Uri?>(null) }
+    val pendingEmptyRestore by viewModel.pendingEmptyRestore.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
@@ -873,6 +874,24 @@ fun SettingsScreen(
                     viewModel.restoreBackup(resolver, uri)
                     pendingRestore = null
                 }) { Text(stringResource(R.string.settings_restore_replace)) }
+            }
+        )
+    }
+
+    // A valid backup that holds no learning data: restoring it empties the database, so it needs its own explicit
+    // confirmation. Cancel is the default; nothing has been changed yet.
+    pendingEmptyRestore?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissEmptyRestore() },
+            title = { Text(stringResource(R.string.settings_restore_empty_title)) },
+            text = { Text(stringResource(R.string.settings_restore_empty_message)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.dismissEmptyRestore() }) { Text(stringResource(R.string.action_cancel)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.restoreBackup(resolver, uri, allowEmptyBackup = true) }) {
+                    Text(stringResource(R.string.settings_restore_empty_confirm))
+                }
             }
         )
     }
