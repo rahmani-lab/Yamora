@@ -44,7 +44,7 @@ class AtomicMergeTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
-    private class Rig(val env: HierarchyTestEnv, val dir: File) {
+    private inner class Rig(val env: HierarchyTestEnv, val dir: File) {
         val store = RecoveryBackupStore(dir, FullBackupJson, AndroidFileSync::syncDirectory)
         val repo = ImportExportRepository(env.db, env.decks, env.cards, env.settings, store)
         fun snapshot() = DatabaseSnapshot.take(env.db.openHelper.readableDatabase)
