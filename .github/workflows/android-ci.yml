@@ -53,6 +53,17 @@ jobs:
       - name: Unit tests, lint and assemble (debug)
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue --stacktrace --no-build-cache
 
+      # app/schemas holds the committed Room schema files (migration tests are built on them). The build above
+      # regenerates them; any difference means an entity changed without its schema being committed, or a hand edit.
+      - name: Room schema files are committed and up to date
+        run: |
+          git add --intent-to-add app/schemas
+          if ! git diff --exit-code --stat -- app/schemas; then
+            echo "::error::app/schemas differs from the schema the build generates. Commit the regenerated files."
+            git diff -- app/schemas | head -200
+            exit 1
+          fi
+
       - name: Upload lint and test reports
         if: failure()
         uses: actions/upload-artifact@v7

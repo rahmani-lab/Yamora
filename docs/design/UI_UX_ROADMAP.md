@@ -76,7 +76,7 @@ UI; no temporary two-level UI. Phases, each a separate reviewed PR with a verifi
 
 | Phase | Scope | Status |
 |---|---|---|
-| B2.0 | Room v9 schema baseline; permanent integrity diagnostics and regression tests | **next** |
+| B2.0 | Room v9 schema baseline; permanent integrity diagnostics and regression tests | **in review** (see `docs/engineering/HIERARCHY_BASELINE.md`) |
 | B2.1 | Iterative, cycle-safe tree domain engine | planned |
 | B2.2 | Subtree-aware repository operations (study, delete, move, validation; recursive CTEs) | planned |
 | B2.3 | v9 → v10 repair + self-FK migration; minimum import/restore validation | planned |
@@ -85,6 +85,7 @@ UI; no temporary two-level UI. Phases, each a separate reviewed PR with a verifi
 | B2.6 | Hierarchy-aware import/export, previews, resource safeguards | planned |
 | B2.7 | Integration, migration, performance and device validation | planned |
 
+Every hierarchy and migration PR needs a green instrumented run on API 26 and API 36 on its final head (review rule).
 Decisions, semantics, dependent-entity impact and testing requirements: [`HIERARCHICAL_DECKS_CONSULTATION.md`](HIERARCHICAL_DECKS_CONSULTATION.md) §11.
 Decks design decisions D1–D15: [`DECKS_SCREEN_PROPOSAL.md`](DECKS_SCREEN_PROPOSAL.md) §8. Persian Home descriptions: shortened texts kept
 ([`LOCALIZATION_REVIEW_OUTSTANDING.md`](LOCALIZATION_REVIEW_OUTSTANDING.md) §1).
