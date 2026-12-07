@@ -111,6 +111,12 @@ Android CI (`android-ci.yml`) does not reuse Gradle build-cache outputs (`--no-b
 are unchanged, pull requests keep the read-only token and `cache-read-only` caching, and local developer builds still use
 the local build cache (`org.gradle.caching=true`).
 
+The instrumented-test workflow (`android-instrumented.yml`) follows the same rules: `--no-build-cache` on every Gradle
+invocation, `caches/build-cache-1` excluded, `contents: read` only, no secrets. Its dependency cache is written only by
+runs on `main` (`cache-read-only: ${{ github.ref != 'refs/heads/main' }}`, as in Android CI); pull requests, forks and
+other refs only read. This lets the test runner's own artifacts (resolved only by `connectedDebugAndroidTest`) come from
+the cache instead of Maven Central, whose rate limits (HTTP 429) caused failed runs.
+
 This is **defence in depth, not a confirmed fix** for the Kotlin Gradle plugin advisory GHSA-r937-wjx7-w2jp
 (CVE-2026-53914). The advisory does not say which cache it concerns, so it may also involve Kotlin's own incremental
 files under `build/`, which this setting does not control. The actual fix is Kotlin >= 2.4.20 in the later toolchain
