@@ -175,6 +175,9 @@
     <string name="settings_restore_choice_message">الدمج يضيف بطاقات النسخة الاحتياطية إلى بياناتك الحالية ويتخطى المكرر. الاستبدال يحذف أولًا كل المجموعات والبطاقات والسجل الحالية.</string>
     <string name="settings_restore_merge">دمج</string>
     <string name="settings_restore_replace">استبدال</string>
+    <string name="settings_restore_empty_title">نسخة احتياطية فارغة</string>
+    <string name="settings_restore_empty_message">لا تحتوي هذه النسخة الاحتياطية على مجموعات أو بطاقات أو كتب قراءة. استعادتها ستحذف نهائيًا جميع مجموعاتك وبطاقاتك وسجل تعلّمك الحالي وتترك التطبيق فارغًا.</string>
+    <string name="settings_restore_empty_confirm">احذف كل شيء واستعد</string>
 
     <!-- Dictionary source -->
     <string name="settings_dictionary">القاموس</string>

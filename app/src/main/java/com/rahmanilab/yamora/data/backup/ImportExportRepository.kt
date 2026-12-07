@@ -1,16 +1,24 @@
 package com.rahmanilab.yamora.data.backup
 
+import androidx.annotation.VisibleForTesting
 import androidx.room.withTransaction
 import com.rahmanilab.yamora.data.local.YamoraDatabase
 import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.data.local.entity.LanguagePairEntity
 import com.rahmanilab.yamora.data.local.relation.CardWithDetails
+import com.rahmanilab.yamora.data.preferences.SettingsRepository
 import com.rahmanilab.yamora.data.repository.CardRepository
 import com.rahmanilab.yamora.data.repository.DeckRepository
 import com.rahmanilab.yamora.domain.model.CardType
 import com.rahmanilab.yamora.domain.model.Example
 import com.rahmanilab.yamora.domain.model.WorkspaceMode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -25,7 +33,7 @@ class ImportExportRepository(
     private val db: YamoraDatabase,
     private val deckRepository: DeckRepository,
     private val cardRepository: CardRepository,
-    private val settingsRepository: com.rahmanilab.yamora.data.preferences.SettingsRepository
+    private val settingsRepository: SettingsRepository
 ) {
 
     private val json = Json {
@@ -281,31 +289,151 @@ class ImportExportRepository(
         return added
     }
 
-    /** Wipes the database and replaces it with the contents of a full backup file. */
-    suspend fun restoreBackupJson(text: String): ImportResult {
-        val backup = runCatching { json.decodeFromString<BackupData>(text) }.getOrNull()
-            ?: return ImportResult(0, 0, "Could not parse the backup file.", success = false)
+    /** A point in [restoreBackupJson], reported to [restoreObserver]. */
+    enum class RestoreStage {
+        /** Inside the transaction, before anything is deleted. */
+        STARTED,
+        /** Every table emptied (still inside the transaction). */
+        CLEARED,
+        LANGUAGE_PAIRS, DECKS, CARDS, TAGS, CARD_TAGS, CARD_LINKS, SCHEDULES, REVIEW_LOGS, READING_BOOKS,
+        /** The last insert; only the commit follows. */
+        READING_CHAPTERS,
+        /** After the commit, before the preference step. */
+        COMMITTED
+    }
+
+    /**
+     * Test seam only: called at each [RestoreStage], so tests can inject a failure or a cancellation at a precise point
+     * and prove the outcome. Always null in the app.
+     */
+    @VisibleForTesting
+    internal var restoreObserver: (suspend (RestoreStage) -> Unit)? = null
+
+    /**
+     * Replaces the whole database with the contents of a full backup file — **atomically**.
+     *
+     * 1. The file must be recognisable as a full backup ([checkFullBackup]: not `{}`, not unrelated JSON, not a card
+     *    export or selective export, a supported format version) and consistent ([restoreProblems]). Otherwise nothing
+     *    is touched.
+     * 2. A backup without learning data is only restored when [allowEmptyBackup] is set (after the user confirmed);
+     *    otherwise the result asks for that confirmation and nothing is touched.
+     * 3. The stored deck exclusions are marked invalid ([SettingsRepository.beginFullRestore]); if even that fails, the
+     *    restore stops here.
+     * 4. Emptying every table and inserting the backup happen in **one** transaction. Cancellation is honoured only at
+     *    checkpoints *before* the commit; the transaction itself always runs to its end (commit or rollback), so its
+     *    outcome is known exactly. Any failure or cancellation rolls everything back and restores the exclusions.
+     * 5. After the commit, one atomic preference write drops the old exclusions and switches to the restored workspace.
+     *    A committed restore is always reported as a success — also when that write fails (the marker then keeps the
+     *    old exclusions ignored, and the next launch finishes the step).
+     *
+     * Failures return an unsuccessful [ImportResult] stating that the current data was not changed; cancellation before
+     * the commit is rethrown.
+     */
+    suspend fun restoreBackupJson(text: String, allowEmptyBackup: Boolean = false): ImportResult {
+        val backup = when (val check = checkFullBackup(text, json)) {
+            is FullBackupCheck.Invalid -> return ImportResult(0, 0, "${check.reason} Your current data was not changed.", success = false)
+            is FullBackupCheck.Valid -> check.backup
+        }
+        val problems = backup.restoreProblems()
+        if (problems.isNotEmpty()) {
+            return ImportResult(
+                0, 0,
+                "This backup can't be restored: ${problems.joinToString("; ")}. Your current data was not changed.",
+                success = false
+            )
+        }
+        if (!backup.hasLearningData && !allowEmptyBackup) {
+            return ImportResult(
+                0, 0,
+                "This backup contains no decks, cards or reading books. Restoring it would delete all your current data.",
+                success = false,
+                needsEmptyBackupConfirmation = true
+            )
+        }
 
         // Guarantee at least one language pair so restored decks always have a valid workspace.
         val pairs = backup.languagePairs.ifEmpty {
             listOf(LanguagePairEntity(id = 1, sourceCode = "fa", targetCode = "en", createdAt = System.currentTimeMillis()))
         }
-        db.clearAllTables()
-        db.withTransaction {
-            db.languagePairDao().insertAll(pairs)
-            db.deckDao().insertAll(backup.decks)
-            db.cardDao().insertAll(backup.cards)
-            db.tagDao().insertAllTags(backup.tags)
-            db.tagDao().insertAllCrossRefs(backup.cardTags)
-            db.cardLinkDao().insertAll(backup.cardLinks)
-            db.cardScheduleDao().insertAll(backup.schedules)
-            db.reviewLogDao().insertAll(backup.reviewLogs)
-            // Books before chapters: chapters have a foreign key to their book.
-            db.readingDao().insertAllBooks(backup.readingBooks)
-            db.readingDao().insertAllChapters(backup.readingChapters)
+        val caller = currentCoroutineContext()[Job]
+        return withContext(NonCancellable) { replaceDatabase(backup, pairs, caller) }
+    }
+
+    /** Steps 3–5 of [restoreBackupJson]; runs non-cancellably and checks [caller] only before the commit. */
+    private suspend fun replaceDatabase(backup: BackupData, pairs: List<LanguagePairEntity>, caller: Job?): ImportResult {
+        val observe = restoreObserver
+        val notChanged = "Your current data was not changed."
+        try {
+            caller?.ensureActive()
+            settingsRepository.beginFullRestore()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e // nothing written that matters: the marker only hides exclusions
+            return ImportResult(0, 0, "Restore failed: the app's settings could not be saved. $notChanged", success = false)
         }
-        settingsRepository.setActivePairId(pairs.first().id)
-        return ImportResult(backup.cards.size, 0, "Restored ${backup.cards.size} card(s) from backup.")
+
+        val failure: Exception? = try {
+            db.withTransaction {
+                suspend fun step(stage: RestoreStage) {
+                    observe?.invoke(stage)
+                    caller?.ensureActive() // honour cancellation only before the commit
+                }
+                step(RestoreStage.STARTED)
+                clearAllTablesInCurrentTransaction()
+                step(RestoreStage.CLEARED)
+                db.languagePairDao().insertAll(pairs)
+                step(RestoreStage.LANGUAGE_PAIRS)
+                db.deckDao().insertAll(backup.decks)
+                step(RestoreStage.DECKS)
+                db.cardDao().insertAll(backup.cards)
+                step(RestoreStage.CARDS)
+                db.tagDao().insertAllTags(backup.tags)
+                step(RestoreStage.TAGS)
+                db.tagDao().insertAllCrossRefs(backup.cardTags)
+                step(RestoreStage.CARD_TAGS)
+                db.cardLinkDao().insertAll(backup.cardLinks)
+                step(RestoreStage.CARD_LINKS)
+                db.cardScheduleDao().insertAll(backup.schedules)
+                step(RestoreStage.SCHEDULES)
+                db.reviewLogDao().insertAll(backup.reviewLogs)
+                step(RestoreStage.REVIEW_LOGS)
+                // Books before chapters: chapters have a foreign key to their book.
+                db.readingDao().insertAllBooks(backup.readingBooks)
+                step(RestoreStage.READING_BOOKS)
+                db.readingDao().insertAllChapters(backup.readingChapters)
+                step(RestoreStage.READING_CHAPTERS)
+            }
+            null
+        } catch (e: Exception) {
+            e
+        }
+
+        if (failure != null) {
+            // Rolled back: the old database is intact, so its exclusions are valid again. If this write fails too, the
+            // marker stays and the exclusions are dropped at the next launch (safe direction; no learning data affected).
+            runCatching { settingsRepository.abortFullRestore() }
+            if (failure is CancellationException) throw failure
+            return ImportResult(0, 0, "Restore failed (${failure::class.java.simpleName}). $notChanged", success = false)
+        }
+
+        // Committed. From here on the restore is a success, whatever happens to the caller or the preference write.
+        runCatching { observe?.invoke(RestoreStage.COMMITTED) }
+        val preferencesDone = runCatching { settingsRepository.completeFullRestore(pairs.first().id) }.isSuccess
+        val note = if (preferencesDone) "" else " Choose the restored workspace in Settings."
+        return ImportResult(backup.cards.size, 0, "Restored ${backup.cards.size} card(s) from backup.$note")
+    }
+
+    /**
+     * Empties every table of the database **inside the caller's transaction** (unlike `RoomDatabase.clearAllTables`,
+     * which commits on its own). The list is read from the schema, so a table added later is cleared too.
+     */
+    private fun clearAllTablesInCurrentTransaction() {
+        val sqlite = db.openHelper.writableDatabase
+        check(sqlite.inTransaction()) { "must run inside the restore transaction" }
+        val tables = sqlite.query(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' " +
+                "AND name NOT IN ('room_master_table', 'android_metadata')"
+        ).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+        tables.forEach { sqlite.execSQL("DELETE FROM `$it`") }
     }
 }
 

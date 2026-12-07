@@ -15,7 +15,7 @@ Phase **B2.0** of the hierarchical deck system (decision record: `docs/design/HI
 |---|---|---|---|
 | `HierarchyPureLogicBaselineTest` | `app/src/test/…/hierarchy/` | **required CI** (`Android CI`, JVM) | Pure helpers: HD-13, HD-14, HD-15 reproductions; ordering/cycle invariants |
 | `SchemaBaselineTest` | `app/src/androidTest/…/hierarchy/` | `Android instrumented tests` (API 26, 36) | `MigrationTestHelper` builds v9 from the JSON; the current code must open it (identity hash) and read the v9 fixture |
-| `KnownHierarchyDefectsTest` | same | same | HD-01 … HD-12 reproductions with the real DAOs, repositories and `DecksViewModel` |
+| `KnownHierarchyDefectsTest` | same | same | HD-01 … HD-12 reproductions (HD-10 fixed; now `RestoreSafetyTest`) with the real DAOs, repositories and `DecksViewModel` |
 | `HierarchyBaselineInvariantsTest` | same | same | Behaviour that is correct today and must stay so |
 | Schema drift gate | `.github/workflows/android-ci.yml` | **required CI** | Fails when a build regenerates `app/schemas` differently from what is committed (Room rewrites the file only when the schema *content* differs, so a hand-edited identity hash alone is caught by `SchemaBaselineTest`, not by the gate) |
 
@@ -48,7 +48,7 @@ silently. Main's required CI stays green throughout.
 | HD-07 | `createDeck` accepts a missing parent and a parent in another workspace | `hd07_…` | B2.2 | Rejected in the repository |
 | HD-08 | `decks.parentId` has no foreign key | `hd08_…` | B2.3 | Self-referencing FK, **no** deck-level cascade |
 | HD-09 | The restore insert step stores self-parents and cycles; such decks are invisible everywhere | `hd09_…` | B2.3 | Restore validates/repairs before inserting |
-| HD-10 | `restoreBackupJson` wipes all tables **before** its insert transaction: a failing backup leaves an empty database | `hd10_…` | B2.3 | Atomic restore; on failure existing data untouched |
+| HD-10 | ~~`restoreBackupJson` wipes all tables **before** its insert transaction: a failing backup leaves an empty database~~ **Fixed in B2.0.1** | regression: `backup.RestoreSafetyTest` | **B2.0.1** | Atomic restore; on failure existing data untouched — see `RESTORE_SAFETY.md` |
 | HD-11 | A valid selective bundle creates depth > 2 that the Decks screen cannot show | `hd11_…` | B2.4 | Imported decks visible |
 | HD-12 | Card queries bind one SQL variable per deck id; large lists fail | `hd12_…` | B2.2 | Recursive-CTE subtree queries |
 | HD-13 | `buildDeckForest` drops decks on (and below) a parent cycle | `HierarchyPureLogicBaselineTest.hd13_…` | B2.1 | Every deck appears once; cycle cut |

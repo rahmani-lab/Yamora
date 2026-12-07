@@ -175,6 +175,9 @@
     <string name="settings_restore_choice_message">Merge adds the backup\'s cards to your current data and skips duplicates. Replace deletes ALL current decks, cards and history first.</string>
     <string name="settings_restore_merge">Merge</string>
     <string name="settings_restore_replace">Replace</string>
+    <string name="settings_restore_empty_title">Empty backup</string>
+    <string name="settings_restore_empty_message">This backup contains no decks, cards or reading books. Restoring it will permanently delete all your current decks, cards and learning history and leave the app empty.</string>
+    <string name="settings_restore_empty_confirm">Delete everything and restore</string>
 
     <!-- Dictionary source -->
     <string name="settings_dictionary">Dictionary</string>

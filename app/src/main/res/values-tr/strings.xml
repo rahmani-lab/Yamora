@@ -171,6 +171,9 @@
     <string name="settings_restore_choice_message">Birleştir, yedekteki kartları mevcut verilerinize ekler ve yinelenenleri atlar. Değiştir, önce mevcut TÜM desteleri, kartları ve geçmişi siler.</string>
     <string name="settings_restore_merge">Birleştir</string>
     <string name="settings_restore_replace">Değiştir</string>
+    <string name="settings_restore_empty_title">Boş yedek</string>
+    <string name="settings_restore_empty_message">Bu yedekte deste, kart veya okuma kitabı yok. Geri yüklemek mevcut tüm destelerinizi, kartlarınızı ve öğrenme geçmişinizi kalıcı olarak siler ve uygulamayı boş bırakır.</string>
+    <string name="settings_restore_empty_confirm">Her şeyi sil ve geri yükle</string>
 
     <!-- Dictionary source -->
     <string name="settings_dictionary">Sözlük</string>
