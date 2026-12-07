@@ -82,8 +82,21 @@ jobs:
           for k in window_animation_scale transition_animation_scale animator_duration_scale; do "$ADB" shell settings put global $k 0; done
           "$ADB" shell input keyevent 82 || true
 
+      # The test runner's own artifacts are downloaded at this point. A registry rate limit (HTTP 429) or another
+      # download failure is retried; a test failure is never retried.
       - name: Run the instrumented tests
-        run: ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-build-cache
+        run: |
+          for attempt in 1 2 3; do
+            set +e
+            ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-build-cache 2>&1 | tee run.log
+            rc=${PIPESTATUS[0]}
+            set -e
+            [ "$rc" -eq 0 ] && exit 0
+            grep -q "Could not resolve all files for configuration" run.log || exit "$rc"
+            echo "::warning::Dependency download failed (attempt $attempt); retrying in 60 s."
+            sleep 60
+          done
+          exit 1
 
       - name: Summarise the results
         if: always()

@@ -17,7 +17,7 @@ Phase **B2.0** of the hierarchical deck system (decision record: `docs/design/HI
 | `SchemaBaselineTest` | `app/src/androidTest/…/hierarchy/` | `Android instrumented tests` (API 26, 36) | `MigrationTestHelper` builds v9 from the JSON; the current code must open it (identity hash) and read the v9 fixture |
 | `KnownHierarchyDefectsTest` | same | same | HD-01 … HD-12 reproductions with the real DAOs, repositories and `DecksViewModel` |
 | `HierarchyBaselineInvariantsTest` | same | same | Behaviour that is correct today and must stay so |
-| Schema drift gate | `.github/workflows/android-ci.yml` | **required CI** | Fails when a build regenerates `app/schemas` differently from what is committed |
+| Schema drift gate | `.github/workflows/android-ci.yml` | **required CI** | Fails when a build regenerates `app/schemas` differently from what is committed (Room rewrites the file only when the schema *content* differs, so a hand-edited identity hash alone is caught by `SchemaBaselineTest`, not by the gate) |
 
 Isolation: every instrumented test uses an in-memory database, except `SchemaBaselineTest`, which uses its own test
 file (`b2-schema-baseline-test.db`, deleted after each test). The app's database is never opened. The app's settings
@@ -79,9 +79,18 @@ plan orders parents first and breaks cycles.
   can be regenerated from the repository history (the commits that introduced each version) for the full migration
   chain test required in B2.3; which old versions are "supported" (ever shipped to users) needs to be confirmed.
 
-## 6. Tooling changes (test-only)
+## 6. Verification of the safeguards themselves
+
+| Check | How | Result |
+|---|---|---|
+| Drift gate catches a schema change | throwaway branch: `parentId` affinity changed in `9.json`, `Android CI` dispatched | **failed as intended** (`app/schemas differs …`) |
+| `SchemaBaselineTest` catches a wrong identity hash | throwaway branch: hash zeroed, instrumented workflow dispatched | **failed as intended** on API 26 and 36 (`Room cannot verify the data integrity`); the other 24 tests passed |
+| Reproductions pass on today's code | PR CI, API 26 and API 36 | 26 / 26 tests pass |
+
+## 7. Tooling changes (test-only)
 
 * `app/build.gradle.kts`: `androidTest` assets include `app/schemas` (no effect on the app APK).
 * `android-ci.yml`: one step, the schema drift gate.
 * `android-instrumented.yml` (new, not a required check): builds the APKs, boots an emulator from the runner's
-  Android SDK (API 26 and 36), runs `connectedDebugAndroidTest`, prints a summary. No new dependencies or actions.
+  Android SDK (API 26 and 36), runs `connectedDebugAndroidTest` (retrying only a failed download of the test runner's
+  artifacts, e.g. a registry rate limit — never a test failure), prints a summary. No new dependencies or actions.
