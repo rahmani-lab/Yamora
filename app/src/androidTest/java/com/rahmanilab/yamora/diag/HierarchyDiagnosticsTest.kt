@@ -181,14 +181,61 @@ class HierarchyDiagnosticsTest {
             val rep = runBlocking { d2.bundle.import(bundleOf(cyc), ImportSelection(setOf(1L, 2L, 3L), emptySet(), true)) }
             log("import with a parent cycle and a self-parent: $rep; stored=${d2.allDecks().map { "${it.name}->${it.parentId}" }} (the importer breaks cycles)")
         }
-        section("8. Recursion depth of the pure hierarchy helpers (stack safety)") {
-            for (n in listOf(1_000, 5_000, 20_000, 100_000)) {
-                val refs = (1..n).map { DeckRef(it.toLong(), if (it == 1) null else (it - 1).toLong()) }
-                var r1 = "ok"; try { descendantsOf(refs, setOf(1L)).size } catch (t: Throwable) { r1 = t::class.java.simpleName }
-                val lites = (1..n).map { DeckLite(it.toLong(), "D$it", if (it == 1) null else (it - 1).toLong()) }
-                var r2 = "ok"; try { buildDeckForest(lites, emptySet()).size } catch (t: Throwable) { r2 = t::class.java.simpleName }
-                log("chain of $n levels: descendantsOf=$r1, buildDeckForest=$r2")
+        section("8. Recursion depth of the pure hierarchy helpers (stack safety), measured on threads with a stated stack size") {
+            fun maxDepth(stackBytes: Long, attempt: (Int) -> Unit): String {
+                var lo = 0; var hi = 400_000
+                // largest n for which attempt(n) does not overflow (binary search on a fresh thread per probe)
+                fun ok(n: Int): Boolean { var r = true; val t = Thread(null, { try { attempt(n) } catch (e: StackOverflowError) { r = false } }, "probe", stackBytes); t.start(); t.join(); return r }
+                if (ok(hi)) return ">= $hi"
+                while (lo < hi) { val mid = (lo + hi + 1) / 2; if (ok(mid)) lo = mid else hi = mid - 1 }
+                return lo.toString()
             }
+            val descendants = { n: Int -> descendantsOf((1..n).map { DeckRef(it.toLong(), if (it == 1) null else (it - 1).toLong()) }, setOf(1L)).size }
+            val forest = { n: Int -> buildDeckForest((1..n).map { DeckLite(it.toLong(), "D$it", if (it == 1) null else (it - 1).toLong()) }, emptySet()).size }
+            val subtree = { n: Int -> buildDeckForest((1..n).map { DeckLite(it.toLong(), "D$it", if (it == 1) null else (it - 1).toLong()) }, emptySet()).first().subtree.size }
+            for (stack in listOf(256L * 1024, 1024L * 1024, 8L * 1024 * 1024)) {
+                log("stack ${stack / 1024} KB: max chain depth before StackOverflowError: descendantsOf=${maxDepth(stack, descendants)}, buildDeckForest=${maxDepth(stack, forest)}, DeckNode.subtree=${maxDepth(stack) { subtree(it.coerceAtMost(3000)); forest(it) }}")
+            }
+            val t0 = System.nanoTime(); val big = (1..2000).map { DeckLite(it.toLong(), "D$it", if (it == 1) null else (it - 1).toLong()) }
+            var res = "ok"; val th = Thread(null, { try { buildDeckForest(big, emptySet()).first().subtree.size } catch (e: StackOverflowError) { res = "StackOverflowError" } }, "p", 8L * 1024 * 1024); th.start(); th.join()
+            log("subtree of a 2000-level chain (8 MB stack, quadratic list building): $res in ${(System.nanoTime() - t0) / 1_000_000} ms")
+        }
+        section("10. SQLite capabilities for subtree queries (isolated Room database)") {
+            val db = newDb()
+            fun q(sql: String, vararg args: Any): List<List<String>> {
+                val c = db.query(androidx.sqlite.db.SimpleSQLiteQuery(sql, arrayOf(*args)))
+                val rows = ArrayList<List<String>>(); while (c.moveToNext()) rows += (0 until c.columnCount).map { c.getString(it) ?: "null" }; c.close(); return rows
+            }
+            log("sqlite_version = ${q("select sqlite_version()")[0][0]}")
+            log("PRAGMA foreign_keys = ${q("PRAGMA foreign_keys")[0][0]} (Room turns it on)")
+            val e = Env(db, settings)
+            // a 5000-level chain plus a cycle and a cross-workspace link, inserted directly
+            val now = e.now
+            runBlocking {
+                db.deckDao().insertAll((1..5000).map { DeckEntity(id = it.toLong(), name = "C$it", createdAt = now + it, languagePairId = 1L, parentId = if (it == 1) null else (it - 1).toLong()) })
+                db.deckDao().insertAll(listOf(DeckEntity(id = 9001, name = "X", createdAt = now, languagePairId = 1L, parentId = 9002), DeckEntity(id = 9002, name = "Y", createdAt = now, languagePairId = 1L, parentId = 9001)))
+            }
+            val cte = "WITH RECURSIVE sub(id) AS (SELECT id FROM decks WHERE id = ? UNION SELECT d.id FROM decks d JOIN sub s ON d.parentId = s.id) SELECT COUNT(*) FROM sub"
+            var t = System.nanoTime(); val n = q(cte, 1)[0][0]
+            log("recursive CTE descendants of the root of a 5000-level chain = $n in ${(System.nanoTime() - t) / 1_000_000} ms (no stack involved)")
+            t = System.nanoTime(); val c2 = q(cte, 9001)[0][0]
+            log("recursive CTE from a deck inside a parent cycle terminates (UNION de-duplicates) = $c2 in ${(System.nanoTime() - t) / 1_000_000} ms")
+            val depthSql = "WITH RECURSIVE sub(id, depth) AS (SELECT id, 0 FROM decks WHERE id = ? UNION SELECT d.id, s.depth + 1 FROM decks d JOIN sub s ON d.parentId = s.id WHERE s.depth < 100) SELECT COUNT(*), MAX(depth) FROM sub"
+            log("recursive CTE with a depth guard of 100: ${q(depthSql, 1)[0]}")
+            val big = "SELECT COUNT(*) FROM decks WHERE id IN (${(1..900).joinToString(",") { "?" }})"
+            log("IN-list with 900 bound variables: ${runCatching { q(big, *(1..900).map { it.toLong() }.toTypedArray())[0][0] }.getOrElse { "FAILS: " + it.message?.take(80) }}")
+            for (k in listOf(5_000, 40_000)) {
+                val sql = "SELECT COUNT(*) FROM decks WHERE id IN (${(1..k).joinToString(",") { "?" }})"
+                log("IN-list with $k bound variables: ${runCatching { q(sql, *(1..k).map { it.toLong() }.toTypedArray())[0][0] }.getOrElse { "FAILS: " + it.message?.take(80) }}")
+            }
+            // prototype of the recommended rebuilt table with ON DELETE CASCADE on parentId (isolated, throwaway)
+            db.openHelper.writableDatabase.execSQL("CREATE TABLE proto (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES proto(id) ON DELETE CASCADE)")
+            db.openHelper.writableDatabase.execSQL("INSERT INTO proto SELECT id, parentId FROM decks WHERE id <= 5000")
+            t = System.nanoTime(); db.openHelper.writableDatabase.execSQL("DELETE FROM proto WHERE id = 1")
+            log("prototype FK ON DELETE CASCADE: deleting the root of a 5000-level chain left ${q("SELECT COUNT(*) FROM proto")[0][0]} rows in ${(System.nanoTime() - t) / 1_000_000} ms")
+            db.openHelper.writableDatabase.execSQL("CREATE TABLE proto2 (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES proto2(id) ON DELETE CASCADE)")
+            log("prototype FK rejects a dangling parent: ${runCatching { db.openHelper.writableDatabase.execSQL("INSERT INTO proto2 VALUES (1, 99)"); "accepted" }.getOrElse { "rejected (${it::class.java.simpleName})" }}")
+            log("prototype FK and a parent cycle: ${runCatching { db.openHelper.writableDatabase.execSQL("INSERT INTO proto2 VALUES (1, NULL)"); db.openHelper.writableDatabase.execSQL("INSERT INTO proto2 VALUES (2, 1)"); db.openHelper.writableDatabase.execSQL("UPDATE proto2 SET parentId = 2 WHERE id = 1"); "cycle accepted (a foreign key alone does not prevent cycles)" }.getOrElse { "rejected" }}")
         }
         section("9. Scale: query and queue time with many decks and cards (isolated)") {
             val e = Env(newDb(), settings)
