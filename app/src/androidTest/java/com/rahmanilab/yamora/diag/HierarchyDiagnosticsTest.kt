@@ -68,7 +68,7 @@ class HierarchyDiagnosticsTest {
         fun fill(deckId: Long, due: Int, new: Int, learned: Int) = runBlocking {
             val dao = db.cardDao(); val sd = db.cardScheduleDao()
             var n = 0
-            fun card(): Long = dao.insert(CardEntity(deckId = deckId, word = "w$deckId-${n++}", meaning = "m", createdAt = now, updatedAt = now))
+            suspend fun card(): Long = dao.insert(CardEntity(deckId = deckId, word = "w$deckId-${n++}", meaning = "m", createdAt = now, updatedAt = now))
             repeat(due) { sd.upsert(CardScheduleEntity(cardId = card(), state = "REVIEW", dueAt = now - 3_600_000, repetitions = 3, intervalDays = 5)) }
             repeat(new) { sd.upsert(CardScheduleEntity(cardId = card(), state = "NEW", dueAt = now)) }
             repeat(learned) { sd.upsert(CardScheduleEntity(cardId = card(), state = "REVIEW", dueAt = now + 3 * 86_400_000L, repetitions = 3, intervalDays = 5)) }
