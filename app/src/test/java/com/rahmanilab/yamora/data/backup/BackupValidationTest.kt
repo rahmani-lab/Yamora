@@ -9,7 +9,9 @@ import com.rahmanilab.yamora.data.local.entity.ReadingBookEntity
 import com.rahmanilab.yamora.data.local.entity.ReadingChapterEntity
 import com.rahmanilab.yamora.data.local.entity.ReviewLogEntity
 import com.rahmanilab.yamora.data.local.entity.TagEntity
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -59,5 +61,68 @@ class BackupValidationTest {
         val problems = broken.restoreProblems()
         assertEquals(6, problems.size)
         assertTrue(problems.all { it.startsWith("1 ") })
+    }
+
+    // ---------------------------------------------------------------- recognising a full backup (B2.0.1 review)
+
+    /** The same configuration the repository reads backups with. */
+    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
+
+    private fun reason(text: String) = (checkFullBackup(text, json) as FullBackupCheck.Invalid).reason
+
+    @Test
+    fun aRealBackupIsRecognised() {
+        val check = checkFullBackup(json.encodeToString(BackupData.serializer(), valid), json)
+        assertEquals(valid, (check as FullBackupCheck.Valid).backup)
+        assertTrue(check.backup.hasLearningData)
+    }
+
+    /** Every historical full backup (Lexico v1 onward) carried these keys; v1 had no workspaces, links or reading data. */
+    @Test
+    fun aVersion1BackupIsRecognised() {
+        val v1 = """{"version":1,"exportedAt":5,"decks":[{"id":1,"name":"D","createdAt":1}],"cards":[],"schedules":[],"tags":[],"cardTags":[],"reviewLogs":[]}"""
+        assertTrue(checkFullBackup(v1, json) is FullBackupCheck.Valid)
+    }
+
+    @Test
+    fun aLegitimateEmptyBackupIsValidButHasNoLearningData() {
+        val check = checkFullBackup(json.encodeToString(BackupData.serializer(), BackupData()), json)
+        assertFalse((check as FullBackupCheck.Valid).backup.hasLearningData)
+    }
+
+    @Test
+    fun documentsThatMerelyParseAreNotBackups() {
+        for (text in listOf(
+            "", "{", "[]", "null", "42", "\"text\"", "{}",
+            """{"name":"shopping","items":["milk"]}""",
+            """{"theme_mode":"DARK","daily_new_limit":20,"excluded_deck_ids":["4"]}""",
+            """{"version":3}""",
+            """{"version":3,"decks":5,"cards":[],"schedules":[],"tags":[],"cardTags":[],"reviewLogs":[]}"""
+        )) {
+            assertTrue(text, checkFullBackup(text, json) is FullBackupCheck.Invalid)
+        }
+    }
+
+    @Test
+    fun otherExportFormatsAreNamed() {
+        assertTrue(reason(json.encodeToString(CardsExport.serializer(), CardsExport(version = 1))).contains("card export"))
+        assertTrue(reason(json.encodeToString(GeneralCardsExport.serializer(), GeneralCardsExport())).contains("card export"))
+        assertTrue(reason(json.encodeToString(SelectiveBundle.serializer(), SelectiveBundle())).contains("selective export"))
+    }
+
+    @Test
+    fun unsupportedVersionsAreRejected() {
+        fun withVersion(v: String) = """{"version":$v,"decks":[],"cards":[],"schedules":[],"tags":[],"cardTags":[],"reviewLogs":[]}"""
+        assertTrue(reason(withVersion("${CURRENT_FULL_BACKUP_VERSION + 1}")).contains("newer version"))
+        assertTrue(checkFullBackup(withVersion("0"), json) is FullBackupCheck.Invalid)
+        assertTrue(checkFullBackup(withVersion("\"3\""), json) is FullBackupCheck.Invalid)
+        assertTrue(checkFullBackup(withVersion("3.5"), json) is FullBackupCheck.Invalid)
+        assertTrue(checkFullBackup(withVersion("$CURRENT_FULL_BACKUP_VERSION"), json) is FullBackupCheck.Valid)
+    }
+
+    @Test
+    fun aDamagedBackupIsRejected() {
+        val damaged = """{"version":3,"decks":[{"id":"x"}],"cards":[],"schedules":[],"tags":[],"cardTags":[],"reviewLogs":[]}"""
+        assertTrue(reason(damaged).contains("damaged"))
     }
 }

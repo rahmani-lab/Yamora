@@ -1,9 +1,15 @@
 package com.rahmanilab.yamora.backup
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rahmanilab.yamora.data.DatabaseSeeder
 import com.rahmanilab.yamora.data.backup.BackupData
+import com.rahmanilab.yamora.data.backup.BundleCard
+import com.rahmanilab.yamora.data.backup.BundleDeck
 import com.rahmanilab.yamora.data.backup.ImportExportRepository
 import com.rahmanilab.yamora.data.backup.ImportExportRepository.RestoreStage
+import com.rahmanilab.yamora.data.backup.ImportResult
+import com.rahmanilab.yamora.data.backup.ImportSelection
+import com.rahmanilab.yamora.data.backup.SelectiveBundle
 import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.entity.CardLinkCrossRef
 import com.rahmanilab.yamora.data.local.entity.CardScheduleEntity
@@ -14,8 +20,10 @@ import com.rahmanilab.yamora.data.local.entity.ReadingBookEntity
 import com.rahmanilab.yamora.data.local.entity.ReadingChapterEntity
 import com.rahmanilab.yamora.data.local.entity.ReviewLogEntity
 import com.rahmanilab.yamora.data.local.entity.TagEntity
+import com.rahmanilab.yamora.data.repository.LanguagePairRepository
 import com.rahmanilab.yamora.hierarchy.HierarchyTestEnv
 import com.rahmanilab.yamora.hierarchy.V9Fixture
+import com.rahmanilab.yamora.testsupport.IsolatedSettings
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,39 +39,61 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * **B2.0.1 — atomic restore.** Regression tests replacing the HD-10 reproduction: a full-backup restore either
- * replaces the whole database or leaves it **exactly** as it was (compared row by row, column by column).
+ * **B2.0.1 — atomic restore.** A full-backup restore either replaces the whole database or leaves it **exactly** as it
+ * was (compared row by row, column by column), and the study-deck exclusions follow the database: dropped only after a
+ * committed restore, kept otherwise.
  *
- * The original database is the v9 fixture (decks incl. legacy-dirty ones, cards, schedules, review history, tags,
- * card links, reading books/chapters with deck links). Failures are injected through the repository's test seam at
- * every stage of the restore transaction.
- *
- * Isolation: in-memory databases. The backups use the currently active workspace id, so the one preference a
- * successful restore writes (the active workspace) is rewritten with its current value.
+ * The original database is the v9 fixture (decks incl. legacy-dirty ones, cards, schedules, review history, tags, card
+ * links, reading books/chapters with deck links). Failures and cancellations are injected through the repository's test
+ * seam; preference-write failures through an isolated preference store. Nothing here reads or writes the app's own
+ * database or settings.
  */
 @RunWith(AndroidJUnit4::class)
 class RestoreSafetyTest {
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-    private class Fixture(val env: HierarchyTestEnv) {
+    /** Workspace of the backups below — different from the fixture's, so switching is visible. */
+    private val restoredPair = 7L
+
+    /** Exclusions set before each restore: a fixture deck, and an id that the backup reuses for an unrelated deck. */
+    private val oldExclusions = setOf(4L, 501L)
+
+    private class Fixture(val env: HierarchyTestEnv, val prefs: IsolatedSettings) {
         val repo = ImportExportRepository(env.db, env.decks, env.cards, env.settings)
+        val settings get() = env.settings
         val sql get() = env.db.openHelper.writableDatabase
         fun snapshot() = DatabaseSnapshot.take(env.db.openHelper.readableDatabase)
+        fun exclusions() = runBlocking { settings.currentExcludedDeckIds() }
+        fun activePair() = runBlocking { settings.currentActivePairId() }
+        fun restorePending() = runBlocking { settings.isFullRestorePending() }
+        fun restore(text: String, allowEmpty: Boolean = false): ImportResult = runBlocking { repo.restoreBackupJson(text, allowEmpty) }
+        fun launchApp() = runBlocking {
+            DatabaseSeeder(env.decks, env.cards, settings, LanguagePairRepository(env.db, settings)).seedIfNeeded()
+        }
     }
 
-    private fun withOriginalDatabase(block: Fixture.() -> Unit) = HierarchyTestEnv().use { env ->
-        V9Fixture.write(env.db.openHelper.writableDatabase)
-        Fixture(env).block()
+    private fun withOriginalDatabase(block: Fixture.() -> Unit) {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        IsolatedSettings(ctx).use { prefs ->
+            HierarchyTestEnv(prefs.repository).use { env ->
+                V9Fixture.write(env.db.openHelper.writableDatabase)
+                runBlocking {
+                    env.settings.setActivePairId(1L)
+                    env.settings.setDecksIncludedInGlobal(oldExclusions, included = false)
+                }
+                Fixture(env, prefs).block()
+            }
+        }
     }
 
-    /** A small, valid backup touching every table, in the active workspace. */
-    private fun backup(pair: Long) = BackupData(
+    /** A small, valid backup touching every table. Its deck 501 collides with an old excluded id. */
+    private fun backup() = BackupData(
         version = 3,
-        languagePairs = listOf(LanguagePairEntity(id = pair, sourceCode = "en", targetCode = "de", createdAt = 7, name = "Restored")),
+        languagePairs = listOf(LanguagePairEntity(id = restoredPair, sourceCode = "en", targetCode = "de", createdAt = 7, name = "Restored")),
         decks = listOf(
-            DeckEntity(id = 501, name = "Restored root", createdAt = 7, languagePairId = pair),
-            DeckEntity(id = 502, name = "Restored child", createdAt = 7, languagePairId = pair, parentId = 501)
+            DeckEntity(id = 501, name = "Restored root", createdAt = 7, languagePairId = restoredPair),
+            DeckEntity(id = 502, name = "Restored child", createdAt = 7, languagePairId = restoredPair, parentId = 501)
         ),
         cards = listOf(
             CardEntity(id = 9001, deckId = 501, word = "Haus", meaning = "house", createdAt = 7, updatedAt = 8),
@@ -77,7 +107,7 @@ class RestoreSafetyTest {
         cardTags = listOf(CardTagCrossRef(cardId = 9001, tagId = 61)),
         cardLinks = listOf(CardLinkCrossRef(cardId = 9001, linkedCardId = 9002)),
         reviewLogs = listOf(ReviewLogEntity(id = 71, cardId = 9001, rating = 4, reviewedAt = 50, previousIntervalDays = 3, nextIntervalDays = 9)),
-        readingBooks = listOf(ReadingBookEntity(id = 81, title = "Restored book", createdAt = 7, updatedAt = 7, deckId = 501, workspaceId = pair)),
+        readingBooks = listOf(ReadingBookEntity(id = 81, title = "Restored book", createdAt = 7, updatedAt = 7, deckId = 501, workspaceId = restoredPair)),
         readingChapters = listOf(ReadingChapterEntity(id = 82, bookId = 81, title = "One", orderIndex = 0, content = "text", createdAt = 7, updatedAt = 7, deckId = 502))
     )
 
@@ -90,12 +120,30 @@ class RestoreSafetyTest {
         }
     }
 
+    /** The old database and its preferences are fully intact. */
+    private fun Fixture.assertNothingChanged(before: DatabaseSnapshot, context: String) {
+        assertUnchanged(before, context)
+        assertEquals("$context: exclusions", oldExclusions, exclusions())
+        assertEquals("$context: active workspace", 1L, activePair())
+        assertFalse("$context: restore marker left behind", restorePending())
+    }
+
+    /** The backup replaced the database and the preferences followed. */
+    private fun Fixture.assertRestored(context: String) {
+        val exported = json.decodeFromString(BackupData.serializer(), runBlocking { repo.exportBackupJson() })
+        val b = backup()
+        assertEquals("$context: decks", b.decks.toSet(), exported.decks.toSet())
+        assertEquals("$context: cards", b.cards.toSet(), exported.cards.toSet())
+        assertEquals("$context: review logs", b.reviewLogs.toSet(), exported.reviewLogs.toSet())
+        assertEquals("$context: exclusions dropped", emptySet<Long>(), exclusions())
+    }
+
     // ---------------------------------------------------------------- success and compatibility
 
     @Test
-    fun successfulRestoreReplacesTheWholeDatabase() = withOriginalDatabase {
-        val b = backup(env.pair)
-        val result = runBlocking { repo.restoreBackupJson(b.encoded()) }
+    fun successfulRestoreReplacesTheWholeDatabaseAndDropsTheOldExclusions() = withOriginalDatabase {
+        val b = backup()
+        val result = restore(b.encoded())
         assertTrue(result.message, result.success)
         assertEquals("Restored 2 card(s) from backup.", result.message)
 
@@ -111,44 +159,89 @@ class RestoreSafetyTest {
         assertEquals(b.readingBooks.toSet(), exported.readingBooks.toSet())
         assertEquals(b.readingChapters.toSet(), exported.readingChapters.toSet())
         assertEquals("nothing of the original database survives", 0, snapshot().rows("dictionary_cache"))
-        assertEquals(env.pair, runBlocking { env.settings.currentActivePairId() })
+        assertEquals(restoredPair, activePair())
+        assertEquals(emptySet<Long>(), exclusions())
+        assertFalse(restorePending())
     }
 
-    /** A version-1 backup (no card links, no reading library, no workspace list) still restores, as before. */
+    /** Old excluded id 501 now names an unrelated restored deck: it must take part in global review. */
+    @Test
+    fun anOldExcludedIdCollidingWithARestoredDeckDoesNotExcludeIt() = withOriginalDatabase {
+        assertTrue(501L in exclusions())
+        assertTrue(restore(backup().encoded()).success)
+        val queued = runBlocking { env.review.buildQueue(null, includeNew = true, respectDailyLimit = false) }.cards.map { it.card.id }
+        assertTrue("card 9001 of restored deck 501 is reviewed globally: $queued", 9001L in queued)
+    }
+
+    /** A version-1 backup (no workspaces, card links or reading library) still restores. */
     @Test
     fun olderBackupFormatStillRestores() = withOriginalDatabase {
-        val pair = env.pair
         val old = """
             {"version":1,"exportedAt":0,
-             "languagePairs":[{"id":$pair,"sourceCode":"fa","targetCode":"en","createdAt":1}],
-             "decks":[{"id":1,"name":"Old deck","createdAt":1,"languagePairId":$pair}],
+             "decks":[{"id":1,"name":"Old deck","createdAt":1,"languagePairId":1}],
              "cards":[{"id":1,"deckId":1,"word":"w","meaning":"m","createdAt":1,"updatedAt":1}],
              "schedules":[{"cardId":1,"state":"NEW","dueAt":1}],
              "tags":[],"cardTags":[],"reviewLogs":[]}
         """.trimIndent()
-        val result = runBlocking { repo.restoreBackupJson(old) }
+        val result = restore(old)
         assertTrue(result.message, result.success)
         val s = snapshot()
+        assertEquals(1, s.rows("language_pairs")) // the default workspace the restore adds for old backups
         assertEquals(1, s.rows("decks"))
         assertEquals(1, s.rows("cards"))
         assertEquals(1, s.rows("card_schedule"))
-        assertEquals(0, s.rows("reading_books"))
     }
 
     // ---------------------------------------------------------------- rejected before anything is touched
 
     @Test
-    fun malformedBackupsChangeNothing() = withOriginalDatabase {
-        val before = snapshot()
+    fun documentsThatAreNotFullBackupsChangeNothing() = withOriginalDatabase {
+        val cardExport = runBlocking { repo.exportCardsJson() }
+        val selective = json.encodeToString(SelectiveBundle.serializer(), SelectiveBundle(decks = listOf(BundleDeck(1, null, "D"))))
+        val inputs = mapOf(
+            "empty text" to "",
+            "broken JSON" to "{",
+            "plain text" to "not a backup",
+            "JSON array" to "[]",
+            "empty JSON object" to "{}",
+            "unrelated document" to """{"name":"shopping","items":["milk","eggs"],"version":1}""",
+            "settings JSON" to """{"theme_mode":"DARK","daily_new_limit":20,"active_pair_id":1,"excluded_deck_ids":["4"]}""",
+            "card export" to cardExport,
+            "selective export" to selective,
+            "newer format" to backup().copy(version = 4).encoded(),
+            "format 0" to backup().copy(version = 0).encoded(),
+            "version as text" to backup().encoded().replaceFirst("\"version\":3", "\"version\":\"3\""),
+            "wrong types" to """{"version":3,"decks":5,"cards":[],"schedules":[],"tags":[],"cardTags":[],"reviewLogs":[]}"""
+        )
         var touched = false
         repo.restoreObserver = { touched = true }
-        for (text in listOf("", "{", "not a backup", "[]", """{"decks": 5}""", """{"cards":[{"id":"x"}]}""")) {
-            val result = runBlocking { repo.restoreBackupJson(text) }
-            assertFalse("'$text' must fail", result.success)
-            assertTrue(result.message.contains("not changed"))
+        val before = snapshot()
+        for ((name, text) in inputs) {
+            val result = restore(text)
+            assertFalse("$name must be rejected", result.success)
+            assertFalse("$name is not an empty backup", result.needsEmptyBackupConfirmation)
+            assertTrue("$name: ${result.message}", result.message.contains("not changed"))
         }
-        assertFalse("the database transaction was never started", touched)
-        assertUnchanged(before, "malformed")
+        assertFalse("the restore never started", touched)
+        assertNothingChanged(before, "rejected documents")
+    }
+
+    /** A real but empty backup is recognised, not restored silently, and restored only after explicit confirmation. */
+    @Test
+    fun legitimateEmptyBackupNeedsExplicitConfirmation() = withOriginalDatabase {
+        val empty = BackupData(version = 3, languagePairs = listOf(LanguagePairEntity(id = restoredPair, sourceCode = "en", targetCode = "de", createdAt = 7))).encoded()
+        val before = snapshot()
+        val first = restore(empty)
+        assertFalse(first.success)
+        assertTrue(first.needsEmptyBackupConfirmation)
+        assertNothingChanged(before, "unconfirmed empty backup")
+
+        val confirmed = restore(empty, allowEmpty = true)
+        assertTrue(confirmed.message, confirmed.success)
+        assertEquals(0, snapshot().rows("cards"))
+        assertEquals(0, snapshot().rows("decks"))
+        assertEquals(1, snapshot().rows("language_pairs"))
+        assertEquals(restoredPair, activePair())
     }
 
     @Test
@@ -156,80 +249,177 @@ class RestoreSafetyTest {
         val before = snapshot()
         var touched = false
         repo.restoreObserver = { touched = true }
-        val broken = backup(env.pair).let { it.copy(cards = it.cards + CardEntity(id = 9003, deckId = 4242, word = "x", meaning = "m", createdAt = 1, updatedAt = 1)) }
-        val result = runBlocking { repo.restoreBackupJson(broken.encoded()) }
+        val broken = backup().let { it.copy(cards = it.cards + CardEntity(id = 9003, deckId = 4242, word = "x", meaning = "m", createdAt = 1, updatedAt = 1)) }
+        val result = restore(broken.encoded())
         assertFalse(result.success)
         assertTrue(result.message, result.message.contains("1 card(s) refer to a deck"))
         assertFalse(touched)
-        assertUnchanged(before, "inconsistent")
+        assertNothingChanged(before, "inconsistent")
+    }
+
+    /** If even the preparatory preference write fails, nothing is restored. */
+    @Test
+    fun preparationFailureAbortsBeforeAnyChange() = withOriginalDatabase {
+        val before = snapshot()
+        var touched = false
+        repo.restoreObserver = { touched = true }
+        prefs.failWrites = true
+        val result = restore(backup().encoded())
+        prefs.failWrites = false
+        assertFalse(result.success)
+        assertTrue(result.message, result.message.contains("not changed"))
+        assertFalse(touched)
+        assertNothingChanged(before, "preparation failure")
     }
 
     // ---------------------------------------------------------------- failures inside the transaction roll back
 
-    /** Covers: before any modification (STARTED), right after deletion (CLEARED), during insertion, and the last step. */
+    /** Before any modification (STARTED), right after deletion (CLEARED), during each insert, and at the last insert. */
     @Test
-    fun anInjectedFailureAtEveryStageRollsEverythingBack() {
-        for (stage in RestoreStage.values()) withOriginalDatabase {
+    fun anInjectedFailureAtEveryStageBeforeTheCommitRollsEverythingBack() {
+        for (stage in RestoreStage.values().filter { it != RestoreStage.COMMITTED }) withOriginalDatabase {
             val before = snapshot()
             repo.restoreObserver = { if (it == stage) throw IllegalStateException("injected at $stage") }
-            val result = runBlocking { repo.restoreBackupJson(backup(env.pair).encoded()) }
+            val result = restore(backup().encoded())
             assertFalse("failure at $stage must be reported", result.success)
             assertTrue(result.message, result.message.contains("not changed"))
-            assertUnchanged(before, "failure at $stage")
+            assertNothingChanged(before, "failure at $stage")
         }
     }
 
-    /** Proves the deletion really happened inside the transaction, and that rollback brings everything back. */
+    /** The deletion really happens inside the transaction, with foreign keys enforced, and rollback brings it all back. */
     @Test
     fun failureImmediatelyAfterDeletionRestoresTheOriginal() = withOriginalDatabase {
         val before = snapshot()
-        var cardsSeenAfterDeletion = -1
+        var foreignKeys = -1
+        var rowsAfterDeletion = -1
         repo.restoreObserver = { stage ->
             if (stage == RestoreStage.CLEARED) {
-                cardsSeenAfterDeletion = sql.query("SELECT COUNT(*) FROM cards").use { c -> c.moveToFirst(); c.getInt(0) }
+                foreignKeys = sql.query("PRAGMA foreign_keys").use { c -> c.moveToFirst(); c.getInt(0) }
+                rowsAfterDeletion = DatabaseSnapshot.take(sql).tables.values.sumOf { it.size }
                 throw IllegalStateException("injected after deletion")
             }
         }
-        val result = runBlocking { repo.restoreBackupJson(backup(env.pair).encoded()) }
-        assertFalse(result.success)
-        assertEquals("inside the transaction every table was empty", 0, cardsSeenAfterDeletion)
-        assertUnchanged(before, "after deletion")
+        assertFalse(restore(backup().encoded()).success)
+        assertEquals("foreign keys are enforced during the restore", 1, foreignKeys)
+        assertEquals("inside the transaction every table was empty", 0, rowsAfterDeletion)
+        assertNothingChanged(before, "after deletion")
+    }
+
+    /** With every v9 foreign key enforced, clearing all tables and inserting the backup leaves no violation. */
+    @Test
+    fun tableClearingIsConsistentWithTheV9ForeignKeys() = withOriginalDatabase {
+        assertTrue(restore(backup().encoded()).success)
+        val violations = sql.query("PRAGMA foreign_key_check").use { it.count }
+        assertEquals(0, violations)
     }
 
     /** A genuine database error part-way through (duplicate review-log ids) rolls back too. */
     @Test
     fun databaseErrorDuringInsertionRollsBack() = withOriginalDatabase {
         val before = snapshot()
-        val b = backup(env.pair).let { it.copy(reviewLogs = it.reviewLogs + it.reviewLogs.first().copy(rating = 1)) }
-        val result = runBlocking { repo.restoreBackupJson(b.encoded()) }
+        val b = backup().let { it.copy(reviewLogs = it.reviewLogs + it.reviewLogs.first().copy(rating = 1)) }
+        val result = restore(b.encoded())
         assertFalse(result.success)
         assertTrue(result.message, result.message.contains("SQLite"))
-        assertUnchanged(before, "database error")
+        assertNothingChanged(before, "database error")
     }
 
-    @Test
-    fun cancellationDuringTheRestoreRollsBackAndPropagates() = withOriginalDatabase {
-        val before = snapshot()
-        var result: Any? = null
+    // ---------------------------------------------------------------- cancellation around the commit
+
+    private fun Fixture.restoreCancelledAt(stage: RestoreStage): Pair<Job, ImportResult?> {
+        var result: ImportResult? = null
         lateinit var job: Job
-        repo.restoreObserver = { if (it == RestoreStage.CARDS) { job.cancel(); yield() } }
+        repo.restoreObserver = { if (it == stage) { job.cancel(); yield() } }
         runBlocking {
-            job = launch(Dispatchers.Default, start = CoroutineStart.LAZY) { result = repo.restoreBackupJson(backup(env.pair).encoded()) }
+            job = launch(Dispatchers.Default, start = CoroutineStart.LAZY) { result = repo.restoreBackupJson(backup().encoded()) }
             job.start()
             job.join()
         }
+        return job to result
+    }
+
+    @Test
+    fun cancellationDuringTheInsertsRollsBack() = withOriginalDatabase {
+        val before = snapshot()
+        val (job, result) = restoreCancelledAt(RestoreStage.CARDS)
         assertTrue(job.isCancelled)
         assertNull("a cancelled restore returns no result", result)
-        assertUnchanged(before, "cancelled")
+        assertNothingChanged(before, "cancelled during inserts")
+    }
+
+    /** The last checkpoint before the commit: still a rollback, and the exclusions stay. */
+    @Test
+    fun cancellationImmediatelyBeforeTheCommitRollsBack() = withOriginalDatabase {
+        val before = snapshot()
+        val (job, result) = restoreCancelledAt(RestoreStage.READING_CHAPTERS)
+        assertTrue(job.isCancelled)
+        assertNull(result)
+        assertNothingChanged(before, "cancelled before commit")
+    }
+
+    /** After the commit, cancellation changes nothing: the restore completes, preferences included, and never reports a failure. */
+    @Test
+    fun cancellationAfterTheCommitStillCompletesTheRestore() = withOriginalDatabase {
+        val (_, result) = restoreCancelledAt(RestoreStage.COMMITTED)
+        assertTrue("a committed restore is never reported as failed: $result", result == null || result.success)
+        assertRestored("cancelled after commit")
+        assertEquals(restoredPair, activePair())
+        assertFalse(restorePending())
+    }
+
+    // ---------------------------------------------------------------- preference failure after the commit
+
+    @Test
+    fun preferenceFailureAfterTheCommitIsReportedAsSuccessAndRecoveredAtTheNextLaunch() = withOriginalDatabase {
+        repo.restoreObserver = { if (it == RestoreStage.COMMITTED) prefs.failWrites = true }
+        val result = restore(backup().encoded())
+        prefs.failWrites = false
+        assertTrue("the database was replaced, so this is a success: ${result.message}", result.success)
+        assertTrue(result.message, result.message.contains("Choose the restored workspace"))
+
+        // The old exclusions are still stored but ignored from the moment the restore started.
+        assertTrue(restorePending())
+        assertEquals(emptySet<Long>(), exclusions())
+        // The active workspace still names one that no longer exists (only the restored workspace 7 does).
+        assertEquals(1L, activePair())
+
+        // The next launch repairs both.
+        launchApp()
+        assertFalse(restorePending())
+        assertEquals(emptySet<Long>(), exclusions())
+        assertEquals("the only workspace that exists now", restoredPair, activePair())
+        val queued = runBlocking { env.review.buildQueue(null, includeNew = true, respectDailyLimit = false) }.cards.map { it.card.id }
+        assertEquals("restored deck 501 (an old excluded id) is reviewed", setOf(9001L, 9002L), queued.toSet())
+    }
+
+    @Test
+    fun launchMovesAnInvalidActiveWorkspaceToAnExistingOne() = withOriginalDatabase {
+        runBlocking { settings.setActivePairId(999L) }
+        launchApp()
+        assertTrue(activePair() in setOf(1L, 2L))
+        assertEquals("no restore was pending, so exclusions are untouched", oldExclusions, exclusions())
+    }
+
+    // ---------------------------------------------------------------- other operations keep the exclusions
+
+    @Test
+    fun mergeAndSelectiveImportKeepTheExclusions() = withOriginalDatabase {
+        runBlocking { repo.mergeBackupJson(backup().encoded()) }
+        assertEquals(oldExclusions, exclusions())
+        val bundle = SelectiveBundle(decks = listOf(BundleDeck(1, null, "Imported", cards = listOf(BundleCard(word = "w", meaning = "m")))))
+        runBlocking { env.bundle.import(bundle, ImportSelection(setOf(1L), emptySet(), true)) }
+        assertEquals(oldExclusions, exclusions())
+        assertFalse(restorePending())
     }
 
     @Test
     fun aFailedRestoreDoesNotPreventTheNextOne() = withOriginalDatabase {
         repo.restoreObserver = { if (it == RestoreStage.SCHEDULES) error("injected") }
-        assertFalse(runBlocking { repo.restoreBackupJson(backup(env.pair).encoded()) }.success)
+        assertFalse(restore(backup().encoded()).success)
         repo.restoreObserver = null
-        val result = runBlocking { repo.restoreBackupJson(backup(env.pair).encoded()) }
+        val result = restore(backup().encoded())
         assertTrue(result.message, result.success)
-        assertEquals(2, snapshot().rows("cards"))
+        assertRestored("after a failed attempt")
     }
 }

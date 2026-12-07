@@ -170,6 +170,9 @@
     <string name="settings_restore_choice_message">マージはバックアップのカードを現在のデータに追加し、重複はスキップします。置き換えは現在のすべてのデッキ・カード・履歴を先に削除します。</string>
     <string name="settings_restore_merge">マージ</string>
     <string name="settings_restore_replace">置き換え</string>
+    <string name="settings_restore_empty_title">空のバックアップ</string>
+    <string name="settings_restore_empty_message">このバックアップにはデッキ、カード、読書用の本が含まれていません。復元すると現在のデッキ、カード、学習履歴がすべて完全に削除され、アプリは空になります。</string>
+    <string name="settings_restore_empty_confirm">すべて削除して復元</string>
 
     <!-- Dictionary source -->
     <string name="settings_dictionary">辞書</string>

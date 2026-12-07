@@ -170,6 +170,9 @@
     <string name="settings_restore_choice_message">병합은 백업의 카드를 현재 데이터에 추가하고 중복은 건너뜁니다. 교체는 현재의 모든 덱·카드·기록을 먼저 삭제합니다.</string>
     <string name="settings_restore_merge">병합</string>
     <string name="settings_restore_replace">교체</string>
+    <string name="settings_restore_empty_title">빈 백업</string>
+    <string name="settings_restore_empty_message">이 백업에는 덱, 카드, 읽기 책이 없습니다. 복원하면 현재의 모든 덱, 카드, 학습 기록이 영구적으로 삭제되고 앱이 비게 됩니다.</string>
+    <string name="settings_restore_empty_confirm">모두 삭제하고 복원</string>
 
     <!-- Dictionary source -->
     <string name="settings_dictionary">사전</string>

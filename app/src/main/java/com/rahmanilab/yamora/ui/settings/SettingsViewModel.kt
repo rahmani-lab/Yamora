@@ -35,11 +35,13 @@ import com.rahmanilab.yamora.domain.practice.PracticeStyle
 import com.rahmanilab.yamora.tts.PronunciationManager
 import com.rahmanilab.yamora.ui.appContainer
 import com.rahmanilab.yamora.work.ReminderScheduler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -362,10 +364,32 @@ class SettingsViewModel(
             .onFailure { _messages.tryEmit("Anki import failed: ${it.message}") }
     }
 
-    fun restoreBackup(resolver: ContentResolver, uri: Uri) = viewModelScope.launch {
-        runCatching { importExportRepository.restoreBackupJson(readText(resolver, uri)) }
-            .onSuccess { _messages.tryEmit(it.message) }
-            .onFailure { _messages.tryEmit("Restore failed: ${it.message}") }
+    private val _pendingEmptyRestore = MutableStateFlow<Uri?>(null)
+
+    /** A valid but empty full backup waiting for the user's explicit confirmation (null when none). */
+    val pendingEmptyRestore: StateFlow<Uri?> = _pendingEmptyRestore.asStateFlow()
+
+    /**
+     * Full restore (replace). An empty backup is not restored until the user confirms it; then this is called again
+     * with [allowEmptyBackup]. Cancellation is never reported as a failed restore: the repository decides the outcome
+     * atomically, and a cancelled caller has no screen to report to.
+     */
+    fun restoreBackup(resolver: ContentResolver, uri: Uri, allowEmptyBackup: Boolean = false) = viewModelScope.launch {
+        _pendingEmptyRestore.value = null
+        val result = try {
+            importExportRepository.restoreBackupJson(readText(resolver, uri), allowEmptyBackup)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _messages.tryEmit("Restore failed: ${e.message}")
+            return@launch
+        }
+        if (result.needsEmptyBackupConfirmation) _pendingEmptyRestore.value = uri
+        else _messages.tryEmit(result.message)
+    }
+
+    fun dismissEmptyRestore() {
+        _pendingEmptyRestore.value = null
     }
 
     /** Non-destructive alternative to [restoreBackup]: appends the file, skipping duplicates. */

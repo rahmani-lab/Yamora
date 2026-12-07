@@ -171,6 +171,9 @@
     <string name="settings_restore_choice_message">Zusammenführen fügt die Karten der Sicherung zu deinen Daten hinzu und überspringt Duplikate. Ersetzen löscht zuvor ALLE aktuellen Stapel, Karten und den Verlauf.</string>
     <string name="settings_restore_merge">Zusammenführen</string>
     <string name="settings_restore_replace">Ersetzen</string>
+    <string name="settings_restore_empty_title">Leere Sicherung</string>
+    <string name="settings_restore_empty_message">Diese Sicherung enthält keine Stapel, Karten oder Lesebücher. Wenn du sie wiederherstellst, werden alle aktuellen Stapel, Karten und dein Lernverlauf dauerhaft gelöscht und die App ist leer.</string>
+    <string name="settings_restore_empty_confirm">Alles löschen und wiederherstellen</string>
 
     <!-- Dictionary source -->
     <string name="settings_dictionary">Wörterbuch</string>

@@ -171,6 +171,9 @@
     <string name="settings_restore_choice_message">Fusionner ajoute les cartes de la sauvegarde à vos données et ignore les doublons. Remplacer supprime d\'abord TOUS les paquets, cartes et l\'historique actuels.</string>
     <string name="settings_restore_merge">Fusionner</string>
     <string name="settings_restore_replace">Remplacer</string>
+    <string name="settings_restore_empty_title">Sauvegarde vide</string>
+    <string name="settings_restore_empty_message">Cette sauvegarde ne contient aucun paquet, aucune carte ni aucun livre de lecture. La restaurer supprimera définitivement tous vos paquets, cartes et historique d\'apprentissage actuels et laissera l\'app vide.</string>
+    <string name="settings_restore_empty_confirm">Tout supprimer et restaurer</string>
 
     <!-- Dictionary source -->
     <string name="settings_dictionary">Dictionnaire</string>
