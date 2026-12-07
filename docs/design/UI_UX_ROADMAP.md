@@ -62,7 +62,7 @@ P0 = foundation or release-critical issue; P1 = important improvement scheduled 
 | Wave | Screens / flows | Key acceptance checks |
 |---|---|---|
 | A — Daily learning | **Home (Phase B1: complete, device-approved, see `HOME_SCREEN_PROPOSAL.md` §12.4)**; Review/flashcards; rating controls | Clear next action; reveal and ratings work; scheduling and history behavior unchanged; fast, accessible input. |
-| B — Vocabulary management | **Decks (Phase B2: hierarchical deck system — approved 2026-12-07, Option C, phases B2.0–B2.7, see `HIERARCHICAL_DECKS_CONSULTATION.md` §11; B2.0 next)**; Browse; Add/Edit Card; lookup and card viewer | Capture, search, hierarchy, editing, pronunciation and destructive confirmations remain usable. |
+| B — Vocabulary management | **Decks (Phase B2: hierarchical deck system — approved 2026-12-07, Option C, phases B2.0–B2.7, see `HIERARCHICAL_DECKS_CONSULTATION.md` §11; B2.0 done, B2.0.1 restore hotfix in review)**; Browse; Add/Edit Card; lookup and card viewer | Capture, search, hierarchy, editing, pronunciation and destructive confirmations remain usable. |
 | C — Applied learning | Smart Practice; Writing Practice; Reader; reading library/books | Clear tasks and feedback; correct/incorrect states; comfortable long reading; offline/AI failure recovery; no lost edits. |
 | D — Progress and trust | Statistics; Settings; workspace; backup/export/import; Help | Clear metric definitions; settings persist; selective backup/restore verified; full localization and clear confirmations. |
 
@@ -76,8 +76,9 @@ UI; no temporary two-level UI. Phases, each a separate reviewed PR with a verifi
 
 | Phase | Scope | Status |
 |---|---|---|
-| B2.0 | Room v9 schema baseline; permanent integrity diagnostics and regression tests | **in review** (see `docs/engineering/HIERARCHY_BASELINE.md`) |
-| B2.1 | Iterative, cycle-safe tree domain engine | planned |
+| B2.0 | Room v9 schema baseline; permanent integrity diagnostics and regression tests | **done** (PR #33; `docs/engineering/HIERARCHY_BASELINE.md`) |
+| B2.0.1 | Atomic restore safety hotfix (HD-10; data safety before features) | **in review** (`docs/engineering/RESTORE_SAFETY.md`) |
+| B2.1 | Iterative, cycle-safe tree domain engine | planned — starts after B2.0.1 is merged |
 | B2.2 | Subtree-aware repository operations (study, delete, move, validation; recursive CTEs) | planned |
 | B2.3 | v9 → v10 repair + self-FK migration; minimum import/restore validation | planned |
 | B2.4 | Recursive Modern Premium Decks UI (Calm List) | planned |

@@ -2,17 +2,12 @@ package com.rahmanilab.yamora.hierarchy
 
 import android.database.sqlite.SQLiteException
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.rahmanilab.yamora.data.backup.BackupData
 import com.rahmanilab.yamora.data.backup.BundleCard
 import com.rahmanilab.yamora.data.backup.BundleDeck
-import com.rahmanilab.yamora.data.backup.ImportExportRepository
 import com.rahmanilab.yamora.data.backup.ImportSelection
 import com.rahmanilab.yamora.data.backup.SelectiveBundle
-import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
-import com.rahmanilab.yamora.data.local.entity.LanguagePairEntity
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -142,32 +137,8 @@ class KnownHierarchyDefectsTest {
         assertEquals(setOf("Visible"), e.visibleOnDecksScreen())
     }
 
-    /**
-     * HD-10 (fix: B2.3). `ImportExportRepository.restoreBackupJson` wipes every table (`clearAllTables`) **before** its
-     * insert transaction, so a backup that fails to insert leaves an **empty** database. Today a backup with a card in a
-     * missing deck triggers it; once `parentId` gets a foreign key, a backup holding an orphaned deck (which HD-04/HD-05
-     * can produce today) would too. Target: the restore is atomic and validates first; on failure the existing data is
-     * untouched.
-     *
-     * Safety: the backup's workspace id equals the active one, and the restore only writes settings after a successful
-     * insert, which this backup never reaches.
-     */
-    @Test
-    fun hd10_failedRestoreLeavesAnEmptyDatabase() = env { e ->
-        val ids = e.chain(2)
-        val before = e.cardCount()
-        val backup = BackupData(
-            languagePairs = listOf(LanguagePairEntity(id = e.pair, sourceCode = "fa", targetCode = "en", createdAt = e.now)),
-            decks = listOf(DeckEntity(id = 1, name = "Restored", createdAt = e.now, languagePairId = e.pair)),
-            cards = listOf(CardEntity(id = 1, deckId = 42, word = "w", meaning = "m", createdAt = e.now, updatedAt = e.now))
-        )
-        val repo = ImportExportRepository(e.db, e.decks, e.cards, e.settings)
-        val failure = runCatching { runBlocking { repo.restoreBackupJson(Json.encodeToString(BackupData.serializer(), backup)) } }.exceptionOrNull()
-        assertTrue("the restore fails", failure is SQLiteException)
-        assertEquals(10, before)
-        assertEquals(0, e.cardCount())
-        assertTrue("the pre-existing decks ${ids.size} are gone", e.allDecks().isEmpty())
-    }
+    // HD-10 (failed restore left an empty database) was fixed in B2.0.1; its regression tests are in
+    // com.rahmanilab.yamora.backup.RestoreSafetyTest.
 
     /**
      * HD-11 (fix: B2.4; import itself stays). A valid selective bundle creates a five-level hierarchy that the Decks
