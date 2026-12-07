@@ -28,9 +28,16 @@ deck ids. It is a prerequisite for exposing recovery backups (B2.0.2b), and it a
 
 ## 2. Mechanism
 
-1. **Dataset generation** (`DatasetGeneration`). A counter that changes exactly when a full restore commits. The restore
-   advances it *inside its transaction* after the last insert (and reverts it if the transaction then rolls back). No
-   other write transaction can run between the advance and the commit, because the restore holds the write lock.
+1. **Dataset generation** (`DatasetGeneration`), kept as two values so that it can never disagree with the restore's
+   transaction outcome:
+   * the **fence**, which writes are checked against: the restore advances it *inside its transaction* after the last
+     insert, and sets it back if the transaction rolls back. No other write transaction can run between the advance and
+     the commit, because the restore holds the write lock;
+   * the **published** generation, which screens capture and the UI reacts to: it changes only **after the commit**. A
+     rolled-back restore is never shown to any screen, and a screen opened while a restore is still running (it reads
+     the last committed data) belongs to that data.
+
+   Generation numbers are never reused, so a screen from a rolled-back restore can never match a later restore.
 2. **Sessions.** Every screen that writes captures `DatasetGeneration.session()` when it is created and launches its
    coroutines in it (11 ViewModels: edit card, review, browse, decks, word lookup, chapter editor, reading book,
    reading library, workspace, smart practice, writing practice).
@@ -41,8 +48,12 @@ deck ids. It is a prerequisite for exposing recovery backups (B2.0.2b), and it a
    session (the restore itself, imports, seeding) are unaffected.
 4. **Visible, not silent.** A refused write never crashes the screen (the session's handler absorbs it); the app shows
    *"Your data was replaced by a restore, so this change was not saved. The screen now shows the restored data."*
-5. **UI reset.** When the generation changes, the app clears the saved back stacks of the Decks, Browse and Stats tabs,
-   so those screens (and their sessions) are recreated on the new data. Quick Lookup closes itself with the same notice.
+5. **UI reset.** When the published generation changes (only after a committed restore), the app clears the saved back
+   stacks of the Decks, Browse and Stats tabs, so those screens (and their sessions) are recreated on the new data.
+   Quick Lookup closes itself with the same notice. Every other screen that writes is either on the Home tab, whose
+   sub-screens are dropped at every tab switch and never restored, or full-screen above the tab the restore was
+   started from (Settings), which holds none. So after a restore every screen the user can reach is new, and editing
+   and review work normally **without restarting the app**.
 6. **One data operation at a time** (`DataOperations`). Full restore, full merge, card imports (JSON, CSV, Anki) and
    selective import run exclusively; a second request while one runs is **refused, not queued** — which also prevents
    duplicate submissions.
@@ -64,9 +75,11 @@ the code).
 | `aReviewAnswerPreparedBeforeARestoreIsRefused` | review/scheduling fenced; data unchanged |
 | `cardDeckReadingAndWorkspaceWritesPreparedBeforeARestoreAreRefused` | 14 write kinds refused; restored data unchanged row by row |
 | `aWriteQueuedBehindTheRestoreIsRefused` | on a real WAL database: a writer that waited for the restore is refused when it runs |
-| `screensLoadedAfterTheRestoreWriteNormally` | no false refusals |
+| `screensLoadedAfterTheRestoreWriteNormally` | no false refusals: card edit and creation, review, deck creation and rename, workspace rename right after a restore |
 | `aRolledBackRestoreKeepsOpenScreensWorking` | rollback after the advance reverts it |
+| `screensSeeTheNewGenerationOnlyAfterTheCommit` | nothing is shown inside the transaction; a rolled-back restore is never shown; a committed one is shown once |
+| `aScreenOpenedDuringARestoreBelongsToTheReplacedData` | a screen opened mid-restore is refused after the commit and allowed after a rollback; numbers are not reused |
 | `rememberedDecksAreForgottenByARestore` | preselection ids cleared |
 | `noOtherDataOperationCanRunDuringARestore` | restore, merge, JSON/CSV import and selective import refused during a restore |
 
-`DatasetGenerationTest` (JVM, required CI): session checks, revert, refusal reporting without a crash, coordinator.
+`DatasetGenerationTest` (JVM, required CI): session checks, fence before the commit, rollback never published, screens opened mid-restore, numbers never reused, refusal reporting without a crash, coordinator.

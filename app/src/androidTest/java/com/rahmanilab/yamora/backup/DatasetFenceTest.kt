@@ -34,6 +34,9 @@ import com.rahmanilab.yamora.domain.scheduler.FsrsScheduler
 import com.rahmanilab.yamora.domain.scheduler.Sm2Scheduler
 import com.rahmanilab.yamora.hierarchy.V9Fixture
 import com.rahmanilab.yamora.testsupport.IsolatedSettings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
@@ -213,14 +216,26 @@ class DatasetFenceTest {
 
     // ---------------------------------------------------------------- allowed writes
 
+    /** Editing and review work right after a restore, without restarting the app: screens loaded afterwards write normally. */
     @Test
     fun screensLoadedAfterTheRestoreWriteNormally() = rig {
         assertTrue(restoreIncoming())
         val session = DatasetGeneration.session()
         val restored = runBlocking { cards.getCard(100) }!!
-        runBlocking { withContext(session) { cards.updateCard(restored.card.copy(word = "edited after"), emptyList()) } }
-        runBlocking { withContext(session) { review.answer(restored, Rating.GOOD) } }
+        runBlocking {
+            withContext(session) {
+                cards.updateCard(restored.card.copy(word = "edited after"), emptyList())
+                review.answer(restored, Rating.GOOD)
+                val deck = decks.createDeck("Created after", "", 1L, parentId = 1L)
+                cards.addCard(CardEntity(deckId = deck, word = "added after", meaning = "m", createdAt = 10, updatedAt = 10), emptyList())
+                decks.updateDeck(decks.getDeck(2)!!.copy(name = "Renamed after"))
+                workspaces.updateWorkspace(1L, "Renamed workspace", WorkspaceMode.LANGUAGE)
+            }
+        }
         assertEquals("edited after", runBlocking { cards.getCard(100) }!!.card.word)
+        assertEquals("Renamed after", runBlocking { decks.getDeck(2) }!!.name)
+        assertTrue(runBlocking { db.cardDao().getAllCards() }.any { it.word == "added after" })
+        assertEquals(1, runBlocking { db.reviewLogDao().getAll() }.count { it.cardId == 100L })
     }
 
     /** A restore that rolls back (here after the generation was advanced) leaves the old data — and old sessions — valid. */
@@ -234,6 +249,72 @@ class DatasetFenceTest {
         val oldCard = runBlocking { cards.getCard(100) }!!
         runBlocking { withContext(session) { cards.updateCard(oldCard.card.copy(word = "still fine"), emptyList()) } }
         assertEquals("still fine", runBlocking { cards.getCard(100) }!!.card.word)
+    }
+
+    /**
+     * The generation screens see changes only when the restore's transaction has committed: a restore that rolls back
+     * after advancing the fence is never shown (no tab is reset, Quick Lookup stays open), and a committed one is shown
+     * once, after the commit.
+     */
+    @Test
+    fun screensSeeTheNewGenerationOnlyAfterTheCommit() = rig {
+        val start = DatasetGeneration.current()
+        val seen = java.util.Collections.synchronizedList(mutableListOf<Long>())
+        val watcher = CoroutineScope(Dispatchers.Default).launch { DatasetGeneration.value.collect { seen += it } }
+        Thread.sleep(200)
+        var insideTransaction = -1L
+        repo.restoreObserver = {
+            if (it == RestoreStage.READING_CHAPTERS) {
+                insideTransaction = DatasetGeneration.current()
+                error("injected after the fence advanced")
+            }
+        }
+        assertTrue(!restoreIncoming())
+        assertEquals("not shown inside the transaction", start, insideTransaction)
+        assertEquals("a rolled-back restore is never shown", start, DatasetGeneration.current())
+
+        var atCommit = -1L
+        repo.restoreObserver = {
+            if (it == RestoreStage.READING_CHAPTERS) insideTransaction = DatasetGeneration.current()
+            if (it == RestoreStage.COMMITTED) atCommit = DatasetGeneration.current()
+        }
+        assertTrue(restoreIncoming())
+        assertEquals("still not shown inside the transaction", start, insideTransaction)
+        assertNotEquals("shown once committed", start, atCommit)
+        Thread.sleep(300)
+        watcher.cancel()
+        assertEquals("screens saw exactly two values: before, and after the committed restore", listOf(start, atCommit), seen.toList().distinct())
+    }
+
+    /**
+     * A screen opened while a restore is still running reads the last committed data, so its writes belong to that data:
+     * refused once the restore commits (they would land on restored entities with the same ids), allowed if it rolls back.
+     * Generation numbers are never reused, so a screen from a rolled-back restore cannot match a later one.
+     */
+    @Test
+    fun aScreenOpenedDuringARestoreBelongsToTheReplacedData() = rig {
+        var openedDuringRolledBack: CoroutineContext? = null
+        repo.restoreObserver = {
+            if (it == RestoreStage.READING_CHAPTERS) {
+                openedDuringRolledBack = DatasetGeneration.session()
+                error("injected")
+            }
+        }
+        assertTrue(!restoreIncoming())
+        val oldCard = runBlocking { cards.getCard(100) }!!.card
+        runBlocking { withContext(openedDuringRolledBack!!) { cards.updateCard(oldCard.copy(word = "fine after rollback"), emptyList()) } }
+
+        var openedDuringCommitted: CoroutineContext? = null
+        repo.restoreObserver = { if (it == RestoreStage.READING_CHAPTERS) openedDuringCommitted = DatasetGeneration.session() }
+        assertTrue(restoreIncoming())
+        val after = snapshot()
+        assertRefused("a write from a screen opened during the restore", openedDuringCommitted!!) {
+            cards.updateCard(oldCard.copy(word = "stale"), emptyList())
+        }
+        assertRefused("a write from a screen opened during the rolled-back restore", openedDuringRolledBack!!) {
+            cards.updateCard(oldCard.copy(word = "stale"), emptyList())
+        }
+        assertEquals(after, snapshot())
     }
 
     @Test
