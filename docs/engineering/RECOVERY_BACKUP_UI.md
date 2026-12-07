@@ -20,20 +20,25 @@ physical-device review (Galaxy A73 5G).**
    current data… → Replacing your data… / Adding the backup's data… → Finishing…*
 5. On success with a recovery backup: a snackbar with **Undo**.
 
-**Settings › Data › Recovery backups** (new screen):
+**Settings › Data › Recovery backups** (new screen), top to bottom:
 
-* count and space used; a warning when they use a lot of space (over 200 MB, or more than half of the free space);
+* a storage summary: how many recovery backups, the space they use and the free space left, with a warning when they
+  use a lot (over 200 MB, or more than half of the free space);
 * "kept only on this device, inside Yamora; uninstalling or clearing storage deletes them; use Save a copy…";
-* what a recovery backup contains and what it does not (settings, AI keys, dictionary cache, card images, voices and
-  translation models);
-* each backup: what it was made before (restore / merge / restoring a recovery backup), date and time, size, contents;
-  actions **Restore**, **Save a copy…** (system file picker, byte-for-byte copy) and **Delete** (confirmation; the only
-  way a recovery backup is ever removed).
+* **What a recovery backup contains**, as one line ("your learning data only — not settings, AI keys or downloaded
+  files") with **Show details** for the full list (settings, AI keys, dictionary cache, card images, voices and
+  translation models are not included);
+* one card per backup: an icon and what it was made before (restore / merge / restoring a recovery backup), date and
+  time, size and contents; **Restore** (outlined button) and **Save a copy…** (system file picker, byte-for-byte copy);
+  **Delete** is in the card's ⋮ menu ("More options for the recovery backup from <date>"), always confirmed, and is
+  the only way a recovery backup is ever removed;
+* with no backups: an empty state explaining that one is made automatically before a restore or merge.
 
 **Undo** (from the snackbar) and **Restore** (from the list) use the same validated, atomic restore pipeline as any
-restore. They ask first; Undo warns how many reviews were recorded since (they would be replaced too); both offer — on
-by default — a recovery backup of the data they replace ("Before restoring a recovery backup"), so Undo can itself be
-undone.
+restore. They ask first, and state — as a warning, every time — that **all learning data changed since then will be
+replaced**: cards and decks added, edited or deleted, learning progress, review history and the reading library. The
+number of reviews recorded since is shown below that only as additional information. Both offer — on by default — a
+recovery backup of the data they replace ("Before restoring a recovery backup"), so Undo can itself be undone.
 
 ## 2. Operation rules
 
@@ -116,13 +121,35 @@ for it.
 
 ## 7. Physical-device review (Galaxy A73 5G) — checklist
 
-1. With a realistic large collection: restore and merge with the safety backup on — duration of each stage, whether
-   the UI stays responsive, no "app not responding".
-2. Undo from the snackbar; Restore, Save a copy… (to Downloads and to a cloud provider) and Delete from the list.
-3. Rotate and switch apps during Save a copy… and during a restore.
-4. Storage figures and the warning; Settings › Apps › Yamora › Storage before and after deleting backups.
-5. Light, dark, Persian RTL and the largest font size.
-6. Cancel during *Checking* and *Saving a recovery backup*.
+**Isolation — your own Yamora is never touched.** The debug build of this PR installs **side by side** with the
+installed app: package `com.rahmanilab.yamora.debug`, shown as **Yamora Debug**, with its own database, settings and
+recovery backups. Nothing needs to be deleted or uninstalled. Build it from the PR head (Android Studio: check out
+`feat/b2.0.2b-recovery-ui`, *Build › Build APK(s)*, or `./gradlew :app:assembleDebug`) and install
+`app/build/outputs/apk/debug/app-debug.apk`. All destructive steps below are done **in Yamora Debug only**.
+
+**Sample data.** (a) A copy of your real collection: in your installed Yamora, *Settings › Full backup* (this only
+reads your data and writes a file); in Yamora Debug, *Restore from backup* with that file. (b) Optional extra: any older full-backup file, a card export (JSON/CSV)
+and an unrelated JSON file, for the validation checks.
+
+| # | Area | Steps in Yamora Debug | Expected |
+|---|---|---|---|
+| 1 | Backup preview and validation | *Restore from backup* → pick the full backup; then pick a card export, a selective export and an unrelated JSON file | Full backup: "Checking the file…", then its card, deck and review counts. Others: refused with their reason, "Your current data was not changed" |
+| 2 | Default safety backup | Open the confirmation | "Back up current data first" is ticked |
+| 3 | Opt-out warning | Untick it | A warning that the current data cannot be brought back; tick it again |
+| 4 | Full restore | Replace, safety on | Stages: checking → saving a recovery backup → replacing → finishing; result message; snackbar with Undo |
+| 5 | Atomic merge | Merge a backup, safety on | Stages: checking → saving → adding; cards added, duplicates skipped |
+| 6 | Recovery backup listing | Settings › Recovery backups | One card per operation with date, size and contents; storage summary; "kept only on this device"; Show details expands |
+| 7 | Undo | After 4 (or 5) make one review and one card edit, then Undo | Warning that **all** changes since are replaced; reviews-since count shown as extra information; safety option ticked; afterwards the data is as before the restore; a "Before restoring a recovery backup" entry appears |
+| 8 | Save a copy | On a backup card: Save a copy… → Downloads (and a cloud folder if available) | File saved; restoring that copy works |
+| 9 | Delete confirmation | ⋮ → Delete → Cancel, then ⋮ → Delete → Delete | Cancel keeps it; Delete removes only that backup; storage figures update |
+| 10 | Light and dark | Repeat 6 and the dialogs in both themes | Readable, consistent with the rest of the app |
+| 11 | Persian RTL | App language Persian; repeat 1, 6, 7, 9 | Mirrored layout, Persian text, dates and numbers |
+| 12 | Large font | System font size largest (and display size large) | Nothing cut off; buttons reachable; dialogs scroll |
+| 13 | Large-backup performance | Step 4 with your real collection; note the time of each stage | No "app not responding"; the screen stays responsive; the times are noted for the acceptance decision |
+| 14 | Cancellation and progress | Start a restore and press Cancel during *Checking* and during *Saving a recovery backup*; also try back and a second tap during *Replacing* | Cancel → "Cancelled. Your data was not changed"; no Cancel during *Replacing*; back and second taps do nothing |
+| 15 | Interruptions | During 4 rotate the phone, switch apps and come back; during Save a copy… rotate in the picker | The operation finishes once; the copy is saved |
+
+When done, uninstalling **Yamora Debug** (optional) removes all of its test data; the installed Yamora is unaffected.
 
 ## 8. Not in this phase
 

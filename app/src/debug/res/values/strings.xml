@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: install side by side with the real app (applicationId suffix ".debug") under a distinct name, so
+     device tests on isolated sample data can never be confused with the user's own Yamora. -->
+<resources>
+    <string name="app_name" translatable="false">Yamora Debug</string>
+</resources>

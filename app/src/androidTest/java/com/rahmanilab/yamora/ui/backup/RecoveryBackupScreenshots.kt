@@ -21,6 +21,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.espresso.Espresso
@@ -110,13 +112,30 @@ class RecoveryBackupScreenshots {
         Scene("10-delete", list, DataOperationUi.ConfirmDelete(backups[2])),
         Scene(
             "11-overflow-menu", list,
-            open = { compose.onNodeWithTag("recovery-more-" + backups[0].fileName).performClick() },
-            close = { Espresso.pressBack() }
+            open = {
+                // At large font sizes the card is below the fold: bring it into view first.
+                compose.onNodeWithTag("recovery-list").performScrollToKey(backups[0].fileName)
+                compose.waitForIdle()
+                compose.onNodeWithTag("recovery-more-" + backups[0].fileName).performClick()
+            },
+            close = {
+                Espresso.pressBack()
+                compose.waitForIdle()
+                compose.onNodeWithTag("recovery-list").performScrollToIndex(0)
+            }
         ),
         Scene(
             "12-coverage-details", list,
-            open = { compose.onNodeWithTag("recovery-coverage").performClick() },
-            close = { compose.onNodeWithTag("recovery-coverage").performClick() }
+            open = {
+                compose.onNodeWithTag("recovery-list").performScrollToKey("coverage")
+                compose.waitForIdle()
+                compose.onNodeWithTag("recovery-coverage").performClick()
+            },
+            close = {
+                compose.onNodeWithTag("recovery-coverage").performClick()
+                compose.waitForIdle()
+                compose.onNodeWithTag("recovery-list").performScrollToIndex(0)
+            }
         )
     )
 
