@@ -90,13 +90,15 @@ class DecksCaptureTest {
                     }
                 }
             }
-            fun openDecks() {
+            val homeLabel = act!!.getString(R.string.nav_home)
+            fun clickNav(label: String) {
                 val nodes = ArrayList<AccessibilityNodeInfo>()
-                findAll(root(), nodes) { it.text?.toString() == decksLabel || it.contentDescription?.toString() == decksLabel }
-                // the bottom-navigation label is the last "Decks" text on screen
+                findAll(root(), nodes) { it.text?.toString() == label || it.contentDescription?.toString() == label }
+                // the bottom-navigation label is the last matching text on screen
                 nodes.lastOrNull()?.let { clickClickableAncestor(it) }
                 Thread.sleep(2500)
             }
+            fun openDecks() { clickNav(homeLabel); clickNav(decksLabel) }   // via Home so the list is created fresh, at its top
             fun shot(name: String) {
                 Thread.sleep(800)
                 var a: MainActivity? = null; sc.onActivity { a = it }
@@ -114,9 +116,10 @@ class DecksCaptureTest {
                     "scroll" -> { scroll(true); shot("populated-scroll1"); scroll(true); shot("populated-scroll2"); scroll(true); shot("populated-scroll3"); repeat(6) { scroll(false) } }
                     "expanded" -> {
                         // expand the first book (the expand icon is a 48 dp button at the start edge of a book card)
-                        val l = ArrayList<AccessibilityNodeInfo>(); findAll(root(), l) { it.isClickable && it.contentDescription == null && it.text == null }
-                        val d = density(); val w = screenW()
-                        val btn = l.firstOrNull { n -> val r = Rect(); n.getBoundsInScreen(r); val wd = r.width() / d; wd in 46f..50f && r.height() / d in 46f..50f && (r.left < 90 * d || r.right > w - 90 * d) && (r.left < 90 * d) == (r.right < w / 2) }
+                        val l = ArrayList<AccessibilityNodeInfo>(); findAll(root(), l) { it.isClickable && it.className == "android.widget.Button" }
+                        val d = density()
+                        // the expand/collapse chevron is a 48 dp icon button (class Button); the floating action button is 56 dp
+                        val btn = l.firstOrNull { n -> val r = Rect(); n.getBoundsInScreen(r); r.width() / d in 46f..50f && r.height() / d in 46f..50f }
                         btn?.performAction(AccessibilityNodeInfo.ACTION_CLICK); Thread.sleep(1500); shot("book-expanded")
                         scroll(true); shot("book-expanded-scroll1")
                         repeat(4) { scroll(false) }
