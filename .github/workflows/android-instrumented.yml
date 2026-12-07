@@ -92,7 +92,9 @@ jobs:
           wait=60
           for attempt in 1 2 3 4 5; do
             set +e
-            ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-build-cache 2>&1 | tee run.log
+            # The APKs stay installed after the run so the screenshot step can still pull the files the tests wrote.
+            ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-build-cache \
+              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true 2>&1 | tee run.log
             rc=${PIPESTATUS[0]}
             set -e
             [ "$rc" -eq 0 ] && exit 0

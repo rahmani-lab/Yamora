@@ -8,7 +8,6 @@ import com.rahmanilab.yamora.data.DataOperationBusyException
 import com.rahmanilab.yamora.data.backup.AndroidFileSync
 import com.rahmanilab.yamora.data.backup.BackupData
 import com.rahmanilab.yamora.data.backup.BackupSource
-import com.rahmanilab.yamora.data.backup.CardsExport
 import com.rahmanilab.yamora.data.backup.CompactBackupJson
 import com.rahmanilab.yamora.data.backup.FullBackupCheck
 import com.rahmanilab.yamora.data.backup.FullBackupJson

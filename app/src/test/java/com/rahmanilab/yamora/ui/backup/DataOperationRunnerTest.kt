@@ -12,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -41,9 +42,12 @@ class DataOperationRunnerTest {
         val offers = mutableListOf<UndoOffer>()
 
         init {
-            scope.backgroundScope.launch { runner.ui.collect { states += it } }
-            scope.backgroundScope.launch { runner.messages.collect { messages += it } }
-            scope.backgroundScope.launch { runner.undoOffers.collect { offers += it } }
+            // Unconfined: every emission is recorded at once (advanceUntilIdle does not wait for background work, and a
+            // StateFlow collected later would only show its latest value).
+            val eager = UnconfinedTestDispatcher(scope.testScheduler)
+            scope.backgroundScope.launch(eager) { runner.ui.collect { states += it } }
+            scope.backgroundScope.launch(eager) { runner.messages.collect { messages += it } }
+            scope.backgroundScope.launch(eager) { runner.undoOffers.collect { offers += it } }
         }
     }
 
