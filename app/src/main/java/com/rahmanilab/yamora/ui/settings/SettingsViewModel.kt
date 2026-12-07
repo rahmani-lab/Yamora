@@ -400,9 +400,15 @@ class SettingsViewModel(
 
     /** Non-destructive alternative to [restoreBackup]: appends the file, skipping duplicates. */
     fun mergeBackup(resolver: ContentResolver, uri: Uri) = viewModelScope.launch {
-        runCatching { importExportRepository.mergeBackupJson(readText(resolver, uri), ImportExportRepository.SafetyBackup.SKIP) }
-            .onSuccess { _messages.tryEmit(it.message) }
-            .onFailure { _messages.tryEmit("Merge failed: ${it.message}") }
+        val result = try {
+            importExportRepository.mergeBackupJson(readText(resolver, uri), ImportExportRepository.SafetyBackup.SKIP)
+        } catch (e: CancellationException) {
+            throw e // the repository decides the outcome atomically; a cancelled caller has nothing to report to
+        } catch (e: Exception) {
+            _messages.tryEmit("Merge failed: ${e.message}")
+            return@launch
+        }
+        _messages.tryEmit(result.message)
     }
 
     private suspend fun writeText(resolver: ContentResolver, uri: Uri, text: String) =
