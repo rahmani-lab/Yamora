@@ -181,7 +181,8 @@ class RecoveryBackupScreenshots {
                     compose.waitForIdle()
                     scene.open?.invoke()
                     compose.waitForIdle()
-                    Thread.sleep(300) // let the dialog or menu window settle
+                    // Let the dialog or menu window settle (and, the very first time, the activity draw its first frame).
+                    Thread.sleep(if (variant == Variant.values().first() && scene === scenes.first()) 2_000 else 300)
                     val shot: Bitmap = instrumentation.uiAutomation.takeScreenshot() ?: error("no screenshot")
                     File(out, "${variant.label}-${scene.name}.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     scene.close?.invoke()
