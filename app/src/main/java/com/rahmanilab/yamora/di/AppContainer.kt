@@ -10,7 +10,7 @@ import com.rahmanilab.yamora.data.autofill.MerriamWebsterClient
 import com.rahmanilab.yamora.data.autofill.LlmClient
 import com.rahmanilab.yamora.data.backup.AndroidFileSync
 import com.rahmanilab.yamora.data.backup.BundleRepository
-import com.rahmanilab.yamora.data.backup.FullBackupJson
+import com.rahmanilab.yamora.data.backup.CompactBackupJson
 import com.rahmanilab.yamora.data.backup.ImportExportRepository
 import com.rahmanilab.yamora.data.backup.RecoveryBackupStore
 import com.rahmanilab.yamora.data.local.YamoraDatabase
@@ -88,7 +88,7 @@ class AppContainer(context: Context) {
     val recoveryBackupStore: RecoveryBackupStore by lazy {
         RecoveryBackupStore(
             directory = File(appContext.noBackupFilesDir, "recovery-backups"),
-            json = FullBackupJson,
+            json = CompactBackupJson,
             syncDirectory = AndroidFileSync::syncDirectory
         )
     }
