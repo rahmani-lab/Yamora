@@ -103,7 +103,18 @@ for it.
   Persian RTL, uploaded by the instrumented workflow as `ui-screenshots-api26` / `ui-screenshots-api36`.
 * All B2.0.1, B2.0.2a and B2.0.2 restore-safety tests still run unchanged.
 
-## 6. Physical-device review (Galaxy A73 5G) — checklist
+## 6. Results on the CI emulators (API 26 and API 36)
+
+* All 87 instrumented tests pass on both APIs, including the eight process-kill stages above and every restore-safety
+  test from B2.0.1 to B2.0.2.
+* **Reading the user's file:** for an 11.6 MB full backup, the Java heap grew by about **11 MB** when streamed,
+  against about **87–89 MB** the old way (the whole text, then a JSON tree). This is the difference that made the
+  old way run out of memory with a 35 MB file on API 36.
+* **Compact recovery files**, measured again on this branch: 18 MB instead of 35 MB. Creating the backup took
+  2.1 s instead of 3.0 s on API 26, and 2.9 s instead of 8.9 s on API 36. Emulator timings vary a lot between runs
+  (PR #41 measured 12.4 s against 13.2 s on API 36), so only the device test can settle the time.
+
+## 7. Physical-device review (Galaxy A73 5G) — checklist
 
 1. With a realistic large collection: restore and merge with the safety backup on — duration of each stage, whether
    the UI stays responsive, no "app not responding".
@@ -113,7 +124,7 @@ for it.
 5. Light, dark, Persian RTL and the largest font size.
 6. Cancel during *Checking* and *Saving a recovery backup*.
 
-## 7. Not in this phase
+## 8. Not in this phase
 
 The Android Auto Backup WAL issue (deferred to the Backup & Restore phase); a redesign of the Backup & Restore
 section; automatic deletion of recovery backups (never — only the user deletes them); plural-aware wording (the new
