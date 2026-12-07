@@ -12,12 +12,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.YamoraApplication
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.preferences.model.AppSettings
 import com.rahmanilab.yamora.ui.reading.WordLookupSheet
 import com.rahmanilab.yamora.ui.reading.WordLookupViewModel
 import com.rahmanilab.yamora.ui.theme.YamoraTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Lightweight translucent activity behind the system text-selection action ("Yamora"). Selecting a
@@ -40,6 +45,15 @@ class QuickLookupActivity : ComponentActivity() {
             return
         }
         val container = (application as YamoraApplication).container
+
+        // This sheet loads its decks once. If a full restore replaces the data while it is open, close it: saving into a
+        // deck id from the replaced data could hit an unrelated restored deck (the write would also be refused).
+        val openedOn = DatasetGeneration.current()
+        lifecycleScope.launch {
+            DatasetGeneration.value.first { it != openedOn }
+            Toast.makeText(this@QuickLookupActivity, getString(R.string.stale_write_rejected), Toast.LENGTH_LONG).show()
+            finish()
+        }
 
         setContent {
             val settings by container.settingsRepository.settings

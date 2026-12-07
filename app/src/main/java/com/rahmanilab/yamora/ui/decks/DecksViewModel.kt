@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import android.content.ContentResolver
 import android.net.Uri
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.backup.BundleRepository
 import com.rahmanilab.yamora.data.local.projection.DeckStats
@@ -45,12 +46,19 @@ class DecksViewModel(
     private val bundleRepository: BundleRepository
 ) : ViewModel() {
 
+    /**
+     * The dataset this screen's data comes from: every write runs in it, so a write prepared before a restore replaced
+     * the data is refused instead of changing an unrelated restored entity (see [DatasetGeneration]).
+     */
+    private val dataSession = DatasetGeneration.session()
+
+
     private val _messages = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
     val messages: SharedFlow<UiText> = _messages.asSharedFlow()
 
     /** Export one deck together with its sub-decks and cards to [uri]. */
     fun exportDeck(resolver: ContentResolver, uri: Uri, deckId: Long, includeProgress: Boolean) {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             bundleRepository.exportToUri(
                 resolver, uri,
                 deckIds = setOf(deckId), bookIds = emptySet(),
@@ -78,14 +86,14 @@ class DecksViewModel(
     /** Create a top-level deck, or a lesson when [parentId] is given (it inherits the active pair). */
     fun createDeck(name: String, description: String, parentId: Long? = null) {
         if (name.isBlank()) return
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             deckRepository.createDeck(name, description, settings.currentActivePairId(), parentId)
         }
     }
 
     fun updateDeck(id: Long, name: String, description: String) {
         if (name.isBlank()) return
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             deckRepository.getDeck(id)?.let {
                 deckRepository.updateDeck(it.copy(name = name.trim(), description = description.trim()))
             }
@@ -94,21 +102,21 @@ class DecksViewModel(
 
     /** Delete a single deck (a lesson, or a book with no lessons); its cards cascade. */
     fun deleteDeck(id: Long) {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             deckRepository.getDeck(id)?.let { deckRepository.deleteDeck(it) }
         }
     }
 
     /** Delete a book and all of its lessons (and their cards). */
     fun deleteBookAndLessons(id: Long) {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             deckRepository.getDeck(id)?.let { deckRepository.deleteDeckAndChildren(it) }
         }
     }
 
     /** Delete a book but keep its lessons, promoting them to top-level decks. */
     fun deleteBookKeepLessons(id: Long) {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             deckRepository.getDeck(id)?.let { deckRepository.deleteDeckPromotingChildren(it) }
         }
     }

@@ -1,5 +1,7 @@
 package com.rahmanilab.yamora.data.repository
 
+import androidx.room.withTransaction
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.YamoraDatabase
 import com.rahmanilab.yamora.data.local.entity.LanguagePairEntity
 import com.rahmanilab.yamora.data.preferences.SettingsRepository
@@ -159,17 +161,18 @@ class LanguagePairRepository(
         mode: WorkspaceMode,
         sourceCode: String? = null,
         targetCode: String? = null
-    ): String? {
-        val current = pairDao.getById(id) ?: return null
+    ): String? = db.withTransaction {
+        DatasetGeneration.checkCaller()
+        val current = pairDao.getById(id) ?: return@withTransaction null
         val src = sourceCode ?: current.sourceCode
         val tgt = targetCode ?: current.targetCode
         val title = name.trim()
-        if (mode == WorkspaceMode.LANGUAGE && src == tgt) return "Source and target languages must differ."
-        if (mode == WorkspaceMode.GENERAL && title.isEmpty()) return "Give the workspace a name."
+        if (mode == WorkspaceMode.LANGUAGE && src == tgt) return@withTransaction "Source and target languages must differ."
+        if (mode == WorkspaceMode.GENERAL && title.isEmpty()) return@withTransaction "Give the workspace a name."
         val clash = pairDao.find(src, tgt, title)
-        if (clash != null && clash.id != id) return "A workspace like this already exists."
+        if (clash != null && clash.id != id) return@withTransaction "A workspace like this already exists."
         pairDao.update(current.copy(sourceCode = src, targetCode = tgt, name = title, mode = mode.name))
-        return null
+        null
     }
 
     suspend fun setActive(id: Long) = settingsRepository.setActivePairId(id)
@@ -179,11 +182,16 @@ class LanguagePairRepository(
      * reason instead; the caller surfaces it.
      */
     suspend fun deletePair(pair: LanguagePairEntity): String? {
-        if (pairDao.count() <= 1) return "You need at least one language pair."
-        if (deckDao.countByPair(pair.id) > 0) return "This pair still has decks. Move or delete them first."
-        // Its Reading library goes with it (chapters cascade); nothing may point at a deleted workspace.
-        db.readingDao().deleteBooksForWorkspace(pair.id)
-        pairDao.delete(pair)
+        val refusal = db.withTransaction {
+            DatasetGeneration.checkCaller()
+            if (pairDao.count() <= 1) return@withTransaction "You need at least one language pair."
+            if (deckDao.countByPair(pair.id) > 0) return@withTransaction "This pair still has decks. Move or delete them first."
+            // Its Reading library goes with it (chapters cascade); nothing may point at a deleted workspace.
+            db.readingDao().deleteBooksForWorkspace(pair.id)
+            pairDao.delete(pair)
+            null
+        }
+        if (refusal != null) return refusal
         if (settingsRepository.currentActivePairId() == pair.id) {
             pairDao.getAll().firstOrNull()?.let { settingsRepository.setActivePairId(it.id) }
         }

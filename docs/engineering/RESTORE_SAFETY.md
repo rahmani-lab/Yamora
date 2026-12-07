@@ -73,7 +73,7 @@ or `PRAGMA defer_foreign_keys = ON` inside the transaction. The v10 migration PR
 | `full_restore_pending` (new marker) | set before, cleared after | no — cannot be | see §2 |
 | `active_pair_id` | set after commit | no | same atomic write as the exclusions; launch repairs a missing id |
 | `excluded_deck_ids` | cleared after commit | no | see §2 |
-| `last_deck_id`, `last_vocab_deck_id` | not touched | — | stale ids already fall back to a default deck |
+| `last_deck_id`, `last_vocab_deck_id` | **cleared after commit** (since B2.0.2) | no | Originally "not touched; harmless" — **corrected**: a restored deck reusing the id would be preselected. Now ignored while pending and cleared with the exclusions (`CONCURRENT_WRITE_SAFETY.md`) |
 | Daily counter, theme, TTS, AI settings, reminders | not touched | — | not data-dependent |
 | AI keys (`SecureKeyStore`) | not touched | — | |
 | Card image files (`imageUri`) | not touched | — | not part of backups (pre-existing) |

@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.rahmanilab.yamora.data.DataOperationBusyException
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.backup.BundleParse
 import com.rahmanilab.yamora.data.backup.BundleRepository
@@ -125,7 +126,7 @@ class BundleImportViewModel(private val repository: BundleRepository) : ViewMode
                 )
                 dismiss()
             }.onFailure {
-                _messages.tryEmit(UiText.of(R.string.import_invalid))
+                _messages.tryEmit(UiText.of(if (it is DataOperationBusyException) R.string.data_operation_busy else R.string.import_invalid))
                 refresh()
             }
         }

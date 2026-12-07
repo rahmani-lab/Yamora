@@ -1,6 +1,7 @@
 package com.rahmanilab.yamora.data.repository
 
 import androidx.room.withTransaction
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.YamoraDatabase
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.data.local.entity.ReadingBookEntity
@@ -39,6 +40,7 @@ class ReadingRepository(
      * words saved while reading it have a home. The two are linked through [ReadingBookEntity.deckId].
      */
     suspend fun createBook(title: String, description: String): Long = db.withTransaction {
+        DatasetGeneration.checkCaller()
         val now = System.currentTimeMillis()
         val workspaceId = settingsRepository.currentActivePairId()
         val deckId = deckRepository.createDeck(
@@ -55,6 +57,7 @@ class ReadingRepository(
     }
 
     suspend fun updateBook(book: ReadingBookEntity, title: String, description: String) = db.withTransaction {
+        DatasetGeneration.checkCaller()
         dao.updateBook(
             book.copy(title = title.trim(), description = description.trim(), updatedAt = System.currentTimeMillis())
         )
@@ -63,7 +66,10 @@ class ReadingRepository(
     }
 
     /** Deletes the book and, through the foreign-key cascade, all of its chapters. */
-    suspend fun deleteBook(id: Long) = dao.deleteBook(id)
+    suspend fun deleteBook(id: Long) = db.withTransaction {
+        DatasetGeneration.checkCaller()
+        dao.deleteBook(id)
+    }
 
     // --- chapters ---
 
@@ -77,6 +83,7 @@ class ReadingRepository(
      * deleted — gets a fresh parent deck first.
      */
     suspend fun addChapter(bookId: Long, title: String, content: String): Long = db.withTransaction {
+        DatasetGeneration.checkCaller()
         val now = System.currentTimeMillis()
         val book = dao.getBook(bookId)
         val bookDeck = book?.let { ensureBookDeck(it) }
@@ -112,6 +119,7 @@ class ReadingRepository(
 
     suspend fun updateChapter(chapter: ReadingChapterEntity, title: String, content: String) =
         db.withTransaction {
+            DatasetGeneration.checkCaller()
             val now = System.currentTimeMillis()
             dao.updateChapter(chapter.copy(title = title.trim(), content = content.trim(), updatedAt = now))
             dao.touchBook(chapter.bookId, now)
@@ -119,6 +127,7 @@ class ReadingRepository(
         }
 
     suspend fun deleteChapter(chapter: ReadingChapterEntity) = db.withTransaction {
+        DatasetGeneration.checkCaller()
         dao.deleteChapter(chapter.id)
         dao.touchBook(chapter.bookId, System.currentTimeMillis())
     }

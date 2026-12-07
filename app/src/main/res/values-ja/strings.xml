@@ -459,4 +459,6 @@
     <string name="yamora_status_error">エラー</string>
     <string name="yamora_status_info">情報</string>
     <string name="yamora_state_loading">読み込み中</string>
+    <string name="stale_write_rejected">データが復元によって置き換えられたため、この変更は保存されませんでした。画面には復元されたデータが表示されています。</string>
+    <string name="data_operation_busy">別のデータ処理を実行中です。終了してからもう一度お試しください。</string>
 </resources>

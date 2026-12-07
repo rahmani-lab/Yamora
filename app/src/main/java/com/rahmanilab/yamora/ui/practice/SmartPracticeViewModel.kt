@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.net.AiErrors
 import com.rahmanilab.yamora.data.practice.PracticeRepository
 import com.rahmanilab.yamora.data.practice.PracticeStyleRepository
@@ -42,6 +43,13 @@ class SmartPracticeViewModel(
     private val styleRepository: PracticeStyleRepository
 ) : ViewModel() {
 
+    /**
+     * The dataset this screen's data comes from: every write runs in it, so a write prepared before a restore replaced
+     * the data is refused instead of changing an unrelated restored entity (see [DatasetGeneration]).
+     */
+    private val dataSession = DatasetGeneration.session()
+
+
     private val _uiState = MutableStateFlow(SmartPracticeUiState())
     val uiState: StateFlow<SmartPracticeUiState> = _uiState.asStateFlow()
 
@@ -51,7 +59,7 @@ class SmartPracticeViewModel(
     }
 
     private fun observeStyles() {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             combine(styleRepository.styles, styleRepository.activeStyleId) { styles, active ->
                 styles to active
             }.collect { (styles, active) ->
@@ -62,11 +70,11 @@ class SmartPracticeViewModel(
 
     fun setStyle(id: String) {
         _uiState.update { it.copy(selectedStyleId = id) }
-        viewModelScope.launch { styleRepository.setActive(id) }
+        viewModelScope.launch(dataSession) { styleRepository.setActive(id) }
     }
 
     fun loadContext() {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             _uiState.update { it.copy(loadingContext = true) }
             val ctx = runCatching { practice.buildContext() }.getOrNull()
             _uiState.update { it.copy(summary = ctx?.summary.orEmpty(), loadingContext = false) }
@@ -74,7 +82,7 @@ class SmartPracticeViewModel(
     }
 
     fun generateReport() {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             _uiState.update { it.copy(busy = true, error = null) }
             practice.generateReport()
                 .onSuccess { report -> _uiState.update { it.copy(report = report, busy = false) } }
@@ -85,7 +93,7 @@ class SmartPracticeViewModel(
     fun startExercises() {
         val state = _uiState.value
         val style = state.styles.firstOrNull { it.id == state.selectedStyleId } ?: PracticeStyle.default()
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             _uiState.update { it.copy(busy = true, error = null) }
             practice.generateExercises(style.instructions)
                 .onSuccess { list ->
@@ -112,7 +120,7 @@ class SmartPracticeViewModel(
         val state = _uiState.value
         val exercise = state.current ?: return
         if (state.checked) return
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             val correct = practice.submitAnswer(exercise, state.typedAnswer)
             _uiState.update {
                 it.copy(
