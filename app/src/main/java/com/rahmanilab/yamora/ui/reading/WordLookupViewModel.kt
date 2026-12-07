@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.data.local.entity.LanguagePairEntity
@@ -118,6 +119,13 @@ class WordLookupViewModel(
     private val offlineTranslator: OfflineTranslator
 ) : ViewModel() {
 
+    /**
+     * The dataset this screen's data comes from: every write runs in it, so a write prepared before a restore replaced
+     * the data is refused instead of changing an unrelated restored entity (see [DatasetGeneration]).
+     */
+    private val dataSession = DatasetGeneration.session()
+
+
     private val _uiState = MutableStateFlow(WordLookupUiState())
     val uiState: StateFlow<WordLookupUiState> = _uiState.asStateFlow()
 
@@ -133,7 +141,7 @@ class WordLookupViewModel(
     private var lookupJob: Job? = null
 
     init {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             pairs = languagePairRepository.observePairs().first()
             decks = deckRepository.observeDecks().first()
             val activeId = languagePairRepository.activePair().id
@@ -210,7 +218,7 @@ class WordLookupViewModel(
     }
 
     private fun begin(lookup: WordLookup) {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             ready.await()
             _uiState.update { it.copy(lookup = lookup) }
             translateOffline()
@@ -235,7 +243,7 @@ class WordLookupViewModel(
         val source = pair?.sourceCode ?: "fa"
         val target = pair?.targetCode ?: "en"
         lookupJob?.cancel()
-        lookupJob = viewModelScope.launch {
+        lookupJob = viewModelScope.launch(dataSession) {
             setLookup { it.copy(loading = true, error = null, fromCache = false) }
             // The sentence is passed along so the AI tier can pick the sense that fits.
             when (val outcome = autoFillEngine.enrich(current.word, source, target, pinnedPos, current.sentence, refresh)) {
@@ -275,7 +283,7 @@ class WordLookupViewModel(
         val to = pair.sourceCode
         val toName = Language.fromCode(to).displayName.substringBefore(" —").trim()
         offlineJob?.cancel()
-        offlineJob = viewModelScope.launch {
+        offlineJob = viewModelScope.launch(dataSession) {
             setLookup { it.copy(offlineStatus = OfflineStatus.TRANSLATING, offlineLanguage = toName, offlineText = "", offlineEnglish = "") }
             val status = try {
                 when (offlineTranslator.availability(from, to)) {
@@ -306,7 +314,7 @@ class WordLookupViewModel(
     fun downloadOfflineModels() {
         val pair = lookupPair ?: return
         offlineJob?.cancel()
-        offlineJob = viewModelScope.launch {
+        offlineJob = viewModelScope.launch(dataSession) {
             setLookup { it.copy(offlineStatus = OfflineStatus.DOWNLOADING) }
             try {
                 offlineTranslator.downloadFor(pair.targetCode, pair.sourceCode)
@@ -328,7 +336,7 @@ class WordLookupViewModel(
      */
     fun setPreferredDeck(deckId: Long?) {
         if (deckId == null) return
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             ready.await()
             val deck = decks.firstOrNull { it.id == deckId } ?: return@launch
             _uiState.update { it.copy(selectedDeckId = deck.id) }
@@ -345,7 +353,7 @@ class WordLookupViewModel(
 
     fun setPartOfSpeech(value: String) {
         setLookup { it.copy(partOfSpeech = value) }
-        viewModelScope.launch { refreshDuplicate() }
+        viewModelScope.launch(dataSession) { refreshDuplicate() }
     }
 
     /** Pick the destination deck — in any workspace. Moving to another language re-runs the lookup. */
@@ -361,7 +369,7 @@ class WordLookupViewModel(
                 return
             }
         }
-        viewModelScope.launch { refreshDuplicate() }
+        viewModelScope.launch(dataSession) { refreshDuplicate() }
     }
 
     fun dismiss() {
@@ -370,7 +378,7 @@ class WordLookupViewModel(
     }
 
     fun speak(word: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             val accent = settingsRepository.current().ttsAccent
             val code = lookupPair?.targetCode ?: "en"
             pronunciationManager.speak(word, PronunciationManager.resolveTtsLocale(code, accent))
@@ -397,7 +405,7 @@ class WordLookupViewModel(
             _messages.tryEmit(UiText.of(R.string.lookup_no_definition))
             return
         }
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             setLookup { it.copy(saving = true) }
             val examples = (listOf(Example(lookup.sentence)) + lookup.extraExamples)
                 .filter { it.text.isNotBlank() }

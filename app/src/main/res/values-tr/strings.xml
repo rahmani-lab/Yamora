@@ -460,4 +460,6 @@
     <string name="yamora_status_error">Hata</string>
     <string name="yamora_status_info">Bilgi</string>
     <string name="yamora_state_loading">Yükleniyor</string>
+    <string name="stale_write_rejected">Verileriniz bir geri yükleme ile değiştirildiği için bu değişiklik kaydedilmedi. Ekran artık geri yüklenen verileri gösteriyor.</string>
+    <string name="data_operation_busy">Başka bir veri işlemi hâlâ sürüyor. Bittiğinde yeniden deneyin.</string>
 </resources>

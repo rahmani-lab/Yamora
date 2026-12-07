@@ -1,6 +1,7 @@
 package com.rahmanilab.yamora.data.repository
 
 import androidx.room.withTransaction
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.YamoraDatabase
 import com.rahmanilab.yamora.data.local.entity.CardScheduleEntity
 import com.rahmanilab.yamora.data.local.entity.ReviewLogEntity
@@ -149,6 +150,8 @@ class ReviewRepository(
         val nextEntity = next.toEntity(card.card.id, existing)
 
         db.withTransaction {
+            // Refuse an answer for a card from a dataset a restore has since replaced.
+            DatasetGeneration.checkCaller()
             scheduleDao.upsert(nextEntity)
             reviewLogDao.insert(
                 ReviewLogEntity(

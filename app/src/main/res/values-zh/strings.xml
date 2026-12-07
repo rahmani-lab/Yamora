@@ -459,4 +459,6 @@
     <string name="yamora_status_error">错误</string>
     <string name="yamora_status_info">信息</string>
     <string name="yamora_state_loading">加载中</string>
+    <string name="stale_write_rejected">你的数据已被恢复操作替换，因此此更改未保存。屏幕现在显示的是恢复后的数据。</string>
+    <string name="data_operation_busy">另一项数据操作仍在进行中。请在其完成后重试。</string>
 </resources>

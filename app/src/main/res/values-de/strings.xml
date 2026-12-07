@@ -460,4 +460,6 @@
     <string name="yamora_status_error">Fehler</string>
     <string name="yamora_status_info">Information</string>
     <string name="yamora_state_loading">Wird geladen</string>
+    <string name="stale_write_rejected">Deine Daten wurden durch eine Wiederherstellung ersetzt, daher wurde diese Änderung nicht gespeichert. Die Ansicht zeigt jetzt die wiederhergestellten Daten.</string>
+    <string name="data_operation_busy">Ein anderer Datenvorgang läuft noch. Versuche es erneut, wenn er beendet ist.</string>
 </resources>

@@ -2,6 +2,8 @@ package com.rahmanilab.yamora.data.backup
 
 import androidx.annotation.VisibleForTesting
 import androidx.room.withTransaction
+import com.rahmanilab.yamora.data.DataOperations
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.YamoraDatabase
 import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
@@ -43,6 +45,28 @@ class ImportExportRepository(
      * every caller states its choice, so an enabled safety backup can never be skipped by omission.
      */
     enum class SafetyBackup { CREATE, SKIP }
+
+    // ---------------------------------------------------------------- one bulk operation at a time
+
+    private suspend fun exclusive(kind: DataOperations.Kind, block: suspend () -> ImportResult): ImportResult =
+        DataOperations.runExclusive(kind, { ImportResult(0, 0, DataOperations.BUSY_MESSAGE, success = false) }, block)
+
+    /** Imports cards from a JSON card export (see [importJsonNow]); refused while another data operation runs. */
+    suspend fun importJson(text: String): ImportResult = exclusive(DataOperations.Kind.IMPORT) { importJsonNow(text) }
+
+    /** Imports cards from CSV (see [importCsvNow]); refused while another data operation runs. */
+    suspend fun importCsv(text: String): ImportResult = exclusive(DataOperations.Kind.IMPORT) { importCsvNow(text) }
+
+    /** Imports an Anki text export (see [importAnkiTsvNow]); refused while another data operation runs. */
+    suspend fun importAnkiTsv(text: String): ImportResult = exclusive(DataOperations.Kind.IMPORT) { importAnkiTsvNow(text) }
+
+    /** Merges a full backup (see [mergeBackupJsonNow]); refused while another data operation runs. */
+    suspend fun mergeBackupJson(text: String, safetyBackup: SafetyBackup): ImportResult =
+        exclusive(DataOperations.Kind.MERGE) { mergeBackupJsonNow(text, safetyBackup) }
+
+    /** Replaces the database with a full backup (see [restoreBackupJsonNow]); refused while another data operation runs. */
+    suspend fun restoreBackupJson(text: String, safetyBackup: SafetyBackup, allowEmptyBackup: Boolean = false): ImportResult =
+        exclusive(DataOperations.Kind.RESTORE) { restoreBackupJsonNow(text, safetyBackup, allowEmptyBackup) }
 
     private val json = FullBackupJson
 
@@ -134,7 +158,7 @@ class ImportExportRepository(
 
     // ---------------------------------------------------------------- imports
 
-    suspend fun importJson(text: String): ImportResult {
+    private suspend fun importJsonNow(text: String): ImportResult {
         val cards = runCatching { json.decodeFromString<CardsExport>(text).cards }
             .recoverCatching { json.decodeFromString<List<CardExportDto>>(text) }
             .getOrNull()
@@ -142,7 +166,7 @@ class ImportExportRepository(
         return addCards(cards)
     }
 
-    suspend fun importCsv(text: String): ImportResult {
+    private suspend fun importCsvNow(text: String): ImportResult {
         val cards = runCatching { Csv.parse(text) }.getOrNull()
             ?: return ImportResult(0, 0, "Could not parse the CSV file.", success = false)
         return addCards(cards)
@@ -152,7 +176,7 @@ class ImportExportRepository(
      * Imports Anki's "Notes in Plain Text" export: tab-separated `front <tab> back [<tab> tags]`,
      * with `#`-prefixed header lines ignored and basic HTML stripped from fields.
      */
-    suspend fun importAnkiTsv(text: String): ImportResult {
+    private suspend fun importAnkiTsvNow(text: String): ImportResult {
         val cards = text.lineSequence()
             .map { it.trimEnd('\r') }
             .filter { it.isNotBlank() && !it.startsWith("#") }
@@ -227,7 +251,7 @@ class ImportExportRepository(
      * merging the same file twice never duplicates anything. Each imported card keeps its own
      * learning schedule, with ids remapped to the newly inserted rows.
      */
-    suspend fun mergeBackupJson(text: String, safetyBackup: SafetyBackup): ImportResult {
+    private suspend fun mergeBackupJsonNow(text: String, safetyBackup: SafetyBackup): ImportResult {
         // Validate first (as a full restore does), so no recovery backup is made for a file that is not a backup.
         val backup = when (val check = checkFullBackup(text, json)) {
             is FullBackupCheck.Invalid -> return ImportResult(0, 0, "${check.reason} Your current data was not changed.", success = false)
@@ -376,7 +400,7 @@ class ImportExportRepository(
      * Failures return an unsuccessful [ImportResult] stating that the current data was not changed; cancellation before
      * the commit is rethrown.
      */
-    suspend fun restoreBackupJson(text: String, safetyBackup: SafetyBackup, allowEmptyBackup: Boolean = false): ImportResult {
+    private suspend fun restoreBackupJsonNow(text: String, safetyBackup: SafetyBackup, allowEmptyBackup: Boolean = false): ImportResult {
         val backup = when (val check = checkFullBackup(text, json)) {
             is FullBackupCheck.Invalid -> return ImportResult(0, 0, "${check.reason} Your current data was not changed.", success = false)
             is FullBackupCheck.Valid -> check.backup
@@ -431,6 +455,7 @@ class ImportExportRepository(
         }
 
         var recovery: RecoveryBackup? = null
+        var advanced: DatasetGeneration.Advance? = null
         val failure: Exception? = try {
             db.withTransaction {
                 suspend fun step(stage: RestoreStage) {
@@ -462,6 +487,10 @@ class ImportExportRepository(
                 db.readingDao().insertAllBooks(backup.readingBooks)
                 step(RestoreStage.READING_BOOKS)
                 db.readingDao().insertAllChapters(backup.readingChapters)
+                // From here on, writes prepared against the replaced data are refused. This transaction holds the write
+                // lock until it commits, so no other write can run in between; undone below if we roll back. Screens are
+                // told only after the commit (publish).
+                advanced = DatasetGeneration.advance()
                 step(RestoreStage.READING_CHAPTERS)
             }
             null
@@ -470,6 +499,7 @@ class ImportExportRepository(
         }
 
         if (failure != null) {
+            advanced?.let { DatasetGeneration.rollBack(it) }
             // Rolled back: the old database is intact, so its exclusions are valid again. If this write fails too, the
             // marker stays and the exclusions are dropped at the next launch (safe direction; no learning data affected).
             runCatching { settingsRepository.abortFullRestore() }
@@ -481,6 +511,7 @@ class ImportExportRepository(
         }
 
         // Committed. From here on the restore is a success, whatever happens to the caller or the preference write.
+        advanced?.let { DatasetGeneration.publish(it) }
         runCatching { observe?.invoke(RestoreStage.COMMITTED) }
         val preferencesDone = runCatching { settingsRepository.completeFullRestore(pairs.first().id) }.isSuccess
         val note = if (preferencesDone) "" else " Choose the restored workspace in Settings."

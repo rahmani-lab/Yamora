@@ -1,9 +1,8 @@
 package com.rahmanilab.yamora.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -11,9 +10,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -22,7 +28,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.rahmanilab.yamora.R
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.domain.model.WorkspaceMode
+import com.rahmanilab.yamora.ui.backup.SelectiveExportScreen
 import com.rahmanilab.yamora.ui.browse.BrowseScreen
 import com.rahmanilab.yamora.ui.decks.DecksScreen
 import com.rahmanilab.yamora.ui.editcard.EditCardScreen
@@ -38,7 +47,6 @@ import com.rahmanilab.yamora.ui.reading.ReaderScreen
 import com.rahmanilab.yamora.ui.reading.ReadingBookScreen
 import com.rahmanilab.yamora.ui.reading.ReadingLibraryScreen
 import com.rahmanilab.yamora.ui.review.ReviewScreen
-import com.rahmanilab.yamora.ui.backup.SelectiveExportScreen
 import com.rahmanilab.yamora.ui.settings.SettingsScreen
 import com.rahmanilab.yamora.ui.statistics.StatisticsScreen
 import com.rahmanilab.yamora.ui.workspace.WorkspaceScreen
@@ -56,6 +64,24 @@ fun YamoraApp() {
 @Composable
 private fun YamoraAppContent() {
     val navController = rememberNavController()
+
+    // After a full restore (or undo) the screens kept in the other tabs were loaded from the replaced data: forget them,
+    // so they load afresh when visited (and their writes are no longer refused as stale; see DatasetGeneration).
+    val generation by DatasetGeneration.value.collectAsStateWithLifecycle()
+    var shownGeneration by remember { mutableLongStateOf(generation) }
+    LaunchedEffect(generation) {
+        if (generation != shownGeneration) {
+            shownGeneration = generation
+            listOf(Routes.DECKS, Routes.BROWSE, Routes.STATS).forEach { navController.clearBackStack(it) }
+        }
+    }
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        DatasetGeneration.staleWritesRejected.collect {
+            Toast.makeText(context, context.getString(R.string.stale_write_rejected), Toast.LENGTH_LONG).show()
+        }
+    }
+
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val currentTopLevel = topLevelFor(currentRoute)

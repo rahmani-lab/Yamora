@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.net.AiErrors
 import com.rahmanilab.yamora.data.practice.WritingPromptRepository
 import com.rahmanilab.yamora.data.practice.WritingRepository
@@ -45,6 +46,13 @@ class WritingPracticeViewModel(
     private val promptRepository: WritingPromptRepository
 ) : ViewModel() {
 
+    /**
+     * The dataset this screen's data comes from: every write runs in it, so a write prepared before a restore replaced
+     * the data is refused instead of changing an unrelated restored entity (see [DatasetGeneration]).
+     */
+    private val dataSession = DatasetGeneration.session()
+
+
     private val _uiState = MutableStateFlow(WritingPracticeUiState())
     val uiState: StateFlow<WritingPracticeUiState> = _uiState.asStateFlow()
 
@@ -52,7 +60,7 @@ class WritingPracticeViewModel(
     private var topicSource: WritingPrompt? = null
 
     init {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             // Prompts come from Settings → Writing & Grammar Prompts; stay in sync with edits there.
             combine(promptRepository.prompts, promptRepository.activePromptId) { list, active -> list to active }
                 .collect { (list, active) ->
@@ -70,7 +78,7 @@ class WritingPracticeViewModel(
 
     /** Builds the topic for the currently selected prompt. */
     fun loadTopic() {
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             _uiState.update { it.copy(loadingTopic = true) }
             val state = _uiState.value
             val prompt = state.prompts.firstOrNull { it.id == state.selectedPromptId }
@@ -84,7 +92,7 @@ class WritingPracticeViewModel(
     /** Pick which prompt/topic to write about; remembered as the default for next time. */
     fun selectPrompt(id: String) {
         if (id == _uiState.value.selectedPromptId) return
-        viewModelScope.launch { promptRepository.setActive(id) }
+        viewModelScope.launch(dataSession) { promptRepository.setActive(id) }
     }
 
     fun setEssay(value: String) = _uiState.update { it.copy(essay = value) }
@@ -92,7 +100,7 @@ class WritingPracticeViewModel(
     fun check() {
         val state = _uiState.value
         if (!state.canCheck) return
-        viewModelScope.launch {
+        viewModelScope.launch(dataSession) {
             _uiState.update { it.copy(checking = true, error = null) }
             writing.analyze(state.topic, state.essay)
                 .onSuccess { analysis ->

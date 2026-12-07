@@ -6,6 +6,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.entity.ReadingBookEntity
 import com.rahmanilab.yamora.data.local.entity.ReadingChapterEntity
 import com.rahmanilab.yamora.data.repository.ReadingRepository
@@ -22,6 +23,13 @@ class ReadingBookViewModel(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
+    /**
+     * The dataset this screen's data comes from: every write runs in it, so a write prepared before a restore replaced
+     * the data is refused instead of changing an unrelated restored entity (see [DatasetGeneration]).
+     */
+    private val dataSession = DatasetGeneration.session()
+
+
     private val bookId: Long = savedStateHandle[Routes.ARG_BOOK_ID] ?: Routes.NO_ID
 
     val book: StateFlow<ReadingBookEntity?> = repository.observeBook(bookId)
@@ -32,7 +40,7 @@ class ReadingBookViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun deleteChapter(chapter: ReadingChapterEntity) {
-        viewModelScope.launch { repository.deleteChapter(chapter) }
+        viewModelScope.launch(dataSession) { repository.deleteChapter(chapter) }
     }
 
     companion object {

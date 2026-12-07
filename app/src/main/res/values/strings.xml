@@ -464,4 +464,6 @@
     <string name="yamora_status_error">Error</string>
     <string name="yamora_status_info">Information</string>
     <string name="yamora_state_loading">Loading</string>
+    <string name="stale_write_rejected">Your data was replaced by a restore, so this change was not saved. The screen now shows the restored data.</string>
+    <string name="data_operation_busy">Another data operation is still running. Try again when it has finished.</string>
 </resources>
