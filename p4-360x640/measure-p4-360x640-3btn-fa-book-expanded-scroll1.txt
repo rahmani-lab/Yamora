@@ -1,0 +1,35 @@
+screenDp=360.0x640.0 density=3.0 fontScale=1.0 layoutDir=1 locale=fa
+statusBarTopDp=34.0 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=34.0
+accessibilityTries=0
+                  android.view.View |  | clickable=false scrollable=true | dp=[0.0,132.0,360.0,464.0] h=332.0
+                      android.widget.Button |  | clickable=true scrollable=false | dp=[280.0,164.0,328.0,212.0] h=48.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[80.0,164.0,280.0,212.0] h=48.0
+                        android.widget.TextView | German A1 | clickable=false scrollable=false | dp=[198.7,164.7,280.0,190.7] h=26.0
+                        android.widget.TextView | ۴ درس | clickable=false scrollable=false | dp=[250.0,190.7,280.0,211.3] h=20.7
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,164.0,80.0,212.0] h=48.0
+                        android.view.View | گزینه‌های بیشتر | clickable=false scrollable=false | dp=[44.0,176.0,68.0,200.0] h=24.0
+                        android.widget.TextView | ۱۱۰ کل | clickable=false scrollable=false | dp=[290.0,228.0,316.0,248.7] h=20.7
+                        android.widget.TextView | ۱۰ سررسید | clickable=false scrollable=false | dp=[212.7,228.0,258.0,248.7] h=20.7
+                        android.widget.TextView | ۶ جدید | clickable=false scrollable=false | dp=[149.3,228.0,180.7,248.7] h=20.7
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,278.7,328.0,326.7] h=48.0
+                        android.widget.TextView | مطالعهٔ همه | clickable=false scrollable=false | dp=[134.3,290.7,194.0,314.7] h=24.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,336.7,310.0,488.0] h=151.3
+                        android.widget.TextView | Lektion 4 — Familie | clickable=false scrollable=false | dp=[92.0,361.7,298.0,383.7] h=22.0
+                        android.view.View |  | clickable=true scrollable=false | dp=[44.0,348.7,92.0,396.7] h=48.0
+                          android.view.View | گزینه‌های بیشتر | clickable=false scrollable=false | dp=[56.0,360.7,80.0,384.7] h=24.0
+                          android.widget.TextView | ۰ سررسید | clickable=false scrollable=false | dp=[244.3,408.7,286.0,429.3] h=20.7
+                          android.widget.TextView | ۰ جدید | clickable=false scrollable=false | dp=[184.7,408.7,214.3,429.3] h=20.7
+                        android.view.View |  | clickable=true scrollable=false | dp=[44.0,451.3,298.0,488.0] h=36.7
+                          android.widget.TextView | مطالعه | clickable=false scrollable=false | dp=[136.7,463.3,173.3,464.0] h=0.7
+                    android.widget.TextView | دسته‌ها | clickable=false scrollable=false | dp=[283.0,81.0,344.0,119.0] h=38.0
+                  android.view.View |  | clickable=true scrollable=false | dp=[16.0,392.0,72.0,448.0] h=56.0
+                    android.view.View | دستهٔ جدید | clickable=false scrollable=false | dp=[32.0,408.0,56.0,432.0] h=24.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[294.7,512.0,360.0,592.0] h=80.0
+                      android.widget.TextView | خانه | clickable=false scrollable=false | dp=[318.7,558.7,336.3,577.3] h=18.7
+                      android.widget.TextView | دسته‌ها | clickable=false scrollable=false | dp=[239.3,558.7,268.7,577.3] h=18.7
+                    android.view.View |  | clickable=true scrollable=false | dp=[147.3,512.0,213.0,592.0] h=80.0
+                      android.widget.TextView | مرور | clickable=false scrollable=false | dp=[171.0,558.7,189.3,577.3] h=18.7
+                    android.view.View |  | clickable=true scrollable=false | dp=[73.7,512.0,139.3,592.0] h=80.0
+                      android.widget.TextView | آمار | clickable=false scrollable=false | dp=[99.3,558.7,113.7,577.3] h=18.7
+                    android.view.View |  | clickable=true scrollable=false | dp=[0.0,512.0,65.7,592.0] h=80.0
+                      android.widget.TextView | تنظیمات | clickable=false scrollable=false | dp=[16.3,558.7,49.3,577.3] h=18.7

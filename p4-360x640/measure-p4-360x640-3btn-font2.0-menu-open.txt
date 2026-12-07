@@ -1,0 +1,11 @@
+screenDp=360.0x640.0 density=3.0 fontScale=2.0 layoutDir=0 locale=en_US
+statusBarTopDp=34.0 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=34.0
+accessibilityTries=0
+          android.view.View |  | clickable=true scrollable=false | dp=[32.0,253.7,221.7,301.7] h=48.0
+            android.widget.TextView | Edit | clickable=false scrollable=false | dp=[80.0,257.3,124.7,298.3] h=41.0
+          android.view.View |  | clickable=true scrollable=false | dp=[32.0,301.7,221.7,349.7] h=48.0
+            android.widget.TextView | Add lesson | clickable=false scrollable=false | dp=[80.0,305.3,209.7,346.3] h=41.0
+          android.view.View |  | clickable=true scrollable=false | dp=[32.0,349.7,221.7,397.7] h=48.0
+            android.widget.TextView | Export | clickable=false scrollable=false | dp=[80.0,353.3,155.7,394.3] h=41.0
+          android.view.View |  | clickable=true scrollable=false | dp=[32.0,397.7,221.7,445.7] h=48.0
+            android.widget.TextView | Delete | clickable=false scrollable=false | dp=[80.0,401.3,154.3,442.3] h=41.0
