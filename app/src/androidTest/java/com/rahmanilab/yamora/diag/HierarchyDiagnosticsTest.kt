@@ -228,14 +228,41 @@ class HierarchyDiagnosticsTest {
                 val sql = "SELECT COUNT(*) FROM decks WHERE id IN (${(1..k).joinToString(",") { "?" }})"
                 log("IN-list with $k bound variables: ${runCatching { q(sql, *(1..k).map { it.toLong() }.toTypedArray())[0][0] }.getOrElse { "FAILS: " + it.message?.take(80) }}")
             }
-            // prototype of the recommended rebuilt table with ON DELETE CASCADE on parentId (isolated, throwaway)
-            db.openHelper.writableDatabase.execSQL("CREATE TABLE proto (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES proto(id) ON DELETE CASCADE)")
-            db.openHelper.writableDatabase.execSQL("INSERT INTO proto SELECT id, parentId FROM decks WHERE id <= 5000")
-            t = System.nanoTime(); db.openHelper.writableDatabase.execSQL("DELETE FROM proto WHERE id = 1")
-            log("prototype FK ON DELETE CASCADE: deleting the root of a 5000-level chain left ${q("SELECT COUNT(*) FROM proto")[0][0]} rows in ${(System.nanoTime() - t) / 1_000_000} ms")
-            db.openHelper.writableDatabase.execSQL("CREATE TABLE proto2 (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES proto2(id) ON DELETE CASCADE)")
-            log("prototype FK rejects a dangling parent: ${runCatching { db.openHelper.writableDatabase.execSQL("INSERT INTO proto2 VALUES (1, 99)"); "accepted" }.getOrElse { "rejected (${it::class.java.simpleName})" }}")
-            log("prototype FK and a parent cycle: ${runCatching { db.openHelper.writableDatabase.execSQL("INSERT INTO proto2 VALUES (1, NULL)"); db.openHelper.writableDatabase.execSQL("INSERT INTO proto2 VALUES (2, 1)"); db.openHelper.writableDatabase.execSQL("UPDATE proto2 SET parentId = 2 WHERE id = 1"); "cycle accepted (a foreign key alone does not prevent cycles)" }.getOrElse { "rejected" }}")
+            // prototypes of the recommended rebuilt table (isolated, throwaway); every probe is independent
+            val w = db.openHelper.writableDatabase
+            fun probe(name: String, block: () -> String) = log("$name: " + runCatching(block).getOrElse { "FAILS: " + it::class.java.simpleName + " " + it.message?.take(90) })
+            for (depth in listOf(500, 900, 1100, 5000)) {
+                probe("prototype ON DELETE CASCADE, delete the root of a $depth-level chain") {
+                    w.execSQL("DROP TABLE IF EXISTS pc"); w.execSQL("CREATE TABLE pc (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES pc(id) ON DELETE CASCADE)")
+                    w.execSQL("INSERT INTO pc SELECT id, parentId FROM decks WHERE id <= $depth")
+                    w.execSQL("DELETE FROM pc WHERE id = 1"); "ok, rows left = ${q("SELECT COUNT(*) FROM pc")[0][0]}"
+                }
+            }
+            probe("prototype NO ACTION FK + one DELETE over a recursive-CTE subtree of a 5000-level chain") {
+                w.execSQL("DROP TABLE IF EXISTS pn"); w.execSQL("CREATE TABLE pn (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES pn(id))")
+                w.execSQL("INSERT INTO pn SELECT id, parentId FROM decks WHERE id <= 5000")
+                val t0 = System.nanoTime()
+                w.execSQL("DELETE FROM pn WHERE id IN (WITH RECURSIVE sub(id) AS (SELECT 1 UNION SELECT d.id FROM pn d JOIN sub s ON d.parentId = s.id) SELECT id FROM sub)")
+                "ok, rows left = ${q("SELECT COUNT(*) FROM pn")[0][0]} in ${(System.nanoTime() - t0) / 1_000_000} ms"
+            }
+            probe("prototype NO ACTION FK: deleting only the root while children remain") {
+                w.execSQL("DROP TABLE IF EXISTS pr"); w.execSQL("CREATE TABLE pr (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES pr(id))")
+                w.execSQL("INSERT INTO pr VALUES (1, NULL)"); w.execSQL("INSERT INTO pr VALUES (2, 1)")
+                w.execSQL("DELETE FROM pr WHERE id = 1"); "accepted (orphan created)"
+            }
+            probe("prototype FK rejects a dangling parent") {
+                w.execSQL("DROP TABLE IF EXISTS pd"); w.execSQL("CREATE TABLE pd (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES pd(id))")
+                w.execSQL("INSERT INTO pd VALUES (1, 99)"); "accepted"
+            }
+            probe("prototype FK and a parent cycle") {
+                w.execSQL("DROP TABLE IF EXISTS pk"); w.execSQL("CREATE TABLE pk (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES pk(id))")
+                w.execSQL("INSERT INTO pk VALUES (1, NULL)"); w.execSQL("INSERT INTO pk VALUES (2, 1)"); w.execSQL("UPDATE pk SET parentId = 2 WHERE id = 1")
+                "cycle accepted (a foreign key alone does not prevent cycles)"
+            }
+            probe("prototype FK: self-parent") {
+                w.execSQL("DROP TABLE IF EXISTS ps"); w.execSQL("CREATE TABLE ps (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES ps(id))")
+                w.execSQL("INSERT INTO ps VALUES (1, 1)"); "self-parent accepted"
+            }
         }
         section("9. Scale: query and queue time with many decks and cards (isolated)") {
             val e = Env(newDb(), settings)
