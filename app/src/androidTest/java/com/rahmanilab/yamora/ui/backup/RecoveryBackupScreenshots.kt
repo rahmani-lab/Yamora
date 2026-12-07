@@ -1,0 +1,160 @@
+package com.rahmanilab.yamora.ui.backup
+
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.util.Log
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.rahmanilab.yamora.data.backup.ImportExportRepository.Phase
+import com.rahmanilab.yamora.data.backup.RecoveryBackup
+import com.rahmanilab.yamora.data.backup.RecoveryBackupRepository
+import com.rahmanilab.yamora.data.backup.RecoveryBackupSummary
+import com.rahmanilab.yamora.data.backup.RecoveryOperation
+import com.rahmanilab.yamora.data.preferences.model.ThemeMode
+import com.rahmanilab.yamora.ui.theme.YamoraTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.util.Locale
+
+/**
+ * **Screenshots of the Recovery backups UI (B2.0.2b)** in light mode, dark mode and Persian (RTL): the real
+ * [RecoveryBackupsContent] and [DataOperationDialogs] composables, with fixed sample data, captured from the device
+ * screen (dialogs included, over their dimmed screen). Written to the app's external files folder; the instrumented
+ * workflow uploads them as an artifact for review. Asserts nothing about the pixels.
+ */
+@RunWith(AndroidJUnit4::class)
+class RecoveryBackupScreenshots {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private enum class Variant(val label: String, val theme: ThemeMode, val locale: Locale?) {
+        LIGHT("light", ThemeMode.LIGHT, null),
+        DARK("dark", ThemeMode.DARK, null),
+        PERSIAN("fa-rtl", ThemeMode.LIGHT, Locale("fa"))
+    }
+
+    private val mb = 1024L * 1024
+
+    private fun sample(n: Int, op: RecoveryOperation, at: Long, size: Long, decks: Int, cards: Int, logs: Int) = RecoveryBackup(
+        file = File("yamora-recovery-$n.json"),
+        createdAt = at,
+        operation = op,
+        sizeBytes = size,
+        sha256 = "0",
+        summary = RecoveryBackupSummary(workspaces = 2, decks = decks, cards = cards, schedules = cards, reviewLogs = logs)
+    )
+
+    private val backups = listOf(
+        sample(3, RecoveryOperation.RECOVERY, 1_796_550_060_000L, 13 * mb + 300_000, 41, 3_918, 52_400),
+        sample(2, RecoveryOperation.RESTORE, 1_796_159_220_000L, 13 * mb + 120_000, 40, 3_902, 51_980),
+        sample(1, RecoveryOperation.MERGE, 1_794_989_700_000L, 11 * mb + 800_000, 36, 3_410, 47_015)
+    )
+
+    private class Scene(val name: String, val state: RecoveryBackupsViewModel.State, val dialog: DataOperationUi = DataOperationUi.None)
+
+    private val list = RecoveryBackupsViewModel.State(false, backups, RecoveryBackupRepository.Storage(3, backups.sumOf { it.sizeBytes }, 48_000 * mb))
+
+    private val scenes = listOf(
+        Scene("01-list", list),
+        Scene(
+            "02-list-storage-warning",
+            list.copy(storage = RecoveryBackupRepository.Storage(18, 236 * mb, 410 * mb))
+        ),
+        Scene("03-empty", RecoveryBackupsViewModel.State(false, emptyList(), RecoveryBackupRepository.Storage(0, 0, 48_000 * mb))),
+        Scene(
+            "04-confirm-file",
+            list,
+            DataOperationUi.ConfirmFile(PickedFile("yamora-backup.json", 9 * mb, { error("not read") }), RecoveryBackupSummary(decks = 38, cards = 3_640, reviewLogs = 48_220))
+        ),
+        Scene(
+            "05-confirm-file-safety-off",
+            list,
+            DataOperationUi.ConfirmFile(PickedFile("yamora-backup.json", 9 * mb, { error("not read") }), RecoveryBackupSummary(decks = 38, cards = 3_640, reviewLogs = 48_220), safetyBackup = false)
+        ),
+        Scene("06-undo", list, DataOperationUi.ConfirmRecovery(backups[1], undo = true, reviewsSince = 12)),
+        Scene("07-restore-from-list", list, DataOperationUi.ConfirmRecovery(backups[2], undo = false, reviewsSince = 0)),
+        Scene("08-running-saving", list, DataOperationUi.Running(Phase.SAVING_RECOVERY_BACKUP)),
+        Scene("09-running-replacing", list, DataOperationUi.Running(Phase.REPLACING)),
+        Scene("10-delete", list, DataOperationUi.ConfirmDelete(backups[2]))
+    )
+
+    @Test
+    fun captureEveryScene() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val out = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots").apply { deleteRecursively(); mkdirs() }
+        var current by mutableStateOf(Variant.LIGHT to scenes.first())
+        val defaultLocale = Locale.getDefault()
+        compose.setContent {
+            val (variant, scene) = current
+            Localized(variant.locale) {
+                YamoraTheme(themeMode = variant.theme) {
+                    Box(Modifier.fillMaxSize()) {
+                        RecoveryBackupsContent(
+                            state = scene.state,
+                            snackbar = remember { SnackbarHostState() },
+                            onBack = {}, onRestore = {}, onSaveCopy = {}, onDelete = {}
+                        )
+                        DataOperationDialogs(
+                            state = scene.dialog,
+                            onSafetyChange = {}, onMerge = {}, onReplace = {}, onConfirmRecovery = {}, onConfirmDelete = {},
+                            onCancelRunning = {}, onDismiss = {}
+                        )
+                    }
+                }
+            }
+        }
+        try {
+            for (variant in Variant.values()) {
+                // Dates are formatted with the default locale, as on a device set to that language.
+                Locale.setDefault(variant.locale ?: defaultLocale)
+                for (scene in scenes) {
+                    compose.runOnIdle { current = variant to scene }
+                    compose.waitForIdle()
+                    Thread.sleep(300) // let the dialog window settle
+                    val shot: Bitmap = instrumentation.uiAutomation.takeScreenshot() ?: error("no screenshot")
+                    File(out, "${variant.label}-${scene.name}.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+            }
+        } finally {
+            Locale.setDefault(defaultLocale)
+        }
+        Log.i("YamoraTestMetrics", "recovery UI screenshots: ${out.list()?.size} files in ${out.absolutePath}")
+    }
+
+    /** Renders [content] with the app's strings, numbers and layout direction of [locale] (null: the device's). */
+    @Composable
+    private fun Localized(locale: Locale?, content: @Composable () -> Unit) {
+        if (locale == null) return content()
+        val base = LocalContext.current
+        val configuration = remember(locale) {
+            Configuration(base.resources.configuration).apply {
+                setLocale(locale)
+                setLayoutDirection(locale)
+            }
+        }
+        val context = remember(configuration) { base.createConfigurationContext(configuration) }
+        CompositionLocalProvider(
+            LocalContext provides context,
+            LocalConfiguration provides configuration,
+            LocalLayoutDirection provides LayoutDirection.Rtl
+        ) { content() }
+    }
+}

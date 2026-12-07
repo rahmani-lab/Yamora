@@ -84,10 +84,11 @@ class RecoveryBackupsViewModel(private val repository: RecoveryBackupRepository)
         }
     }
 
-    /** Save a copy… : stream the file to the location the user chose through the system file picker. */
-    fun saveCopy(resolver: ContentResolver, uri: Uri, backup: RecoveryBackup) {
+    /** Save a copy… : stream the backup named [fileName] to the location the user chose through the system file picker. */
+    fun saveCopy(resolver: ContentResolver, uri: Uri, fileName: String) {
         viewModelScope.launch {
             val ok = try {
+                val backup = repository.list().firstOrNull { it.fileName == fileName } ?: throw java.io.FileNotFoundException(fileName)
                 val out = resolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("no output stream")
                 repository.saveCopy(backup, out)
                 true

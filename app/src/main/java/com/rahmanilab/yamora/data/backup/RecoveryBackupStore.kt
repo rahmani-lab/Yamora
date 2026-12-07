@@ -75,6 +75,20 @@ data class RecoveryBackup(
     val fileName: String get() = file.name
 }
 
+/** SHA-256 of [file] in lowercase hex, read in chunks (the checksum recorded in a recovery backup's metadata). */
+fun sha256Of(file: File): String {
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            digest.update(buffer, 0, n)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
 /** Why a recovery backup could not be created. Nothing was published when this is thrown. */
 class RecoveryBackupException(val reason: Reason, message: String, cause: Throwable? = null) : IOException(message, cause) {
     enum class Reason { INSUFFICIENT_SPACE, WRITE_FAILED, VERIFICATION_FAILED, PUBLISH_FAILED }

@@ -108,10 +108,19 @@ class ImportExportRepository(
      * Restores a recovery backup (from the Recovery backups screen, or Undo) through the same validated, atomic pipeline.
      * The safety backup taken first, if requested, is labelled "before restoring a recovery backup". A recovery backup
      * of an empty database is a legitimate state to return to, so no empty-backup confirmation is asked here (the screen
-     * asks before calling).
+     * asks before calling). Its SHA-256 is checked against the metadata first.
      */
     suspend fun restoreRecoveryBackup(backup: RecoveryBackup, safetyBackup: SafetyBackup, progress: (Phase) -> Unit = {}): ImportResult =
         exclusive(DataOperations.Kind.RESTORE) {
+            progress(Phase.CHECKING)
+            // The file must still be exactly what was published: a damaged byte inside a word would otherwise parse.
+            val expected = backup.sha256
+            if (expected != null && withContext(Dispatchers.IO) { runCatching { sha256Of(backup.file) }.getOrNull() } != expected) {
+                return@exclusive ImportResult(
+                    0, 0, "This recovery backup is damaged or incomplete (its checksum does not match). Your current data was not changed.",
+                    success = false
+                )
+            }
             restoreBackupNow(BackupSource.of(backup.file), backup.file.length(), safetyBackup, true, progress, RecoveryOperation.RECOVERY)
         }
 

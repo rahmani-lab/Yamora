@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds only. The process-termination tests (androidTest ProcessKillTest) run a restore in this service's own
+  process and kill it with SIGKILL at chosen stages. Not exported: only the app itself (its instrumentation) can bind it.
+  It works on an isolated database, preference file and recovery folder that the test names; never on the app's data.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service
+            android:name=".testing.KillableRestoreService"
+            android:exported="false"
+            android:process=":killable" />
+    </application>
+</manifest>

@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,7 +51,6 @@ import com.rahmanilab.yamora.ui.theme.yamora
  * summary; each can be restored, saved elsewhere or deleted. States plainly that the backups live only on this device
  * and what they contain.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RecoveryBackupsScreen(
     onBack: () -> Unit,
@@ -70,13 +70,47 @@ fun RecoveryBackupsScreen(
         }
     }
 
-    var copying by remember { mutableStateOf<RecoveryBackup?>(null) }
+    // The backup being copied, by file name: it survives the activity being recreated while the system picker is open.
+    var copying by rememberSaveable { mutableStateOf<String?>(null) }
     val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        val backup = copying
+        val fileName = copying
         copying = null
-        if (uri != null && backup != null) viewModel.saveCopy(context.contentResolver, uri, backup)
+        if (uri != null && fileName != null) viewModel.saveCopy(context.contentResolver, uri, fileName)
     }
 
+    RecoveryBackupsContent(
+        state = state,
+        snackbar = snackbar,
+        onBack = onBack,
+        onRestore = viewModel::requestRestore,
+        onSaveCopy = { backup -> copying = backup.fileName; saveCopy.launch(backup.fileName) },
+        onDelete = viewModel::requestDelete
+    )
+
+    DataOperationDialogs(
+        state = operation,
+        onSafetyChange = viewModel::setSafetyBackup,
+        onMerge = {},
+        onReplace = {},
+        onConfirmRecovery = viewModel::confirmRestore,
+        onConfirmDelete = viewModel::confirmDelete,
+        onCancelRunning = viewModel.operations::cancel,
+        onDismiss = viewModel.operations::dismiss
+    )
+}
+
+/** The screen itself, without its ViewModel (also rendered by the screenshot test). */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun RecoveryBackupsContent(
+    state: RecoveryBackupsViewModel.State,
+    snackbar: SnackbarHostState,
+    onBack: () -> Unit,
+    onRestore: (RecoveryBackup) -> Unit,
+    onSaveCopy: (RecoveryBackup) -> Unit,
+    onDelete: (RecoveryBackup) -> Unit
+) {
+    val context = LocalContext.current
     Scaffold(
         topBar = {
             TopAppBar(
@@ -143,14 +177,14 @@ fun RecoveryBackupsScreen(
                     )
                     Text(contentsLabel(backup.summary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.yamora.textSecondary)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(onClick = { viewModel.requestRestore(backup) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        TextButton(onClick = { onRestore(backup) }, modifier = Modifier.heightIn(min = 48.dp)) {
                             Text(stringResource(R.string.recovery_action_restore))
                         }
                         TextButton(
-                            onClick = { copying = backup; saveCopy.launch(backup.fileName) },
+                            onClick = { onSaveCopy(backup) },
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) { Text(stringResource(R.string.recovery_action_save_copy)) }
-                        TextButton(onClick = { viewModel.requestDelete(backup) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        TextButton(onClick = { onDelete(backup) }, modifier = Modifier.heightIn(min = 48.dp)) {
                             Text(stringResource(R.string.recovery_action_delete))
                         }
                     }
@@ -158,15 +192,4 @@ fun RecoveryBackupsScreen(
             }
         }
     }
-
-    DataOperationDialogs(
-        state = operation,
-        onSafetyChange = viewModel::setSafetyBackup,
-        onMerge = {},
-        onReplace = {},
-        onConfirmRecovery = viewModel::confirmRestore,
-        onConfirmDelete = viewModel::confirmDelete,
-        onCancelRunning = viewModel.operations::cancel,
-        onDismiss = viewModel.operations::dismiss
-    )
 }

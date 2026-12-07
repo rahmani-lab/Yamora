@@ -17,6 +17,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromStream
@@ -143,7 +144,9 @@ private class StrictFullBackup(
     val cardLinks: List<CardLinkCrossRef> = emptyList(),
     val reviewLogs: List<ReviewLogEntity>,
     val readingBooks: List<ReadingBookEntity> = emptyList(),
-    val readingChapters: List<ReadingChapterEntity> = emptyList()
+    val readingChapters: List<ReadingChapterEntity> = emptyList(),
+    /** Selective exports carry a string `format`; a full backup never does (rejected as [checkFullBackup] does). */
+    val format: JsonElement? = null
 ) {
     fun toBackupData(version: Int) = BackupData(
         version, exportedAt, languagePairs, decks, cards, schedules, tags, cardTags, cardLinks, reviewLogs, readingBooks, readingChapters
@@ -170,6 +173,9 @@ fun readFullBackup(source: BackupSource, json: Json, sizeBytes: Long?): FullBack
                 ?.let { (checkFullBackup(it, json) as? FullBackupCheck.Invalid)?.reason }
         } else null
         return FullBackupCheck.Invalid(detailed ?: "This file is not a Yamora full backup, or it is damaged.")
+    }
+    if (strict.format.let { it is JsonPrimitive && it.isString }) {
+        return FullBackupCheck.Invalid("This file is not a Yamora full backup; it is a selective export (use Import selection).")
     }
     val version = strict.version.takeUnless { it.isString }?.intOrNull
         ?: return FullBackupCheck.Invalid("This file is not a Yamora full backup.")
