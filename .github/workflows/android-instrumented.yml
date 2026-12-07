@@ -111,8 +111,12 @@ jobs:
       - name: Summarise the results
         if: always()
         run: |
-          # Measurements some tests report (e.g. how long a restore holds the database write lock).
-          "$ANDROID_HOME/platform-tools/adb" logcat -d -s YamoraTestMetrics:I 2> /dev/null | grep YamoraTestMetrics || true
+          # Measurements some tests report (e.g. how long a restore holds the database write lock). Only when an emulator
+          # is attached: without one, `adb logcat` waits for a device until the job times out (e.g. after a build failure).
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          if [ "$("$ADB" get-state 2> /dev/null)" = device ]; then
+            timeout 60 "$ADB" logcat -d -s YamoraTestMetrics:I 2> /dev/null | grep YamoraTestMetrics || true
+          fi
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
           files = glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True)
