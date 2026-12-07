@@ -42,9 +42,9 @@ created before users can find and manage it. No schema change, no backup-format 
   are deleted, the transaction rolls back before anything is deleted, and the restore reports "The restore did not run:
   … Your current data was not changed."
 * **Merge with `CREATE`:** the incoming file is validated first (merge now rejects `{}`, unrelated JSON, card and
-  selective exports — before this it "merged 0 cards"); then steps 3–4d run as their own transaction; then the merge
-  runs as before. Merge never deletes or overwrites, so nothing it can destroy escapes the snapshot. (Merge itself is
-  still not one transaction — unchanged; making it atomic is a separate improvement.)
+  selective exports — before this it "merged 0 cards"). **Since B2.0.2 (atomic merge)** the snapshot and the whole merge
+  run in **one** transaction: the recovery backup is exactly the data the merge started from, and a failure or
+  cancellation part-way adds nothing (before, it left a partial merge). Merge semantics are unchanged.
 
 ## 3. Guarantees, as verified
 

@@ -227,82 +227,108 @@ class ImportExportRepository(
      * merging the same file twice never duplicates anything. Each imported card keeps its own
      * learning schedule, with ids remapped to the newly inserted rows.
      */
+    /**
+     * Test seam only: called after each card a merge processes (with its 0-based index), so tests can inject a failure or
+     * a cancellation part-way through. Always null in the app.
+     */
+    @VisibleForTesting
+    internal var mergeObserver: (suspend (Int) -> Unit)? = null
+
+    /**
+     * Merges a full backup into the current data — **atomically**: every card, schedule, deck and reading chapter it adds
+     * is written in one transaction, so a failure or cancellation part-way leaves the data exactly as it was (before
+     * B2.0.2 a failure left a partial merge). Semantics are unchanged: cards go to decks of the same name in the active
+     * workspace (created when missing), a card whose word + part of speech is already in that deck is skipped (never
+     * overwritten), new cards get new ids, their schedule comes along, review history is not merged, and reading
+     * chapters are added by title.
+     *
+     * With [SafetyBackup.CREATE] the recovery backup is taken inside the same transaction, so it is exactly the data the
+     * merge started from. Like a restore, the transaction runs to its end once started; cancellation is honoured at a
+     * checkpoint after each card, and a merge that committed is never reported as failed or cancelled.
+     */
     suspend fun mergeBackupJson(text: String, safetyBackup: SafetyBackup): ImportResult {
         // Validate first (as a full restore does), so no recovery backup is made for a file that is not a backup.
         val backup = when (val check = checkFullBackup(text, json)) {
             is FullBackupCheck.Invalid -> return ImportResult(0, 0, "${check.reason} Your current data was not changed.", success = false)
             is FullBackupCheck.Valid -> check.backup
         }
+        if (safetyBackup == SafetyBackup.CREATE && recoveryBackups == null) {
+            return ImportResult(0, 0, "The merge did not run: recovery backups are not available. Your current data was not changed.", success = false)
+        }
+        val caller = currentCoroutineContext()[Job]
+        return withContext(NonCancellable) { mergeAtomically(backup, safetyBackup, caller) }
+    }
+
+    private class MergeCounts(val imported: Int, val skipped: Int, val chapters: Int)
+
+    private suspend fun mergeAtomically(backup: BackupData, safetyBackup: SafetyBackup, caller: Job?): ImportResult {
+        val observe = mergeObserver
         var recovery: RecoveryBackup? = null
-        if (safetyBackup == SafetyBackup.CREATE) {
-            if (recoveryBackups == null) {
-                return ImportResult(0, 0, "The merge did not run: recovery backups are not available. Your current data was not changed.", success = false)
+        val counts = try {
+            db.withTransaction {
+                caller?.ensureActive()
+                if (safetyBackup == SafetyBackup.CREATE) recovery = createRecoveryBackupInTransaction(RecoveryOperation.MERGE)
+                caller?.ensureActive()
+
+                val pairId = settingsRepository.currentActivePairId()
+                val decksById = backup.decks.associateBy { it.id }
+                val schedulesByCard = backup.schedules.associateBy { it.cardId }
+                val tagNamesById = backup.tags.associate { it.id to it.name }
+                val tagNamesByCard: Map<Long, List<String>> = backup.cardTags
+                    .groupBy { it.cardId }
+                    .mapValues { (_, refs) -> refs.mapNotNull { tagNamesById[it.tagId] } }
+
+                val existingDecks = db.deckDao().getAll()
+                    .filter { it.languagePairId == pairId }
+                    .associateBy { it.name.lowercase() }
+                    .toMutableMap()
+
+                var imported = 0
+                var skipped = 0
+                backup.cards.forEachIndexed { index, card ->
+                    if (card.word.isBlank()) {
+                        skipped++
+                    } else {
+                        val deckName = decksById[card.deckId]?.name?.takeIf { it.isNotBlank() } ?: "Imported"
+                        val deckId = existingDecks[deckName.lowercase()]?.id ?: run {
+                            val id = deckRepository.createDeck(deckName, "", pairId)
+                            deckRepository.getDeck(id)?.let { existingDecks[deckName.lowercase()] = it }
+                            id
+                        }
+                        // Already present (same word + part of speech in the deck) — merge never overwrites.
+                        val newId = cardRepository.addCardIfNew(
+                            card.copy(id = 0, deckId = deckId),
+                            tagNamesByCard[card.id].orEmpty()
+                        )
+                        if (newId == null) {
+                            skipped++
+                        } else {
+                            // Carry the card's progress across, pointing the schedule at the new row.
+                            schedulesByCard[card.id]?.let { db.cardScheduleDao().upsert(it.copy(cardId = newId)) }
+                            imported++
+                        }
+                    }
+                    observe?.invoke(index)
+                    caller?.ensureActive() // checkpoint: cancelling here rolls the whole merge back
+                }
+                val chapters = mergeReading(backup)
+                caller?.ensureActive()
+                MergeCounts(imported, skipped, chapters)
             }
-            recovery = try {
-                // A consistent snapshot of the data as it is right before the merge. Merging never deletes or overwrites,
-                // so nothing the merge could destroy escapes it.
-                db.withTransaction { createRecoveryBackupInTransaction(RecoveryOperation.MERGE) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val reason = (e as? RecoveryBackupException)?.message ?: "the recovery backup could not be saved (${e::class.java.simpleName})."
-                return ImportResult(0, 0, "The merge did not run: $reason Your current data was not changed.", success = false)
-            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e // rolled back
+            val message = if (e is RecoveryBackupException) "The merge did not run: ${e.message} Your current data was not changed."
+            else "Merge failed (${e::class.java.simpleName}). Nothing was added; your current data was not changed."
+            return ImportResult(0, 0, message, success = false, recoveryBackup = recovery)
         }
-
-        val pairId = settingsRepository.currentActivePairId()
-        val decksById = backup.decks.associateBy { it.id }
-        val schedulesByCard = backup.schedules.associateBy { it.cardId }
-        val tagNamesById = backup.tags.associate { it.id to it.name }
-        val tagNamesByCard: Map<Long, List<String>> = backup.cardTags
-            .groupBy { it.cardId }
-            .mapValues { (_, refs) -> refs.mapNotNull { tagNamesById[it.tagId] } }
-
-        val existingDecks = db.deckDao().getAll()
-            .filter { it.languagePairId == pairId }
-            .associateBy { it.name.lowercase() }
-            .toMutableMap()
-
-        var imported = 0
-        var skipped = 0
-        for (card in backup.cards) {
-            if (card.word.isBlank()) {
-                skipped++
-                continue
-            }
-            val deckName = decksById[card.deckId]?.name?.takeIf { it.isNotBlank() } ?: "Imported"
-            val deckId = existingDecks[deckName.lowercase()]?.id ?: run {
-                val id = deckRepository.createDeck(deckName, "", pairId)
-                deckRepository.getDeck(id)?.let { existingDecks[deckName.lowercase()] = it }
-                id
-            }
-            // Already present (same word + part of speech in the deck) — merge never overwrites.
-            val newId = cardRepository.addCardIfNew(
-                card.copy(id = 0, deckId = deckId),
-                tagNamesByCard[card.id].orEmpty()
-            )
-            if (newId == null) {
-                skipped++
-                continue
-            }
-            // Carry the card's progress across, pointing the schedule at the new row.
-            schedulesByCard[card.id]?.let { db.cardScheduleDao().upsert(it.copy(cardId = newId)) }
-            imported++
-        }
-        val chapters = mergeReading(backup)
         return ImportResult(
-            imported, skipped,
-            "Merged $imported card(s); skipped $skipped duplicate(s)." +
-                if (chapters > 0) " Added $chapters reading chapter(s)." else "",
+            counts.imported, counts.skipped,
+            "Merged ${counts.imported} card(s); skipped ${counts.skipped} duplicate(s)." +
+                if (counts.chapters > 0) " Added ${counts.chapters} reading chapter(s)." else "",
             recoveryBackup = recovery
         )
     }
 
-    /**
-     * Appends a backup's Reading library: books are matched by title (created when missing) and a
-     * chapter is added only when its book has no chapter with the same title. Returns the number
-     * of chapters added.
-     */
     private suspend fun mergeReading(backup: BackupData): Int {
         if (backup.readingBooks.isEmpty()) return 0
         val dao = db.readingDao()
