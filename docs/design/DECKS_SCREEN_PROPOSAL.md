@@ -1,6 +1,6 @@
 # Yamora: Phase B2, Decks screen: audit and design proposal
 
-**Status:** for the maintainer's approval. **Nothing is implemented.** Design exploration and documentation only: no change to Home, the learning
+**Status:** decisions recorded 2026-12-07 (see §8 and `HIERARCHICAL_DECKS_CONSULTATION.md` §11). The two-level implementation plan in §7 is **superseded**: the Decks screen is built as the recursive Calm List in phase B2.4. **Nothing is implemented by this document.** Design exploration and documentation only: no change to Home, the learning
 algorithms, the ViewModels, the database schema, storage contracts, dependencies, the navigation shell or the Lexico repository, and no new
 feature is introduced without approval (items that would be new are marked **needs approval**).
 
@@ -104,7 +104,7 @@ accent only for the actions and for the "due" signal, no nested cards, no shadow
 - 200 % font: nothing is clipped or truncated at that size and nothing overlaps (the FAB, which covered content, is gone).
 - Focus and keyboard: row, chevron, play and overflow are separate focus stops in that order.
 
-## 7. Implementation plan (after approval; one dedicated PR; Decks only)
+## 7. Implementation plan (superseded — see `HIERARCHICAL_DECKS_CONSULTATION.md` §11.3, phases B2.0–B2.7)
 
 1. Decks composables on the Phase A tokens and shared components (`YamoraCard` Soft, `YamoraSecondaryButton`, status roles): header, deck card, book group with flat lesson rows, meta line, thin progress, tonal play button, Decks-local empty state. No change to `DecksViewModel`, `DeckGroup`, `DeckStats`, the DAO or any repository; the dialogs, the export flow and the overflow menu content stay.
 2. Local inset correction (`contentWindowInsets = 0`) and a content-width cap; the navigation shell is not touched.
@@ -113,20 +113,22 @@ accent only for the actions and for the "due" signal, no nested cards, no shadow
 5. Compose previews for every state (empty, populated, expanded, long names, 12 lessons, dark, RTL, 130 % and 200 %), then real emulator screenshots with measured bounds on 360 × 640, 360 × 800, 393 × 851 and 411 × 914 dp, gesture and 3-button navigation, and before and after pairs.
 6. Maintainer manual validation on the Galaxy A73 5G.
 
-## 8. Decisions requested
+## 8. Decisions (recorded 2026-12-07)
 
-| ID | Question | Recommendation |
-|---|---|---|
-| D1 | Replace the FAB with a header "New deck" button (empty state keeps its single CTA)? | Yes |
-| D2 | Replace the full-width Study / Study all buttons with a labelled 48 dp tonal play button per row? | Yes |
-| D3 | One meta line plus a thin progress bar instead of pills, the "learned" line and the bar's text (zero due and new omitted)? | Yes |
-| D4 | One container per top-level deck; lessons as flat rows inside it? | Yes |
-| D5 | Show a book's description (hidden today) and make the whole book header open the book? | Yes |
-| D6 | Keep expanded books across navigation and rotation? | Yes |
-| D7 | Add plural forms for "lesson(s)" (fixes "1 lessons"; new strings in ten locales)? | Yes, with the two chevron strings in the same string batch |
-| D8 | Alternative B (flat tree, any depth) now? | No: keep the two-level model; revisit as a feature |
-| D9 | Add a loading state so the empty state does not flash (needs a one-line `DecksViewModel` initial state change)? | Yes, but only if you accept touching the ViewModel; otherwise skip |
-| D10 | Apply the Home-local inset correction to Decks (shell untouched)? | Yes |
+| ID | Question | Recommendation | Decision |
+|---|---|---|---|
+| D1 | Replace the FAB with a header "New deck" button (empty state keeps its single CTA)? | Yes | Approved |
+| D2 | Replace the full-width Study / Study all buttons with a labelled 48 dp tonal play button per row? | Yes | Approved |
+| D3 | One meta line plus a thin progress bar instead of pills, the "learned" line and the bar's text (zero due and new omitted)? | Yes | Approved |
+| D4 | One container per top-level deck; lessons as flat rows inside it? | Yes | Approved |
+| D5 | Show a book's description (hidden today) and make the whole book header open the book? | Yes | Approved |
+| D6 | Keep expanded books across navigation and rotation? | Yes | Approved |
+| D7 | Add plural forms for "lesson(s)" (fixes "1 lessons"; new strings in ten locales)? | Yes, with the two chevron strings in the same string batch | Approved |
+| D8 | Alternative B (flat tree, any depth) now? | No: keep the two-level model; revisit as a feature | **Revised: recursive hierarchy is mandatory** (any depth; see the consultation) |
+| D9 | Add a loading state so the empty state does not flash (needs a one-line `DecksViewModel` initial state change)? | Yes, but only if you accept touching the ViewModel; otherwise skip | Approved, limited to correct loading-state handling |
+| D10 | Apply the Home-local inset correction to Decks (shell untouched)? | Yes | Approved (Decks-local inset correction) |
+
+D11–D15 (subtree Study and aggregated counts; bounded indentation with drill-in; breadcrumb focus navigation; delete dialog with counts and two modes; path-labelled pickers and subtree Browse filter) are defined in `HIERARCHICAL_DECKS_CONSULTATION.md` §9 and approved in principle, subject to implementation and device validation.
 
 ## 9. Unchanged by this proposal
 

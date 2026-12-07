@@ -1,15 +1,15 @@
 # Localization reviews outstanding
 
-Strings added by Phase B1 (Home) in all ten locales (`en`, `de`, `es`, `fr`, `tr`, `ja`, `ko`, `zh`, `ar`, `fa`). **Only the Persian texts for `home_nothing_to_review` and `home_loading` were approved by the maintainer. Everything else below is a draft that still needs native-speaker review.** This file is the standing record; update it when a review is done.
+Strings added by Phase B1 (Home) in all ten locales (`en`, `de`, `es`, `fr`, `tr`, `ja`, `ko`, `zh`, `ar`, `fa`). **All four Persian texts (`home_reading_desc`, `home_practice_desc`, `home_nothing_to_review`, `home_loading`) are approved by the maintainer. Everything else below is a draft that still needs native-speaker review.** This file is the standing record; update it when a review is done.
 
-## 1. Persian descriptions awaiting the maintainer's decision
+## 1. Persian descriptions — decided (2026-12-07): keep the shortened texts
 
 | Key | Originally approved (longer) | Shortened in the Phase B1 visual refinement (currently in the app) | English (original → shortened) |
 |---|---|---|---|
 | `home_reading_desc` (Reading) | `متن بخوانید و واژه‌های جدید را ذخیره کنید` | `خواندن متن و ذخیرهٔ واژه‌ها` | Read texts and save new words → Read and save new words |
 | `home_practice_desc` (Smart Practice) | `تمرین‌های متناسب با واژه‌های شما` | `تمرین با واژه‌های شما` | Adaptive drills from your own words → Drills from your own words |
 
-The shortened Persian texts shipped with the Home refinement and were not individually approved. The maintainer chooses: keep the shortened texts, or restore the originally approved ones (a one-line change per string in `values-fa/strings.xml`; the longer Reading text wrapped to two lines on narrow screens in the earlier Home version, which is why it was shortened).
+**Decision (maintainer, 2026-12-07): the shortened texts are approved and kept** — Reading: `خواندن متن و ذخیرهٔ واژه‌ها`; Smart Practice: `تمرین با واژه‌های شما`. They are already in `values-fa/strings.xml`, so no code change follows. The originally approved longer texts are kept above for the record only. The Home design is unchanged.
 
 ## 2. Draft translations awaiting native review (current text in the app)
 
@@ -20,7 +20,7 @@ The shortened Persian texts shipped with the Home refinement and were not indivi
 | `home_nothing_to_review` | Nothing to review right now | Gerade gibt es nichts zu wiederholen | No hay nada que repasar ahora | Rien à réviser pour le moment | Şu anda tekrar edilecek bir şey yok | 今は復習するものがありません | 지금은 복습할 카드가 없어요 | 目前没有需要复习的内容 | لا شيء للمراجعة الآن |
 | `home_loading` | Loading… | Wird geladen … | Cargando… | Chargement… | Yükleniyor… | 読み込み中… | 로드 중… | 加载中… | جارٍ التحميل… |
 
-Persian (`fa`) for the same keys: `home_reading_desc` = خواندن متن و ذخیرهٔ واژه‌ها; `home_practice_desc` = تمرین با واژه‌های شما; `home_nothing_to_review` = فعلاً کارتی برای مرور ندارید; `home_loading` = در حال بارگذاری…. (The two descriptions are item 1; the other two are approved.)
+Persian (`fa`) for the same keys: `home_reading_desc` = خواندن متن و ذخیرهٔ واژه‌ها; `home_practice_desc` = تمرین با واژه‌های شما; `home_nothing_to_review` = فعلاً کارتی برای مرور ندارید; `home_loading` = در حال بارگذاری…. (All four Persian texts are now approved.)
 
 ## 3. Review status
 

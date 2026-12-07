@@ -1,12 +1,11 @@
 # Yamora — Architectural Consultation: Hierarchical Deck System
 
-> **Status:** consultation and design assessment only. Nothing in this document has been implemented.
-> No application code, database schema, learning algorithm, storage contract or dependency was changed.
-> Diagnostic work was done on **isolated in-memory databases** in a throwaway CI branch
-> (`experiment/diag-hierarchy`, never merged); no user data was read or written. Home and the old `Lexico`
-> repository were not touched. PR #32 stays open.
->
-> **Decision requested:** agree the semantics in §5, the sequence in §7, and answer the open decisions in §10.
+> **Status: decided (2026-12-07).** The product owner accepted **Option C** and answered every open decision; the
+> binding record is **§11 — Owner decision record**, which supersedes any recommendation earlier in this document
+> where they differ. Implementation proceeds in separate, reviewed PRs **B2.0 → B2.7** (§11.3); each needs its own
+> approval. This document itself is documentation only: no application code, schema, learning algorithm, storage
+> contract or dependency was changed by it. Diagnostics ran on **isolated in-memory databases** in a throwaway CI
+> branch (`experiment/diag-hierarchy`, never merged); no user data was read or written.
 
 ## 0. Summary for the product owner
 
@@ -384,7 +383,7 @@ breadcrumb, a labelled *Add sub-deck / Move / Delete…* menu, and subtree-aware
 * The two-level Calm List implementation is not started; when approved it is built as PR 4 above, not as a
   separate throwaway screen.
 
-## 10. Decisions that genuinely need the owner
+## 10. Decisions that genuinely needed the owner (answered — see §11)
 
 1. **Study scope default.** Recommend: "Study" = whole subtree; "this deck only" as a secondary action. Confirm.
 2. **Decks that hold cards and sub-decks.** Recommend allow. Confirm.
@@ -401,6 +400,79 @@ breadcrumb, a labelled *Add sub-deck / Move / Delete…* menu, and subtree-aware
 11. Still open from earlier: Persian descriptions (approved vs shortened), D1–D10 approval, PR #32 approval.
 
 ---
+
+## 11. Owner decision record (2026-12-07)
+
+The hierarchical deck system is a **mandatory core requirement**. Option C is accepted: data integrity and domain
+correctness first, then the Modern Premium recursive Decks UI. No temporary two-level UI will be built.
+
+### 11.1 Product decisions
+
+| # | Topic | Decision |
+|---|---|---|
+| 1.1 | Study scope | Study on a deck = its **entire subtree** by default; **"Study this deck only"** as a secondary action where applicable. Subtree counts and progress use the **same semantics** in Decks, Browse, Review and relevant statistics. Scheduling, daily limits, exclusions, SM-2 and FSRS are preserved; **no card is ever duplicated** in a queue. |
+| 1.2 | Cards and sub-decks | A deck may hold direct cards, child decks, or both. **No separate folder entity** unless a compelling architectural need is shown. |
+| 1.3 | Deletion | Two explicit operations: (1) delete the deck and its entire subtree; (2) delete the deck, **preserving descendants** — direct children re-parented to the deleted deck's parent (or root); if it has direct cards the user **moves them to another valid deck or explicitly deletes them**, the non-destructive option preferred, never silent deletion; moved cards keep identity and learning history. Accurate recursive deck and card counts are shown before any destructive operation. All modifications are atomic. Dependent-entity impact reviewed before finalising (§11.2). |
+| 1.4 | Migration v9 → v10 | Approved in principle: missing parents → root; cross-workspace parent references removed (decks never change workspace); self-parents repaired; cycles broken deterministically at the lowest id; **nothing deleted by repair**; valid ids and relationships preserved; a non-sensitive repair summary recorded. Self-referencing FK **without** deck-level CASCADE, subject to migration tests. Explicitly verify the table rebuild does not delete cards or other dependents. **No destructive fallback.** If the migration cannot complete safely it fails atomically, leaving the database unmodified. |
+| 1.5 | Move / re-parent | In the first complete hierarchical release. Moves a deck with its subtree within the workspace, or to root. Rejects self-parenting, moves into descendants and cross-workspace moves — **validated in the repository**, not only in the UI. Cards, ids, scheduling state and history preserved. |
+| 1.6 | Search | Deck-name search across all levels of the active workspace, results with full path, direct navigation to the deck. Existing card search preserved. Browse deck filter becomes subtree-aware with clear scope semantics. |
+| 1.7 | Deck names | Unique sibling names **preferred for newly created or renamed decks** (same parent, same workspace); the same name may exist under different parents. Legacy duplicates preserved — never auto-renamed, merged or deleted. Stable ids are identity; names/paths are never the sole identifier. Import name conflicts handled explicitly; repeated-import de-duplication kept without silently combining distinct decks. **No database uniqueness constraint** until compatibility is fully understood. |
+| 1.8 | Import / export | Hierarchy-preserving exports. Selective bundle and full backup stay compatible; existing flat CSV/JSON stay importable. Optional *Deck Path* column for hierarchical CSV, with unambiguous encoding (names containing the separator handled) and stable references where appropriate. Never silently flatten or merge distinct hierarchies. Format changes documented and backward-compatible where possible. |
+| 1.9 | Manual ordering | Deferred to a future enhancement; existing deterministic ordering preserved. |
+| 1.10 | Depth | **64 levels = soft import warning**, not a product limit. Iterative algorithms, cycle detection, resource-aware validation, bounded UI indentation. Malformed or excessively resource-intensive imports fail **safely and atomically** with a clear explanation. |
+
+Design decisions (from `DECKS_SCREEN_PROPOSAL.md`): D1–D7 approved; **D8 revised — recursive hierarchy mandatory**;
+D9 approved, limited to correct loading-state handling; D10 approved (Decks-local inset correction); D11–D15
+approved in principle, subject to implementation and device validation. The Calm List visual language stays: one
+soft surface per root group, flat descendant rows, bounded indentation, focused subtree navigation and breadcrumbs,
+progressive disclosure, RTL and large-font support, accessible Study and management actions. Users with simple flat
+collections must not see unnecessary complexity.
+
+Persian Home descriptions: the shortened texts are kept (recorded in `LOCALIZATION_REVIEW_OUTSTANDING.md`).
+
+### 11.2 Dependent-entity impact (reviewed for the deletion and migration semantics)
+
+| Entity | Relationship to decks / cards (today) | Impact |
+|---|---|---|
+| `cards` | `deckId → decks.id` **ON DELETE CASCADE** | Deleting a deck row deletes its direct cards. *Moving* cards (update `deckId`) keeps the card id and everything below. |
+| `card_schedules` | → `cards.id` CASCADE | Deleted with a card; preserved on move. |
+| `review_logs` | → `cards.id` CASCADE | **Learning history is deleted with a card**; preserved on move. Destructive dialogs must say so. |
+| `card_tags`, `card_links` | → `cards.id` CASCADE | Deleted with a card; preserved on move. |
+| `reading_books.deckId`, `reading_chapters.deckId` | soft reference, **no FK, by design** (the reader falls back to its default deck when the deck is gone) | Deleting a book's or chapter's deck leaves a dangling soft reference that the reader already tolerates. Deleting a reading book does not delete its decks. No change needed; B2.0 tests pin this behaviour. |
+| `decks.parentId` | no FK today | To become a `NO ACTION` self-FK in v10 (§4). |
+| Excluded-deck ids (DataStore) | id set, no FK | Stale ids after deletion are harmless today; B2.2 should prune them. |
+
+**Migration hazard to verify first in B2.3:** rebuilding `decks` with the standard *create new → copy → drop old →
+rename* sequence executes `DROP TABLE decks`; if foreign-key enforcement is active at that moment, SQLite performs
+an implicit `DELETE` that **cascades into `cards` and from there into schedules, review logs, tags and links**. The
+migration must run with enforcement off for the rebuild (or with an equivalent proven technique), then run
+`PRAGMA foreign_key_check` before commit and abort on any violation. B2.3's migration tests must assert unchanged
+row counts and contents for every dependent table, not only `decks`.
+
+### 11.3 Implementation sequence (approved)
+
+| Phase | Scope |
+|---|---|
+| **B2.0** | Baseline and tests: commit the actual Room v9 schema; permanent integrity diagnostics and regression tests; known defects become documented reproductions and future regression cases **without making main's required CI fail**. |
+| **B2.1** | Tree domain engine: iterative, cycle-safe operations; deep and wide trees, malformed relationships, workspace isolation, aggregates, stable identity. |
+| **B2.2** | Repository operations: subtree-aware queries, study scope, deletion, movement, relationship validation; recursive CTEs that stay cycle-safe on dirty data and never cross workspace boundaries; no oversized parameter lists. |
+| **B2.3** | Migration and integrity: v9 → v10 with tests; the **minimum import/restore validation needed for the new invariants ships here**, not in B2.6. |
+| **B2.4** | Recursive Modern Premium Decks UI: subtree aggregation, expansion state, accessibility; existing deeper decks become visible. |
+| **B2.5** | Management and navigation: safe management actions, deep navigation, breadcrumbs, path-labelled pickers, search. Arbitrary-depth creation is exposed only when all integrity, visibility, navigation, deletion and import/restore safeguards are in. |
+| **B2.6** | Import/export enhancements: hierarchy-aware interchange, import previews, resource safeguards, compatibility tests. |
+| **B2.7** | Integration validation: technical, migration, performance and device validation. |
+
+Each phase is its own PR, reviewed before merge; an implementation and verification report precedes the next phase.
+
+### 11.4 Testing requirements (approved)
+
+Beyond build, unit tests and lint: `MigrationTestHelper` with the actual exported schema files; migrations from
+every supported database version and the complete chain; older supported Android versions, not only API 36;
+ids, card contents, scheduling state, review history, reading associations and workspace ownership verified before
+and after migration; rollback on failure; orphan, cycle, self-parent and cross-workspace repair; mixed direct-card
+and child-deck structures; both delete modes; deep and wide collections; old backup restore and import/export round
+trips; all existing learning behaviour unchanged. No unrelated dependency upgrades; any test-only tooling change is
+narrowly scoped and explained.
 
 ## Appendix A — Diagnostic evidence
 
