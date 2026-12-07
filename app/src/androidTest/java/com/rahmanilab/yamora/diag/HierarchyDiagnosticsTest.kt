@@ -194,7 +194,7 @@ class HierarchyDiagnosticsTest {
             val forest = { n: Int -> buildDeckForest((1..n).map { DeckLite(it.toLong(), "D$it", if (it == 1) null else (it - 1).toLong()) }, emptySet()).size }
             val subtree = { n: Int -> buildDeckForest((1..n).map { DeckLite(it.toLong(), "D$it", if (it == 1) null else (it - 1).toLong()) }, emptySet()).first().subtree.size }
             for (stack in listOf(256L * 1024, 1024L * 1024, 8L * 1024 * 1024)) {
-                log("stack ${stack / 1024} KB: max chain depth before StackOverflowError: descendantsOf=${maxDepth(stack, descendants)}, buildDeckForest=${maxDepth(stack, forest)}, DeckNode.subtree=${maxDepth(stack) { subtree(it.coerceAtMost(3000)); forest(it) }}")
+                log("stack ${stack / 1024} KB: max chain depth before StackOverflowError: descendantsOf=${maxDepth(stack) { descendants(it) }}, buildDeckForest=${maxDepth(stack) { forest(it) }}, DeckNode.subtree=${maxDepth(stack) { subtree(it.coerceAtMost(3000)); forest(it) }}")
             }
             val t0 = System.nanoTime(); val big = (1..2000).map { DeckLite(it.toLong(), "D$it", if (it == 1) null else (it - 1).toLong()) }
             var res = "ok"; val th = Thread(null, { try { buildDeckForest(big, emptySet()).first().subtree.size } catch (e: StackOverflowError) { res = "StackOverflowError" } }, "p", 8L * 1024 * 1024); th.start(); th.join()
