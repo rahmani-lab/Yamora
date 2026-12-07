@@ -16,7 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -43,7 +44,7 @@ import java.util.Locale
 class RecoveryBackupScreenshots {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private enum class Variant(val label: String, val theme: ThemeMode, val locale: Locale?) {
         LIGHT("light", ThemeMode.LIGHT, null),
@@ -121,10 +122,13 @@ class RecoveryBackupScreenshots {
                 }
             }
         }
+        val activityLocale = compose.activity.resources.configuration.locales[0]
         try {
             for (variant in Variant.values()) {
                 // Dates are formatted with the default locale, as on a device set to that language.
                 Locale.setDefault(variant.locale ?: defaultLocale)
+                // Dialogs have their own window, whose context is the activity: give it the variant's language too.
+                applyToActivity(variant.locale ?: activityLocale)
                 for (scene in scenes) {
                     compose.runOnIdle { current = variant to scene }
                     compose.waitForIdle()
@@ -135,8 +139,19 @@ class RecoveryBackupScreenshots {
             }
         } finally {
             Locale.setDefault(defaultLocale)
+            applyToActivity(activityLocale)
         }
         Log.i("YamoraTestMetrics", "recovery UI screenshots: ${out.list()?.size} files in ${out.absolutePath}")
+    }
+
+    private fun applyToActivity(locale: Locale) = compose.runOnUiThread {
+        val resources = compose.activity.resources
+        val configuration = Configuration(resources.configuration).apply {
+            setLocale(locale)
+            setLayoutDirection(locale)
+        }
+        @Suppress("DEPRECATION")
+        resources.updateConfiguration(configuration, resources.displayMetrics)
     }
 
     /** Renders [content] with the app's strings, numbers and layout direction of [locale] (null: the device's). */

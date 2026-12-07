@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -147,7 +148,7 @@ fun RecoveryBackupsContent(
             }
             item { YamoraFeedbackBanner(message = stringResource(R.string.recovery_device_only), status = YamoraStatus.INFO) }
             item {
-                YamoraCard {
+                YamoraCard(modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.recovery_coverage_title), style = MaterialTheme.typography.titleSmall)
                     Text(
                         stringResource(R.string.recovery_coverage),
@@ -168,7 +169,7 @@ fun RecoveryBackupsContent(
                 }
             }
             items(state.backups, key = { it.fileName }) { backup ->
-                YamoraCard {
+                YamoraCard(modifier = Modifier.fillMaxWidth()) {
                     Text(operationLabel(backup.operation), style = MaterialTheme.typography.titleSmall)
                     Text(
                         formatBackupTime(context, backup.createdAt) + " · " + formatSize(context, backup.sizeBytes),

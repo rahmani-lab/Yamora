@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.rahmanilab.yamora.R
@@ -157,9 +158,9 @@ fun DataOperationDialogs(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     YamoraProgressIndicator(progress = null)
-                    Text(phaseText(state.phase), style = MaterialTheme.typography.bodyLarge)
+                    Text(phaseText(state.phase), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                     if (!state.cancellable) {
-                        Text(stringResource(R.string.progress_no_cancel), style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.progress_no_cancel), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                     }
                 }
             },
