@@ -474,7 +474,7 @@
     <string name="recovery_device_only">تُحفَظ نسخ الاسترداد على هذا الجهاز فقط داخل Yamora. يؤدي إلغاء تثبيت Yamora أو مسح بياناته إلى حذفها. استخدم «حفظ نسخة…» للاحتفاظ بنسخة في مكان آخر.</string>
     <string name="recovery_coverage_title">ما الذي تحتويه نسخة الاسترداد</string>
     <string name="recovery_coverage">تشمل: مساحات العمل والمجموعات والبطاقات وتقدّم التعلّم وسجل المراجعة والوسوم والبطاقات المرتبطة ومكتبة القراءة. لا تشمل: الإعدادات ومفاتيح الذكاء الاصطناعي وذاكرة القاموس المؤقتة وصور البطاقات والأصوات ونماذج الترجمة المنزّلة.</string>
-    <string name="recovery_empty">لا توجد نسخ استرداد بعد. تُنشأ واحدة تلقائيًا قبل استعادة نسخة احتياطية أو دمجها، ما لم توقف ذلك.</string>
+    <string name="recovery_empty">تُنشأ واحدة تلقائيًا قبل استعادة نسخة احتياطية أو دمجها، ما لم توقف ذلك.</string>
     <string name="recovery_op_before_restore">قبل الاستعادة</string>
     <string name="recovery_op_before_merge">قبل الدمج</string>
     <string name="recovery_op_before_recovery">قبل استعادة نسخة استرداد</string>
@@ -493,7 +493,7 @@
     <string name="recovery_restore_message">ستُستبدل بياناتك الحالية بالبيانات المحفوظة في %1$s.</string>
     <string name="recovery_undo_title">تراجع؟</string>
     <string name="recovery_undo_message">ستعود بياناتك إلى ما كانت عليه في %1$s.</string>
-    <string name="recovery_reviews_since">المراجعات المسجّلة منذ ذلك الحين: %1$d، وستُستبدل أيضًا.</string>
+    <string name="recovery_reviews_since">المراجعات المسجّلة منذ ذلك الحين: %1$d</string>
     <string name="safety_option">احفظ نسخة من البيانات الحالية أولًا</string>
     <string name="safety_off_warning">من دون نسخة استرداد، لا يمكن إعادة بياناتك الحالية إذا تبيّن أن الملف خاطئ.</string>
     <string name="restore_contains">في هذه النسخة الاحتياطية — البطاقات: %1$d · المجموعات: %2$d · المراجعات: %3$d</string>
@@ -505,4 +505,11 @@
     <string name="progress_no_cancel">لا يمكن إلغاء هذه الخطوة. إذا فشل أي شيء، تبقى بياناتك كما هي.</string>
     <string name="operation_cancelled">أُلغي. لم تتغير بياناتك.</string>
     <string name="operation_completed_before_cancel">كانت الاستعادة قد اكتملت قبل الإلغاء.</string>
+    <string name="recovery_empty_title">لا توجد نسخ استرداد بعد</string>
+    <string name="recovery_storage_free">المساحة الفارغة على هذا الجهاز: %1$s</string>
+    <string name="recovery_coverage_summary">بيانات التعلّم فقط — دون الإعدادات أو مفاتيح الذكاء الاصطناعي أو الملفات المنزّلة.</string>
+    <string name="recovery_show_details">عرض التفاصيل</string>
+    <string name="recovery_hide_details">إخفاء التفاصيل</string>
+    <string name="recovery_more_options">خيارات أخرى لنسخة الاسترداد من %1$s</string>
+    <string name="recovery_replaces_all">ستُستبدل كل بيانات التعلّم التي تغيّرت منذ ذلك الحين: البطاقات والمجموعات المضافة أو المعدّلة أو المحذوفة، وتقدّم التعلّم، وسجل المراجعة، ومكتبة القراءة.</string>
 </resources>

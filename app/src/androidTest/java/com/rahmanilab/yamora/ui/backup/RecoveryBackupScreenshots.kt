@@ -15,10 +15,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rahmanilab.yamora.data.backup.ImportExportRepository.Phase
@@ -37,7 +42,7 @@ import java.util.Locale
 /**
  * **Screenshots of the Recovery backups UI (B2.0.2b)** in light mode, dark mode and Persian (RTL): the real
  * [RecoveryBackupsContent] and [DataOperationDialogs] composables, with fixed sample data, captured from the device
- * screen (dialogs included, over their dimmed screen). Written to the app's external files folder; the instrumented
+ * screen (dialogs included, over their dimmed screen), plus 200 % font size. Written to the app's external files folder; the instrumented
  * workflow uploads them as an artifact for review. Asserts nothing about the pixels.
  */
 @RunWith(AndroidJUnit4::class)
@@ -46,10 +51,11 @@ class RecoveryBackupScreenshots {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private enum class Variant(val label: String, val theme: ThemeMode, val locale: Locale?) {
+    private enum class Variant(val label: String, val theme: ThemeMode, val locale: Locale?, val fontScale: Float = 1f) {
         LIGHT("light", ThemeMode.LIGHT, null),
         DARK("dark", ThemeMode.DARK, null),
-        PERSIAN("fa-rtl", ThemeMode.LIGHT, Locale("fa"))
+        PERSIAN("fa-rtl", ThemeMode.LIGHT, Locale("fa")),
+        LARGE_FONT("large-font", ThemeMode.LIGHT, null, fontScale = 2f)
     }
 
     private val mb = 1024L * 1024
@@ -69,7 +75,14 @@ class RecoveryBackupScreenshots {
         sample(1, RecoveryOperation.MERGE, 1_794_989_700_000L, 11 * mb + 800_000, 36, 3_410, 47_015)
     )
 
-    private class Scene(val name: String, val state: RecoveryBackupsViewModel.State, val dialog: DataOperationUi = DataOperationUi.None)
+    /** [open] runs after the scene is shown (e.g. opens a menu), [close] after the screenshot. */
+    private class Scene(
+        val name: String,
+        val state: RecoveryBackupsViewModel.State,
+        val dialog: DataOperationUi = DataOperationUi.None,
+        val open: (() -> Unit)? = null,
+        val close: (() -> Unit)? = null
+    )
 
     private val list = RecoveryBackupsViewModel.State(false, backups, RecoveryBackupRepository.Storage(3, backups.sumOf { it.sizeBytes }, 48_000 * mb))
 
@@ -94,7 +107,17 @@ class RecoveryBackupScreenshots {
         Scene("07-restore-from-list", list, DataOperationUi.ConfirmRecovery(backups[2], undo = false, reviewsSince = 0)),
         Scene("08-running-saving", list, DataOperationUi.Running(Phase.SAVING_RECOVERY_BACKUP)),
         Scene("09-running-replacing", list, DataOperationUi.Running(Phase.REPLACING)),
-        Scene("10-delete", list, DataOperationUi.ConfirmDelete(backups[2]))
+        Scene("10-delete", list, DataOperationUi.ConfirmDelete(backups[2])),
+        Scene(
+            "11-overflow-menu", list,
+            open = { compose.onNodeWithTag("recovery-more-" + backups[0].fileName).performClick() },
+            close = { Espresso.pressBack() }
+        ),
+        Scene(
+            "12-coverage-details", list,
+            open = { compose.onNodeWithTag("recovery-coverage").performClick() },
+            close = { compose.onNodeWithTag("recovery-coverage").performClick() }
+        )
     )
 
     @Test
@@ -106,6 +129,8 @@ class RecoveryBackupScreenshots {
         compose.setContent {
             val (variant, scene) = current
             Localized(variant.locale) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * variant.fontScale)) {
                 YamoraTheme(themeMode = variant.theme) {
                     Box(Modifier.fillMaxSize()) {
                         RecoveryBackupsContent(
@@ -120,35 +145,43 @@ class RecoveryBackupScreenshots {
                         )
                     }
                 }
+                }
             }
         }
         val activityLocale = compose.activity.resources.configuration.locales[0]
+        val activityFontScale = compose.activity.resources.configuration.fontScale
         try {
             for (variant in Variant.values()) {
                 // Dates are formatted with the default locale, as on a device set to that language.
                 Locale.setDefault(variant.locale ?: defaultLocale)
-                // Dialogs have their own window, whose context is the activity: give it the variant's language too.
-                applyToActivity(variant.locale ?: activityLocale)
+                // Dialogs have their own window, whose context is the activity: give it the variant's language and
+                // font size too.
+                applyToActivity(variant.locale ?: activityLocale, activityFontScale * variant.fontScale)
                 for (scene in scenes) {
                     compose.runOnIdle { current = variant to scene }
                     compose.waitForIdle()
-                    Thread.sleep(300) // let the dialog window settle
+                    scene.open?.invoke()
+                    compose.waitForIdle()
+                    Thread.sleep(300) // let the dialog or menu window settle
                     val shot: Bitmap = instrumentation.uiAutomation.takeScreenshot() ?: error("no screenshot")
                     File(out, "${variant.label}-${scene.name}.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    scene.close?.invoke()
+                    compose.waitForIdle()
                 }
             }
         } finally {
             Locale.setDefault(defaultLocale)
-            applyToActivity(activityLocale)
+            applyToActivity(activityLocale, activityFontScale)
         }
         Log.i("YamoraTestMetrics", "recovery UI screenshots: ${out.list()?.size} files in ${out.absolutePath}")
     }
 
-    private fun applyToActivity(locale: Locale) = compose.runOnUiThread {
+    private fun applyToActivity(locale: Locale, fontScale: Float) = compose.runOnUiThread {
         val resources = compose.activity.resources
         val configuration = Configuration(resources.configuration).apply {
             setLocale(locale)
             setLayoutDirection(locale)
+            this.fontScale = fontScale
         }
         @Suppress("DEPRECATION")
         resources.updateConfiguration(configuration, resources.displayMetrics)

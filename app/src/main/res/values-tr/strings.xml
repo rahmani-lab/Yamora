@@ -470,7 +470,7 @@
     <string name="recovery_device_only">Kurtarma yedekleri yalnızca bu cihazda, Yamora içinde tutulur. Yamora kaldırılırsa veya depolaması temizlenirse silinirler. Başka bir yerde saklamak için «Kopya kaydet…» seçeneğini kullanın.</string>
     <string name="recovery_coverage_title">Kurtarma yedeğinde neler var</string>
     <string name="recovery_coverage">Dahil: çalışma alanları, desteler, kartlar, öğrenme ilerlemesi ve tekrar geçmişi, etiketler, bağlantılı kartlar ve okuma kitaplığı. Dahil değil: ayarlar, yapay zekâ anahtarları, sözlük önbelleği, kart görselleri, indirilen sesler ve çeviri modelleri.</string>
-    <string name="recovery_empty">Henüz kurtarma yedeği yok. Kapatmadığınız sürece, bir yedeği geri yüklemeden veya birleştirmeden önce otomatik olarak bir tane oluşturulur.</string>
+    <string name="recovery_empty">Kapatmadığınız sürece, bir yedeği geri yüklemeden veya birleştirmeden önce otomatik olarak bir tane oluşturulur.</string>
     <string name="recovery_op_before_restore">Geri yüklemeden önce</string>
     <string name="recovery_op_before_merge">Birleştirmeden önce</string>
     <string name="recovery_op_before_recovery">Bir kurtarma yedeğini geri yüklemeden önce</string>
@@ -489,7 +489,7 @@
     <string name="recovery_restore_message">Mevcut verileriniz %1$s tarihinde kaydedilen verilerle değiştirilecek.</string>
     <string name="recovery_undo_title">Geri alınsın mı?</string>
     <string name="recovery_undo_message">Verileriniz %1$s tarihindeki hâline dönecek.</string>
-    <string name="recovery_reviews_since">O zamandan beri %1$d tekrar kaydedildi. Bunlar da değiştirilecek.</string>
+    <string name="recovery_reviews_since">O zamandan beri kaydedilen tekrarlar: %1$d</string>
     <string name="safety_option">Önce mevcut verileri yedekle</string>
     <string name="safety_off_warning">Kurtarma yedeği olmadan, bu yanlış dosya çıkarsa mevcut verilerinizi geri getiremezsiniz.</string>
     <string name="restore_contains">Bu yedekte %1$d kart, %2$d deste ve %3$d tekrar var.</string>
@@ -501,4 +501,11 @@
     <string name="progress_no_cancel">Bu adım iptal edilemez. Bir sorun olursa verileriniz olduğu gibi kalır.</string>
     <string name="operation_cancelled">İptal edildi. Verileriniz değişmedi.</string>
     <string name="operation_completed_before_cancel">İptal edildiğinde geri yükleme zaten tamamlanmıştı.</string>
+    <string name="recovery_empty_title">Henüz kurtarma yedeği yok</string>
+    <string name="recovery_storage_free">Bu cihazdaki boş alan: %1$s</string>
+    <string name="recovery_coverage_summary">Yalnızca öğrenme verileriniz; ayarlar, yapay zekâ anahtarları ve indirilen dosyalar dahil değil.</string>
+    <string name="recovery_show_details">Ayrıntıları göster</string>
+    <string name="recovery_hide_details">Ayrıntıları gizle</string>
+    <string name="recovery_more_options">%1$s tarihli kurtarma yedeği için diğer seçenekler</string>
+    <string name="recovery_replaces_all">O zamandan beri değişen tüm öğrenme verileri değiştirilecek: eklenen, düzenlenen veya silinen kartlar ve desteler, öğrenme ilerlemesi, tekrar geçmişi ve okuma kitaplığı.</string>
 </resources>

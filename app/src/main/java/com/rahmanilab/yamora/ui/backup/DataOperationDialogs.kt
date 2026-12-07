@@ -33,6 +33,7 @@ import com.rahmanilab.yamora.data.backup.RecoveryOperation
 import com.rahmanilab.yamora.ui.components.YamoraFeedbackBanner
 import com.rahmanilab.yamora.ui.components.YamoraProgressIndicator
 import com.rahmanilab.yamora.ui.theme.tokens.YamoraStatus
+import com.rahmanilab.yamora.ui.theme.yamora
 import java.util.Date
 
 /** Date and time of a recovery backup in the user's locale and 12/24-hour setting. */
@@ -125,8 +126,14 @@ fun DataOperationDialogs(
                     val time = formatBackupTime(context, state.backup.createdAt)
                     Text(stringResource(if (state.undo) R.string.recovery_undo_message else R.string.recovery_restore_message, time))
                     Text(contentsLabel(state.backup.summary), style = MaterialTheme.typography.bodySmall)
+                    // Everything changed since then is replaced, not only reviews; the review count is extra information.
+                    YamoraFeedbackBanner(message = stringResource(R.string.recovery_replaces_all), status = YamoraStatus.WARNING)
                     if (state.reviewsSince > 0) {
-                        YamoraFeedbackBanner(message = stringResource(R.string.recovery_reviews_since, state.reviewsSince), status = YamoraStatus.WARNING)
+                        Text(
+                            stringResource(R.string.recovery_reviews_since, state.reviewsSince),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.yamora.textSecondary
+                        )
                     }
                     SafetyBackupOption(state.safetyBackup, stringResource(R.string.safety_option), onSafetyChange)
                 }

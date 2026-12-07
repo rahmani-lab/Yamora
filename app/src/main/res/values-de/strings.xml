@@ -470,7 +470,7 @@
     <string name="recovery_device_only">Wiederherstellungssicherungen werden nur auf diesem Gerät in Yamora gespeichert. Wenn du Yamora deinstallierst oder seinen Speicher löschst, werden sie gelöscht. Mit „Kopie speichern…“ bewahrst du eine an einem anderen Ort auf.</string>
     <string name="recovery_coverage_title">Was eine Wiederherstellungssicherung enthält</string>
     <string name="recovery_coverage">Enthalten: Arbeitsbereiche, Stapel, Karten, Lernfortschritt und Wiederholungsverlauf, Tags, verknüpfte Karten und die Lesebibliothek. Nicht enthalten: Einstellungen, KI-Schlüssel, der Wörterbuch-Cache, Kartenbilder, heruntergeladene Stimmen und Übersetzungsmodelle.</string>
-    <string name="recovery_empty">Noch keine Wiederherstellungssicherungen. Vor jedem Wiederherstellen oder Zusammenführen einer Sicherung wird automatisch eine erstellt, sofern du das nicht ausschaltest.</string>
+    <string name="recovery_empty">Vor jedem Wiederherstellen oder Zusammenführen einer Sicherung wird automatisch eine erstellt, sofern du das nicht ausschaltest.</string>
     <string name="recovery_op_before_restore">Vor der Wiederherstellung</string>
     <string name="recovery_op_before_merge">Vor dem Zusammenführen</string>
     <string name="recovery_op_before_recovery">Vor dem Wiederherstellen einer Wiederherstellungssicherung</string>
@@ -489,7 +489,7 @@
     <string name="recovery_restore_message">Deine aktuellen Daten werden durch die am %1$s gespeicherten Daten ersetzt.</string>
     <string name="recovery_undo_title">Rückgängig machen?</string>
     <string name="recovery_undo_message">Deine Daten kehren zum Stand vom %1$s zurück.</string>
-    <string name="recovery_reviews_since">Seitdem aufgezeichnete Wiederholungen: %1$d. Sie werden ebenfalls ersetzt.</string>
+    <string name="recovery_reviews_since">Seitdem aufgezeichnete Wiederholungen: %1$d</string>
     <string name="safety_option">Vorher aktuelle Daten sichern</string>
     <string name="safety_off_warning">Ohne Wiederherstellungssicherung lassen sich deine aktuellen Daten nicht zurückholen, falls dies die falsche Datei ist.</string>
     <string name="restore_contains">In dieser Sicherung — Karten: %1$d · Stapel: %2$d · Wiederholungen: %3$d</string>
@@ -501,4 +501,11 @@
     <string name="progress_no_cancel">Dieser Schritt kann nicht abgebrochen werden. Falls etwas fehlschlägt, bleiben deine Daten unverändert.</string>
     <string name="operation_cancelled">Abgebrochen. Deine Daten wurden nicht verändert.</string>
     <string name="operation_completed_before_cancel">Die Wiederherstellung war bereits abgeschlossen, als abgebrochen wurde.</string>
+    <string name="recovery_empty_title">Noch keine Wiederherstellungssicherungen</string>
+    <string name="recovery_storage_free">Freier Speicher auf diesem Gerät: %1$s</string>
+    <string name="recovery_coverage_summary">Nur deine Lerndaten – keine Einstellungen, KI-Schlüssel oder heruntergeladenen Dateien.</string>
+    <string name="recovery_show_details">Details anzeigen</string>
+    <string name="recovery_hide_details">Details ausblenden</string>
+    <string name="recovery_more_options">Weitere Optionen für die Wiederherstellungssicherung vom %1$s</string>
+    <string name="recovery_replaces_all">Alle seitdem geänderten Lerndaten werden ersetzt: hinzugefügte, bearbeitete oder gelöschte Karten und Stapel, Lernfortschritt, Wiederholungsverlauf und die Lesebibliothek.</string>
 </resources>

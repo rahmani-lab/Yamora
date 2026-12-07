@@ -470,7 +470,7 @@
     <string name="recovery_device_only">پشتیبان‌های بازیابی فقط روی همین دستگاه و درون Yamora نگه داشته می‌شوند. با حذف Yamora یا پاک کردن داده‌های آن، این پشتیبان‌ها هم حذف می‌شوند. برای نگه‌داشتن نسخه‌ای در جای دیگر از «ذخیرهٔ یک نسخه…» استفاده کنید.</string>
     <string name="recovery_coverage_title">پشتیبان بازیابی چه چیزهایی دارد</string>
     <string name="recovery_coverage">شامل: فضاهای کاری، دسته‌ها، کارت‌ها، پیشرفت یادگیری و سابقهٔ مرور، برچسب‌ها، کارت‌های پیوندی و کتابخانهٔ خواندن. شامل نمی‌شود: تنظیمات، کلیدهای هوش مصنوعی، حافظهٔ موقت دیکشنری، تصویرهای کارت، صداها و مدل‌های ترجمهٔ بارگیری‌شده.</string>
-    <string name="recovery_empty">هنوز پشتیبان بازیابی‌ای نیست. پیش از بازیابی یا ادغام یک پشتیبان، اگر این گزینه را خاموش نکنید، به‌طور خودکار یکی ساخته می‌شود.</string>
+    <string name="recovery_empty">پیش از بازیابی یا ادغام یک پشتیبان، اگر این گزینه را خاموش نکنید، به‌طور خودکار یکی ساخته می‌شود.</string>
     <string name="recovery_op_before_restore">پیش از بازیابی</string>
     <string name="recovery_op_before_merge">پیش از ادغام</string>
     <string name="recovery_op_before_recovery">پیش از بازیابی یک پشتیبان بازیابی</string>
@@ -489,7 +489,7 @@
     <string name="recovery_restore_message">داده‌های فعلی شما با داده‌های ذخیره‌شده در %1$s جایگزین می‌شود.</string>
     <string name="recovery_undo_title">واگرد شود؟</string>
     <string name="recovery_undo_message">داده‌های شما به وضعیتِ %1$s برمی‌گردد.</string>
-    <string name="recovery_reviews_since">از آن زمان %1$d مرور ثبت شده است. آن‌ها هم جایگزین می‌شوند.</string>
+    <string name="recovery_reviews_since">مرورهای ثبت‌شده از آن زمان: %1$d</string>
     <string name="safety_option">ابتدا از داده‌های فعلی پشتیبان بگیر</string>
     <string name="safety_off_warning">بدون پشتیبان بازیابی، اگر فایل اشتباهی انتخاب شده باشد، داده‌های فعلی شما قابل بازگرداندن نیست.</string>
     <string name="restore_contains">این پشتیبان %1$d کارت، %2$d دسته و %3$d مرور دارد.</string>
@@ -501,4 +501,11 @@
     <string name="progress_no_cancel">این مرحله قابل لغو نیست. اگر مشکلی پیش بیاید، داده‌های شما دست‌نخورده می‌ماند.</string>
     <string name="operation_cancelled">لغو شد. داده‌های شما تغییری نکرد.</string>
     <string name="operation_completed_before_cancel">بازیابی پیش از لغو به پایان رسیده بود.</string>
+    <string name="recovery_empty_title">هنوز پشتیبان بازیابی‌ای نیست</string>
+    <string name="recovery_storage_free">فضای آزاد این دستگاه: %1$s</string>
+    <string name="recovery_coverage_summary">فقط داده‌های یادگیری شما؛ نه تنظیمات، کلیدهای هوش مصنوعی یا فایل‌های بارگیری‌شده.</string>
+    <string name="recovery_show_details">نمایش جزئیات</string>
+    <string name="recovery_hide_details">پنهان کردن جزئیات</string>
+    <string name="recovery_more_options">گزینه‌های بیشتر برای پشتیبان بازیابیِ %1$s</string>
+    <string name="recovery_replaces_all">همهٔ داده‌های یادگیری که از آن زمان تغییر کرده‌اند جایگزین می‌شوند: کارت‌ها و دسته‌های افزوده، ویرایش یا حذف‌شده، پیشرفت یادگیری، سابقهٔ مرور و کتابخانهٔ خواندن.</string>
 </resources>

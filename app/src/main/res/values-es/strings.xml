@@ -470,7 +470,7 @@
     <string name="recovery_device_only">Las copias de recuperación se guardan solo en este dispositivo, dentro de Yamora. Si desinstalas Yamora o borras su almacenamiento, se eliminan. Usa «Guardar una copia…» para conservar una en otro lugar.</string>
     <string name="recovery_coverage_title">Qué contiene una copia de recuperación</string>
     <string name="recovery_coverage">Incluye: espacios de trabajo, mazos, tarjetas, progreso de aprendizaje e historial de repasos, etiquetas, tarjetas vinculadas y la biblioteca de lectura. No incluye: ajustes, claves de IA, la caché del diccionario, imágenes de tarjetas, voces ni modelos de traducción descargados.</string>
-    <string name="recovery_empty">Aún no hay copias de recuperación. Se crea una automáticamente antes de restaurar o combinar una copia de seguridad, salvo que lo desactives.</string>
+    <string name="recovery_empty">Se crea una automáticamente antes de restaurar o combinar una copia de seguridad, salvo que lo desactives.</string>
     <string name="recovery_op_before_restore">Antes de restaurar</string>
     <string name="recovery_op_before_merge">Antes de combinar</string>
     <string name="recovery_op_before_recovery">Antes de restaurar una copia de recuperación</string>
@@ -489,7 +489,7 @@
     <string name="recovery_restore_message">Tus datos actuales se sustituirán por los datos guardados el %1$s.</string>
     <string name="recovery_undo_title">¿Deshacer?</string>
     <string name="recovery_undo_message">Tus datos volverán a como estaban el %1$s.</string>
-    <string name="recovery_reviews_since">Repasos registrados desde entonces: %1$d. También se sustituirán.</string>
+    <string name="recovery_reviews_since">Repasos registrados desde entonces: %1$d</string>
     <string name="safety_option">Hacer antes una copia de los datos actuales</string>
     <string name="safety_off_warning">Sin una copia de recuperación, no podrás recuperar tus datos actuales si resulta que este archivo era el equivocado.</string>
     <string name="restore_contains">En esta copia — Tarjetas: %1$d · Mazos: %2$d · Repasos: %3$d</string>
@@ -501,4 +501,11 @@
     <string name="progress_no_cancel">Este paso no se puede cancelar. Si algo falla, tus datos quedan como estaban.</string>
     <string name="operation_cancelled">Cancelado. Tus datos no cambiaron.</string>
     <string name="operation_completed_before_cancel">La restauración ya había terminado cuando se canceló.</string>
+    <string name="recovery_empty_title">Aún no hay copias de recuperación</string>
+    <string name="recovery_storage_free">Espacio libre en este dispositivo: %1$s</string>
+    <string name="recovery_coverage_summary">Solo tus datos de aprendizaje: no los ajustes, las claves de IA ni los archivos descargados.</string>
+    <string name="recovery_show_details">Mostrar detalles</string>
+    <string name="recovery_hide_details">Ocultar detalles</string>
+    <string name="recovery_more_options">Más opciones para la copia de recuperación del %1$s</string>
+    <string name="recovery_replaces_all">Se sustituirán todos los datos de aprendizaje modificados desde entonces: tarjetas y mazos añadidos, editados o eliminados, el progreso de aprendizaje, el historial de repasos y la biblioteca de lectura.</string>
 </resources>

@@ -469,7 +469,7 @@
     <string name="recovery_device_only">恢复备份只保存在这台设备的 Yamora 中。卸载 Yamora 或清除其存储空间会删除它们。如需在别处保留一份，请使用“保存副本…”。</string>
     <string name="recovery_coverage_title">恢复备份包含哪些内容</string>
     <string name="recovery_coverage">包含：工作区、卡组、卡片、学习进度和复习记录、标签、关联卡片和阅读书库。不包含：设置、AI 密钥、词典缓存、卡片图片、已下载的语音和翻译模型。</string>
-    <string name="recovery_empty">还没有恢复备份。除非你关闭此功能，否则在恢复或合并备份之前会自动创建一个。</string>
+    <string name="recovery_empty">除非你关闭此功能，否则在恢复或合并备份之前会自动创建一个。</string>
     <string name="recovery_op_before_restore">恢复之前</string>
     <string name="recovery_op_before_merge">合并之前</string>
     <string name="recovery_op_before_recovery">恢复某个恢复备份之前</string>
@@ -488,7 +488,7 @@
     <string name="recovery_restore_message">你当前的数据将被 %1$s 保存的数据替换。</string>
     <string name="recovery_undo_title">要撤销吗？</string>
     <string name="recovery_undo_message">你的数据将回到 %1$s 时的状态。</string>
-    <string name="recovery_reviews_since">此后已记录 %1$d 次复习，它们也会被替换。</string>
+    <string name="recovery_reviews_since">此后记录的复习：%1$d 次</string>
     <string name="safety_option">先备份当前数据</string>
     <string name="safety_off_warning">如果没有恢复备份，一旦这个文件选错了，你当前的数据将无法找回。</string>
     <string name="restore_contains">此备份包含 %1$d 张卡片、%2$d 个卡组和 %3$d 次复习。</string>
@@ -500,4 +500,11 @@
     <string name="progress_no_cancel">此步骤无法取消。如果出现任何问题，你的数据将保持不变。</string>
     <string name="operation_cancelled">已取消。你的数据没有变化。</string>
     <string name="operation_completed_before_cancel">取消时恢复已经完成。</string>
+    <string name="recovery_empty_title">还没有恢复备份</string>
+    <string name="recovery_storage_free">此设备的可用空间：%1$s</string>
+    <string name="recovery_coverage_summary">仅包含你的学习数据，不包含设置、AI 密钥或已下载的文件。</string>
+    <string name="recovery_show_details">显示详情</string>
+    <string name="recovery_hide_details">隐藏详情</string>
+    <string name="recovery_more_options">%1$s 的恢复备份的更多选项</string>
+    <string name="recovery_replaces_all">此后更改的所有学习数据都将被替换：添加、编辑或删除的卡片和卡组、学习进度、复习记录和阅读书库。</string>
 </resources>
