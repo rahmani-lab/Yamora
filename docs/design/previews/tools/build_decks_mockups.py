@@ -35,6 +35,7 @@ IC.update({
     "more": "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
     "expand": "M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z",
     "collapse": "M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z",
+    "back": "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
     "style": "M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z",
 })
 
@@ -239,6 +240,107 @@ def tree_surface(c, rows):
     return '<div style="margin:4px 16px 16px;background:%s;box-shadow:inset 0 0 0 1px %s;border-radius:16px;overflow:hidden">%s</div>' % (t["surfaceSoft"], t["border"], "".join(out))
 
 
+# ---- recursive tree (hierarchy architecture consultation): the Calm List evolved to any depth
+class N:
+    def __init__(self, name, total, due, new, kids=None):
+        self.name, self.total, self.due, self.new, self.kids = name, total, due, new, kids or []
+
+
+TREE = [
+    N("Languages", 412, 36, 20, [
+        N("English", 300, 30, 12, [
+            N("Go for it! B1", 210, 24, 9, [
+                N("Unit 1", 96, 12, 4, [N("Vocabulary", 56, 8, 2), N("Grammar", 40, 4, 2)]),
+                N("Unit 2", 64, 7, 3), N("Unit 3", 50, 5, 2)]),
+            N("Everyday English", 90, 6, 3)]),
+        N("Spanish", 112, 6, 8)]),
+    N("University", 188, 14, 9, [
+        N("Artificial Intelligence", 188, 14, 9, [
+            N("Mathematics", 120, 10, 6, [
+                N("Linear Algebra", 80, 7, 4, [N("Eigenvalues", 30, 3, 1), N("Eigenvectors", 28, 4, 0), N("Matrices", 22, 0, 3)]),
+                N("Probability", 40, 3, 2)]),
+            N("Machine Learning", 68, 4, 3)])]),
+    N("My Words", 120, 14, 8),
+]
+FA_NAMES = {"Languages": "زبان‌ها", "English": "انگلیسی", "Go for it! B1": "Go for it! B1", "Unit 1": "درس ۱", "Unit 2": "درس ۲", "Unit 3": "درس ۳",
+            "Vocabulary": "واژگان", "Grammar": "دستور زبان", "Everyday English": "انگلیسی روزمره", "Spanish": "اسپانیایی", "University": "دانشگاه",
+            "Artificial Intelligence": "هوش مصنوعی", "Mathematics": "ریاضیات", "Linear Algebra": "جبر خطی", "Eigenvalues": "مقادیر ویژه",
+            "Eigenvectors": "بردارهای ویژه", "Matrices": "ماتریس‌ها", "Probability": "احتمال", "Machine Learning": "یادگیری ماشین", "My Words": "واژه‌های من"}
+MAX_INLINE = 3      # inline expansion levels below the focus root; deeper levels are entered ("drill in")
+INDENT = 16         # dp per level (bounded: at most MAX_INLINE levels of indentation)
+
+
+def nm(c, n):
+    return FA_NAMES.get(n.name, n.name) if c.rtl else n.name
+
+
+def tree_row2(c, n, level, expanded=None, drill=False, first=False):
+    t, s = c.t, c.s
+    indent = min(level, MAX_INLINE) * INDENT
+    guides = "".join('<div style="position:absolute;top:0;bottom:0;%s:%dpx;width:1px;background:%s"></div>' % ("right" if c.rtl else "left", 28 + k * INDENT, t["border"]) for k in range(1, min(level, MAX_INLINE) + 1))
+    if drill:
+        lead = icon_btn(c, "chev", t["accent"])
+    elif expanded is None:
+        lead = '<div style="width:48px;flex:none"></div>'
+    else:
+        lead = icon_btn(c, "collapse" if expanded else "expand", t["textSecondary"])
+    sep = "" if first else '<div style="height:1px;background:%s;margin:0 0 0 %dpx"></div>' % (t["border"], 52 + indent) if not c.rtl else ("" if first else '<div style="height:1px;background:%s;margin:0 %dpx 0 0"></div>' % (t["border"], 52 + indent))
+    side = "right" if c.rtl else "left"
+    meta_sub = fmt(s["deck_count_total"], n.total) + ("" if not n.due else " · <b style='color:%s'>%s</b>" % (t["accent"], html.escape(fmt(s["deck_count_due"], n.due)))) + ("" if not n.new else " · " + html.escape(fmt(s["deck_count_new"], n.new)))
+    body = ('<div style="position:relative;display:flex;align-items:center;gap:0;min-height:56px;padding-%s:%dpx;padding-%s:4px">%s%s'
+            '<div style="flex:1;min-width:0;padding:6px 0">%s<div style="%s">%s</div></div><div style="display:flex;flex:none">%s%s</div></div>') % (
+        side, indent, "left" if c.rtl else "right", guides, lead, title(c, nm(c, n), "titleMedium" if level == 0 else "titleSmall", 2), c.tx("bodySmall", t["textSecondary"]), meta_sub, study_btn(c), more_btn(c))
+    return sep + body
+
+
+def render_tree(c, nodes, expanded_names, level=0, first_ref=None):
+    out = []
+    for n in nodes:
+        has = bool(n.kids)
+        is_exp = has and n.name in expanded_names and level < MAX_INLINE
+        drill = has and level >= MAX_INLINE
+        out.append(tree_row2(c, n, level, expanded=(is_exp if has and not drill else None), drill=drill, first=(not out and level == 0)))
+        if is_exp:
+            out.append(render_tree(c, n.kids, expanded_names, level + 1))
+    return "".join(out)
+
+
+def root_cards(c, roots, expanded_names):
+    cards = []
+    for n in roots:
+        cards.append('<div style="background:%s;box-shadow:inset 0 0 0 1px %s;border-radius:16px;overflow:hidden">%s</div>' % (c.t["surfaceSoft"], c.t["border"], render_tree(c, [n], expanded_names)))
+    return list_wrap(cards)
+
+
+def breadcrumb(c, path):
+    t = c.t
+    segs = []
+    for i, p in enumerate(path):
+        last = i == len(path) - 1
+        segs.append('<span style="min-height:48px;display:inline-flex;align-items:center;%s">%s</span>' % (c.tx("labelLarge", t["textPrimary"] if last else t["accent"]), html.escape(p)))
+    sep = '<span style="%s;display:inline-flex;align-items:center;transform:%s">›</span>' % (c.tx("labelLarge", t["textSecondary"]), "scaleX(-1)" if c.rtl else "none")
+    return '<div style="display:flex;align-items:center;gap:8px;padding:0 16px;overflow:hidden;white-space:nowrap">%s</div>' % sep.join(segs).join(["", ""]).replace("</span>" + sep, "</span>" + sep)
+
+
+def focus_header(c, node, path):
+    t, s = c.t, c.s
+    back = icon_btn(c, "back", t["textPrimary"])
+    meta = fmt(s["deck_count_total"], node.total) + ("" if not node.due else " · <b style='color:%s'>%s</b>" % (t["accent"], html.escape(fmt(s["deck_count_due"], node.due)))) + ("" if not node.new else " · " + html.escape(fmt(s["deck_count_new"], node.new)))
+    top = ('<div style="display:flex;align-items:center;gap:4px;min-height:56px;padding:0 8px 0 4px"><div style="margin-left:0;transform:%s">%s</div><div style="flex:1;min-width:0">%s<div style="%s">%s</div></div>%s%s</div>') % (
+        "scaleX(-1)" if c.rtl else "none", back, title(c, nm(c, node), "titleMedium", 2), c.tx("bodySmall", t["textSecondary"]), meta, study_btn(c), more_btn(c))
+    return top + breadcrumb(c, path)
+
+
+def find(nodes, name, path=()):
+    for n in nodes:
+        if n.name == name:
+            return n, list(path) + [n.name]
+        r = find(n.kids, name, list(path) + [n.name])
+        if r:
+            return r
+    return None
+
+
 def bottom_nav(c, nav_h, inset, mode):
     t = c.t
     icons = ["home", "decks", "search", "chart", "gear"]
@@ -300,6 +402,26 @@ def screens():
         tree_row(c, "آلمانی A1", 110, 10, 6, 0, "book", True), tree_row(c, "درس ۱ — احوال‌پرسی", 24, 3, 2, 1, "lesson"), tree_row(c, "درس ۲ — اعداد", 30, 0, 4, 1, "lesson"),
         tree_row(c, "آناتومی", 45, 9, 4, 0, "book", True), tree_row(c, "قلب", 35, 7, 3, 1, "lesson", True), tree_row(c, "دریچه‌ها", 15, 3, 1, 2, "lesson"),
         tree_row(c, "زیست‌شناسی ۱۰۱", 64, 5, 12, 0, "deck")]))
+    # recursive tree scenes (consultation): roots collapsed, expanded to the inline limit, focus mode, deep branch, RTL, 200 %
+    def tree_frames(lang, mode, scale, vp, tag):
+        c = C(th[mode], lang, scale)
+        suf = "%s-%s-%d-%s" % (lang, mode, int(scale * 100), vp)
+        add("T1-roots-%s" % suf, c, vp, "threebutton", header(c) + root_cards(c, TREE, set()))
+        add("T2-expanded-%s" % suf, c, vp, "threebutton", header(c) + root_cards(c, TREE[:1], {"Languages", "English", "Go for it! B1", "Unit 1"}))
+        node, path = find(TREE, "Go for it! B1")
+        pth = [nm(c, N(p, 0, 0, 0)) for p in path[:-1]] + [nm(c, node)]
+        add("T3-focus-%s" % suf, c, vp, "threebutton", focus_header(c, node, pth) + list_wrap([('<div style="background:%s;box-shadow:inset 0 0 0 1px %s;border-radius:16px;overflow:hidden">%s</div>' % (c.t["surfaceSoft"], c.t["border"], render_tree(c, node.kids, {"Unit 1"})))]))
+        node2, path2 = find(TREE, "Linear Algebra")
+        pth2 = [nm(c, N(p, 0, 0, 0)) for p in path2]
+        add("T4-deep-%s" % suf, c, vp, "threebutton", focus_header(c, node2, pth2) + list_wrap([('<div style="background:%s;box-shadow:inset 0 0 0 1px %s;border-radius:16px;overflow:hidden">%s</div>' % (c.t["surfaceSoft"], c.t["border"], render_tree(c, node2.kids, set())))]))
+        root = TREE[1]
+        add("T5-university-%s" % suf, c, vp, "threebutton", header(c) + root_cards(c, TREE[1:2], {"University", "Artificial Intelligence", "Mathematics", "Linear Algebra"}))
+    tree_frames("en", "light", 1.0, "411x914", "")
+    tree_frames("en", "light", 1.0, "360x640", "")
+    tree_frames("fa", "light", 1.0, "411x914", "")
+    tree_frames("en", "dark", 1.0, "411x914", "")
+    c = C(th["light"], "en", 2.0)
+    add("T6-expanded-en-light-200-411x914", c, "411x914", "threebutton", header(c) + root_cards(c, TREE[:1], {"Languages", "English"}))
     return frames
 
 
