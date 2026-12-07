@@ -26,6 +26,7 @@ object Routes {
     const val WORKSPACE = "workspace"
     const val HELP = "help"
     const val SELECTIVE_EXPORT = "selectiveexport"
+    const val RECOVERY_BACKUPS = "recoverybackups"
     const val SMART_PRACTICE = "smartpractice"
     const val WRITING_PRACTICE = "writingpractice"
     const val READING = "reading"

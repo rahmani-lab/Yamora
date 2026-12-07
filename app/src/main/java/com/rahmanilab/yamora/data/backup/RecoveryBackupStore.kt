@@ -21,7 +21,10 @@ import java.util.TimeZone
 /** The operation a recovery backup was made before. */
 enum class RecoveryOperation(val fileTag: String) {
     RESTORE("before-restore"),
-    MERGE("before-merge");
+    MERGE("before-merge"),
+
+    /** Before restoring a recovery backup (from the Recovery backups screen, or Undo). */
+    RECOVERY("before-recovery");
 
     companion object {
         fun fromFileTag(tag: String): RecoveryOperation? = values().firstOrNull { it.fileTag == tag }

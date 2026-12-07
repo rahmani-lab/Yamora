@@ -1,10 +1,30 @@
 package com.rahmanilab.yamora.data.backup
 
+import com.rahmanilab.yamora.data.local.entity.CardEntity
+import com.rahmanilab.yamora.data.local.entity.CardLinkCrossRef
+import com.rahmanilab.yamora.data.local.entity.CardScheduleEntity
+import com.rahmanilab.yamora.data.local.entity.CardTagCrossRef
+import com.rahmanilab.yamora.data.local.entity.DeckEntity
+import com.rahmanilab.yamora.data.local.entity.LanguagePairEntity
+import com.rahmanilab.yamora.data.local.entity.ReadingBookEntity
+import com.rahmanilab.yamora.data.local.entity.ReadingChapterEntity
+import com.rahmanilab.yamora.data.local.entity.ReviewLogEntity
+import com.rahmanilab.yamora.data.local.entity.TagEntity
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.intOrNull
+import java.io.File
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
 
 /**
  * Why a full backup cannot be restored, checked **before** the database is touched. Empty when it can.
@@ -78,3 +98,84 @@ fun checkFullBackup(text: String, json: Json): FullBackupCheck {
 /** Whether a backup holds any learning data. Restoring one that does not would leave an empty database. */
 val BackupData.hasLearningData: Boolean
     get() = decks.isNotEmpty() || cards.isNotEmpty() || reviewLogs.isNotEmpty() || readingBooks.isNotEmpty()
+
+// ---------------------------------------------------------------- reading a full backup without loading it as text
+
+/** Something a full backup can be read from — more than once if needed (a user's file, a recovery backup, a string). */
+fun interface BackupSource {
+    fun open(): InputStream
+
+    companion object {
+        fun of(text: String): BackupSource = BackupSource { text.byteInputStream() }
+        fun of(file: File): BackupSource = BackupSource { file.inputStream() }
+    }
+}
+
+/** Stops a long read with a CancellationException as soon as [job] is cancelled (checked on every read). */
+internal class CancellableInputStream(input: InputStream, private val job: Job?) : FilterInputStream(input) {
+    override fun read(): Int {
+        job?.ensureActive()
+        return super.read()
+    }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int {
+        job?.ensureActive()
+        return super.read(b, off, len)
+    }
+}
+
+/**
+ * The structure every full backup has, as **required** fields: decoding into it fails for `{}`, unrelated JSON, card
+ * exports, selective exports, a missing or non-integer `version`, or wrong types — exactly what [checkFullBackup]
+ * rejects — but straight from a stream, without holding the file as text or as a JSON tree.
+ */
+@Serializable
+private class StrictFullBackup(
+    /** A primitive, so a quoted `"3"` can be rejected as [checkFullBackup] does (the stream decoder would accept it). */
+    val version: JsonPrimitive,
+    val exportedAt: Long = 0L,
+    val languagePairs: List<LanguagePairEntity> = emptyList(),
+    val decks: List<DeckEntity>,
+    val cards: List<CardEntity>,
+    val schedules: List<CardScheduleEntity>,
+    val tags: List<TagEntity>,
+    val cardTags: List<CardTagCrossRef>,
+    val cardLinks: List<CardLinkCrossRef> = emptyList(),
+    val reviewLogs: List<ReviewLogEntity>,
+    val readingBooks: List<ReadingBookEntity> = emptyList(),
+    val readingChapters: List<ReadingChapterEntity> = emptyList()
+) {
+    fun toBackupData(version: Int) = BackupData(
+        version, exportedAt, languagePairs, decks, cards, schedules, tags, cardTags, cardLinks, reviewLogs, readingBooks, readingChapters
+    )
+}
+
+/** Below this size a rejected file is re-read as a JSON tree only to name what it is (card export, selective export…). */
+private const val DETAILED_REASON_MAX_BYTES = 2L * 1024 * 1024
+
+/**
+ * Reads and recognises a full backup from [source] by **streaming** (peak memory ≈ the decoded entities, not the file
+ * text plus a JSON tree). Accepts and rejects exactly what [checkFullBackup] does; for small rejected files the reason
+ * is the same detailed one. [sizeBytes] is the file size when known.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+fun readFullBackup(source: BackupSource, json: Json, sizeBytes: Long?): FullBackupCheck {
+    val strict = try {
+        source.open().buffered().use { json.decodeFromStream(StrictFullBackup.serializer(), it) }
+    } catch (e: Exception) {
+        // Cancellation (and anything unexpected) is not a verdict on the file: let it propagate.
+        if (e !is SerializationException && e !is IllegalArgumentException && e !is IOException) throw e
+        val detailed = if (sizeBytes != null && sizeBytes <= DETAILED_REASON_MAX_BYTES) {
+            runCatching { source.open().use { it.readBytes().decodeToString() } }.getOrNull()
+                ?.let { (checkFullBackup(it, json) as? FullBackupCheck.Invalid)?.reason }
+        } else null
+        return FullBackupCheck.Invalid(detailed ?: "This file is not a Yamora full backup, or it is damaged.")
+    }
+    val version = strict.version.takeUnless { it.isString }?.intOrNull
+        ?: return FullBackupCheck.Invalid("This file is not a Yamora full backup.")
+    if (version > CURRENT_FULL_BACKUP_VERSION) {
+        return FullBackupCheck.Invalid("This backup was made by a newer version of the app (format $version); update the app to restore it.")
+    }
+    if (version < 1) return FullBackupCheck.Invalid("This file is not a Yamora full backup (unknown format $version).")
+    return FullBackupCheck.Valid(strict.toBackupData(version))
+}

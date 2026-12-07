@@ -63,6 +63,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
@@ -102,6 +104,7 @@ import com.rahmanilab.yamora.ui.backup.ImportPreviewDialog
 import com.rahmanilab.yamora.data.preferences.model.SchedulerType
 import com.rahmanilab.yamora.data.preferences.model.ThemeMode
 import com.rahmanilab.yamora.data.preferences.model.TtsAccent
+import com.rahmanilab.yamora.ui.backup.DataOperationDialogs
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -110,6 +113,7 @@ fun SettingsScreen(
     onOpenWorkspace: () -> Unit = {},
     onOpenHelp: () -> Unit = {},
     onOpenSelectiveExport: () -> Unit = {},
+    onOpenRecoveryBackups: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -176,8 +180,18 @@ fun SettingsScreen(
 
     val resolver = context.contentResolver
     val snackbarHostState = remember { SnackbarHostState() }
-    var pendingRestore by remember { mutableStateOf<Uri?>(null) }
-    val pendingEmptyRestore by viewModel.pendingEmptyRestore.collectAsStateWithLifecycle()
+    val dataOperation by viewModel.operations.ui.collectAsStateWithLifecycle()
+    val undoLabel = stringResource(R.string.action_undo)
+    LaunchedEffect(Unit) {
+        viewModel.operations.messages.collect { snackbarHostState.showSnackbar(it.resolve(context)) }
+    }
+    LaunchedEffect(Unit) {
+        // After a restore or merge that made a recovery backup: offer Undo (it stays available in Recovery backups).
+        viewModel.operations.undoOffers.collect { offer ->
+            val choice = snackbarHostState.showSnackbar(offer.message, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+            if (choice == SnackbarResult.ActionPerformed) viewModel.requestUndo(offer.backup, offer.finishedAt)
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
@@ -208,7 +222,7 @@ fun SettingsScreen(
     ImportPreviewDialog(importViewModel)
     val restoreBackupFile = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) pendingRestore = uri }
+    ) { uri -> if (uri != null) viewModel.onBackupFilePicked(resolver, uri) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_settings)) }) },
@@ -818,6 +832,10 @@ fun SettingsScreen(
                     onClick = { restoreBackupFile.launch(arrayOf("application/json", "text/*")) },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(stringResource(R.string.settings_restore_backup)) }
+                OutlinedButton(
+                    onClick = onOpenRecoveryBackups,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.recovery_title)) }
                 Text(
                     stringResource(R.string.settings_backup_note),
                     style = MaterialTheme.typography.bodySmall,
@@ -857,44 +875,16 @@ fun SettingsScreen(
         )
     }
 
-    pendingRestore?.let { uri ->
-        AlertDialog(
-            onDismissRequest = { pendingRestore = null },
-            title = { Text(stringResource(R.string.settings_restore_title)) },
-            text = { Text(stringResource(R.string.settings_restore_choice_message)) },
-            // Merge is the safe, non-destructive default; replacing is the deliberate second option.
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.mergeBackup(resolver, uri)
-                    pendingRestore = null
-                }) { Text(stringResource(R.string.settings_restore_merge)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    viewModel.restoreBackup(resolver, uri)
-                    pendingRestore = null
-                }) { Text(stringResource(R.string.settings_restore_replace)) }
-            }
-        )
-    }
-
-    // A valid backup that holds no learning data: restoring it empties the database, so it needs its own explicit
-    // confirmation. Cancel is the default; nothing has been changed yet.
-    pendingEmptyRestore?.let { uri ->
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissEmptyRestore() },
-            title = { Text(stringResource(R.string.settings_restore_empty_title)) },
-            text = { Text(stringResource(R.string.settings_restore_empty_message)) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.dismissEmptyRestore() }) { Text(stringResource(R.string.action_cancel)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.restoreBackup(resolver, uri, allowEmptyBackup = true) }) {
-                    Text(stringResource(R.string.settings_restore_empty_confirm))
-                }
-            }
-        )
-    }
+    DataOperationDialogs(
+        state = dataOperation,
+        onSafetyChange = viewModel::setSafetyBackup,
+        onMerge = viewModel::confirmMerge,
+        onReplace = viewModel::confirmReplace,
+        onConfirmRecovery = viewModel::confirmRecovery,
+        onConfirmDelete = {},
+        onCancelRunning = viewModel::cancelOperation,
+        onDismiss = viewModel::dismissOperation
+    )
 
     if (creatingStyle) {
         PracticeStyleDialog(

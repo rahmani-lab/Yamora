@@ -10,6 +10,11 @@ import com.rahmanilab.yamora.data.backup.ImportExportRepository
 import com.rahmanilab.yamora.data.practice.PracticeStyleRepository
 import com.rahmanilab.yamora.data.practice.WritingPromptRepository
 import com.rahmanilab.yamora.data.autofill.AiChatService
+import com.rahmanilab.yamora.data.backup.BackupSource
+import com.rahmanilab.yamora.data.backup.FullBackupCheck
+import com.rahmanilab.yamora.data.backup.RecoveryBackup
+import com.rahmanilab.yamora.data.backup.RecoveryBackupRepository
+import com.rahmanilab.yamora.data.backup.RecoveryBackupSummary
 import com.rahmanilab.yamora.data.net.AiErrors
 import com.rahmanilab.yamora.data.repository.DictionaryCacheRepository
 import com.rahmanilab.yamora.data.repository.ReadingRepository
@@ -33,11 +38,16 @@ import com.rahmanilab.yamora.domain.model.DictionarySource
 import com.rahmanilab.yamora.domain.model.Language
 import com.rahmanilab.yamora.domain.practice.PracticeStyle
 import com.rahmanilab.yamora.tts.PronunciationManager
+import com.rahmanilab.yamora.ui.UiText
 import com.rahmanilab.yamora.ui.appContainer
+import com.rahmanilab.yamora.ui.backup.DataOperationRunner
+import com.rahmanilab.yamora.ui.backup.DataOperationUi
+import com.rahmanilab.yamora.ui.backup.PickedFile
 import com.rahmanilab.yamora.work.ReminderScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -69,7 +79,8 @@ class SettingsViewModel(
     private val dictionaryCacheRepository: DictionaryCacheRepository,
     private val offlineTranslator: OfflineTranslator,
     private val aiChatService: AiChatService,
-    private val readingRepository: ReadingRepository
+    private val readingRepository: ReadingRepository,
+    private val recoveryBackupRepository: RecoveryBackupRepository
 ) : ViewModel() {
 
     /** The active pair's target language — drives the TTS locale, voice list and voice test. */
@@ -364,52 +375,88 @@ class SettingsViewModel(
             .onFailure { _messages.tryEmit("Anki import failed: ${it.message}") }
     }
 
-    private val _pendingEmptyRestore = MutableStateFlow<Uri?>(null)
+    // ---------------------------------------------------------------- full restore / merge / undo (B2.0.2b)
 
-    /** A valid but empty full backup waiting for the user's explicit confirmation (null when none). */
-    val pendingEmptyRestore: StateFlow<Uri?> = _pendingEmptyRestore.asStateFlow()
+    /** Restore and merge of a full-backup file, and Undo: dialogs, real stages, one operation at a time. */
+    val operations = DataOperationRunner(viewModelScope)
+    private var inspection: Job? = null
 
-    /**
-     * Full restore (replace). An empty backup is not restored until the user confirms it; then this is called again
-     * with [allowEmptyBackup]. Cancellation is never reported as a failed restore: the repository decides the outcome
-     * atomically, and a cancelled caller has no screen to report to.
-     */
-    fun restoreBackup(resolver: ContentResolver, uri: Uri, allowEmptyBackup: Boolean = false) = viewModelScope.launch {
-        _pendingEmptyRestore.value = null
-        val result = try {
-            importExportRepository.restoreBackupJson(
-                readText(resolver, uri),
-                // B2.0.2a ships the recovery-backup engine only; the option, its UI and recovery management arrive
-                // together in B2.0.2b, so no recovery backup is created until users can find and manage them.
-                ImportExportRepository.SafetyBackup.SKIP,
-                allowEmptyBackup
+    /** A file was picked: read it as a full backup (nothing is changed), then ask Merge or Replace. */
+    fun onBackupFilePicked(resolver: ContentResolver, uri: Uri) {
+        if (operations.busy || inspection?.isActive == true) return
+        val file = PickedFile(
+            label = uri.lastPathSegment.orEmpty(),
+            sizeBytes = runCatching { resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } }.getOrNull()?.takeIf { it >= 0 },
+            open = { resolver.openInputStream(uri) ?: throw java.io.IOException("The file could not be opened.") }
+        )
+        operations.update { DataOperationUi.Running(ImportExportRepository.Phase.CHECKING) }
+        inspection = viewModelScope.launch {
+            val check = try {
+                importExportRepository.inspectBackup(BackupSource { file.open() }, file.sizeBytes)
+            } catch (e: CancellationException) {
+                operations.update { DataOperationUi.None }
+                throw e
+            } catch (e: Exception) {
+                FullBackupCheck.Invalid(e.message ?: "The file could not be read.")
+            }
+            when (check) {
+                is FullBackupCheck.Invalid -> {
+                    operations.update { DataOperationUi.None }
+                    operations.message(UiText.raw("${check.reason} Your current data was not changed."))
+                }
+                is FullBackupCheck.Valid -> operations.update { DataOperationUi.ConfirmFile(file, RecoveryBackupSummary.of(check.backup)) }
+            }
+        }
+    }
+
+    fun setSafetyBackup(on: Boolean) = operations.update {
+        when (it) {
+            is DataOperationUi.ConfirmFile -> it.copy(safetyBackup = on)
+            is DataOperationUi.ConfirmRecovery -> it.copy(safetyBackup = on)
+            else -> it
+        }
+    }
+
+    /** Non-destructive: adds the backup's cards to the current data (atomically), skipping duplicates. */
+    fun confirmMerge() {
+        val confirm = operations.ui.value as? DataOperationUi.ConfirmFile ?: return
+        operations.run { progress ->
+            importExportRepository.mergeBackup(BackupSource { confirm.source.open() }, confirm.source.sizeBytes, confirm.safety(), progress)
+        }
+    }
+
+    /** Replaces all current data with the backup (atomically); an empty backup was already confirmed in the dialog. */
+    fun confirmReplace() {
+        val confirm = operations.ui.value as? DataOperationUi.ConfirmFile ?: return
+        operations.run { progress ->
+            importExportRepository.restoreBackup(
+                BackupSource { confirm.source.open() }, confirm.source.sizeBytes, confirm.safety(),
+                allowEmptyBackup = confirm.isEmpty, progress = progress
             )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            _messages.tryEmit("Restore failed: ${e.message}")
-            return@launch
         }
-        if (result.needsEmptyBackupConfirmation) _pendingEmptyRestore.value = uri
-        else _messages.tryEmit(result.message)
     }
 
-    fun dismissEmptyRestore() {
-        _pendingEmptyRestore.value = null
+    /** Undo after a restore or merge: restore the recovery backup made just before it (asks first). */
+    fun requestUndo(backup: RecoveryBackup, finishedAt: Long) {
+        viewModelScope.launch {
+            operations.show(DataOperationUi.ConfirmRecovery(backup, undo = true, reviewsSince = recoveryBackupRepository.reviewsSince(finishedAt)))
+        }
     }
 
-    /** Non-destructive alternative to [restoreBackup]: appends the file, skipping duplicates. */
-    fun mergeBackup(resolver: ContentResolver, uri: Uri) = viewModelScope.launch {
-        val result = try {
-            importExportRepository.mergeBackupJson(readText(resolver, uri), ImportExportRepository.SafetyBackup.SKIP)
-        } catch (e: CancellationException) {
-            throw e // the repository decides the outcome atomically; a cancelled caller has nothing to report to
-        } catch (e: Exception) {
-            _messages.tryEmit("Merge failed: ${e.message}")
-            return@launch
-        }
-        _messages.tryEmit(result.message)
+    fun confirmRecovery() {
+        val confirm = operations.ui.value as? DataOperationUi.ConfirmRecovery ?: return
+        val safety = if (confirm.safetyBackup) ImportExportRepository.SafetyBackup.CREATE else ImportExportRepository.SafetyBackup.SKIP
+        operations.run { progress -> recoveryBackupRepository.restore(confirm.backup, safety, progress) }
     }
+
+    fun cancelOperation() {
+        if (inspection?.isActive == true) inspection?.cancel() else operations.cancel()
+    }
+
+    fun dismissOperation() = operations.dismiss()
+
+    private fun DataOperationUi.ConfirmFile.safety() =
+        if (safetyBackup) ImportExportRepository.SafetyBackup.CREATE else ImportExportRepository.SafetyBackup.SKIP
 
     private suspend fun writeText(resolver: ContentResolver, uri: Uri, text: String) =
         withContext(Dispatchers.IO) {
@@ -459,7 +506,8 @@ class SettingsViewModel(
                     appContainer.dictionaryCacheRepository,
                     appContainer.offlineTranslator,
                     appContainer.aiChatService,
-                    appContainer.readingRepository
+                    appContainer.readingRepository,
+                    appContainer.recoveryBackupRepository
                 )
             }
         }

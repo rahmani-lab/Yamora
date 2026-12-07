@@ -31,6 +31,7 @@ import androidx.navigation.navArgument
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.domain.model.WorkspaceMode
+import com.rahmanilab.yamora.ui.backup.RecoveryBackupsScreen
 import com.rahmanilab.yamora.ui.backup.SelectiveExportScreen
 import com.rahmanilab.yamora.ui.browse.BrowseScreen
 import com.rahmanilab.yamora.ui.decks.DecksScreen
@@ -165,8 +166,13 @@ private fun YamoraAppContent() {
                 SettingsScreen(
                     onOpenWorkspace = { navController.navigate(Routes.WORKSPACE) },
                     onOpenHelp = { navController.navigate(Routes.HELP) },
-                    onOpenSelectiveExport = { navController.navigate(Routes.SELECTIVE_EXPORT) }
+                    onOpenSelectiveExport = { navController.navigate(Routes.SELECTIVE_EXPORT) },
+                    onOpenRecoveryBackups = { navController.navigate(Routes.RECOVERY_BACKUPS) }
                 )
+            }
+
+            composable(Routes.RECOVERY_BACKUPS) {
+                RecoveryBackupsScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.SELECTIVE_EXPORT) {
