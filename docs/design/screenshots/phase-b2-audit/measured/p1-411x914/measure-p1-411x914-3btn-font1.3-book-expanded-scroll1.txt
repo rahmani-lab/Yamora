@@ -1,0 +1,44 @@
+screenDp=411.42856x914.2857 density=2.625 fontScale=1.3 layoutDir=0 locale=en_US
+statusBarTopDp=48.761906 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=48.761906
+accessibilityTries=0
+                  android.view.View |  | clickable=false scrollable=true | dp=[0.0,161.5,411.4,738.3] h=576.8
+                      android.widget.Button |  | clickable=true scrollable=false | dp=[32.4,198.5,80.0,246.5] h=48.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[80.0,193.5,331.4,250.3] h=56.8
+                        android.widget.TextView | German A1 | clickable=false scrollable=false | dp=[80.0,193.5,181.7,226.7] h=33.1
+                        android.widget.TextView | 4 lessons | clickable=false scrollable=false | dp=[80.0,226.7,145.1,250.3] h=23.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[331.8,198.5,379.8,246.5] h=48.0
+                        android.view.View | More options | clickable=false scrollable=false | dp=[343.6,210.3,367.6,234.3] h=24.0
+                        android.widget.TextView | 110 total | clickable=false scrollable=false | dp=[44.2,266.3,105.1,289.9] h=23.6
+                        android.widget.TextView | 10 due | clickable=false scrollable=false | dp=[137.5,266.3,184.0,289.9] h=23.6
+                        android.widget.TextView | 6 new | clickable=false scrollable=false | dp=[216.4,266.3,256.8,289.9] h=23.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,320.0,379.4,368.0] h=48.0
+                        android.widget.TextView | Study all | clickable=false scrollable=false | dp=[185.9,329.1,257.9,358.9] h=29.7
+                      android.view.View |  | clickable=true scrollable=false | dp=[49.9,377.9,379.4,556.6] h=178.7
+                        android.widget.TextView | Lektion 4 — Familie | clickable=false scrollable=false | dp=[62.1,399.2,319.2,429.0] h=29.7
+                        android.view.View |  | clickable=true scrollable=false | dp=[319.6,390.5,367.6,438.5] h=48.0
+                          android.view.View | More options | clickable=false scrollable=false | dp=[331.4,402.3,355.4,426.3] h=24.0
+                          android.widget.TextView | 0 due | clickable=false scrollable=false | dp=[74.3,450.3,112.0,473.9] h=23.6
+                          android.widget.TextView | 0 new | clickable=false scrollable=false | dp=[142.5,450.3,182.9,473.9] h=23.6
+                        android.view.View |  | clickable=true scrollable=false | dp=[62.1,496.4,367.2,544.4] h=48.0
+                          android.widget.TextView | Study | clickable=false scrollable=false | dp=[206.9,505.5,254.5,535.2] h=29.7
+                      android.view.View |  | clickable=true scrollable=false | dp=[49.9,564.6,379.4,743.2] h=178.7
+                        android.widget.TextView | Lektion 3 — Essen und Trinken | clickable=false scrollable=false | dp=[62.1,585.9,319.2,615.6] h=29.7
+                        android.view.View |  | clickable=true scrollable=false | dp=[319.6,577.1,367.6,625.1] h=48.0
+                          android.view.View | More options | clickable=false scrollable=false | dp=[331.4,589.0,355.4,613.0] h=24.0
+                          android.widget.TextView | 6 due | clickable=false scrollable=false | dp=[74.3,637.0,112.0,660.6] h=23.6
+                          android.widget.TextView | 0 new | clickable=false scrollable=false | dp=[142.5,637.0,182.9,660.6] h=23.6
+                        android.view.View |  | clickable=true scrollable=false | dp=[62.1,683.0,367.2,731.0] h=48.0
+                          android.widget.TextView | Study | clickable=false scrollable=false | dp=[206.9,692.2,254.5,721.9] h=29.7
+                      android.view.View |  | clickable=true scrollable=false | dp=[49.9,751.2,379.4,762.3] h=11.0
+                    android.widget.TextView | Decks | clickable=false scrollable=false | dp=[16.4,111.2,84.2,147.8] h=36.6
+                  android.view.View |  | clickable=true scrollable=false | dp=[339.4,666.3,395.4,722.3] h=56.0
+                    android.view.View | New deck | clickable=false scrollable=false | dp=[355.4,682.3,379.4,706.3] h=24.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[0.0,786.3,76.2,866.3] h=80.0
+                      android.widget.TextView | Home | clickable=false scrollable=false | dp=[19.0,832.0,56.8,853.0] h=21.0
+                      android.widget.TextView | Decks | clickable=false scrollable=false | dp=[102.9,832.0,141.3,853.0] h=21.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[168.0,786.3,243.8,866.3] h=80.0
+                      android.widget.TextView | Browse | clickable=false scrollable=false | dp=[182.5,832.0,229.3,853.0] h=21.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[251.8,786.3,327.6,866.3] h=80.0
+                      android.widget.TextView | Stats | clickable=false scrollable=false | dp=[273.5,832.0,305.9,853.0] h=21.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[335.6,786.3,411.4,866.3] h=80.0
+                      android.widget.TextView | Settings | clickable=false scrollable=false | dp=[347.4,832.0,399.2,853.0] h=21.0

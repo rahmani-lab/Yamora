@@ -1,0 +1,41 @@
+screenDp=411.42856x914.2857 density=2.625 fontScale=1.0 layoutDir=1 locale=fa
+statusBarTopDp=48.761906 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=48.761906
+accessibilityTries=0
+                  android.view.View |  | clickable=false scrollable=true | dp=[0.0,161.5,411.4,738.3] h=576.8
+                      android.widget.Button |  | clickable=true scrollable=false | dp=[331.8,193.9,379.8,241.9] h=48.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[80.4,193.9,331.4,241.9] h=48.0
+                        android.widget.TextView | German A1 | clickable=false scrollable=false | dp=[251.0,194.3,331.4,220.6] h=26.3
+                        android.widget.TextView | ۴ درس | clickable=false scrollable=false | dp=[301.7,220.6,331.4,241.1] h=20.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.4,193.9,80.4,241.9] h=48.0
+                        android.view.View | گزینه‌های بیشتر | clickable=false scrollable=false | dp=[44.2,205.7,68.2,229.7] h=24.0
+                        android.widget.TextView | ۱۱۰ کل | clickable=false scrollable=false | dp=[341.0,257.5,367.2,278.1] h=20.6
+                        android.widget.TextView | ۱۰ سررسید | clickable=false scrollable=false | dp=[263.6,257.5,308.6,278.1] h=20.6
+                        android.widget.TextView | ۶ جدید | clickable=false scrollable=false | dp=[199.6,257.5,231.2,278.1] h=20.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,308.6,379.4,356.6] h=48.0
+                        android.widget.TextView | مطالعهٔ همه | clickable=false scrollable=false | dp=[160.8,320.8,219.0,344.4] h=23.6
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,384.4,395.4,607.2] h=222.9
+                      android.widget.TextView | My Words | clickable=false scrollable=false | dp=[307.4,411.4,379.4,437.7] h=26.3
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.4,400.8,80.4,448.8] h=48.0
+                        android.view.View | گزینه‌های بیشتر | clickable=false scrollable=false | dp=[44.2,412.6,68.2,436.6] h=24.0
+                        android.widget.TextView | ۱۲۰ کل | clickable=false scrollable=false | dp=[339.8,464.4,367.2,485.0] h=20.6
+                        android.widget.TextView | ۱۴ سررسید | clickable=false scrollable=false | dp=[261.0,464.4,307.4,485.0] h=20.6
+                        android.widget.TextView | ۸ جدید | clickable=false scrollable=false | dp=[197.0,464.4,228.6,485.0] h=20.6
+                      android.widget.TextView | ۱۱۲ از ۱۲۰ آموخته‌شده | clickable=false scrollable=false | dp=[297.9,515.0,379.4,533.3] h=18.3
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,543.6,379.4,591.6] h=48.0
+                        android.widget.TextView | مطالعه | clickable=false scrollable=false | dp=[172.2,555.8,207.6,579.4] h=23.6
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,619.4,395.4,762.3] h=142.9
+                      android.widget.TextView | Persian (Farsi) → Brazilian Portuguese · Medical vocabulary — advanced clinical terms and abbreviations | clickable=false scrollable=false | dp=[80.0,635.4,379.4,714.3] h=78.9
+                      android.widget.TextView | Cardiology, neurology and pharmacology terms collected from lectures and textbooks, sorted by chapter | clickable=false scrollable=false | dp=[80.0,714.3,379.4,738.3] h=24.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[72.0,669.7,80.4,717.7] h=48.0
+                    android.widget.TextView | دسته‌ها | clickable=false scrollable=false | dp=[334.9,110.9,395.0,148.2] h=37.3
+                  android.view.View |  | clickable=true scrollable=false | dp=[16.0,666.3,72.0,722.3] h=56.0
+                    android.view.View | دستهٔ جدید | clickable=false scrollable=false | dp=[32.0,682.3,56.0,706.3] h=24.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[335.2,786.3,411.4,866.3] h=80.0
+                      android.widget.TextView | خانه | clickable=false scrollable=false | dp=[364.6,833.1,382.1,851.4] h=18.3
+                      android.widget.TextView | دسته‌ها | clickable=false scrollable=false | dp=[275.4,833.1,303.6,851.4] h=18.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[167.6,786.3,243.4,866.3] h=80.0
+                      android.widget.TextView | مرور | clickable=false scrollable=false | dp=[196.6,833.1,214.5,851.4] h=18.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[83.8,786.3,159.6,866.3] h=80.0
+                      android.widget.TextView | آمار | clickable=false scrollable=false | dp=[114.7,833.1,128.8,851.4] h=18.3
+                    android.view.View |  | clickable=true scrollable=false | dp=[0.0,786.3,75.8,866.3] h=80.0
+                      android.widget.TextView | تنظیمات | clickable=false scrollable=false | dp=[21.7,833.1,54.1,851.4] h=18.3

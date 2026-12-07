@@ -1,0 +1,9 @@
+screenDp=411.42856x914.2857 density=2.625 fontScale=1.0 layoutDir=0 locale=en_US
+statusBarTopDp=48.761906 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=48.761906
+accessibilityTries=0
+          android.view.View |  | clickable=true scrollable=false | dp=[62.1,586.7,174.1,634.7] h=48.0
+            android.widget.TextView | Edit | clickable=false scrollable=false | dp=[110.5,599.6,133.7,621.7] h=22.1
+          android.view.View |  | clickable=true scrollable=false | dp=[62.1,634.7,174.1,682.7] h=48.0
+            android.widget.TextView | Export | clickable=false scrollable=false | dp=[110.5,647.6,150.1,669.7] h=22.1
+          android.view.View |  | clickable=true scrollable=false | dp=[62.1,682.7,174.1,730.7] h=48.0
+            android.widget.TextView | Delete | clickable=false scrollable=false | dp=[110.5,695.6,149.0,717.7] h=22.1

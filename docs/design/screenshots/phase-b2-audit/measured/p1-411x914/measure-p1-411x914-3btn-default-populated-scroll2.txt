@@ -1,0 +1,47 @@
+screenDp=411.42856x914.2857 density=2.625 fontScale=1.0 layoutDir=0 locale=en_US
+statusBarTopDp=48.761906 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=48.761906
+accessibilityTries=0
+                  android.view.View |  | clickable=false scrollable=true | dp=[0.0,161.5,411.4,738.3] h=576.8
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,161.5,395.4,353.5] h=192.0
+                      android.widget.TextView | Persian (Farsi) → Brazilian Portuguese · Medical vocabulary — advanced clinical terms and abbreviations | clickable=false scrollable=false | dp=[32.0,161.5,331.4,162.7] h=1.1
+                      android.widget.TextView | Cardiology, neurology and pharmacology terms collected from lectures and textbooks, sorted by chapter | clickable=false scrollable=false | dp=[32.0,162.7,331.4,199.2] h=36.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[331.8,161.5,379.8,166.1] h=4.6
+                        android.widget.TextView | 210 total | clickable=false scrollable=false | dp=[44.2,215.2,91.8,233.5] h=18.3
+                        android.widget.TextView | 31 due | clickable=false scrollable=false | dp=[124.2,215.2,160.4,233.5] h=18.3
+                        android.widget.TextView | 9 new | clickable=false scrollable=false | dp=[192.8,215.2,224.4,233.5] h=18.3
+                      android.widget.TextView | 201 of 210 learned | clickable=false scrollable=false | dp=[32.0,263.6,122.3,279.6] h=16.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,289.9,379.4,337.9] h=48.0
+                        android.widget.TextView | Study | clickable=false scrollable=false | dp=[204.2,302.9,239.2,325.0] h=22.1
+                      android.widget.Button |  | clickable=true scrollable=false | dp=[32.4,382.1,80.0,430.1] h=48.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[80.0,382.1,331.4,430.1] h=48.0
+                        android.widget.TextView | Spanish Grammar | clickable=false scrollable=false | dp=[80.0,383.6,208.8,409.9] h=26.3
+                        android.widget.TextView | 12 lessons | clickable=false scrollable=false | dp=[80.0,409.9,136.8,428.2] h=18.3
+                      android.view.View |  | clickable=true scrollable=false | dp=[331.8,382.1,379.8,430.1] h=48.0
+                        android.view.View | More options | clickable=false scrollable=false | dp=[343.6,393.9,367.6,417.9] h=24.0
+                        android.widget.TextView | 198 total | clickable=false scrollable=false | dp=[44.2,445.7,91.8,464.0] h=18.3
+                        android.widget.TextView | 18 due | clickable=false scrollable=false | dp=[124.2,445.7,160.4,464.0] h=18.3
+                        android.widget.TextView | 12 new | clickable=false scrollable=false | dp=[192.8,445.7,231.2,464.0] h=18.3
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,494.5,379.4,542.5] h=48.0
+                        android.widget.TextView | Study all | clickable=false scrollable=false | dp=[195.4,507.4,248.0,529.5] h=22.1
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,570.3,395.4,762.3] h=192.0
+                      android.widget.TextView | Biology 101 | clickable=false scrollable=false | dp=[32.0,586.3,117.3,612.6] h=26.3
+                      android.widget.TextView | Cell structure, genetics and evolution for the autumn semester | clickable=false scrollable=false | dp=[32.0,612.6,331.4,649.1] h=36.6
+                      android.view.View |  | clickable=true scrollable=false | dp=[331.8,594.3,379.8,642.3] h=48.0
+                        android.view.View | More options | clickable=false scrollable=false | dp=[343.6,606.1,367.6,630.1] h=24.0
+                        android.widget.TextView | 64 total | clickable=false scrollable=false | dp=[44.2,665.1,85.0,683.4] h=18.3
+                        android.widget.TextView | 5 due | clickable=false scrollable=false | dp=[117.3,665.1,146.7,683.4] h=18.3
+                        android.widget.TextView | 12 new | clickable=false scrollable=false | dp=[179.0,665.1,217.5,683.4] h=18.3
+                      android.widget.TextView | 52 of 64 learned | clickable=false scrollable=false | dp=[32.0,713.5,110.1,729.5] h=16.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,739.8,379.4,762.3] h=22.5
+                    android.widget.TextView | Decks | clickable=false scrollable=false | dp=[16.4,113.5,76.2,145.5] h=32.0
+                  android.view.View |  | clickable=true scrollable=false | dp=[339.4,666.3,395.4,722.3] h=56.0
+                    android.view.View | New deck | clickable=false scrollable=false | dp=[355.4,682.3,379.4,706.3] h=24.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[0.0,786.3,76.2,866.3] h=80.0
+                      android.widget.TextView | Home | clickable=false scrollable=false | dp=[23.6,834.3,52.2,850.3] h=16.0
+                      android.widget.TextView | Decks | clickable=false scrollable=false | dp=[107.4,834.3,136.8,850.3] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[168.0,786.3,243.8,866.3] h=80.0
+                      android.widget.TextView | Browse | clickable=false scrollable=false | dp=[187.8,834.3,223.6,850.3] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[251.8,786.3,327.6,866.3] h=80.0
+                      android.widget.TextView | Stats | clickable=false scrollable=false | dp=[277.3,834.3,301.7,850.3] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[335.6,786.3,411.4,866.3] h=80.0
+                      android.widget.TextView | Settings | clickable=false scrollable=false | dp=[353.9,834.3,393.1,850.3] h=16.0

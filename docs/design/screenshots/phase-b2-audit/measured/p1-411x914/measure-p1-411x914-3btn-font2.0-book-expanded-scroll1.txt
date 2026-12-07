@@ -1,0 +1,39 @@
+screenDp=411.42856x914.2857 density=2.625 fontScale=2.0 layoutDir=0 locale=en_US
+statusBarTopDp=48.761906 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=48.761906
+accessibilityTries=0
+                  android.view.View |  | clickable=false scrollable=true | dp=[0.0,161.5,411.4,738.3] h=576.8
+                      android.widget.Button |  | clickable=true scrollable=false | dp=[32.4,211.0,80.0,259.0] h=48.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[80.0,193.5,331.4,275.4] h=81.9
+                        android.widget.TextView | German A1 | clickable=false scrollable=false | dp=[80.0,193.5,220.2,239.2] h=45.7
+                        android.widget.TextView | 4 lessons | clickable=false scrollable=false | dp=[80.0,239.2,182.5,275.4] h=36.2
+                      android.view.View |  | clickable=true scrollable=false | dp=[331.8,211.0,379.8,259.0] h=48.0
+                        android.view.View | More options | clickable=false scrollable=false | dp=[343.6,222.9,367.6,246.9] h=24.0
+                        android.widget.TextView | 110 total | clickable=false scrollable=false | dp=[44.2,291.4,140.2,327.6] h=36.2
+                        android.widget.TextView | 10 due | clickable=false scrollable=false | dp=[172.6,291.4,246.1,327.6] h=36.2
+                        android.widget.TextView | 6 new | clickable=false scrollable=false | dp=[278.5,291.4,342.5,327.6] h=36.2
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,357.7,379.4,414.9] h=57.1
+                        android.widget.TextView | Study all | clickable=false scrollable=false | dp=[171.4,365.7,272.4,406.9] h=41.1
+                      android.view.View |  | clickable=true scrollable=false | dp=[49.9,424.8,379.4,625.1] h=200.4
+                        android.widget.TextView | Lektion 4 — Familie | clickable=false scrollable=false | dp=[62.1,440.4,319.2,481.5] h=41.1
+                        android.view.View |  | clickable=true scrollable=false | dp=[319.6,437.3,367.6,485.3] h=48.0
+                          android.view.View | More options | clickable=false scrollable=false | dp=[331.4,449.1,355.4,473.1] h=24.0
+                          android.widget.TextView | 0 due | clickable=false scrollable=false | dp=[74.3,497.1,134.1,533.3] h=36.2
+                          android.widget.TextView | 0 new | clickable=false scrollable=false | dp=[164.6,497.1,228.6,533.3] h=36.2
+                        android.view.View |  | clickable=true scrollable=false | dp=[62.1,555.8,367.2,613.0] h=57.1
+                          android.widget.TextView | Study | clickable=false scrollable=false | dp=[197.3,563.8,264.0,605.0] h=41.1
+                      android.view.View |  | clickable=true scrollable=false | dp=[49.9,633.1,379.4,762.3] h=129.1
+                        android.widget.TextView | Lektion 3 — Essen und Trinken | clickable=false scrollable=false | dp=[62.1,645.3,319.2,727.6] h=82.3
+                        android.view.View |  | clickable=true scrollable=false | dp=[319.6,662.9,367.6,710.9] h=48.0
+                          android.view.View | More options | clickable=false scrollable=false | dp=[331.4,674.7,339.4,698.7] h=24.0
+                    android.widget.TextView | Decks | clickable=false scrollable=false | dp=[16.4,104.0,111.6,155.0] h=51.0
+                  android.view.View |  | clickable=true scrollable=false | dp=[339.4,666.3,395.4,722.3] h=56.0
+                    android.view.View | New deck | clickable=false scrollable=false | dp=[355.4,682.3,379.4,706.3] h=24.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[0.0,786.3,76.2,866.3] h=80.0
+                      android.widget.TextView | Home | clickable=false scrollable=false | dp=[8.8,826.3,67.0,858.3] h=32.0
+                      android.widget.TextView | Decks | clickable=false scrollable=false | dp=[92.2,826.3,152.0,858.3] h=32.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[168.0,786.3,243.8,866.3] h=80.0
+                      android.widget.TextView | Browse | clickable=false scrollable=false | dp=[172.2,826.3,239.6,858.3] h=32.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[251.8,786.3,327.6,866.3] h=80.0
+                      android.widget.TextView | Stats | clickable=false scrollable=false | dp=[264.4,826.3,315.0,858.3] h=32.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[335.6,786.3,411.4,866.3] h=80.0
+                      android.widget.TextView | Settings | clickable=false scrollable=false | dp=[339.8,826.3,407.2,858.3] h=32.0

@@ -1,0 +1,35 @@
+screenDp=360.0x640.0 density=3.0 fontScale=1.0 layoutDir=0 locale=en_US
+statusBarTopDp=34.0 navBarBottomDp=48.0 navigation_mode=0 cutoutTopDp=34.0
+accessibilityTries=0
+                  android.view.View |  | clickable=false scrollable=true | dp=[0.0,132.0,360.0,464.0] h=332.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[16.0,132.0,344.0,310.0] h=178.0
+                      android.widget.TextView | Cardiology, neurology and pharmacology terms collected from lectures and textbooks, sorted by chapter | clickable=false scrollable=false | dp=[32.0,132.0,280.0,156.0] h=24.0
+                        android.widget.TextView | 210 total | clickable=false scrollable=false | dp=[44.0,172.0,91.0,190.0] h=18.0
+                        android.widget.TextView | 31 due | clickable=false scrollable=false | dp=[123.0,172.0,159.0,190.0] h=18.0
+                        android.widget.TextView | 9 new | clickable=false scrollable=false | dp=[191.0,172.0,222.7,190.0] h=18.0
+                      android.widget.TextView | 201 of 210 learned | clickable=false scrollable=false | dp=[32.0,220.0,125.3,236.0] h=16.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,246.0,328.0,294.0] h=48.0
+                        android.widget.TextView | Study | clickable=false scrollable=false | dp=[178.0,259.0,214.0,281.0] h=22.0
+                      android.widget.Button |  | clickable=true scrollable=false | dp=[32.0,338.0,80.0,386.0] h=48.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[80.0,338.0,280.0,386.0] h=48.0
+                        android.widget.TextView | Spanish Grammar | clickable=false scrollable=false | dp=[80.0,340.0,210.7,366.0] h=26.0
+                        android.widget.TextView | 12 lessons | clickable=false scrollable=false | dp=[80.0,366.0,138.3,384.0] h=18.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[280.0,338.0,328.0,386.0] h=48.0
+                        android.view.View | More options | clickable=false scrollable=false | dp=[292.0,350.0,316.0,374.0] h=24.0
+                        android.widget.TextView | 198 total | clickable=false scrollable=false | dp=[44.0,402.0,91.0,420.0] h=18.0
+                        android.widget.TextView | 18 due | clickable=false scrollable=false | dp=[123.0,402.0,159.0,420.0] h=18.0
+                        android.widget.TextView | 12 new | clickable=false scrollable=false | dp=[191.0,402.0,229.3,420.0] h=18.0
+                      android.view.View |  | clickable=true scrollable=false | dp=[32.0,450.0,328.0,488.0] h=38.0
+                        android.widget.TextView | Study all | clickable=false scrollable=false | dp=[169.0,463.0,223.3,464.0] h=1.0
+                    android.widget.TextView | Decks | clickable=false scrollable=false | dp=[16.0,84.0,76.7,116.0] h=32.0
+                  android.view.View |  | clickable=true scrollable=false | dp=[288.0,392.0,344.0,448.0] h=56.0
+                    android.view.View | New deck | clickable=false scrollable=false | dp=[304.0,408.0,328.0,432.0] h=24.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[0.0,512.0,65.3,592.0] h=80.0
+                      android.widget.TextView | Home | clickable=false scrollable=false | dp=[17.7,560.0,47.3,576.0] h=16.0
+                      android.widget.TextView | Decks | clickable=false scrollable=false | dp=[91.0,560.0,121.3,576.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[147.0,512.0,212.7,592.0] h=80.0
+                      android.widget.TextView | Browse | clickable=false scrollable=false | dp=[161.0,560.0,198.3,576.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[220.7,512.0,286.3,592.0] h=80.0
+                      android.widget.TextView | Stats | clickable=false scrollable=false | dp=[240.7,560.0,266.3,576.0] h=16.0
+                    android.view.View |  | clickable=true scrollable=false | dp=[294.3,512.0,360.0,592.0] h=80.0
+                      android.widget.TextView | Settings | clickable=false scrollable=false | dp=[306.7,560.0,347.3,576.0] h=16.0
