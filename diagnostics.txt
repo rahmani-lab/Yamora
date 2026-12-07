@@ -1,0 +1,75 @@
+
+=== 1. How depth > 2 can enter the database (DAO / repository level)
+createDeck(parentId = <a lesson>) accepted at depth 5: decks=[L0->null, L1->1, L2->2, L3->3, L4->4]
+DeckRepository has no depth check, no cycle check and no workspace check; DeckDao has no foreign key on parentId.
+
+=== 2. Decks screen (real DecksViewModel) with a 5-level chain
+groups = L0[L1] total=10 due=4 new=4
+visible deck names = [L0, L1]  (L2, L3, L4 present? [false, false, false])
+real totals: all 5 decks = 25 cards; L0 group reports totalCards above
+
+=== 3. Review queues (real ReviewRepository) with a 5-level chain; each deck has 2 due, 2 new, 1 learned
+study L0 (expected whole subtree = 10 due + 10 new): due=4 new=4
+study L1 (expected 8 due + 8 new): due=4 new=4
+study L4 (leaf, expected 2 + 2): due=2 new=2
+study everything (global): due=10 new=10
+Home counts (StatsRepository, pair 1): due=10 new=10 total=25
+
+=== 4. Deletion semantics (isolated copies of the 5-level chain)
+deleteDeckAndChildren(L0): decks left=[L2, L3, L4], cards left=15 of 25, orphans=[L2], visible on Decks screen=[]
+deleteDeck(L1, a lesson that has children): decks left=[L0, L2, L3, L4], cards left=20, orphans=[L2], visible=[L0]
+   orphaned cards still in the global queue: due=8 new=8
+deleteDeckPromotingChildren(L0): decks=[L1->null, L2->2, L3->3, L4->4], orphans=[], visible=[L1, L2]
+decks.parentId has no foreign key; only cards.deckId has ON DELETE CASCADE, so deleting a deck removes its own cards but never its descendants.
+
+=== 5. Cycles, self-parent and cross-workspace parents (what the database accepts)
+A->B and then A.parentId=B accepted: [A->2, B->1] (a cycle)
+Decks screen with the cycle: visible=[] (neither is top-level)
+study A with the cycle terminates: due=2 new=2
+self-parent accepted: [S->1]; visible=[]
+child in workspace 2 with a parent in workspace 1 accepted: [PairOneParent(pair 1)->null, PairTwoChild(pair 2)->1]
+
+=== 6. Selective export and import of a 5-level subtree (real BundleRepository, two isolated databases)
+export(L0): decks in file=[L0, L1, L2, L3, L4], parents=[L0->null, L1->1, L2->2, L3->3, L4->4]
+import into an empty database: ImportReport(decksCreated=5, decksReused=0, cardsImported=25, cardsSkipped=0, booksImported=0, chaptersImported=0)
+imported hierarchy: [L0->null, L1->L0, L2->L1, L3->L2, L4->L3], cards=25
+second import (re-import dedupes by parent + name): ImportReport(decksCreated=0, decksReused=5, cardsImported=0, cardsSkipped=25, booksImported=0, chaptersImported=0); decks now=5, cards=25
+Decks screen on the imported copy shows: L0[L1] total=10 due=4 new=4
+
+=== 7. Malformed and very deep imported hierarchies (isolated)
+import of a chain 500 levels deep: 500 decks, 500 cards in 446 ms
+   Decks screen groups=1; deepest visible level=2; decks stored=500
+import of a chain 3000 levels deep: 3000 decks, 3000 cards in 2071 ms
+   Decks screen groups=1; deepest visible level=2; decks stored=3000
+import with a parent cycle and a self-parent: ImportReport(decksCreated=3, decksReused=0, cardsImported=3, cardsSkipped=0, booksImported=0, chaptersImported=0); stored=[B->null, A->1, SelfParent->null] (the importer breaks cycles)
+
+=== 8. Recursion depth of the pure hierarchy helpers (stack safety), measured on threads with a stated stack size
+stack 256 KB: max chain depth before StackOverflowError: descendantsOf=10142, buildDeckForest=8112, DeckNode.subtree=1561
+stack 1024 KB: max chain depth before StackOverflowError: descendantsOf=16286, buildDeckForest=13028, DeckNode.subtree=13027
+stack 8192 KB: max chain depth before StackOverflowError: descendantsOf=73630, buildDeckForest=58903, DeckNode.subtree=58903
+subtree of a 2000-level chain (8 MB stack, quadratic list building): ok in 27 ms
+
+=== 10. SQLite capabilities for subtree queries (isolated Room database)
+sqlite_version = 3.44.3
+PRAGMA foreign_keys = 1 (Room turns it on)
+recursive CTE descendants of the root of a 5000-level chain = 5000 in 3 ms (no stack involved)
+recursive CTE from a deck inside a parent cycle terminates (UNION de-duplicates) = 2 in 0 ms
+recursive CTE with a depth guard of 100: [101, 100]
+IN-list with 900 bound variables: 900
+IN-list with 5000 bound variables: 5000
+IN-list with 40000 bound variables: FAILS: too many SQL variables (code 1 SQLITE_ERROR): , while compiling: SELECT COUNT(*)
+prototype ON DELETE CASCADE, delete the root of a 500-level chain: ok, rows left = 0
+prototype ON DELETE CASCADE, delete the root of a 900-level chain: ok, rows left = 0
+prototype ON DELETE CASCADE, delete the root of a 1100-level chain: FAILS: SQLiteException too many levels of trigger recursion (code 1 SQLITE_ERROR)
+prototype ON DELETE CASCADE, delete the root of a 5000-level chain: FAILS: SQLiteException too many levels of trigger recursion (code 1 SQLITE_ERROR)
+prototype NO ACTION FK + one DELETE over a recursive-CTE subtree of a 5000-level chain: ok, rows left = 0 in 359 ms
+prototype NO ACTION FK: deleting only the root while children remain: FAILS: SQLiteConstraintException FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+prototype FK rejects a dangling parent: FAILS: SQLiteConstraintException FOREIGN KEY constraint failed (code 787 SQLITE_CONSTRAINT_FOREIGNKEY)
+prototype FK and a parent cycle: cycle accepted (a foreign key alone does not prevent cycles)
+prototype FK: self-parent: self-parent accepted
+
+=== 9. Scale: query and queue time with many decks and cards (isolated)
+seeded 320 decks, 16000 cards
+observeDeckStats: 320 rows in 6 ms
+global buildQueue: due=3200 new=3200 in 1184 ms
+Decks screen grouping: 40 groups, visible decks=80 of 320, in 12 ms
