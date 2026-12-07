@@ -110,8 +110,10 @@ for it.
 
 ## 6. Results on the CI emulators (API 26 and API 36)
 
-* All 87 instrumented tests pass on both APIs, including the eight process-kill stages above and every restore-safety
-  test from B2.0.1 to B2.0.2.
+* All 89 instrumented tests pass on both APIs (on the final head, current with `main`), including:
+  * the eight process-kill stages;
+  * the B2.0.2 concurrent-write regressions;
+  * every restore-safety test from B2.0.1 onward.
 * **Reading the user's file:** for an 11.6 MB full backup, the Java heap grew by about **11 MB** when streamed,
   against about **87–89 MB** the old way (the whole text, then a JSON tree). This is the difference that made the
   old way run out of memory with a 35 MB file on API 36.
