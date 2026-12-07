@@ -156,16 +156,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      # TEMPORARY (removed in the next commit): the screenshots as text in the log, for a reviewer without artifact access.
-      - name: Print the UI screenshots
-        if: always() && matrix.api == 36
-        run: |
-          for f in $(find ui-screenshots -name '*.png' | sort); do
-            echo "=====BEGIN $(basename "$f")"
-            base64 -w 2000 "$f"
-            echo "=====END"
-          done
-
       - name: Upload the test reports
         if: failure()
         uses: actions/upload-artifact@v7
