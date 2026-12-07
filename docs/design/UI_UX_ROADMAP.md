@@ -78,7 +78,7 @@ UI; no temporary two-level UI. Phases, each a separate reviewed PR with a verifi
 |---|---|---|
 | B2.0 | Room v9 schema baseline; permanent integrity diagnostics and regression tests | **done** (PR #33; `docs/engineering/HIERARCHY_BASELINE.md`) |
 | B2.0.1 | Atomic restore safety hotfix (HD-10; data safety before features) | **done** (PR #34; `docs/engineering/RESTORE_SAFETY.md`) |
-| B2.0.2a | Recovery backup engine (pre-restore / pre-merge safety backup) | next (`docs/engineering/PRE_RESTORE_SAFETY_BACKUP.md` §11) |
+| B2.0.2a | Recovery backup engine (pre-restore / pre-merge safety backup) | **in review** (`docs/engineering/RECOVERY_BACKUP_ENGINE.md`) |
 | B2.0.2b | Recovery backup UI and integration | after B2.0.2a is approved |
 | B2.0.3 | Legacy `persianMeaning` import compatibility (full backup, JSON and CSV card exports) | planned, before B2.1 |
 | B2.1 | Iterative, cycle-safe tree domain engine | planned — starts after the data-safety work (B2.0.1–B2.0.3) |

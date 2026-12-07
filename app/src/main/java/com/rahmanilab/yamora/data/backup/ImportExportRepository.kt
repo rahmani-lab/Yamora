@@ -33,14 +33,18 @@ class ImportExportRepository(
     private val db: YamoraDatabase,
     private val deckRepository: DeckRepository,
     private val cardRepository: CardRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    /** Where recovery (safety) backups are kept; null only in tests that do not use them. */
+    private val recoveryBackups: RecoveryBackupStore? = null
 ) {
 
-    private val json = Json {
-        prettyPrint = true
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
+    /**
+     * Whether a destructive or bulk operation first saves a recovery backup of the current data. There is no default:
+     * every caller states its choice, so an enabled safety backup can never be skipped by omission.
+     */
+    enum class SafetyBackup { CREATE, SKIP }
+
+    private val json = FullBackupJson
 
     // ---------------------------------------------------------------- exports
 
@@ -90,8 +94,11 @@ class ImportExportRepository(
         return if (general) Csv.exportGeneral(cards, decks) else Csv.export(cards, decks)
     }
 
-    suspend fun exportBackupJson(): String {
-        val backup = BackupData(
+    suspend fun exportBackupJson(): String = json.encodeToString(currentBackupData())
+
+    /** Every table as a full backup. Call it inside a transaction when the rows must form one consistent state. */
+    private suspend fun currentBackupData(): BackupData {
+        return BackupData(
             exportedAt = System.currentTimeMillis(),
             languagePairs = db.languagePairDao().getAll(),
             decks = db.deckDao().getAll(),
@@ -104,8 +111,26 @@ class ImportExportRepository(
             readingBooks = db.readingDao().getAllBooks(),
             readingChapters = db.readingDao().getAllChapters()
         )
-        return json.encodeToString(backup)
     }
+
+    /**
+     * Snapshot + recovery backup. **Must run inside a database transaction**: the write lock it holds keeps every other
+     * writer out, so the snapshot is one consistent state and nothing changes between it and the caller's next step.
+     * File-system effects are not undone by a rollback: a published backup stays (it is a valid copy of data that is
+     * then still current). Throws [RecoveryBackupException] when nothing could be published.
+     */
+    private suspend fun createRecoveryBackupInTransaction(operation: RecoveryOperation): RecoveryBackup {
+        val store = checkNotNull(recoveryBackups)
+        check(db.openHelper.writableDatabase.inTransaction()) { "the recovery snapshot must be taken inside the transaction" }
+        val snapshot = currentBackupData()
+        store.cleanUpIncomplete() // safe: creations are serialised by this transaction's write lock
+        return store.create(snapshot, operation, estimatedBackupBytes(snapshot))
+    }
+
+    /** A generous size estimate for the free-space check (pretty-printed JSON). */
+    private fun estimatedBackupBytes(b: BackupData): Long =
+        2_000L * b.cards.size + 300L * (b.schedules.size + b.reviewLogs.size + b.cardTags.size + b.cardLinks.size + b.tags.size + b.decks.size) +
+            b.readingChapters.sumOf { 2L * it.content.length + 500 } + 64 * 1024
 
     // ---------------------------------------------------------------- imports
 
@@ -202,9 +227,28 @@ class ImportExportRepository(
      * merging the same file twice never duplicates anything. Each imported card keeps its own
      * learning schedule, with ids remapped to the newly inserted rows.
      */
-    suspend fun mergeBackupJson(text: String): ImportResult {
-        val backup = runCatching { json.decodeFromString<BackupData>(text) }.getOrNull()
-            ?: return ImportResult(0, 0, "Could not parse the backup file.", success = false)
+    suspend fun mergeBackupJson(text: String, safetyBackup: SafetyBackup): ImportResult {
+        // Validate first (as a full restore does), so no recovery backup is made for a file that is not a backup.
+        val backup = when (val check = checkFullBackup(text, json)) {
+            is FullBackupCheck.Invalid -> return ImportResult(0, 0, "${check.reason} Your current data was not changed.", success = false)
+            is FullBackupCheck.Valid -> check.backup
+        }
+        var recovery: RecoveryBackup? = null
+        if (safetyBackup == SafetyBackup.CREATE) {
+            if (recoveryBackups == null) {
+                return ImportResult(0, 0, "The merge did not run: recovery backups are not available. Your current data was not changed.", success = false)
+            }
+            recovery = try {
+                // A consistent snapshot of the data as it is right before the merge. Merging never deletes or overwrites,
+                // so nothing the merge could destroy escapes it.
+                db.withTransaction { createRecoveryBackupInTransaction(RecoveryOperation.MERGE) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val reason = (e as? RecoveryBackupException)?.message ?: "the recovery backup could not be saved (${e::class.java.simpleName})."
+                return ImportResult(0, 0, "The merge did not run: $reason Your current data was not changed.", success = false)
+            }
+        }
 
         val pairId = settingsRepository.currentActivePairId()
         val decksById = backup.decks.associateBy { it.id }
@@ -249,7 +293,8 @@ class ImportExportRepository(
         return ImportResult(
             imported, skipped,
             "Merged $imported card(s); skipped $skipped duplicate(s)." +
-                if (chapters > 0) " Added $chapters reading chapter(s)." else ""
+                if (chapters > 0) " Added $chapters reading chapter(s)." else "",
+            recoveryBackup = recovery
         )
     }
 
@@ -293,6 +338,8 @@ class ImportExportRepository(
     enum class RestoreStage {
         /** Inside the transaction, before anything is deleted. */
         STARTED,
+        /** The recovery backup is published (or was not requested); nothing is deleted yet. */
+        RECOVERY_BACKUP,
         /** Every table emptied (still inside the transaction). */
         CLEARED,
         LANGUAGE_PAIRS, DECKS, CARDS, TAGS, CARD_TAGS, CARD_LINKS, SCHEDULES, REVIEW_LOGS, READING_BOOKS,
@@ -329,7 +376,7 @@ class ImportExportRepository(
      * Failures return an unsuccessful [ImportResult] stating that the current data was not changed; cancellation before
      * the commit is rethrown.
      */
-    suspend fun restoreBackupJson(text: String, allowEmptyBackup: Boolean = false): ImportResult {
+    suspend fun restoreBackupJson(text: String, safetyBackup: SafetyBackup, allowEmptyBackup: Boolean = false): ImportResult {
         val backup = when (val check = checkFullBackup(text, json)) {
             is FullBackupCheck.Invalid -> return ImportResult(0, 0, "${check.reason} Your current data was not changed.", success = false)
             is FullBackupCheck.Valid -> check.backup
@@ -355,12 +402,24 @@ class ImportExportRepository(
         val pairs = backup.languagePairs.ifEmpty {
             listOf(LanguagePairEntity(id = 1, sourceCode = "fa", targetCode = "en", createdAt = System.currentTimeMillis()))
         }
+        if (safetyBackup == SafetyBackup.CREATE && recoveryBackups == null) {
+            return ImportResult(0, 0, "The restore did not run: recovery backups are not available. Your current data was not changed.", success = false)
+        }
         val caller = currentCoroutineContext()[Job]
-        return withContext(NonCancellable) { replaceDatabase(backup, pairs, caller) }
+        return withContext(NonCancellable) { replaceDatabase(backup, pairs, caller, safetyBackup) }
     }
 
-    /** Steps 3–5 of [restoreBackupJson]; runs non-cancellably and checks [caller] only before the commit. */
-    private suspend fun replaceDatabase(backup: BackupData, pairs: List<LanguagePairEntity>, caller: Job?): ImportResult {
+    /**
+     * Steps 3–5 of [restoreBackupJson]; runs non-cancellably and checks [caller] only before the commit. With
+     * [SafetyBackup.CREATE] the first step inside the transaction is the recovery backup of the data about to be
+     * replaced; if it cannot be published, the transaction rolls back before anything is deleted.
+     */
+    private suspend fun replaceDatabase(
+        backup: BackupData,
+        pairs: List<LanguagePairEntity>,
+        caller: Job?,
+        safetyBackup: SafetyBackup
+    ): ImportResult {
         val observe = restoreObserver
         val notChanged = "Your current data was not changed."
         try {
@@ -371,6 +430,7 @@ class ImportExportRepository(
             return ImportResult(0, 0, "Restore failed: the app's settings could not be saved. $notChanged", success = false)
         }
 
+        var recovery: RecoveryBackup? = null
         val failure: Exception? = try {
             db.withTransaction {
                 suspend fun step(stage: RestoreStage) {
@@ -378,6 +438,8 @@ class ImportExportRepository(
                     caller?.ensureActive() // honour cancellation only before the commit
                 }
                 step(RestoreStage.STARTED)
+                if (safetyBackup == SafetyBackup.CREATE) recovery = createRecoveryBackupInTransaction(RecoveryOperation.RESTORE)
+                step(RestoreStage.RECOVERY_BACKUP)
                 clearAllTablesInCurrentTransaction()
                 step(RestoreStage.CLEARED)
                 db.languagePairDao().insertAll(pairs)
@@ -412,14 +474,17 @@ class ImportExportRepository(
             // marker stays and the exclusions are dropped at the next launch (safe direction; no learning data affected).
             runCatching { settingsRepository.abortFullRestore() }
             if (failure is CancellationException) throw failure
-            return ImportResult(0, 0, "Restore failed (${failure::class.java.simpleName}). $notChanged", success = false)
+            val message = if (failure is RecoveryBackupException) "The restore did not run: ${failure.message} $notChanged"
+            else "Restore failed (${failure::class.java.simpleName}). $notChanged"
+            // A recovery backup published before the failure stays: it is a valid copy of the (unchanged) data.
+            return ImportResult(0, 0, message, success = false, recoveryBackup = recovery)
         }
 
         // Committed. From here on the restore is a success, whatever happens to the caller or the preference write.
         runCatching { observe?.invoke(RestoreStage.COMMITTED) }
         val preferencesDone = runCatching { settingsRepository.completeFullRestore(pairs.first().id) }.isSuccess
         val note = if (preferencesDone) "" else " Choose the restored workspace in Settings."
-        return ImportResult(backup.cards.size, 0, "Restored ${backup.cards.size} card(s) from backup.$note")
+        return ImportResult(backup.cards.size, 0, "Restored ${backup.cards.size} card(s) from backup.$note", recoveryBackup = recovery)
     }
 
     /**
