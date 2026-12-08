@@ -1,0 +1,289 @@
+{
+    "version": 1,
+    "exportedAt": 1753254000000,
+    "decks": [
+        {
+            "id": 1,
+            "name": "Persian basics",
+            "description": "واژه‌های پایه",
+            "createdAt": 1753000000000
+        },
+        {
+            "id": 2,
+            "name": "Phrasal verbs, idioms",
+            "description": "",
+            "createdAt": 1753000000001
+        }
+    ],
+    "cards": [
+        {
+            "id": 1,
+            "deckId": 1,
+            "word": "resilient",
+            "partOfSpeech": "adjective",
+            "phonetic": "/rɪˈzɪliənt/",
+            "pronunciationHint": "ri-ZIL-ee-uhnt",
+            "persianMeaning": "مقاوم، دارای توان بازیابی",
+            "englishDefinition": "Able to recover quickly after difficulty.",
+            "examples": [
+                {
+                    "text": "Children are often more resilient than adults.",
+                    "translation": "کودکان اغلب از بزرگسالان انعطاف‌پذیرترند."
+                },
+                {
+                    "text": "A resilient economy bounces back.",
+                    "translation": "اقتصاد مقاوم به‌سرعت بازمی‌گردد."
+                }
+            ],
+            "synonyms": [
+                "tough",
+                "hardy"
+            ],
+            "antonyms": [
+                "fragile"
+            ],
+            "collocations": [
+                "resilient economy"
+            ],
+            "notes": "در مقالات مهندسی هم به کار می‌رود.",
+            "source": "Newspaper article",
+            "imageUri": null,
+            "languageCode": "en-US",
+            "createdAt": 1753000000010,
+            "updatedAt": 1753000000020
+        },
+        {
+            "id": 2,
+            "deckId": 2,
+            "word": "look up to",
+            "partOfSpeech": "phrasal verb",
+            "phonetic": "",
+            "pronunciationHint": "",
+            "persianMeaning": "به کسی احترام گذاشتن؛ او را الگو قرار دادن",
+            "englishDefinition": "",
+            "examples": [],
+            "synonyms": [],
+            "antonyms": [],
+            "collocations": [],
+            "notes": "He said \"hi\", then\nleft — a comma, quotes and a line break.",
+            "source": "Film, season 2",
+            "imageUri": null,
+            "languageCode": "en-GB",
+            "createdAt": 1753000000011,
+            "updatedAt": 1753000000021
+        },
+        {
+            "id": 3,
+            "deckId": 1,
+            "word": "naïve",
+            "partOfSpeech": "adjective",
+            "phonetic": "",
+            "pronunciationHint": "",
+            "persianMeaning": "ساده‌لوح، زودباور",
+            "englishDefinition": "",
+            "examples": [],
+            "synonyms": [],
+            "antonyms": [],
+            "collocations": [],
+            "notes": "Persian: «ساده‌لوح» (adj.) 🙂",
+            "source": "",
+            "imageUri": null,
+            "languageCode": "en-US",
+            "createdAt": 1753000000012,
+            "updatedAt": 1753000000022
+        },
+        {
+            "id": 4,
+            "deckId": 1,
+            "word": "café",
+            "partOfSpeech": "",
+            "phonetic": "",
+            "pronunciationHint": "",
+            "persianMeaning": "",
+            "englishDefinition": "",
+            "examples": [],
+            "synonyms": [],
+            "antonyms": [],
+            "collocations": [],
+            "notes": "Meaning left empty.",
+            "source": "",
+            "imageUri": null,
+            "languageCode": "en-US",
+            "createdAt": 1753000000013,
+            "updatedAt": 1753000000023
+        },
+        {
+            "id": 5,
+            "deckId": 1,
+            "word": "set",
+            "partOfSpeech": "verb / noun",
+            "phonetic": "",
+            "pronunciationHint": "",
+            "persianMeaning": "۱. قرار دادن\n۲. مجموعه",
+            "englishDefinition": "",
+            "examples": [
+                {
+                    "text": "Set the table.",
+                    "translation": "میز را بچین."
+                }
+            ],
+            "synonyms": [],
+            "antonyms": [],
+            "collocations": [],
+            "notes": "",
+            "source": "",
+            "imageUri": null,
+            "languageCode": "en-US",
+            "createdAt": 1753000000014,
+            "updatedAt": 1753000000024
+        },
+        {
+            "id": 6,
+            "deckId": 2,
+            "word": "Zürich",
+            "partOfSpeech": "",
+            "phonetic": "",
+            "pronunciationHint": "",
+            "persianMeaning": "زوریخ (‏شهری در Switzerland‏)",
+            "englishDefinition": "",
+            "examples": [],
+            "synonyms": [],
+            "antonyms": [],
+            "collocations": [],
+            "notes": "",
+            "source": "",
+            "imageUri": "content://media/external/images/media/42",
+            "languageCode": "en-US",
+            "createdAt": 1753000000015,
+            "updatedAt": 1753000000025
+        }
+    ],
+    "schedules": [
+        {
+            "cardId": 1,
+            "state": "REVIEW",
+            "dueAt": 1753086400000,
+            "repetitions": 3,
+            "lapses": 0,
+            "intervalDays": 6,
+            "easeFactor": 2.6,
+            "learningStepIndex": 0,
+            "lastReviewedAt": 1753000000030,
+            "difficulty": null,
+            "stability": null
+        },
+        {
+            "cardId": 2,
+            "state": "LEARNING",
+            "dueAt": 1753000600000,
+            "repetitions": 0,
+            "lapses": 0,
+            "intervalDays": 0,
+            "easeFactor": 2.5,
+            "learningStepIndex": 1,
+            "lastReviewedAt": 1753000000031,
+            "difficulty": null,
+            "stability": null
+        },
+        {
+            "cardId": 3,
+            "state": "NEW",
+            "dueAt": 1753000000000,
+            "repetitions": 0,
+            "lapses": 0,
+            "intervalDays": 0,
+            "easeFactor": 2.5,
+            "learningStepIndex": 0,
+            "lastReviewedAt": null,
+            "difficulty": null,
+            "stability": null
+        },
+        {
+            "cardId": 4,
+            "state": "NEW",
+            "dueAt": 1753000000000,
+            "repetitions": 0,
+            "lapses": 0,
+            "intervalDays": 0,
+            "easeFactor": 2.5,
+            "learningStepIndex": 0,
+            "lastReviewedAt": null,
+            "difficulty": null,
+            "stability": null
+        },
+        {
+            "cardId": 5,
+            "state": "NEW",
+            "dueAt": 1753000000000,
+            "repetitions": 0,
+            "lapses": 0,
+            "intervalDays": 0,
+            "easeFactor": 2.5,
+            "learningStepIndex": 0,
+            "lastReviewedAt": null,
+            "difficulty": null,
+            "stability": null
+        },
+        {
+            "cardId": 6,
+            "state": "NEW",
+            "dueAt": 1753000000000,
+            "repetitions": 0,
+            "lapses": 0,
+            "intervalDays": 0,
+            "easeFactor": 2.5,
+            "learningStepIndex": 0,
+            "lastReviewedAt": null,
+            "difficulty": null,
+            "stability": null
+        }
+    ],
+    "tags": [
+        {
+            "id": 1,
+            "name": "واژگان"
+        },
+        {
+            "id": 2,
+            "name": "phrasal"
+        }
+    ],
+    "cardTags": [
+        {
+            "cardId": 1,
+            "tagId": 1
+        },
+        {
+            "cardId": 2,
+            "tagId": 2
+        },
+        {
+            "cardId": 3,
+            "tagId": 1
+        },
+        {
+            "cardId": 5,
+            "tagId": 1
+        }
+    ],
+    "reviewLogs": [
+        {
+            "id": 1,
+            "cardId": 1,
+            "rating": 3,
+            "reviewedAt": 1753000000030,
+            "previousIntervalDays": 1,
+            "nextIntervalDays": 6,
+            "responseTimeMillis": 4200
+        },
+        {
+            "id": 2,
+            "cardId": 2,
+            "rating": 1,
+            "reviewedAt": 1753000000031,
+            "previousIntervalDays": 0,
+            "nextIntervalDays": 0,
+            "responseTimeMillis": null
+        }
+    ]
+}

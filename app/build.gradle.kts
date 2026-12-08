@@ -68,6 +68,8 @@ android {
     // MigrationTestHelper can build databases from the real exported schemas. No effect on the app APK.
     sourceSets {
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
+        // The genuine Lexico 1a files (B2.0.3), shared with the JVM tests: assets path "lexico-v1a/…".
+        getByName("androidTest").assets.srcDir("$projectDir/src/test/resources/legacy")
     }
 }
 

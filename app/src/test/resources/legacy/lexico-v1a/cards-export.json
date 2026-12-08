@@ -1,0 +1,143 @@
+{
+    "version": 1,
+    "exportedAt": 1753254000000,
+    "cards": [
+        {
+            "deck": "Persian basics",
+            "word": "resilient",
+            "partOfSpeech": "adjective",
+            "phonetic": "/rɪˈzɪliənt/",
+            "pronunciationHint": "ri-ZIL-ee-uhnt",
+            "persianMeaning": "مقاوم، دارای توان بازیابی",
+            "englishDefinition": "Able to recover quickly after difficulty.",
+            "examples": [
+                {
+                    "text": "Children are often more resilient than adults.",
+                    "translation": "کودکان اغلب از بزرگسالان انعطاف‌پذیرترند."
+                },
+                {
+                    "text": "A resilient economy bounces back.",
+                    "translation": "اقتصاد مقاوم به‌سرعت بازمی‌گردد."
+                }
+            ],
+            "synonyms": [
+                "tough",
+                "hardy"
+            ],
+            "antonyms": [
+                "fragile"
+            ],
+            "collocations": [
+                "resilient economy"
+            ],
+            "notes": "در مقالات مهندسی هم به کار می‌رود.",
+            "source": "Newspaper article",
+            "imageUri": null,
+            "languageCode": "en-US",
+            "tags": [
+                "واژگان"
+            ]
+        },
+        {
+            "deck": "Phrasal verbs, idioms",
+            "word": "look up to",
+            "partOfSpeech": "phrasal verb",
+            "phonetic": "",
+            "pronunciationHint": "",
+            "persianMeaning": "به کسی احترام گذاشتن؛ او را الگو قرار دادن",
+            "englishDefinition": "",
+            "examples": [],
+            "synonyms": [],
+            "antonyms": [],
+            "collocations": [],
+            "notes": "He said \"hi\", then\nleft — a comma, quotes and a line break.",
+            "source": "Film, season 2",
+            "imageUri": null,
+            "languageCode": "en-GB",
+            "tags": [
+                "phrasal"
+            ]
+        },
+        {
+            "deck": "Persian basics",
+            "word": "naïve",
+            "partOfSpeech": "adjective",
+            "phonetic": "",
+            "pronunciationHint": "",
+            "persianMeaning": "ساده‌لوح، زودباور",
+            "englishDefinition": "",
+            "examples": [],
+            "synonyms": [],
+            "antonyms": [],
+            "collocations": [],
+            "notes": "Persian: «ساده‌لوح» (adj.) 🙂",
+            "source": "",
+            "imageUri": null,
+            "languageCode": "en-US",
+            "tags": [
+                "واژگان"
+            ]
+        },
+        {
+            "deck": "Persian basics",
+            "word": "café",
+            "partOfSpeech": "",
+            "phonetic": "",
+            "pronunciationHint": "",
+            "persianMeaning": "",
+            "englishDefinition": "",
+            "examples": [],
+            "synonyms": [],
+            "antonyms": [],
+            "collocations": [],
+            "notes": "Meaning left empty.",
+            "source": "",
+            "imageUri": null,
+            "languageCode": "en-US",
+            "tags": []
+        },
+        {
+            "deck": "Persian basics",
+            "word": "set",
+            "partOfSpeech": "verb / noun",
+            "phonetic": "",
+            "pronunciationHint": "",
+            "persianMeaning": "۱. قرار دادن\n۲. مجموعه",
+            "englishDefinition": "",
+            "examples": [
+                {
+                    "text": "Set the table.",
+                    "translation": "میز را بچین."
+                }
+            ],
+            "synonyms": [],
+            "antonyms": [],
+            "collocations": [],
+            "notes": "",
+            "source": "",
+            "imageUri": null,
+            "languageCode": "en-US",
+            "tags": [
+                "واژگان"
+            ]
+        },
+        {
+            "deck": "Phrasal verbs, idioms",
+            "word": "Zürich",
+            "partOfSpeech": "",
+            "phonetic": "",
+            "pronunciationHint": "",
+            "persianMeaning": "زوریخ (‏شهری در Switzerland‏)",
+            "englishDefinition": "",
+            "examples": [],
+            "synonyms": [],
+            "antonyms": [],
+            "collocations": [],
+            "notes": "",
+            "source": "",
+            "imageUri": "content://media/external/images/media/42",
+            "languageCode": "en-US",
+            "tags": []
+        }
+    ]
+}
