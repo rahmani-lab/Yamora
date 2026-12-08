@@ -2,8 +2,8 @@
 
 Builds on the recovery-backup engine (B2.0.2a, `RECOVERY_BACKUP_ENGINE.md`), the dataset fence
 (`CONCURRENT_WRITE_SAFETY.md`), the atomic merge and compact recovery files (B2.0.2). The decisions it implements are
-`PRE_RESTORE_SAFETY_BACKUP.md` §11 and the B2.0.2a review. **Status: draft PR #42 — not to be merged before the
-physical-device review (Galaxy A73 5G).**
+`PRE_RESTORE_SAFETY_BACKUP.md` §11 and the B2.0.2a review. **Status: approved and complete (PR #42).** The owner
+validated it on a physical Samsung Galaxy A73 5G on 2026-12-08 (§7); the translations remain drafts.
 
 ## 1. What the user sees
 
@@ -122,6 +122,18 @@ for it.
   (PR #41 measured 12.4 s against 13.2 s on API 36), so only the device test can settle the time.
 
 ## 7. Physical-device review (Galaxy A73 5G) — checklist
+
+**Result (2026-12-08): passed and approved.** The owner ran this checklist on a Samsung Galaxy A73 5G with the isolated
+*Yamora Debug* build of PR #42 (head `c3f16f5`); all manual acceptance tests passed. Approved:
+- design: the Modern Premium visual design with full-width recovery backup cards, in light, dark and Persian RTL;
+- before an operation: the backup preview, the default-enabled safety backup and the opt-out warning;
+- operations: full restore, atomic merge with duplicate detection, and recovery backup creation and restoration;
+- managing backups: Undo, Save a copy… and the delete confirmation;
+- afterwards: recovery backups persist after an application restart, and card creation and review work normally
+  after a restore.
+
+No further visual or functional refinements are required for B2.0.2. The translations of the new strings remain
+drafts awaiting native-speaker review (`../design/LOCALIZATION_REVIEW_OUTSTANDING.md` §6).
 
 **Isolation — your own Yamora is never touched.** The debug build of this PR installs **side by side** with the
 installed app: package `com.rahmanilab.yamora.debug`, shown as **Yamora Debug**, with its own database, settings and

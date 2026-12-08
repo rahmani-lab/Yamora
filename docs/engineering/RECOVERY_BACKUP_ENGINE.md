@@ -108,3 +108,6 @@ restored data.
 
 Recommendation: keep the exact-snapshot design; adopt option 1 in B2.0.2b if the maintainer agrees; validate on the
 Galaxy A73 with a realistic large collection during B2.0.2b device testing.
+
+**Outcome:** option 1 (compact recovery files) was adopted in PR #41, and the B2.0.2b physical-device validation on the
+Galaxy A73 5G passed on 2026-12-08 (`RECOVERY_BACKUP_UI.md` §7).

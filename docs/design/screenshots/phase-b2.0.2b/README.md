@@ -1,5 +1,8 @@
 # B2.0.2b Recovery backups: actual screenshots
 
+**Approved design (2026-12-08):** the owner validated this UI on a physical Samsung Galaxy A73 5G (isolated Yamora Debug
+build); no further visual refinements are required for B2.0.2.
+
 **Actual device screenshots**, not mockups. They show the real `RecoveryBackupsContent` screen and the real
 `DataOperationDialogs`, captured by `RecoveryBackupScreenshots` (androidTest):
 - data: fixed sample data;
@@ -19,4 +22,4 @@ Notes:
 - Animations are switched off on the CI emulators, so the indeterminate progress bar appears as its track only. On a
   device it moves.
 - The Persian translations are drafts awaiting native review (`../../LOCALIZATION_REVIEW_OUTSTANDING.md` §6).
-- The final check is the physical-device review on the Galaxy A73 (`docs/engineering/RECOVERY_BACKUP_UI.md` §7).
+- Physical-device review on the Galaxy A73: passed (`docs/engineering/RECOVERY_BACKUP_UI.md` §7).

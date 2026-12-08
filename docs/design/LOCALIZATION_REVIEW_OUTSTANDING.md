@@ -59,7 +59,7 @@ native-speaker review.
 
 ## 6. B2.0.2b recovery-backup strings (drafts in every locale except `en`) — Persian for review
 
-The Recovery backups screen, the safety-backup option, Undo and the operation stages (46 keys). Counts are written
+The Recovery backups screen (UI approved on the device on 2026-12-08; the strings below are still drafts), the safety-backup option, Undo and the operation stages (46 keys). Counts are written
 as "Label: number" so that no plural forms are needed in any locale. All nine translations are drafts awaiting
 native-speaker review; they use each locale's existing terms for "deck", "card", "review" and "backup".
 
