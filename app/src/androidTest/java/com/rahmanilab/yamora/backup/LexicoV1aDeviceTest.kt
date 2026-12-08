@@ -105,7 +105,7 @@ class LexicoV1aDeviceTest {
         }
         val file = FullBackupJson.parseToJsonElement(asset("full-backup.json")).jsonObject
         val sql = env.db.openHelper.readableDatabase
-        for ((table, key) in listOf("card_schedule" to "schedules", "review_logs" to "reviewLogs", "tags" to "tags", "card_tags" to "cardTags", "decks" to "decks")) {
+        for ((table, key) in listOf("card_schedule" to "schedules", "review_logs" to "reviewLogs", "tags" to "tags", "card_tag_cross_ref" to "cardTags", "decks" to "decks")) {
             assertEquals(table, file.getValue(key).jsonArray.size, sql.query("SELECT COUNT(*) FROM `$table`").use { it.moveToFirst(); it.getInt(0) })
         }
         val tagged = details().single { it.card.word == "resilient" }
