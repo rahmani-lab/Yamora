@@ -21,7 +21,10 @@ import java.util.TimeZone
 /** The operation a recovery backup was made before. */
 enum class RecoveryOperation(val fileTag: String) {
     RESTORE("before-restore"),
-    MERGE("before-merge");
+    MERGE("before-merge"),
+
+    /** Before restoring a recovery backup (from the Recovery backups screen, or Undo). */
+    RECOVERY("before-recovery");
 
     companion object {
         fun fromFileTag(tag: String): RecoveryOperation? = values().firstOrNull { it.fileTag == tag }
@@ -70,6 +73,20 @@ data class RecoveryBackup(
     val summary: RecoveryBackupSummary?
 ) {
     val fileName: String get() = file.name
+}
+
+/** SHA-256 of [file] in lowercase hex, read in chunks (the checksum recorded in a recovery backup's metadata). */
+fun sha256Of(file: File): String {
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            digest.update(buffer, 0, n)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
 }
 
 /** Why a recovery backup could not be created. Nothing was published when this is thrown. */

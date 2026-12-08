@@ -1,9 +1,9 @@
 # B2.0.2a — Recovery Backup Engine
 
 Implements the engine half of the Pre-Restore Safety Backup (decisions: `PRE_RESTORE_SAFETY_BACKUP.md` §11).
-**No user-visible change in this PR:** the Settings screen still passes `SafetyBackup.SKIP`; the option, progress,
-the *Recovery backups* screen, Save a copy…, Delete and Undo arrive together in B2.0.2b, so no recovery file is ever
-created before users can find and manage it. No schema change, no backup-format change.
+B2.0.2a itself made no user-visible change (Settings passed `SafetyBackup.SKIP`). The option, progress, the
+*Recovery backups* screen, Save a copy…, Delete and Undo arrive together in B2.0.2b (`RECOVERY_BACKUP_UI.md`), so no
+recovery file is created before users can find and manage it. No schema change, no backup-format change.
 
 ## 1. Pieces
 
@@ -108,3 +108,6 @@ restored data.
 
 Recommendation: keep the exact-snapshot design; adopt option 1 in B2.0.2b if the maintainer agrees; validate on the
 Galaxy A73 with a realistic large collection during B2.0.2b device testing.
+
+**Outcome:** option 1 (compact recovery files) was adopted in PR #41, and the B2.0.2b physical-device validation on the
+Galaxy A73 5G passed on 2026-12-08 (`RECOVERY_BACKUP_UI.md` §7).

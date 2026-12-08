@@ -24,7 +24,7 @@ deck ids. It is a prerequisite for exposing recovery backups (B2.0.2b), and it a
 | Selective import (`BundleRepository.import`), card imports, full merge | read the **active workspace** at the start | **Yes**: started from the same Settings screen; nothing prevented overlap. | **Real hazard**: an import reading workspace *A* of the old data could write into the restored data. Now one data operation at a time; the selective import reads the workspace inside its transaction. |
 | Restore twice / double tap; restore while merging | — | **Yes**. | Now refused while another data operation runs ("Another data operation is still running"). |
 | Background work | — | `ReminderWorker` only reads counts; dictionary cache writes are keyed by word (no entity ids); first-run seeding runs at launch. | No hazard found. |
-| Recovery-backup management (B2.0.2b) | file names | Will be started from the same screen. | Will run under the same coordinator (`DataOperations.Kind.RECOVERY_BACKUPS`). |
+| Recovery-backup management (B2.0.2b) | file names | Started from Settings › Recovery backups. | Delete and Save a copy… run under the same coordinator (`DataOperations.Kind.RECOVERY_BACKUPS`); restoring one is a restore. Verified by `RecoveryBackupFlowTest`. |
 
 ## 2. Mechanism
 

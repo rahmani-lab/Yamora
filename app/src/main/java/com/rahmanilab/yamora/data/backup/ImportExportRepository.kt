@@ -16,6 +16,7 @@ import com.rahmanilab.yamora.domain.model.CardType
 import com.rahmanilab.yamora.domain.model.Example
 import com.rahmanilab.yamora.domain.model.WorkspaceMode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -60,13 +61,68 @@ class ImportExportRepository(
     /** Imports an Anki text export (see [importAnkiTsvNow]); refused while another data operation runs. */
     suspend fun importAnkiTsv(text: String): ImportResult = exclusive(DataOperations.Kind.IMPORT) { importAnkiTsvNow(text) }
 
-    /** Merges a full backup (see [mergeBackupJsonNow]); refused while another data operation runs. */
-    suspend fun mergeBackupJson(text: String, safetyBackup: SafetyBackup): ImportResult =
-        exclusive(DataOperations.Kind.MERGE) { mergeBackupJsonNow(text, safetyBackup) }
+    /** The real stages of a restore or merge, reported as they start (for an honest progress display). */
+    enum class Phase {
+        CHECKING,
+        /** Writing the recovery backup of the current data (only when one was requested). */
+        SAVING_RECOVERY_BACKUP,
+        /** Restore: deleting the current data and inserting the backup (rolled back if anything fails). */
+        REPLACING,
+        /** Merge: adding the backup's data (rolled back if anything fails). */
+        MERGING,
+        /** Restore: committed; updating preferences. Cannot be cancelled. */
+        FINISHING
+    }
 
-    /** Replaces the database with a full backup (see [restoreBackupJsonNow]); refused while another data operation runs. */
+    /** Merges a full backup read from [source] (see [mergeBackupNow]); refused while another data operation runs. */
+    suspend fun mergeBackup(source: BackupSource, sizeBytes: Long?, safetyBackup: SafetyBackup, progress: (Phase) -> Unit = {}): ImportResult =
+        exclusive(DataOperations.Kind.MERGE) { mergeBackupNow(source, sizeBytes, safetyBackup, progress) }
+
+    suspend fun mergeBackupJson(text: String, safetyBackup: SafetyBackup): ImportResult =
+        mergeBackup(BackupSource.of(text), text.length.toLong(), safetyBackup)
+
+    /** Replaces the database with a full backup read from [source] (see [restoreBackupNow]); refused while another data operation runs. */
+    suspend fun restoreBackup(
+        source: BackupSource,
+        sizeBytes: Long?,
+        safetyBackup: SafetyBackup,
+        allowEmptyBackup: Boolean = false,
+        progress: (Phase) -> Unit = {}
+    ): ImportResult = exclusive(DataOperations.Kind.RESTORE) {
+        restoreBackupNow(source, sizeBytes, safetyBackup, allowEmptyBackup, progress, RecoveryOperation.RESTORE)
+    }
+
+    /**
+     * Reads [source] as a full backup without changing anything (for the confirmation dialog, and as the first step of
+     * every restore and merge). Runs on the IO dispatcher; a cancelled caller stops it between reads.
+     */
+    suspend fun inspectBackup(source: BackupSource, sizeBytes: Long?): FullBackupCheck = withContext(Dispatchers.IO) {
+        val job = currentCoroutineContext()[Job]
+        readFullBackup(BackupSource { CancellableInputStream(source.open(), job) }, json, sizeBytes)
+    }
+
     suspend fun restoreBackupJson(text: String, safetyBackup: SafetyBackup, allowEmptyBackup: Boolean = false): ImportResult =
-        exclusive(DataOperations.Kind.RESTORE) { restoreBackupJsonNow(text, safetyBackup, allowEmptyBackup) }
+        restoreBackup(BackupSource.of(text), text.length.toLong(), safetyBackup, allowEmptyBackup)
+
+    /**
+     * Restores a recovery backup (from the Recovery backups screen, or Undo) through the same validated, atomic pipeline.
+     * The safety backup taken first, if requested, is labelled "before restoring a recovery backup". A recovery backup
+     * of an empty database is a legitimate state to return to, so no empty-backup confirmation is asked here (the screen
+     * asks before calling). Its SHA-256 is checked against the metadata first.
+     */
+    suspend fun restoreRecoveryBackup(backup: RecoveryBackup, safetyBackup: SafetyBackup, progress: (Phase) -> Unit = {}): ImportResult =
+        exclusive(DataOperations.Kind.RESTORE) {
+            progress(Phase.CHECKING)
+            // The file must still be exactly what was published: a damaged byte inside a word would otherwise parse.
+            val expected = backup.sha256
+            if (expected != null && withContext(Dispatchers.IO) { runCatching { sha256Of(backup.file) }.getOrNull() } != expected) {
+                return@exclusive ImportResult(
+                    0, 0, "This recovery backup is damaged or incomplete (its checksum does not match). Your current data was not changed.",
+                    success = false
+                )
+            }
+            restoreBackupNow(BackupSource.of(backup.file), backup.file.length(), safetyBackup, true, progress, RecoveryOperation.RECOVERY)
+        }
 
     private val json = FullBackupJson
 
@@ -263,9 +319,10 @@ class ImportExportRepository(
      * merge started from. Like a restore, the transaction runs to its end once started; cancellation is honoured at a
      * checkpoint after each card, and a merge that committed is never reported as failed or cancelled.
      */
-    private suspend fun mergeBackupJsonNow(text: String, safetyBackup: SafetyBackup): ImportResult {
+    private suspend fun mergeBackupNow(source: BackupSource, sizeBytes: Long?, safetyBackup: SafetyBackup, progress: (Phase) -> Unit): ImportResult {
+        progress(Phase.CHECKING)
         // Validate first (as a full restore does), so no recovery backup is made for a file that is not a backup.
-        val backup = when (val check = checkFullBackup(text, json)) {
+        val backup = when (val check = inspectBackup(source, sizeBytes)) {
             is FullBackupCheck.Invalid -> return ImportResult(0, 0, "${check.reason} Your current data was not changed.", success = false)
             is FullBackupCheck.Valid -> check.backup
         }
@@ -273,19 +330,23 @@ class ImportExportRepository(
             return ImportResult(0, 0, "The merge did not run: recovery backups are not available. Your current data was not changed.", success = false)
         }
         val caller = currentCoroutineContext()[Job]
-        return withContext(NonCancellable) { mergeAtomically(backup, safetyBackup, caller) }
+        return withContext(NonCancellable) { mergeAtomically(backup, safetyBackup, caller, progress) }
     }
 
     private class MergeCounts(val imported: Int, val skipped: Int, val chapters: Int)
 
-    private suspend fun mergeAtomically(backup: BackupData, safetyBackup: SafetyBackup, caller: Job?): ImportResult {
+    private suspend fun mergeAtomically(backup: BackupData, safetyBackup: SafetyBackup, caller: Job?, progress: (Phase) -> Unit): ImportResult {
         val observe = mergeObserver
         var recovery: RecoveryBackup? = null
         val counts = try {
             db.withTransaction {
                 caller?.ensureActive()
-                if (safetyBackup == SafetyBackup.CREATE) recovery = createRecoveryBackupInTransaction(RecoveryOperation.MERGE)
+                if (safetyBackup == SafetyBackup.CREATE) {
+                    progress(Phase.SAVING_RECOVERY_BACKUP)
+                    recovery = createRecoveryBackupInTransaction(RecoveryOperation.MERGE)
+                }
                 caller?.ensureActive()
+                progress(Phase.MERGING)
 
                 val pairId = settingsRepository.currentActivePairId()
                 val decksById = backup.decks.associateBy { it.id }
@@ -419,8 +480,16 @@ class ImportExportRepository(
      * Failures return an unsuccessful [ImportResult] stating that the current data was not changed; cancellation before
      * the commit is rethrown.
      */
-    private suspend fun restoreBackupJsonNow(text: String, safetyBackup: SafetyBackup, allowEmptyBackup: Boolean = false): ImportResult {
-        val backup = when (val check = checkFullBackup(text, json)) {
+    private suspend fun restoreBackupNow(
+        source: BackupSource,
+        sizeBytes: Long?,
+        safetyBackup: SafetyBackup,
+        allowEmptyBackup: Boolean,
+        progress: (Phase) -> Unit,
+        operation: RecoveryOperation
+    ): ImportResult {
+        progress(Phase.CHECKING)
+        val backup = when (val check = inspectBackup(source, sizeBytes)) {
             is FullBackupCheck.Invalid -> return ImportResult(0, 0, "${check.reason} Your current data was not changed.", success = false)
             is FullBackupCheck.Valid -> check.backup
         }
@@ -449,7 +518,7 @@ class ImportExportRepository(
             return ImportResult(0, 0, "The restore did not run: recovery backups are not available. Your current data was not changed.", success = false)
         }
         val caller = currentCoroutineContext()[Job]
-        return withContext(NonCancellable) { replaceDatabase(backup, pairs, caller, safetyBackup) }
+        return withContext(NonCancellable) { replaceDatabase(backup, pairs, caller, safetyBackup, progress, operation) }
     }
 
     /**
@@ -461,7 +530,9 @@ class ImportExportRepository(
         backup: BackupData,
         pairs: List<LanguagePairEntity>,
         caller: Job?,
-        safetyBackup: SafetyBackup
+        safetyBackup: SafetyBackup,
+        progress: (Phase) -> Unit,
+        operation: RecoveryOperation
     ): ImportResult {
         val observe = restoreObserver
         val notChanged = "Your current data was not changed."
@@ -482,8 +553,12 @@ class ImportExportRepository(
                     caller?.ensureActive() // honour cancellation only before the commit
                 }
                 step(RestoreStage.STARTED)
-                if (safetyBackup == SafetyBackup.CREATE) recovery = createRecoveryBackupInTransaction(RecoveryOperation.RESTORE)
+                if (safetyBackup == SafetyBackup.CREATE) {
+                    progress(Phase.SAVING_RECOVERY_BACKUP)
+                    recovery = createRecoveryBackupInTransaction(operation)
+                }
                 step(RestoreStage.RECOVERY_BACKUP)
+                progress(Phase.REPLACING)
                 clearAllTablesInCurrentTransaction()
                 step(RestoreStage.CLEARED)
                 db.languagePairDao().insertAll(pairs)
@@ -532,6 +607,7 @@ class ImportExportRepository(
         // Committed. From here on the restore is a success, whatever happens to the caller or the preference write.
         advanced?.let { DatasetGeneration.publish(it) }
         runCatching { observe?.invoke(RestoreStage.COMMITTED) }
+        progress(Phase.FINISHING)
         val preferencesDone = runCatching { settingsRepository.completeFullRestore(pairs.first().id) }.isSuccess
         val note = if (preferencesDone) "" else " Choose the restored workspace in Settings."
         return ImportResult(backup.cards.size, 0, "Restored ${backup.cards.size} card(s) from backup.$note", recoveryBackup = recovery)

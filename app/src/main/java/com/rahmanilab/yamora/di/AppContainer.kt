@@ -12,6 +12,7 @@ import com.rahmanilab.yamora.data.backup.AndroidFileSync
 import com.rahmanilab.yamora.data.backup.BundleRepository
 import com.rahmanilab.yamora.data.backup.CompactBackupJson
 import com.rahmanilab.yamora.data.backup.ImportExportRepository
+import com.rahmanilab.yamora.data.backup.RecoveryBackupRepository
 import com.rahmanilab.yamora.data.backup.RecoveryBackupStore
 import com.rahmanilab.yamora.data.local.YamoraDatabase
 import com.rahmanilab.yamora.data.practice.PracticeRepository
@@ -91,6 +92,10 @@ class AppContainer(context: Context) {
             json = CompactBackupJson,
             syncDirectory = AndroidFileSync::syncDirectory
         )
+    }
+
+    val recoveryBackupRepository: RecoveryBackupRepository by lazy {
+        RecoveryBackupRepository(recoveryBackupStore, importExportRepository, database)
     }
 
     val importExportRepository: ImportExportRepository by lazy {

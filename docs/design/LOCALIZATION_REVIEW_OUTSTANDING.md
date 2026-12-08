@@ -37,18 +37,18 @@ Persian (`fa`) for the same keys: `home_reading_desc` = خواندن متن و �
 | `ar` | Draft: native-speaker review outstanding |
 | `en` | Source language |
 
-## 4. B2.0.1 restore strings (drafts in every locale except `en`)
+## 4. B2.0.1 restore strings (drafts in every locale except `en`) — Persian awaiting approval
 
 Added with the atomic-restore hotfix: the confirmation shown before restoring a backup that contains no learning data.
 
-| Key | en |
-|---|---|
-| `settings_restore_empty_title` | Empty backup |
-| `settings_restore_empty_message` | This backup contains no decks, cards or reading books. Restoring it will permanently delete all your current decks, cards and learning history and leave the app empty. |
-| `settings_restore_empty_confirm` | Delete everything and restore |
+| Key | en | fa (draft) |
+|---|---|---|
+| `settings_restore_empty_title` | Empty backup | پشتیبان خالی |
+| `settings_restore_empty_message` | This backup contains no decks, cards or reading books. Restoring it will permanently delete all your current decks, cards and learning history and leave the app empty. | این پشتیبان هیچ دسته، کارت یا کتاب خواندنی ندارد. بازیابی آن همهٔ دسته‌ها، کارت‌ها و سابقهٔ یادگیری فعلی شما را برای همیشه حذف می‌کند و برنامه را خالی می‌گذارد. |
+| `settings_restore_empty_confirm` | Delete everything and restore | حذف همه و بازیابی |
 
-The other nine locales are in `values-*/strings.xml` and use each locale's existing term for "deck"; all need
-native-speaker review (Persian included).
+The other eight locales are in `values-*/strings.xml` and use each locale's existing term for "deck"; all need
+native-speaker review.
 
 ## 5. B2.0.2 concurrent-write safety strings (drafts in every locale except `en`)
 
@@ -56,5 +56,60 @@ native-speaker review (Persian included).
 |---|---|
 | `stale_write_rejected` | Your data was replaced by a restore, so this change was not saved. The screen now shows the restored data. |
 | `data_operation_busy` | Another data operation is still running. Try again when it has finished. |
+
+## 6. B2.0.2b recovery-backup strings (drafts in every locale except `en`) — Persian for review
+
+The Recovery backups screen (UI approved on the device on 2026-12-08; the strings below are still drafts), the safety-backup option, Undo and the operation stages (46 keys). Counts are written
+as "Label: number" so that no plural forms are needed in any locale. All nine translations are drafts awaiting
+native-speaker review; they use each locale's existing terms for "deck", "card", "review" and "backup".
+
+| Key | en | fa (draft) |
+|---|---|---|
+| `action_undo` | Undo | واگرد |
+| `recovery_title` | Recovery backups | پشتیبان‌های بازیابی |
+| `recovery_count` | Recovery backups: %1$d | پشتیبان‌های بازیابی: %1$d |
+| `recovery_storage_used` | Space used: %1$s | فضای استفاده‌شده: %1$s |
+| `recovery_storage_warning` | Recovery backups are using a lot of space (%1$s). Delete the ones you no longer need. | پشتیبان‌های بازیابی فضای زیادی گرفته‌اند (%1$s). آن‌هایی را که دیگر لازم ندارید حذف کنید. |
+| `recovery_device_only` | Recovery backups are kept only on this device, inside Yamora. Uninstalling Yamora or clearing its storage deletes them. Use Save a copy… to keep one somewhere else. | پشتیبان‌های بازیابی فقط روی همین دستگاه و درون Yamora نگه داشته می‌شوند. با حذف Yamora یا پاک کردن داده‌های آن، این پشتیبان‌ها هم حذف می‌شوند. برای نگه‌داشتن نسخه‌ای در جای دیگر از «ذخیرهٔ یک نسخه…» استفاده کنید. |
+| `recovery_coverage_title` | What a recovery backup contains | پشتیبان بازیابی چه چیزهایی دارد |
+| `recovery_coverage` | Included: workspaces, decks, cards, learning progress and review history, tags, linked cards and the reading library. Not included: settings, AI keys, the dictionary cache, card images, downloaded voices and translation models. | شامل: فضاهای کاری، دسته‌ها، کارت‌ها، پیشرفت یادگیری و سابقهٔ مرور، برچسب‌ها، کارت‌های پیوندی و کتابخانهٔ خواندن. شامل نمی‌شود: تنظیمات، کلیدهای هوش مصنوعی، حافظهٔ موقت دیکشنری، تصویرهای کارت، صداها و مدل‌های ترجمهٔ بارگیری‌شده. |
+| `recovery_empty` | One is made automatically before you restore or merge a backup, unless you turn it off. | پیش از بازیابی یا ادغام یک پشتیبان، اگر این گزینه را خاموش نکنید، به‌طور خودکار یکی ساخته می‌شود. |
+| `recovery_op_before_restore` | Before restore | پیش از بازیابی |
+| `recovery_op_before_merge` | Before merge | پیش از ادغام |
+| `recovery_op_before_recovery` | Before restoring a recovery backup | پیش از بازیابی یک پشتیبان بازیابی |
+| `recovery_contents` | Cards: %1$d · Decks: %2$d · Reviews: %3$d | %1$d کارت · %2$d دسته · %3$d مرور |
+| `recovery_contents_unknown` | Contents not available | محتوا در دسترس نیست |
+| `recovery_action_restore` | Restore | بازیابی |
+| `recovery_action_save_copy` | Save a copy… | ذخیرهٔ یک نسخه… |
+| `recovery_action_delete` | Delete | حذف |
+| `recovery_delete_title` | Delete this recovery backup? | این پشتیبان بازیابی حذف شود؟ |
+| `recovery_delete_message` | The recovery backup from %1$s (%2$s) will be removed from this device permanently. Your current data is not affected. | پشتیبان بازیابیِ %1$s (%2$s) برای همیشه از این دستگاه حذف می‌شود. داده‌های فعلی شما تغییری نمی‌کند. |
+| `recovery_deleted` | Recovery backup deleted. | پشتیبان بازیابی حذف شد. |
+| `recovery_delete_failed` | The recovery backup could not be deleted. | پشتیبان بازیابی حذف نشد. |
+| `recovery_copy_saved` | Copy saved. | نسخه ذخیره شد. |
+| `recovery_copy_failed` | The copy could not be saved. | نسخه ذخیره نشد. |
+| `recovery_restore_title` | Restore this recovery backup? | این پشتیبان بازیابی بازگردانده شود؟ |
+| `recovery_restore_message` | Your current data will be replaced by the data saved on %1$s. | داده‌های فعلی شما با داده‌های ذخیره‌شده در %1$s جایگزین می‌شود. |
+| `recovery_undo_title` | Undo? | واگرد شود؟ |
+| `recovery_undo_message` | Your data will go back to how it was on %1$s. | داده‌های شما به وضعیتِ %1$s برمی‌گردد. |
+| `recovery_reviews_since` | Reviews recorded since then: %1$d | مرورهای ثبت‌شده از آن زمان: %1$d |
+| `safety_option` | Back up current data first | ابتدا از داده‌های فعلی پشتیبان بگیر |
+| `safety_off_warning` | Without a recovery backup, your current data cannot be brought back if this turns out to be the wrong file. | بدون پشتیبان بازیابی، اگر فایل اشتباهی انتخاب شده باشد، داده‌های فعلی شما قابل بازگرداندن نیست. |
+| `restore_contains` | In this backup — Cards: %1$d · Decks: %2$d · Reviews: %3$d | این پشتیبان %1$d کارت، %2$d دسته و %3$d مرور دارد. |
+| `progress_checking` | Checking the file… | در حال بررسی فایل… |
+| `progress_saving` | Saving a recovery backup of your current data… | در حال ذخیرهٔ پشتیبان بازیابی از داده‌های فعلی… |
+| `progress_replacing` | Replacing your data… | در حال جایگزینی داده‌ها… |
+| `progress_merging` | Adding the backup’s data… | در حال افزودن داده‌های پشتیبان… |
+| `progress_finishing` | Finishing… | در حال پایان دادن… |
+| `progress_no_cancel` | This step can’t be cancelled. If anything fails, your data stays as it was. | این مرحله قابل لغو نیست. اگر مشکلی پیش بیاید، داده‌های شما دست‌نخورده می‌ماند. |
+| `operation_cancelled` | Cancelled. Your data was not changed. | لغو شد. داده‌های شما تغییری نکرد. |
+| `operation_completed_before_cancel` | The restore had already finished when it was cancelled. | بازیابی پیش از لغو به پایان رسیده بود. |
+| `recovery_empty_title` | No recovery backups yet | هنوز پشتیبان بازیابی‌ای نیست |
+| `recovery_storage_free` | Free space on this device: %1$s | فضای آزاد این دستگاه: %1$s |
+| `recovery_coverage_summary` | Your learning data only — not settings, AI keys or downloaded files. | فقط داده‌های یادگیری شما؛ نه تنظیمات، کلیدهای هوش مصنوعی یا فایل‌های بارگیری‌شده. |
+| `recovery_show_details` | Show details | نمایش جزئیات |
+| `recovery_hide_details` | Hide details | پنهان کردن جزئیات |
+| `recovery_more_options` | More options for the recovery backup from %1$s | گزینه‌های بیشتر برای پشتیبان بازیابیِ %1$s |
+| `recovery_replaces_all` | All learning data changed since then will be replaced: cards and decks added, edited or deleted, learning progress, review history and the reading library. | همهٔ داده‌های یادگیری که از آن زمان تغییر کرده‌اند جایگزین می‌شوند: کارت‌ها و دسته‌های افزوده، ویرایش یا حذف‌شده، پیشرفت یادگیری، سابقهٔ مرور و کتابخانهٔ خواندن. |
 
 Any new strings proposed by later phases are listed in their proposal documents and added here once implemented.
