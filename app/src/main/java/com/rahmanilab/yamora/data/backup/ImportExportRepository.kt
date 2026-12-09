@@ -317,6 +317,17 @@ class ImportExportRepository(
     internal var mergeObserver: (suspend (Int) -> Unit)? = null
 
     /**
+     * Test seam only: called inside the transaction of a restore or a merge **after its last cancellation checkpoint**.
+     * A cancellation arriving from here on can no longer roll the operation back. Always null in the app.
+     */
+    @VisibleForTesting
+    internal var pointOfNoReturnObserver: (suspend () -> Unit)? = null
+
+    /** Test seam only: called after a merge's transaction committed, before its result is returned. Always null in the app. */
+    @VisibleForTesting
+    internal var mergeCommittedObserver: (suspend () -> Unit)? = null
+
+    /**
      * Merges a full backup into the current data — **atomically**: every card, schedule, deck and reading chapter it adds
      * is written in one transaction, so a failure or cancellation part-way leaves the data exactly as it was (before
      * B2.0.2 a failure left a partial merge). Semantics are unchanged: cards go to decks of the same name in the active
@@ -400,6 +411,7 @@ class ImportExportRepository(
                 }
                 val chapters = mergeReading(backup)
                 caller?.ensureActive()
+                pointOfNoReturnObserver?.invoke()
                 MergeCounts(imported, skipped, chapters)
             }
         } catch (e: Exception) {
@@ -408,6 +420,7 @@ class ImportExportRepository(
             else "Merge failed (${e::class.java.simpleName}). Nothing was added; your current data was not changed."
             return ImportResult(0, 0, message, success = false, recoveryBackup = recovery)
         }
+        runCatching { mergeCommittedObserver?.invoke() }
         return ImportResult(
             counts.imported, counts.skipped,
             "Merged ${counts.imported} card(s); skipped ${counts.skipped} duplicate(s)." +
@@ -595,6 +608,7 @@ class ImportExportRepository(
                 // told only after the commit (publish).
                 advanced = DatasetGeneration.advance()
                 step(RestoreStage.READING_CHAPTERS)
+                pointOfNoReturnObserver?.invoke()
             }
             null
         } catch (e: Exception) {
