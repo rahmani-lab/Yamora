@@ -315,15 +315,46 @@ class RestoreSafetyTest {
         assertEquals(0, violations)
     }
 
-    /** A genuine database error part-way through (duplicate review-log ids) rolls back too. */
+    /**
+     * **A genuine database error part-way through the inserts rolls back too.** The database itself raises it: a trigger
+     * aborts the review-log insert. By then the transaction has already emptied every table and inserted the backup's
+     * workspaces, decks, cards, tags, links and schedules, and the test checks that state from inside the transaction.
+     * Afterwards every row of the original database is back.
+     *
+     * The error used to come from a repeated review-log id. Such a file is now refused before the database is touched
+     * (`BackupIdentityRefusalTest`), so it can no longer reach the inserts.
+     */
     @Test
     fun databaseErrorDuringInsertionRollsBack() = withOriginalDatabase {
+        val b = backup()
+        val log = b.reviewLogs.first().id
+        sql.execSQL("CREATE TRIGGER injected_failure BEFORE INSERT ON review_logs WHEN new.id = $log BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
+        fun ids(table: String): Set<Long> = sql.query("SELECT id FROM `$table`").use { c -> buildSet { while (c.moveToNext()) add(c.getLong(0)) } }
+        val originalCards = ids("cards")
         val before = snapshot()
-        val b = backup().let { it.copy(reviewLogs = it.reviewLogs + it.reviewLogs.first().copy(rating = 1)) }
+        val reached = mutableListOf<RestoreStage>()
+        var cardsInside: Set<Long>? = null
+        var decksInside: Set<Long>? = null
+        var logsInside = -1
+        repo.restoreObserver = { stage ->
+            reached += stage
+            // Inside the transaction, just before the review logs are inserted.
+            if (stage == RestoreStage.SCHEDULES) {
+                cardsInside = ids("cards")
+                decksInside = ids("decks")
+                logsInside = sql.query("SELECT COUNT(*) FROM review_logs").use { c -> c.moveToFirst(); c.getInt(0) }
+            }
+        }
         val result = restore(b.encoded())
         assertFalse(result.success)
         assertTrue(result.message, result.message.contains("SQLite"))
+        assertEquals("the failure is the review-log insert itself", RestoreStage.SCHEDULES, reached.last())
+        assertTrue("the original database had cards", originalCards.isNotEmpty() && originalCards != cardsInside)
+        assertEquals("inside the transaction the backup's cards had replaced the original ones", b.cards.map { it.id }.toSet(), cardsInside)
+        assertEquals("…and its decks", b.decks.map { it.id }.toSet(), decksInside)
+        assertEquals("…and every review log was deleted", 0, logsInside)
         assertNothingChanged(before, "database error")
+        assertEquals("the original cards are back", originalCards, ids("cards"))
     }
 
     // ---------------------------------------------------------------- cancellation around the commit

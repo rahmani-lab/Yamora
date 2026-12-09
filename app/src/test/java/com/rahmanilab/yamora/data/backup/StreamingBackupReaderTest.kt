@@ -100,7 +100,7 @@ class StreamingBackupReaderTest {
         val identical = full.copy(decks = full.decks + full.decks.first())
         val many = full.copy(decks = (1L..5L).flatMap { listOf(DeckEntity(id = it, name = "x", createdAt = 1), DeckEntity(id = it, name = "y", createdAt = 1)) })
         for (format in listOf(FullBackupJson, CompactBackupJson)) {
-            for ((backup, ids) in listOf(differing to "deck 2", identical to "deck 1", many to "deck 1, 2, 3, …")) {
+            for ((backup, ids) in listOf(differing to "deck 2", identical to "deck 1", many to "deck 1, deck 2, deck 3, …")) {
                 val text = format.encodeToString(BackupData.serializer(), backup)
                 assertSameAsCheck(text)
                 val reason = (stream(text) as FullBackupCheck.Invalid).reason
