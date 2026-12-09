@@ -225,6 +225,29 @@ and is not to be implemented until it has been scheduled.
   - UI placement;
   - the implementation phase.
 
+### 8.3 Future product-review items (recorded 2026-12-09; no change now)
+
+Two existing behaviours came up during B2.2 acceptance. They are recorded for a future product review and are **not**
+to be changed until a decision is recorded here. Both predate B2.2, and B2.2 left them unchanged.
+
+1. **Home counts versus study-deck exclusions.**
+   * **Today:** Home's *Due* and *New* count every deck of the active workspace, at every depth. They ignore the
+     Settings → *Study decks* exclusions. *Start review* (the global session) leaves excluded decks out.
+   * **Effect:** with exclusions, Home can show more cards than the session it starts holds.
+   * **Example:** Home shows *Due 19 / New 20*, and the session holds 13 + 16 cards.
+   * **Already documented in:** `HIERARCHICAL_DECKS_CONSULTATION.md`.
+   * **To decide:** whether Home should count what *Start review* would queue, or label its numbers as workspace
+     totals.
+2. **A merge always adds into the active workspace.**
+   * **Today:** merging a full backup puts every card into the deck of the same name in the **active** workspace,
+     whichever workspace it came from. Missing decks are created there at the top level, so the backup's hierarchy is
+     not recreated.
+   * Cards whose word and part of speech are already in that deck are skipped. Review history is not merged.
+   * **Effect:** merging a backup with several workspaces gathers them all into one.
+   * **To decide:**
+     * whether a merge should match workspaces (by languages and name) or ask for a target;
+     * whether it should recreate the deck hierarchy.
+
 ## 9. Risks and open decisions
 
 | Risk | Mitigation |
