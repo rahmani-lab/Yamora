@@ -480,6 +480,57 @@ and child-deck structures; both delete modes; deep and wide collections; old bac
 trips; all existing learning behaviour unchanged. No unrelated dependency upgrades; any test-only tooling change is
 narrowly scoped and explained.
 
+### 11.5 Owner requirements from B2.2 device testing (2026-12-09; mandatory)
+
+During physical-device testing of B2.2 (main `a044aa1`) the owner observed two things:
+1. Decks and lessons can be created, but no sub-deck inside a lesson.
+2. "Keep lessons" turns the lessons into top-level decks without asking where they should go.
+
+Both are the intended limits of today's two-level screen (B2.4/B2.5). They clarify the following requirements, which
+are **mandatory** for the final hierarchy.
+
+**R1 — Arbitrary depth.**
+* Every deck can have child decks, and every child can have its own. There is no fixed depth limit.
+* A user can create several children at any level.
+* Every deck may hold direct cards and child decks together (decision 1.2).
+* The same model applies in Language Learning and General Learning workspaces.
+* The soft 64-level advisory (decision 1.10) may stay, but it never prevents deeper nesting.
+
+**R2 — Move and re-parent.** Every deck, nested ones included, can:
+* move under another valid deck of its workspace;
+* move to the top level;
+* carry its whole subtree with it.
+
+Rules:
+* Deck and card ids, descendants, schedules, review history, tags and associated data are preserved.
+* Cycles, self-parenting and invalid destinations are refused.
+* A clear destination picker and an operation preview are provided.
+* Moving is available on its own, not only as part of a deletion (decision 1.5).
+
+**R3 — Deleting while preserving descendants: an explicit destination.** Promoting every child to the top level must
+not be the only option. The management UI lets the user choose one of:
+* move the preserved child subtrees under another valid deck;
+* promote them to independent top-level decks;
+* promote them to the deleted deck's parent, where it has one;
+* delete the whole subtree, after explicit confirmation.
+
+If the deleted deck holds direct cards, an explicit decision about them is required (decision 1.3: move them to a
+valid deck, or delete them explicitly). Nothing is silently deleted, relocated or discarded. Every change is atomic,
+validated in its transaction against fresh data, and protected against stale confirmations.
+
+*This revises decision 1.3 and §5.6 ("children re-parented to the deleted deck's parent").* That destination stays as
+one of the choices, no longer the only one.
+
+**R4 — Terminology.**
+* User-facing texts use one concept, **Deck / Sub-deck**, instead of "book" and "lesson" as if they were different
+  things.
+* "Book" also names Reading books, which are a different concept.
+* There is no separate database entity type for root and nested decks. There isn't one today: a top-level deck is a
+  deck whose `parentId` is null.
+
+The assessment of these requirements against the code, their effect on v10, and the recommended B2.3–B2.5 sequence
+are in `docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md` §7.
+
 ## Appendix A — Diagnostic evidence
 
 Source: `HierarchyDiagnosticsTest` on branch `experiment/diag-hierarchy` (never merged; no app code changed),
