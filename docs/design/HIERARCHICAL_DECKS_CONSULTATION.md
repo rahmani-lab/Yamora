@@ -480,6 +480,102 @@ and child-deck structures; both delete modes; deep and wide collections; old bac
 trips; all existing learning behaviour unchanged. No unrelated dependency upgrades; any test-only tooling change is
 narrowly scoped and explained.
 
+### 11.5 Owner requirements from B2.2 device testing (2026-12-09; mandatory; approved with the assessment)
+
+During physical-device testing of B2.2 (main `a044aa1`) the owner observed two things:
+1. Decks and lessons can be created, but no sub-deck inside a lesson.
+2. "Keep lessons" turns the lessons into top-level decks without asking where they should go.
+
+Both are the intended limits of today's two-level screen (B2.4/B2.5). They clarify the following requirements, which
+are **mandatory** for the final hierarchy.
+
+**R1 — Arbitrary depth.**
+* Every deck can have child decks, and every child can have its own. There is no fixed depth limit.
+* A user can create several children at any level.
+* Every deck may hold direct cards and child decks together (decision 1.2).
+* The same model applies in Language Learning and General Learning workspaces.
+* The soft 64-level advisory (decision 1.10) may stay, but it never prevents deeper nesting.
+
+**R2 — Move and re-parent.** Every deck, nested ones included, can:
+* move under another valid deck of its workspace;
+* move to the top level;
+* carry its whole subtree with it.
+
+Rules:
+* Moving any deck, nested ones included, preserves its **entire subtree** and its learning data: deck and card ids,
+  descendants, schedules, review history, tags and associated data.
+* Cycles, self-parenting and invalid destinations are refused. Destinations follow the R3 validation below.
+* A clear destination picker and an operation preview are provided.
+* A move uses the same preview and stale-confirmation protection as the transactional deletions: the preview is
+  recomputed and compared inside the write transaction, and a changed situation moves nothing.
+* Moving is available on its own, not only as part of a deletion (decision 1.5). **Moving to the top level is a normal,
+  independent operation.**
+
+**R3 — Deleting while preserving descendants: an explicit destination.**
+
+* **Interim:** B2.2's automatic promotion is acceptable for now, for compatibility with the current two-level
+  interface. "Keep lessons" sends the lessons to the deleted deck's parent, which for a top-level deck is the top
+  level.
+* **Final (B2.5 management UI):** preserving descendants **requires an explicit destination choice**. The choices are:
+  * move the preserved child subtrees under another valid deck;
+  * move them to the deleted deck's parent, when it has one;
+  * promote them to independent top-level decks;
+  * delete the entire subtree, after explicit confirmation.
+* No destination is chosen silently, and no destructive action is preselected. The confirmation stays unavailable
+  until every required choice has been made.
+* If the deleted deck holds direct cards, their destination, or their explicit deletion, is a **separate** decision
+  (decision 1.3).
+* Nothing is silently deleted, relocated or discarded.
+
+**Destination validation** applies to the children's destination, the direct cards' destination and a move's new
+parent. A destination must:
+* exist;
+* belong to the same workspace;
+* survive the operation;
+* not create a cycle;
+* not lie inside the subtree being deleted (the deleted deck and everything below it).
+
+**Preview and transaction:**
+* The operation preview includes the destination and every affected identity: the deleted, moved and re-parented
+  decks and the affected cards.
+* Every material detail is revalidated inside the write transaction. Every change is atomic and protected against
+  stale confirmations.
+
+**Names:** the approved sibling-name policy (decision 1.7) is unchanged.
+* A move or a re-parenting never silently renames, merges or discards decks because of a name conflict.
+* Legacy duplicate names stay accessible and are told apart by identity and path.
+
+*This revises decision 1.3 and §5.6 ("children re-parented to the deleted deck's parent").* That destination stays as
+one of the choices, no longer the default or the only one.
+
+**R4 — Terminology.**
+* User-facing texts use one concept, **Deck / Sub-deck**, instead of "book" and "lesson" as if they were different
+  things.
+* "Book" also names Reading books, which are a different concept.
+* There is no separate database entity type for root and nested decks. There isn't one today: a top-level deck is a
+  deck whose `parentId` is null.
+
+The assessment of these requirements against the code and their effect on v10 are in
+`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md` §7.
+
+**Approved implementation sequence (owner, 2026-12-09).** It refines §11.3.
+
+| Phase | Scope |
+|---|---|
+| **B2.3** | v9 → v10 migration; malformed-parent repair (decision 1.4); the `NO ACTION` parent foreign key; the required import and restore validation |
+| **B2.4** | Recursive hierarchy presentation; unified Deck / Sub-deck terminology |
+| **B2.5a** | Destination selection, previewed moves and the repository extensions (§7.2 there) |
+| **B2.5b** | The complete management UI: arbitrary-depth creation, moving, promotion and safe deletion |
+| **B2.6** | Hierarchical import and export enhancements |
+| **B2.7** | Final validation |
+
+Conditions:
+* B2.5a may be developed alongside B2.4 **after B2.3 is approved**, as long as each PR stays independently
+  reviewable.
+* **No additional schema columns** are authorised solely for these requirements.
+* The soft depth advisory stays, with no fixed depth limit.
+* B2.3 starts only after B2.2's physical-device acceptance and explicit authorisation.
+
 ## Appendix A — Diagnostic evidence
 
 Source: `HierarchyDiagnosticsTest` on branch `experiment/diag-hierarchy` (never merged; no app code changed),

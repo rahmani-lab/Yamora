@@ -320,3 +320,123 @@ written to the wrong dataset.
   files are B2.6, as is the import planner's recursion (HD-14, plan part) and HD-15.
 * An export reads its decks and its cards in two queries, not in one read transaction. This is unchanged from before
   B2.2. B2.2b establishes single-snapshot reads for counts.
+
+## 7. Assessment against the hierarchy requirements of 2026-12-09
+
+The owner's requirements R1–R4 (`HIERARCHICAL_DECKS_CONSULTATION.md` §11.5) were recorded after B2.2 device testing.
+This section maps them onto the code as it stands at main `a044aa1`. It is an assessment only: nothing here is
+implemented in B2.2, and nothing starts before B2.3 is authorised.
+
+Key: ✔ supported as is; ◐ partly (gap named); ✘ missing.
+
+### 7.1 Layer by layer
+
+| Requirement | Domain engine (B2.1) | Repository API (B2.2) | UI today |
+|---|---|---|---|
+| **R1** children under every deck, any depth, several per level | ✔ `DeckForest` at any depth, iterative, tested to 100,000 levels | ✔ `DeckRepository.createDeck(…, parentId)` accepts any parent of the same workspace (HD-07); subtree queries, counts, study and deletion work at any depth | ✘ two levels; "New lesson" only on top-level rows |
+| R1 direct cards **and** children in one deck | ✔ | ✔ `cards.deckId` may be any deck; `DeckScope.SUBTREE` and `DIRECT`; own and subtree counts | ◐ the card editor's deck picker is a flat list of names, so it reaches every deck, but same-named decks are ambiguous; "this deck only" is not offered |
+| R1 both workspace modes | ✔ mode-agnostic | ✔ mode-agnostic | ✔ same screen in both modes; only the empty-state text differs |
+| R1 soft 64-level advisory never blocks | ✔ `DepthAdvisory` only reports | ✔ nothing consults it | ✔ not shown |
+| **R2** move under another deck or to the top level, with the subtree | ✔ `checkMove`: unknown deck or parent, onto itself, into its own subtree, other workspace, unchanged; checked against stored links | ◐ `DeckOperations.moveDeck(deckId, newParentId?)` revalidates in the write transaction, is fenced, changes only `parentId` and keeps every identity. It executes at once: **no preview and no stale-confirmation protection** | ✘ not offered |
+| R2 destination picker | ◐ `isInSubtree` and `pathOf` give each candidate's validity and path, but there is no ready "valid destinations" list | ✘ no query for it | ✘ |
+| **R3** keep descendants, children to the **deleted deck's parent** | ✔ `parentOf` (top level when invalid) | ✔ `KEEP_DESCENDANTS` | ◐ "Keep lessons" (top-level books only, no own cards) |
+| R3 children to the **top level** | ✔ | ◐ only where the parent is the top level; **no explicit choice** | ✘ |
+| R3 children to **another deck** | ✔ the same checks as a move | ✘ **no destination parameter** | ✘ |
+| R3 delete the whole subtree | ✔ `subtreeOf` | ✔ `SUBTREE`, previewed | ◐ blocked while descendants are hidden (decision 2) |
+| R3 the deleted deck's direct cards: explicit decision | n/a | ✔ `DirectCards.MoveTo(deck)` / `Delete`; `NoneExpected` is refused when there are cards | ◐ keep-lessons is not offered for a book with own cards |
+| R3 atomic, fresh validation, stale protection | n/a | ✔ for deletions (preview equality, generation, `Stale`); ◐ for moves (validated but not previewed) | ✔ the stale message |
+| **R4** one Deck / Sub-deck concept; no entity type | ✔ a deck is a deck; root means `parentId == null` | ✔ | ✘ the texts say *book*, *lesson*, *Keep lessons*, *Study all* (Reading also has *books*) |
+
+### 7.2 What remains, by kind of work
+
+**Repository and domain work (no schema change).** I propose it as **B2.5a**, ahead of the management UI.
+* **R3: an explicit destination for preserved descendants.**
+  * Yes, the B2.2 operation needs one. Add `ChildDestination { DeletedDecksParent, TopLevel, Deck(id) }` to
+    `previewDeletionKeepingDescendants`.
+  * The parameter is **required, with no default**. Today's interim dialog passes `DeletedDecksParent` explicitly,
+    keeping B2.2's behaviour; the B2.5 UI passes whatever the user chose.
+  * The planner validates every destination (`Deck(id)`, and `DirectCards.MoveTo`). It must exist, belong to the same
+    workspace and survive the operation. It must not create a cycle, and must not lie inside the subtree being deleted
+    (the deleted deck or anything below it). A destination below one of the preserved children would make that child
+    its own descendant.
+  * The destination becomes part of the preview, so a destination that vanished or moved into the subtree meanwhile
+    makes the confirmation `Stale`. The preview already lists every affected identity: deleted decks and cards, moved
+    cards, and re-parented children with their old and new parents.
+  * `DirectCards` stays a separate, explicit choice: the cards and the children can go to different places.
+* **R2: previewed moves.**
+  * Add `previewMove(deckId, newParentId?)`, returning a `MovePreview`. It holds the deck, its subtree's deck ids,
+    the card count, the old and new parent and the generation.
+  * Add `move(preview)`, returning `Moved`, `Stale(fresh)` or `Refused(reason)`. It is recomputed and compared in the
+    write transaction, exactly like deletions.
+  * Moving to the top level (`newParentId = null`) is a normal move, previewed and protected the same way.
+  * The whole subtree moves with its root, and only the root's `parentId` changes.
+  * `moveDeck` stays as the primitive underneath.
+* **R2: valid destinations.**
+  * Add a domain helper that lists every deck of the workspace outside the moving deck's subtree, with its path,
+    using `isInSubtree` and `pathOf`. It is O(n).
+  * Add a repository read that builds it on one snapshot, used for both moves and R3's "another deck".
+* **R1 and decision 1.7: sibling names.** Add a check that a new or renamed deck's name is free among its siblings.
+  * It warns only, with no database constraint.
+  * A move or re-parenting into a parent that already has a child of that name never renames, merges or discards
+    either deck.
+  * Legacy duplicates stay accessible, told apart by identity and path.
+* **Stored-link edge cases.** Moves and keep-descendants check the *stored* links, so malformed v9 data (loops,
+  cross-workspace parents) is refused, as it is today. After B2.3's repair it cannot occur, so B2.5 builds on B2.3.
+
+**UI only** (on the repository above):
+* R1: the recursive tree with every level visible (B2.4), and "Add sub-deck" on every deck in both modes (B2.5).
+* R1: a path-labelled deck picker in the card editor and Quick Lookup (B2.5), and "Study this deck only" (B2.5).
+* R2: "Move to…" with a path-labelled, searchable picker that offers only valid destinations, a "Top level" entry,
+  and a preview such as "Move *X* with 3 sub-decks and 120 cards to *A › B*" (B2.5).
+* R3: one delete dialog with the four explicit choices, the direct-card decision when the deck has cards, and the
+  affected hierarchy and counts shown. It replaces B2.2c's interim blocks, which exist only because levels are hidden
+  (B2.5).
+* R4: the Deck / Sub-deck texts in all ten locales (drafts flagged for review), introduced with the recursive screen
+  (B2.4) and its actions (B2.5).
+
+### 7.3 Effect on the v9 → v10 migration (B2.3)
+
+**No new schema is required:**
+* any depth is the existing adjacency list (`decks.parentId`, already indexed);
+* "root" versus "nested" is derived, not stored (R4);
+* manual sibling ordering stays deferred (decision 1.9).
+
+The requirements **confirm** the planned foreign key and add tests for it:
+* `parentId` becomes a self-referencing key with **`NO ACTION`** (or `RESTRICT`).
+* Never **`CASCADE`**, which would silently delete a subtree; SQLite's trigger recursion also fails past 1,000
+  levels.
+* Never **`SET NULL`**, which would silently promote children to the top level, exactly what R3 forbids.
+* With `NO ACTION`, a deletion that forgot a child fails atomically instead of relocating it.
+* B2.2's order (move the cards, re-attach the children, then delete) already satisfies the key. B2.3 adds a test that
+  a violating delete rolls back.
+
+The repair rules of decision 1.4 are a prerequisite for R2 and R3 on real data:
+* missing parents go to the top level;
+* cross-workspace links are removed;
+* self-links are repaired;
+* loops are cut at their lowest id.
+
+After the repair, every stored link is valid. The management UI then needs no "older data" refusals, apart from
+safety checks.
+
+B2.3's restore and import validation must enforce the same invariants as create and move: the parent exists, is in the
+same workspace, and forms no loop. Those invariants are also what makes R1's any-depth creation safe to expose.
+
+### 7.4 Sequence (approved by the owner on 2026-12-09)
+
+| Step | Content | Notes |
+|---|---|---|
+| **B2.3** | v9 → v10 repair and self-FK (`NO ACTION`); minimum restore and import validation for the new invariants; a test that an FK violation rolls back a deletion | No R1–R4 UI; after device acceptance and explicit authorisation |
+| **B2.4** | Recursive Decks screen: every level visible, expansion, focused navigation, breadcrumbs, subtree counts, an own-cards indicator; Deck / Sub-deck terminology for what it shows | Read-only hierarchy plus Study. The B2.2c blocks stay until B2.5 |
+| **B2.5a** | Repository: `ChildDestination` (required), previewed and stale-protected moves (top level included), valid-destination listing, sibling-name check (§7.2) | No schema change; may be developed alongside B2.4 after B2.3 is approved |
+| **B2.5b** | Management UI: Add sub-deck at every level in both workspace modes; Move to… (top level included) with picker and preview; the delete dialog with the four choices, nothing preselected and confirmation disabled until every required choice is made, plus the separate direct-card decision; path-labelled pickers in the card editor and Quick Lookup; deck search | Exposes arbitrary-depth creation only now, as decision 11.3 requires |
+
+B2.6 (hierarchy-aware import and export) and B2.7 (final validation) are unchanged.
+
+Conditions of the approval:
+* B2.5a may be developed alongside B2.4 only after B2.3 is approved, in independently reviewable PRs.
+* No additional schema columns are authorised solely for R1–R4.
+* The soft depth advisory stays, with no fixed limit.
+* In the final UI, keeping descendants needs an explicit destination choice, with no silent or destructive
+  preselection (consultation §11.5, R3).
+

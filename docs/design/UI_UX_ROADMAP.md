@@ -85,11 +85,25 @@ UI; no temporary two-level UI. Phases, each a separate reviewed PR with a verifi
 | B2.1 | Iterative, cycle-safe tree domain engine | **done** (PR #45; `docs/engineering/TREE_DOMAIN_ENGINE.md`; pure Kotlin, wired in by B2.2) |
 | B2.2 | Subtree-aware repository operations (study, delete, move, validation; recursive CTEs) | **in progress** — B2.2a (PR #46: one hierarchy semantics in SQL and the engine, helper replacement) **done**; B2.2b (PR #47: subtree study scope and counts) **done**; HD-16 duplicate-deck-id fix (PR #48: full-backup readers refuse repeated deck ids) **done**; B2.2c (PR #50: previewed, revalidated, atomic deck deletions and moves; truthful Decks dialogs) **done**; full-backup identity validation (PR #51, HD-17: every table's repeated identities refused before any write; `docs/engineering/BACKUP_IDENTITY_VALIDATION.md`) **done**; restore/merge cancellation reporting fix (PR #52: a committed operation is never reported as cancelled; `docs/engineering/RESTORE_SAFETY.md` §7) **done**; physical-device acceptance next (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md`) |
 | B2.3 prep | Historical schema reconstruction (v1a, v1b, v2–v8, with provenance), historical backup-format fixtures, `persianMeaning` adapter; FK/transaction rebuild experiments | planned (`docs/engineering/HISTORICAL_DATABASE_VERSIONS.md`) |
-| B2.3 | v9 → v10 repair + self-FK migration; minimum import/restore validation | planned |
-| B2.4 | Recursive Modern Premium Decks UI (Calm List) | planned |
-| B2.5 | Management actions, deep navigation, breadcrumbs, path pickers, deck search | planned |
+| B2.3 | v9 → v10 repair + self-FK migration (`NO ACTION`; never `CASCADE` or `SET NULL`, confirmed by R3); minimum import/restore validation | planned; starts only after B2.2 device acceptance and explicit authorisation |
+| B2.4 | Recursive Modern Premium Decks UI (Calm List): every level visible; unified **Deck / Sub-deck** terminology (R4) | planned |
+| B2.5 | Management actions, deep navigation, breadcrumbs, path pickers, deck search. **B2.5a** (repository, no schema change): an explicit destination for preserved descendants, previewed and stale-protected moves, a valid-destination listing, a sibling-name check. **B2.5b** (UI): Add sub-deck at every level in both workspace modes (R1), Move to… (top level included) with picker and preview (R2), a delete dialog requiring an explicit destination choice among four, with no silent or destructive preselection, plus a separate direct-card decision (R3) | planned; sequence approved 2026-12-09 (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md` §7.4). B2.5a may be developed alongside B2.4 after B2.3 is approved; no new schema columns for R1–R4 |
 | B2.6 | Hierarchy-aware import/export, previews, resource safeguards | planned |
 | B2.7 | Integration, migration, performance and device validation | planned |
+
+**Mandatory hierarchy requirements R1–R4** (owner, 2026-12-09, from B2.2 device testing) are recorded in
+[`HIERARCHICAL_DECKS_CONSULTATION.md`](HIERARCHICAL_DECKS_CONSULTATION.md) §11.5:
+* R1 arbitrary depth, with cards and sub-decks in any deck, in both workspace modes;
+* R2 move and re-parent any deck with its subtree;
+* R3 deleting while keeping descendants, with an explicit destination;
+* R4 one Deck / Sub-deck concept.
+
+They are assessed against the code in
+[`HIERARCHY_REPOSITORY_OPERATIONS.md`](../engineering/HIERARCHY_REPOSITORY_OPERATIONS.md) §7. The requirements, the
+assessment and the B2.3 → B2.4 → B2.5a → B2.5b → B2.6 → B2.7 sequence were approved on 2026-12-09.
+
+B2.2 is not reopened for them. Its automatic promotion of kept lessons is acceptable in the interim, and B2.2's
+physical-device acceptance (target `a044aa1`) is still in progress.
 
 Every hierarchy and migration PR needs a green instrumented run on API 26 and API 36 on its final head (review rule).
 Decisions, semantics, dependent-entity impact and testing requirements: [`HIERARCHICAL_DECKS_CONSULTATION.md`](HIERARCHICAL_DECKS_CONSULTATION.md) §11.
