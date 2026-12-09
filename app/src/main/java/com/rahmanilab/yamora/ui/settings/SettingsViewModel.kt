@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -103,6 +104,7 @@ class SettingsViewModel(
                 readingIds.toSet()
             )
         }
+        .flowOn(Dispatchers.Default) // the tree is built off the main thread (B2.2)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StudyDecksTree(emptyList(), emptyList()))
 
     /** Switch a deck — and, when [ids] holds a whole subtree, all of its sub-decks — on or off. */

@@ -1,5 +1,7 @@
 package com.rahmanilab.yamora.data.backup
 
+import com.rahmanilab.yamora.domain.hierarchy.DeckForest
+import com.rahmanilab.yamora.domain.hierarchy.DeckRecord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -8,8 +10,8 @@ import org.junit.Test
 
 class BundleLogicTest {
 
-    private val refs = listOf(
-        DeckRef(1, null), DeckRef(2, 1), DeckRef(3, 1), DeckRef(4, 2), DeckRef(5, null)
+    private val refs = DeckForest.build(
+        listOf(DeckRecord(1, null, 1), DeckRecord(2, 1, 1), DeckRecord(3, 1, 1), DeckRecord(4, 2, 1), DeckRecord(5, null, 1))
     )
 
     private fun card(word: String, schedule: BundleSchedule? = null) =
@@ -47,8 +49,24 @@ class BundleLogicTest {
 
     @Test
     fun descendants_surviveCyclesInBadData() {
-        val cyclic = listOf(DeckRef(1, 2), DeckRef(2, 1))
+        val cyclic = DeckForest.build(listOf(DeckRecord(1, 2, 1), DeckRecord(2, 1, 1)))
         assertEquals(setOf(1L, 2L), descendantsOf(cyclic, setOf(1L)))
+        assertEquals("cut at the lowest id, as the hierarchy shows it", setOf(2L), descendantsOf(cyclic, setOf(2L)))
+    }
+
+    @Test
+    fun descendants_neverCrossAWorkspace() {
+        // Deck 11 (workspace 2) names deck 1 (workspace 1) as its parent: a malformed v9 link the view does not follow.
+        val mixed = DeckForest.build(listOf(DeckRecord(1, null, 1), DeckRecord(2, 1, 1), DeckRecord(11, 1, 2), DeckRecord(12, 11, 2)))
+        assertEquals(setOf(1L, 2L), descendantsOf(mixed, setOf(1L)))
+        assertEquals(setOf(11L, 12L), descendantsOf(mixed, setOf(11L)))
+    }
+
+    @Test
+    fun repeatedDeckIdsAreDetected() {
+        assertFalse(hasRepeatedDeckIds(bundle))
+        assertTrue(hasRepeatedDeckIds(bundle.copy(decks = bundle.decks + BundleDeck(11, null, "Another TPO1"))))
+        assertFalse(hasRepeatedDeckIds(SelectiveBundle()))
     }
 
     @Test

@@ -14,6 +14,8 @@ import com.rahmanilab.yamora.data.local.relation.CardWithDetails
 import com.rahmanilab.yamora.data.preferences.SettingsRepository
 import com.rahmanilab.yamora.data.repository.CardRepository
 import com.rahmanilab.yamora.data.repository.DeckRepository
+import com.rahmanilab.yamora.data.repository.forestOf
+import com.rahmanilab.yamora.data.repository.toDeckRecord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -60,7 +62,7 @@ class BundleRepository(
     ): SelectiveBundle {
         val readingDao = db.readingDao()
         val allDecks = db.deckDao().getAll()
-        val refs = allDecks.map { DeckRef(it.id, it.parentId) }
+        val forest = forestOf(allDecks) { it.toDeckRecord() }
 
         val books = bookIds.mapNotNull { readingDao.getBook(it) }
         val chaptersByBook = books.associate { it.id to readingDao.getChapters(it.id) }
@@ -68,14 +70,16 @@ class BundleRepository(
         val linkedRoots = books.flatMap { b ->
             listOfNotNull(b.deckId) + chaptersByBook[b.id].orEmpty().mapNotNull { it.deckId }
         }.toSet()
-        val wanted = descendantsOf(refs, deckIds) + linkedDeckSubtrees(refs, linkedRoots, includeLinkedDecks)
+        val wanted = descendantsOf(forest, deckIds) + linkedDeckSubtrees(forest, linkedRoots, includeLinkedDecks)
 
         val cardsByDeck = db.cardDao().getAllWithDetails().groupBy { it.card.deckId }
         val keptDecks = allDecks.filter { it.id in wanted }
         val bundleDecks = keptDecks.map { deck ->
             BundleDeck(
                 id = deck.id,
-                parentId = deck.parentId?.takeIf { it in wanted },
+                // The parent the hierarchy shows (B2.2): a malformed v9 link (self, missing, other workspace, the cut
+                // link of a loop) is never written into a bundle, so the file holds the tree the user saw.
+                parentId = forest.parentOf(deck.id)?.takeIf { it in wanted },
                 name = deck.name,
                 description = deck.description,
                 cards = cardsByDeck[deck.id].orEmpty().map { it.toBundleCard(includeProgress) }
@@ -140,13 +144,17 @@ class BundleRepository(
         if (root["format"]?.jsonPrimitive?.contentOrNull == SelectiveBundle.FORMAT) {
             val bundle = runCatching { json.decodeFromString(SelectiveBundle.serializer(), text) }.getOrNull()
                 ?: return BundleParse.Invalid
+            // A repeated deck id is refused, never silently resolved (B2.2): see hasRepeatedDeckIds.
+            if (hasRepeatedDeckIds(bundle)) return BundleParse.Invalid
             return BundleParse.Success(bundle, fromFullBackup = false)
         }
         // Full backup written by "Back up everything": same data, flat tables.
         val backup = runCatching { json.decodeFromString(BackupData.serializer(), text) }.getOrNull()
             ?.takeIf { it.decks.isNotEmpty() || it.cards.isNotEmpty() || it.readingBooks.isNotEmpty() }
             ?: return BundleParse.Invalid
-        return BundleParse.Success(backup.toBundle(), fromFullBackup = true)
+        val bundle = backup.toBundle()
+        if (hasRepeatedDeckIds(bundle)) return BundleParse.Invalid
+        return BundleParse.Success(bundle, fromFullBackup = true)
     }
 
     // ------------------------------------------------------------------ import
