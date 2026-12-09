@@ -32,17 +32,20 @@ import java.io.InputStream
  *
  * It checks exactly the relationships the database enforces with foreign keys (a card's deck, a schedule's / review
  * log's / tag link's / card link's card, a tag link's tag, a chapter's book), so it rejects only backups that the
- * restore could never insert — every backup that restored before still restores. Soft references that the database
- * does not enforce (a deck's parent, a deck's workspace, a reading book's or chapter's deck) are deliberately not
- * checked here. Messages hold counts only, never names or card contents.
+ * restore could never insert — every backup that restored before still restores — plus repeated deck ids (HD-16),
+ * which the REPLACE insert would otherwise resolve silently. Soft references that the database does not enforce (a
+ * deck's parent, a deck's workspace, a reading book's or chapter's deck) are deliberately not checked here. Messages
+ * hold counts only, never names or card contents.
  */
 fun BackupData.restoreProblems(): List<String> {
     val deckIds = decks.mapTo(HashSet()) { it.id }
+    val repeatedDecks = repeatedDeckIds()
     val cardIds = cards.mapTo(HashSet()) { it.id }
     val tagIds = tags.mapTo(HashSet()) { it.id }
     val bookIds = readingBooks.mapTo(HashSet()) { it.id }
     val problems = ArrayList<String>()
     fun check(count: Int, what: String) { if (count > 0) problems += "$count $what" }
+    check(repeatedDecks.size, "deck id(s) appear more than once")
     check(cards.count { it.deckId !in deckIds }, "card(s) refer to a deck that is not in the backup")
     check(schedules.count { it.cardId !in cardIds }, "schedule(s) refer to a card that is not in the backup")
     check(reviewLogs.count { it.cardId !in cardIds }, "review log(s) refer to a card that is not in the backup")
@@ -50,6 +53,31 @@ fun BackupData.restoreProblems(): List<String> {
     check(cardLinks.count { it.cardId !in cardIds || it.linkedCardId !in cardIds }, "card link(s) refer to a card that is not in the backup")
     check(readingChapters.count { it.bookId !in bookIds }, "reading chapter(s) refer to a book that is not in the backup")
     return problems
+}
+
+/**
+ * Deck ids this backup names more than once, ascending (HD-16). A deck is identified by its id, so restoring such a file
+ * would let one record silently replace the others (the insert is REPLACE) and merging it would pick one record's name
+ * for the cards of all of them. Only a damaged or hand-edited file can hold this: the database never does. The file is
+ * refused — never deduplicated.
+ */
+fun BackupData.repeatedDeckIds(): List<Long> {
+    val seen = HashSet<Long>(decks.size * 2)
+    val repeated = sortedSetOf<Long>()
+    for (deck in decks) if (!seen.add(deck.id)) repeated += deck.id
+    return repeated.toList()
+}
+
+/**
+ * Why both full-backup readers refuse a backup with repeated deck ids — so the confirmation preview, a restore, a merge
+ * and a recovery restore all refuse it the same way, before anything is written. Names up to three ids (no names or
+ * contents). Null when every deck id is unique.
+ */
+internal fun BackupData.repeatedDeckIdsReason(): String? {
+    val repeated = repeatedDeckIds().takeIf { it.isNotEmpty() } ?: return null
+    val examples = repeated.take(3).joinToString(", ") + if (repeated.size > 3) ", …" else ""
+    return "This backup is damaged: ${repeated.size} deck id(s) appear more than once (deck $examples), so some decks " +
+        "would silently replace others. Nothing can be restored or merged from it; use another backup."
 }
 
 /** The newest full-backup format this app writes and reads ([BackupData.version]). */
@@ -99,6 +127,7 @@ fun checkFullBackup(text: String, json: Json): FullBackupCheck {
     } catch (e: Exception) {
         return FullBackupCheck.Invalid("The backup file is damaged and cannot be read.")
     }
+    backup.repeatedDeckIdsReason()?.let { return FullBackupCheck.Invalid(it) }
     return FullBackupCheck.Valid(backup)
 }
 
@@ -192,5 +221,8 @@ fun readFullBackup(source: BackupSource, json: Json, sizeBytes: Long?): FullBack
         return FullBackupCheck.Invalid("This backup was made by a newer version of the app (format $version); update the app to restore it.")
     }
     if (version < 1) return FullBackupCheck.Invalid("This file is not a Yamora full backup (unknown format $version).")
-    return FullBackupCheck.Valid(strict.toBackupData(version))
+    val backup = strict.toBackupData(version)
+    // The same check, in the same place in the order, as checkFullBackup: both readers keep giving one verdict.
+    backup.repeatedDeckIdsReason()?.let { return FullBackupCheck.Invalid(it) }
+    return FullBackupCheck.Valid(backup)
 }

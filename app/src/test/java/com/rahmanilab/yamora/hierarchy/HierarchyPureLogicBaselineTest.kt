@@ -1,10 +1,15 @@
 package com.rahmanilab.yamora.hierarchy
 
 import com.rahmanilab.yamora.data.backup.BackupData
+import com.rahmanilab.yamora.data.backup.BackupSource
 import com.rahmanilab.yamora.data.backup.BundleDeck
+import com.rahmanilab.yamora.data.backup.FullBackupCheck
+import com.rahmanilab.yamora.data.backup.FullBackupJson
 import com.rahmanilab.yamora.data.backup.SelectiveBundle
+import com.rahmanilab.yamora.data.backup.checkFullBackup
 import com.rahmanilab.yamora.data.backup.descendantsOf
 import com.rahmanilab.yamora.data.backup.planDeckSteps
+import com.rahmanilab.yamora.data.backup.readFullBackup
 import com.rahmanilab.yamora.data.backup.restoreProblems
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.domain.hierarchy.DeckForest
@@ -147,16 +152,19 @@ class HierarchyPureLogicBaselineTest {
     }
 
     /**
-     * HD-16 (found in B2.2a; fix: B2.3 restore validation). A full backup that names one deck id twice (only a corrupted
-     * or hand-edited file can) passes the restore's pre-check, and the restore's REPLACE insert then keeps the last
-     * record without a word. (Selective import and a full backup opened through it are refused since B2.2a.) Target: the
-     * restore refuses such a file before touching the database.
+     * HD-16 (found in B2.2a; fixed before B2.2c). A full backup that names one deck id twice (only a corrupted or
+     * hand-edited file can) used to pass the restore's pre-check, and the restore's REPLACE insert then kept the last
+     * record without a word. Now the pre-check names it, and both full-backup readers refuse the file (so the preview,
+     * restore, merge and recovery restore do; device tests: `backup.RepeatedDeckIdBackupTest`).
      */
     @Test
-    fun hd16_restoreValidationAcceptsRepeatedDeckIds() {
+    fun hd16_repeatedDeckIdsAreRefused() {
         val backup = BackupData(
             decks = listOf(DeckEntity(id = 1, name = "First", createdAt = 0), DeckEntity(id = 1, name = "Second", createdAt = 0))
         )
-        assertEquals(emptyList<String>(), backup.restoreProblems())
+        assertEquals(listOf("1 deck id(s) appear more than once"), backup.restoreProblems())
+        val text = FullBackupJson.encodeToString(BackupData.serializer(), backup)
+        assertTrue(checkFullBackup(text, FullBackupJson) is FullBackupCheck.Invalid)
+        assertTrue(readFullBackup(BackupSource.of(text), FullBackupJson, null) is FullBackupCheck.Invalid)
     }
 }

@@ -98,10 +98,10 @@ During development, the same SQL was also checked with a desktop SQLite against 
 selective import. Such a file is now `BundleParse.Invalid`, with the existing "not a valid file" message. Before,
 the importer kept one record and silently dropped the others.
 
-**Recorded, not changed (HD-16, fix in B2.3).** A full **restore** of a backup that repeats a deck id passes the
-restore's pre-check, and its REPLACE insert keeps the last record without a word. Only a corrupted or hand-edited
-file can contain this. `hd16_restoreValidationAcceptsRepeatedDeckIds` reproduces it. The fix belongs to B2.3's
-restore validation.
+**HD-16 (found here; fixed in its own PR before B2.2c).** A full **restore** of a backup that repeated a deck id
+passed the restore's pre-check, and its REPLACE insert kept the last record without a word. Both full-backup readers
+and the pre-check now refuse such a file before anything is written, for the preview, restore, merge and recovery
+restore alike (`RESTORE_SAFETY.md` step 2).
 
 **Unchanged:** study queues, counts, deletion, creation, the Decks screen, Home, schema, backup formats and
 scheduling.
