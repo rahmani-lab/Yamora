@@ -237,7 +237,51 @@ told to check again. The book dialog gained an explicit **Cancel**. The full man
 destination picker for own cards and whole-subtree deletion with the affected hierarchy shown, belongs to B2.5. Five
 new strings, drafts in every locale except `en`, are listed in `docs/design/LOCALIZATION_REVIEW_OUTSTANDING.md` §7.
 
-### 5.5 Tests
+### 5.5 Internal preview versus what the dialog shows
+
+The **preview** (`DeckDeletionPreview`) is an internal, complete description of the operation. It holds:
+* every affected deck id with its stored parent link;
+* every deleted and moved card id;
+* the destination and the re-attachments;
+* the counts;
+* the dataset generation.
+
+It is what the operation is checked against and carried out from. It is **not** shown to the user as such.
+
+The **confirmation dialog** shows only a summary derived from the preview: the deck's name and the number of cards
+deleted (leaf deck), or the book's name and its number of lessons (book). It offers only the options whose whole
+effect is visible on today's screen. What the user confirms is therefore smaller than what the preview holds.
+
+The guarantee is that confirming carries out **exactly** the preview the dialog was built from, or nothing. A
+deletion whose affected decks could not all be shown, such as hidden sub-decks, is not offered at all. B2.5's
+management UI will present the affected hierarchy itself.
+
+### 5.6 Coordination with imports, merges and restores (verified)
+
+Deck operations wait for the database's write lock and revalidate, rather than refusing as "busy" (decision 3).
+
+| Guarantee | How it holds | Verified by |
+|---|---|---|
+| Waiting never blocks the main thread | `withTransaction` suspends the caller; the wait happens on Room's transaction thread | `DeckOperationsCoordinationTest.waitingForTheDatabaseNeverBlocksTheMainThread` |
+| The preview is one consistent snapshot | Previews read the decks and cards in one transaction | by construction (`previewSubtreeDeletion`, `previewDeletionKeepingDescendants`) |
+| Validation and mutation in the same write transaction; no time-of-check/time-of-use gap | `delete` and `moveDeck` recompute from fresh rows and mutate inside one `withTransaction` | `DeckOperationsTest` stale cases |
+| Dataset protection intact, and a queued operation never mutates a restored dataset | The dataset check (`checkCaller`) runs first in the transaction. The preview is stamped with the generation as seen **inside transactions** (`DatasetGeneration.inTransaction`, the fence) and compared the same way. A restore advances that number inside its own transaction, so a restore that committed in between is noticed even before it is published, and also without a screen session. Before this check, a sessionless deletion queued behind a restore of **identical** data could have run | `aDeletionQueuedBehindARestoreNeverTouchesTheRestoredData` (both with and without a session), `DatasetFenceTest` |
+| A merge that changes the affected identities invalidates a confirmation, also at an unchanged count | The preview compares card and deck identities. A merge only ever **adds** (it never replaces or removes), so "replaced at the same count" arises only together with another change, and both cases are caught | `aMergeThatChangesTheAffectedIdentitiesInvalidatesTheConfirmation` |
+| An unrelated merge does not invalidate a safe operation | A preview contains only the affected subtree; a merge does not change the dataset generation | `anUnrelatedMergeDoesNotInvalidateASafeDeletion` |
+| Destinations are revalidated before cards are moved, and a move's new parent is re-checked | Recomputed in the write transaction; a vanished destination is stale or rejected | `aDestinationThatDisappearsWhileTheOperationWaitsIsNeverUsed` |
+| Concurrent create, move, rename and delete keep the hierarchy intact | Each runs in one write transaction that validates against fresh rows. A rename keeps the stored parent. A child created under a book that is being deleted is either refused (missing parent) or makes the deletion stale | `concurrentRenameAndMoveKeepBothChanges`, `concurrentCreateAndDeleteNeverLeaveAnOrphan`, `concurrentMovesNeverCreateALoop` |
+| Cancellation before the first change: nothing happens | As in restore and merge: the caller's cancellation is checked on entry, after the wait, and immediately before the first change. The transaction itself runs `NonCancellable` | `aQueuedOperationCancelledBeforeItsTransactionBeginsNeverRuns` |
+| Cancellation after the point of no return is reported accurately | The transaction runs to its end and commits. The operation returns the true outcome (`Done`), not a cancellation | `anOperationCancelledAfterItsLastCheckpointCommitsAndReportsDone` |
+| A failing import, merge or restore leaves a waiting operation valid | The failed operation rolls back. The waiting one then sees the unchanged data and runs | `aMergeOrRestoreFailingWhileADeletionWaitsLeavesTheDeletionValid` |
+| No lock-order inversion or deadlock | A deck operation takes one lock only: the database's. It never takes the bulk-operation slot, and it holds nothing while waiting. Bulk operations take their slot, then the database | by construction; all coordination tests finish within their timeouts |
+| Safety backups and destructive imports keep their guarantees | Their code paths are unchanged (the recovery backup is still created inside the restore or merge transaction) | `RestoreSafetyTest`, `AtomicMergeTest`, `RecoveryBackupStoreTest`, `ProcessKillTest` (unchanged, passing) |
+
+**One conservative window.** A restore can fail at its very last step (or its commit can fail) after it has advanced
+the generation. That generation is rolled back just *after* the transaction ends. An operation that starts exactly in
+between sees the advanced number, and is reported stale or refused. That is spurious, but safe: nothing is ever
+written to the wrong dataset.
+
+### 5.7 Tests
 
 * **`DeckDeletionPlannerTest`** (JVM, 12 tests). It covers:
   * a leaf deck, and whole subtrees at depth 10,000;
@@ -261,6 +305,7 @@ new strings, drafts in every locale except `en`, are listed in `docs/design/LOCA
   * move validation, 25 rounds of concurrent opposite moves, and renames.
 * **`DecksDeletionSafeguardTest`** (instrumented, 7 tests): the real `DecksViewModel`'s dialogs for each row of the
   table in §5.4, and a stale confirmation.
+* **`DeckOperationsCoordinationTest`** (instrumented, 10 tests): the coordination guarantees of §5.6.
 * **Updated tests:**
   * `DatasetFenceTest`: previewed deletions and a move prepared before a restore are refused, and a preview confirmed
     after a restore without a session deletes nothing;

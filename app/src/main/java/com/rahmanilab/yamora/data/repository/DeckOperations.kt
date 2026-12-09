@@ -5,6 +5,11 @@ import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.YamoraDatabase
 import com.rahmanilab.yamora.domain.hierarchy.DeckForest
 import com.rahmanilab.yamora.domain.hierarchy.MoveCheck
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /** The outcome of confirming a [DeckDeletionPreview]. */
 sealed interface DeletionOutcome {
@@ -28,6 +33,16 @@ sealed interface DeletionOutcome {
  * Operations are serialised by the database's write lock; they are not bulk operations, so they do not take the
  * [com.rahmanilab.yamora.data.DataOperations] slot — a deletion that waited behind an import or a merge revalidates
  * against what that operation committed, and is reported [DeletionOutcome.Stale] if it changed anything relevant.
+ * Waiting suspends the caller (Room runs the transaction on its own thread): the main thread is never blocked. Each
+ * operation takes no lock but the database's, so it cannot deadlock with a bulk operation.
+ *
+ * **Datasets.** A preview is stamped with [DatasetGeneration.inTransaction] — the generation as seen inside its read
+ * transaction — and the write transaction compares it with the same value, so an operation queued behind a restore can
+ * never run on the restored data, with or without a screen session, even before the restore's generation is published.
+ *
+ * **Cancellation** (as for restore and merge): a caller cancelled before the write transaction has made a change —
+ * also while it waited for the database — gets a CancellationException and nothing happens. Once the first change is
+ * made the transaction runs to its end, so a committed operation is always reported as done.
  */
 class DeckOperations(private val db: YamoraDatabase) {
 
@@ -45,7 +60,7 @@ class DeckOperations(private val db: YamoraDatabase) {
 
     /** The preview of deleting [deckId] and its whole subtree, at any depth (read as one snapshot). */
     suspend fun previewSubtreeDeletion(deckId: Long): DeletionPlan = db.withTransaction {
-        planNow(deckId, DeletionKind.SUBTREE, DirectCards.NoneExpected, DatasetGeneration.current())
+        planNow(deckId, DeletionKind.SUBTREE, DirectCards.NoneExpected, DatasetGeneration.inTransaction())
     }
 
     /**
@@ -54,7 +69,33 @@ class DeckOperations(private val db: YamoraDatabase) {
      * [DirectCards.NoneExpected].
      */
     suspend fun previewDeletionKeepingDescendants(deckId: Long, directCards: DirectCards): DeletionPlan = db.withTransaction {
-        planNow(deckId, DeletionKind.KEEP_DESCENDANTS, directCards, DatasetGeneration.current())
+        planNow(deckId, DeletionKind.KEEP_DESCENDANTS, directCards, DatasetGeneration.inTransaction())
+    }
+
+    /**
+     * Runs [block] in one write transaction that ends exactly as reported: the caller's cancellation is honoured until
+     * [block] signals, by returning from `beforeChanges`, that it is about to make its first change; after that the
+     * transaction runs to its end (the caller learns the outcome at its next suspension point).
+     */
+    /**
+     * Test seam (as `ImportExportRepository.restoreObserver`): called inside the write transaction once the operation is
+     * past its last cancellation point, right before its first change.
+     */
+    internal var pointOfNoReturnObserver: (suspend () -> Unit)? = null
+
+    private suspend fun <T> writeTransaction(block: suspend (beforeChanges: suspend () -> Unit) -> T): T {
+        val caller = currentCoroutineContext()[Job]
+        caller?.ensureActive()
+        return withContext(NonCancellable) {
+            db.withTransaction {
+                DatasetGeneration.checkCaller()
+                caller?.ensureActive() // cancelled while waiting for the database: nothing happens
+                block {
+                    caller?.ensureActive()
+                    pointOfNoReturnObserver?.invoke()
+                }
+            }
+        }
     }
 
     /**
@@ -63,12 +104,12 @@ class DeckOperations(private val db: YamoraDatabase) {
      * otherwise [DeletionOutcome.Stale] and nothing is written. Afterwards no more decks may point at a missing parent
      * than before (checked before the commit; a violation rolls back).
      */
-    suspend fun delete(preview: DeckDeletionPreview): DeletionOutcome = db.withTransaction {
-        DatasetGeneration.checkCaller()
-        val fresh = planNow(preview.deckId, preview.kind, preview.directCards, DatasetGeneration.current())
-        if (fresh !is DeletionPlan.Ready || fresh.preview != preview) return@withTransaction DeletionOutcome.Stale(fresh)
+    suspend fun delete(preview: DeckDeletionPreview): DeletionOutcome = writeTransaction { beforeChanges ->
+        val fresh = planNow(preview.deckId, preview.kind, preview.directCards, DatasetGeneration.inTransaction())
+        if (fresh !is DeletionPlan.Ready || fresh.preview != preview) return@writeTransaction DeletionOutcome.Stale(fresh)
 
         val missingBefore = deckDao.countMissingParents()
+        beforeChanges() // the last point at which cancellation is honoured: nothing has been changed yet
         when (preview.kind) {
             DeletionKind.SUBTREE -> {
                 // Children before parents, each row once; cards, schedules, history and links cascade.
@@ -96,10 +137,12 @@ class DeckOperations(private val db: YamoraDatabase) {
      * workspace, never under a missing deck. Two moves racing to form a loop are serialised by the write lock, so the
      * second sees the first and is rejected. Not offered by the UI yet (B2.5).
      */
-    suspend fun moveDeck(deckId: Long, newParentId: Long?): MoveCheck = db.withTransaction {
-        DatasetGeneration.checkCaller()
+    suspend fun moveDeck(deckId: Long, newParentId: Long?): MoveCheck = writeTransaction { beforeChanges ->
         val check = DeckForest.build(deckDao.getAll().map { it.toDeckRecord() }).checkMove(deckId, newParentId)
-        if (check == MoveCheck.Allowed) check(deckDao.setParent(deckId, newParentId) == 1) { "deck $deckId vanished" }
+        if (check == MoveCheck.Allowed) {
+            beforeChanges()
+            check(deckDao.setParent(deckId, newParentId) == 1) { "deck $deckId vanished" }
+        }
         check
     }
 }
