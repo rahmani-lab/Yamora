@@ -51,8 +51,8 @@ silently. Main's required CI stays green throughout.
 | HD-10 | ~~`restoreBackupJson` wipes all tables **before** its insert transaction: a failing backup leaves an empty database~~ **Fixed in B2.0.1** | regression: `backup.RestoreSafetyTest` | **B2.0.1** | Atomic restore; on failure existing data untouched — see `RESTORE_SAFETY.md` |
 | HD-11 | A valid selective bundle creates depth > 2 that the Decks screen cannot show | `hd11_…` | B2.4 | Imported decks visible |
 | HD-12 | Card queries bind one SQL variable per deck id; large lists fail | `hd12_…` | B2.2 | Recursive-CTE subtree queries |
-| HD-13 | `buildDeckForest` drops decks on (and below) a parent cycle | `HierarchyPureLogicBaselineTest.hd13_…` | B2.1 | Every deck appears once; cycle cut |
-| HD-14 | Recursive helpers overflow the stack on very deep chains | `hd14_…` | B2.1 (tree), B2.6 (import plan) | Iterative, any depth |
+| HD-13 | `buildDeckForest` drops decks on (and below) a parent cycle | `HierarchyPureLogicBaselineTest.hd13_…` | B2.1 engine (done: `DeckForest`, `TREE_DOMAIN_ENGINE.md`); callers switch in B2.2 | Every deck appears once; cycle cut |
+| HD-14 | Recursive helpers overflow the stack on very deep chains | `hd14_…` | B2.1 engine (done: `DeckForest`); callers switch in B2.2; B2.6 (import plan) | Iterative, any depth |
 | HD-15 | The import plan keeps a self-reference for a self-parented deck (resolved to root by the importer) | `hd15_…` | B2.6 | Plan emits no self-reference |
 
 Also noted (not separately reproduced): `deleteDeckAndChildren` and `deleteDeckPromotingChildren` are several DAO calls
