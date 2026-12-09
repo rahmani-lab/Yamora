@@ -18,6 +18,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -25,7 +29,6 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rahmanilab.yamora.data.backup.ImportExportRepository.Phase
@@ -77,6 +80,9 @@ class RecoveryBackupScreenshots {
         sample(1, RecoveryOperation.MERGE, 1_794_989_700_000L, 11 * mb + 800_000, 36, 3_410, 47_015)
     )
 
+    /** The overflow menu's item: the one clickable node inside a popup ([onNode] fails if there is not exactly one). */
+    private val menuItem = hasClickAction() and hasAnyAncestor(isPopup())
+
     /** [open] runs after the scene is shown (e.g. opens a menu), [close] after the screenshot. */
     private class Scene(
         val name: String,
@@ -117,10 +123,18 @@ class RecoveryBackupScreenshots {
                 compose.onNodeWithTag("recovery-list").performScrollToKey(backups[0].fileName)
                 compose.waitForIdle()
                 compose.onNodeWithTag("recovery-more-" + backups[0].fileName).performClick()
+                compose.waitForIdle()
+                // The menu is open, with its one item, before the screenshot is taken.
+                compose.onNode(menuItem).assertIsDisplayed()
             },
             close = {
-                Espresso.pressBack()
+                // Closed by the menu's own item, through Compose's test input, which reaches the menu's popup directly
+                // (the harness's onDelete does nothing). Espresso's pressBack() first waits up to 10 s for the topmost
+                // window to have focus, and on API 36 the menu's popup window sometimes never got it
+                // (RootViewWithoutFocusException).
+                compose.onNode(menuItem).performClick()
                 compose.waitForIdle()
+                compose.onNode(isPopup()).assertDoesNotExist()
                 compose.onNodeWithTag("recovery-list").performScrollToIndex(0)
             }
         ),
