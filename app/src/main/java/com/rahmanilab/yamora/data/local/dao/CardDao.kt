@@ -102,37 +102,41 @@ interface CardDao {
     )
     suspend fun getNewCards(deckId: Long?, limit: Int, pairId: Long?): List<CardWithDetails>
 
-    /** Due cards across a set of decks (a parent deck plus its lessons). */
+    /**
+     * Due cards in [rootId]'s **subtree** — the deck and every deck below it, as the hierarchy shows it
+     * ([SUBTREE_CTE], B2.2b). No deck-id list is bound, so any number of sub-decks works (HD-12). Each card once: a
+     * card belongs to one deck and the subtree holds each deck once.
+     */
     @Transaction
     @Query(
-        """
+        SUBTREE_CTE + """
         SELECT c.* FROM cards c
         INNER JOIN card_schedule s ON s.cardId = c.id
         INNER JOIN decks d ON d.id = c.deckId
-        WHERE c.deckId IN (:deckIds)
+        WHERE c.deckId IN (SELECT id FROM sub)
           AND (:pairId IS NULL OR d.languagePairId = :pairId)
           AND s.state != 'NEW'
           AND s.dueAt <= :now
         ORDER BY s.dueAt ASC
         """
     )
-    suspend fun getDueCardsIn(now: Long, deckIds: List<Long>, pairId: Long?): List<CardWithDetails>
+    suspend fun getDueCardsInSubtree(now: Long, rootId: Long, pairId: Long?): List<CardWithDetails>
 
-    /** Brand-new cards across a set of decks (a parent deck plus its lessons), oldest first. */
+    /** Brand-new cards in [rootId]'s subtree (see [getDueCardsInSubtree]), oldest first, capped at [limit]. */
     @Transaction
     @Query(
-        """
+        SUBTREE_CTE + """
         SELECT c.* FROM cards c
         INNER JOIN card_schedule s ON s.cardId = c.id
         INNER JOIN decks d ON d.id = c.deckId
-        WHERE c.deckId IN (:deckIds)
+        WHERE c.deckId IN (SELECT id FROM sub)
           AND (:pairId IS NULL OR d.languagePairId = :pairId)
           AND s.state = 'NEW'
         ORDER BY c.createdAt ASC
         LIMIT :limit
         """
     )
-    suspend fun getNewCardsIn(deckIds: List<Long>, limit: Int, pairId: Long?): List<CardWithDetails>
+    suspend fun getNewCardsInSubtree(rootId: Long, limit: Int, pairId: Long?): List<CardWithDetails>
 
     /** Every card in a language pair, for pickers such as the card-link chooser. */
     @Query(
@@ -145,14 +149,18 @@ interface CardDao {
     )
     suspend fun getCardsForPair(pairId: Long): List<CardEntity>
 
-    /** Due cards across every deck except those the user excluded from global review. */
+    /**
+     * Due cards across every deck except those the user excluded from global review. The exclusions arrive as one
+     * text parameter, [excludedDeckIdList] (see [deckIdList]), not one bound variable per deck: any number of excluded
+     * decks works, also on API 26 where SQLite allows 999 variables (B2.2b).
+     */
     @Transaction
     @Query(
         """
         SELECT c.* FROM cards c
         INNER JOIN card_schedule s ON s.cardId = c.id
         INNER JOIN decks d ON d.id = c.deckId
-        WHERE c.deckId NOT IN (:excludedDeckIds)
+        WHERE instr(:excludedDeckIdList, ',' || c.deckId || ',') = 0
           AND (:pairId IS NULL OR d.languagePairId = :pairId)
           AND s.state != 'NEW'
           AND s.dueAt <= :now
@@ -161,18 +169,18 @@ interface CardDao {
     )
     suspend fun getDueCardsExcluding(
         now: Long,
-        excludedDeckIds: List<Long>,
+        excludedDeckIdList: String,
         pairId: Long?
     ): List<CardWithDetails>
 
-    /** New cards across every deck except those the user excluded from global review. */
+    /** New cards across every deck except those the user excluded from global review (see [getDueCardsExcluding]). */
     @Transaction
     @Query(
         """
         SELECT c.* FROM cards c
         INNER JOIN card_schedule s ON s.cardId = c.id
         INNER JOIN decks d ON d.id = c.deckId
-        WHERE c.deckId NOT IN (:excludedDeckIds)
+        WHERE instr(:excludedDeckIdList, ',' || c.deckId || ',') = 0
           AND (:pairId IS NULL OR d.languagePairId = :pairId)
           AND s.state = 'NEW'
         ORDER BY c.createdAt ASC
@@ -180,7 +188,7 @@ interface CardDao {
         """
     )
     suspend fun getNewCardsExcluding(
-        excludedDeckIds: List<Long>,
+        excludedDeckIdList: String,
         limit: Int,
         pairId: Long?
     ): List<CardWithDetails>

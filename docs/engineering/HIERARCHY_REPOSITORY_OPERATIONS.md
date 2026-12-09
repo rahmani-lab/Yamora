@@ -10,7 +10,7 @@ exposed in the UI.
 | PR | Contents | Defects |
 |---|---|---|
 | **B2.2a** (this document's §2–§4) | Domain-to-data mapping; snapshots built off the main thread; **one hierarchy semantics in SQL and in the engine** (the recursive subtree query); replacing the recursive helpers; export scope; refusing files that repeat a deck id | HD-13, HD-14 (tree part); new HD-16 recorded |
-| **B2.2b** | Study scope: the whole subtree by default, "this deck only" as an option. Queue queries move from deck-id lists to the recursive query. Subtree and direct counts from one grouped query, aggregated with `rollUp`. Progress from counts. Large exclusion lists | HD-02 (data part), HD-03, HD-12 |
+| **B2.2b** (§4) | Study scope: the whole subtree by default, "this deck only" as an option. Queue queries move from deck-id lists to the recursive query. Subtree and direct counts from one grouped query, aggregated with `rollUp`. Progress from counts. Large exclusion lists | HD-02 (data part), HD-03, HD-12 |
 | **B2.2c** | Create and move validation. Atomic subtree deletion, and deletion that keeps the sub-decks: both with a preview and with stale confirmations rejected. A rule for refusing destructive scopes on malformed data. Concurrency and rollback tests. A compatibility review of today's deletion dialogs before any change to their meaning | HD-04, HD-05, HD-06, HD-07 |
 
 The suggested boundaries are kept, with two adjustments:
@@ -106,7 +106,60 @@ restore alike (`RESTORE_SAFETY.md` step 2).
 **Unchanged:** study queues, counts, deletion, creation, the Decks screen, Home, schema, backup formats and
 scheduling.
 
-## 4. Limitations carried forward
+## 4. What B2.2b changes (study scope and counts)
+
+**Study scope** (`ReviewRepository.buildQueue(deckId, …, scope)`):
+* `DeckScope.SUBTREE` is the default. Studying a deck queues the deck and every deck below it, at any depth, as
+  the hierarchy shows it. This uses `getDueCardsInSubtree` / `getNewCardsInSubtree` (`… IN (SELECT id FROM sub)`
+  over `SUBTREE_CTE`), with no deck-id list (HD-03, HD-12).
+* `DeckScope.DIRECT` ("this deck only") queues the deck's own cards. It is available to callers; the UI does not
+  offer it yet.
+* A card belongs to one deck and the subtree holds each deck once, so no card is queued twice.
+* Due and new cards are read in **one transaction**, so the session is one consistent snapshot.
+* Unchanged:
+  * the global session;
+  * the daily new-card cap, which also caps a subtree session;
+  * "a specific deck is always studied even when excluded from global review", which now extends to the whole
+    subtree of the studied deck;
+  * ordering (due by due time, new by creation time);
+  * linked-card clustering;
+  * the schedulers and how an answer is recorded.
+
+**Global exclusions** are passed as one text parameter (`deckIdList`, tested with `instr`), not one bound variable
+per deck. Thousands of excluded decks now work on API 26, where SQLite allows 999 variables. Before this, a session
+with more than 999 excluded decks failed.
+
+**Counts.** A `DeckStats` row still holds a deck's **own** cards (`directCounts()`). `subtreeCounts(rows)`:
+* builds a forest from the **same rows** of the Decks screen's grouped query, so both come from one snapshot;
+* adds the counts up with `rollUp`, so each deck's counts are its whole subtree's (HD-02, data part).
+
+Each Decks row (book, lesson or single deck) shows its subtree counts: exactly what its Study button queues, before
+the daily cap. The rows themselves are unchanged: top-level decks and their direct sub-decks, with deeper levels in
+B2.4. Progress is the subtree's learned cards over its cards (`learnedFraction`): every card weighs the same, with
+no average of percentages. The definition of "learned" (state `REVIEW`) is unchanged.
+
+**Tests** (`SubtreeStudyScopeTest`, instrumented, API 26 and 36):
+* HD-02, HD-03 and HD-12 regression tests: a 40,000-deck subtree in one query; 2,500 excluded decks.
+* For every deck, on the v9 fixture (both workspaces) and on 60 generated malformed hierarchies:
+  * subtree counts equal the subtree session's due and new counts, with no card twice;
+  * the session holds exactly the subtree's due and new cards;
+  * direct counts equal the "this deck only" session's counts.
+
+  The generated cards include every schedule state, and cards without a schedule row.
+* The daily cap applies to a subtree session.
+* Exclusions apply to the global session only. A deck session includes excluded sub-decks, as a book always included
+  its excluded lessons.
+* Eligibility is unchanged:
+  * due = any state but NEW, and due now;
+  * new = NEW;
+  * cards without a schedule row, and cards not yet due, are never queued, but count in the total.
+
+The Decks screen's counts never applied the daily cap or the exclusions, and still don't. A row's due and new counts
+equal what its Study button queues before the daily cap.
+
+JVM tests (`DeckCountsTest`): depth, malformed links, weighted progress, and a 100,000-level chain.
+
+## 5. Limitations carried forward
 
 * `DeckNode` is a nested data class. Its generated `equals`/`hashCode`/`toString`, and the picker UIs that render it,
   still recurse once per level. The tree *helpers* are iterative; deep-tree UI is B2.4/B2.5.

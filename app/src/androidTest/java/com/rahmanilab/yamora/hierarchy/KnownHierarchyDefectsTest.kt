@@ -1,6 +1,5 @@
 package com.rahmanilab.yamora.hierarchy
 
-import android.database.sqlite.SQLiteException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rahmanilab.yamora.data.backup.BundleCard
 import com.rahmanilab.yamora.data.backup.BundleDeck
@@ -38,25 +37,7 @@ class KnownHierarchyDefectsTest {
         assertEquals(5, e.allDecks().size)
     }
 
-    /** HD-02 (fix: B2.1/B2.4). Target: L0 shows its whole subtree, total 25, due 10, new 10. */
-    @Test
-    fun hd02_ancestorCountsIncludeOnlyDirectChildren() = env { e ->
-        e.chain(5)
-        val g = e.decksScreen().single()
-        assertEquals("L0", g.parent.name)
-        assertEquals(10, g.totalCards)
-        assertEquals(4, g.dueCount)
-        assertEquals(4, g.newCount)
-    }
-
-    /** HD-03 (fix: B2.2). Target: studying L0 queues its whole subtree (10 due, 10 new); L1 queues 8 / 8. */
-    @Test
-    fun hd03_studyingADeckIncludesOnlyDirectChildren() = env { e ->
-        val ids = e.chain(5)
-        assertEquals(4 to 4, e.queue(ids[0]))
-        assertEquals(4 to 4, e.queue(ids[1]))
-        assertEquals(2 to 2, e.queue(ids[4]))
-    }
+    // HD-02 (data part) and HD-03 were fixed in B2.2b; their regression tests are in SubtreeStudyScopeTest.
 
     /** HD-04 (fix: B2.2). Target: deleting L0 "and its sub-decks" removes all five decks and all 25 cards, no orphans. */
     @Test
@@ -155,14 +136,6 @@ class KnownHierarchyDefectsTest {
         assertEquals(setOf("B1", "B2"), e.visibleOnDecksScreen())
     }
 
-    /**
-     * HD-12 (fix: B2.2). Card queries take deck ids as an `IN (…)` list of bound variables; a large enough list fails
-     * (SQLite's variable limit). Target: subtree queries use a recursive CTE and never bind one variable per deck.
-     */
-    @Test
-    fun hd12_cardQueriesFailForVeryLargeDeckIdLists() = env { e ->
-        val ids = (1L..40_000L).toList()
-        val failure = runCatching { runBlocking { e.db.cardDao().getDueCardsIn(e.now, ids, e.pair) } }.exceptionOrNull()
-        assertTrue("expected SQLite's too-many-variables error, got $failure", failure is SQLiteException)
-    }
+    // HD-12 was fixed in B2.2b (subtree queries use the recursive CTE; exclusions are one text parameter); regression
+    // tests: SubtreeStudyScopeTest.
 }

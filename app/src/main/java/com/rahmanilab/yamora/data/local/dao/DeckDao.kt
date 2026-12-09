@@ -47,10 +47,6 @@ interface DeckDao {
     @Query("SELECT * FROM decks WHERE parentId = :parentId ORDER BY createdAt DESC")
     suspend fun getChildren(parentId: Long): List<DeckEntity>
 
-    /** Ids of a parent deck's direct children, for building a combined study queue. */
-    @Query("SELECT id FROM decks WHERE parentId = :parentId")
-    suspend fun childDeckIds(parentId: Long): List<Long>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(decks: List<DeckEntity>)
 
