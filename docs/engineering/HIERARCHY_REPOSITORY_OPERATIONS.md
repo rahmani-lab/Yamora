@@ -147,6 +147,15 @@ no average of percentages. The definition of "learned" (state `REVIEW`) is uncha
 
   The generated cards include every schedule state, and cards without a schedule row.
 * The daily cap applies to a subtree session.
+* Exclusions apply to the global session only. A deck session includes excluded sub-decks, as a book always included
+  its excluded lessons.
+* Eligibility is unchanged:
+  * due = any state but NEW, and due now;
+  * new = NEW;
+  * cards without a schedule row, and cards not yet due, are never queued, but count in the total.
+
+The Decks screen's counts never applied the daily cap or the exclusions, and still don't. A row's due and new counts
+equal what its Study button queues before the daily cap.
 
 JVM tests (`DeckCountsTest`): depth, malformed links, weighted progress, and a 100,000-level chain.
 

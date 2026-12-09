@@ -170,6 +170,48 @@ class SubtreeStudyScopeTest {
         }
     }
 
+    /**
+     * Exclusions keep their meaning: they apply to the global session only. Studying a deck includes its whole subtree,
+     * excluded sub-decks too — as studying a book always included its excluded lessons before B2.2.
+     */
+    @Test
+    fun exclusionsApplyToTheGlobalSessionOnly() = isolated { e, s ->
+        val ids = e.chain(3)
+        runBlocking { s.repository.setDecksIncludedInGlobal(listOf(ids[1]), included = false) }
+        val global = e.queueOf(null)
+        assertEquals("global: L1 sits out", 4 to 4, global.dueCount to global.newCount)
+        assertTrue(global.cards.none { it.card.deckId == ids[1] })
+        val book = e.queueOf(ids[0])
+        assertEquals("studying L0 includes its excluded sub-deck L1", 6 to 6, book.dueCount to book.newCount)
+        val excludedItself = e.queueOf(ids[1])
+        assertEquals("studying the excluded deck itself", 4 to 4, excludedItself.dueCount to excludedItself.newCount)
+    }
+
+    /**
+     * Eligibility is unchanged: due = reviewed (any state but NEW) and due now; new = NEW; a card without a schedule row
+     * or not yet due is never queued — in a subtree session exactly as in a single-deck one.
+     */
+    @Test
+    fun schedulingEligibilityIsUnchangedInASubtreeSession() = isolated { e, _ ->
+        val top = e.deck("Top")
+        val below = e.deck("Below", top)
+        val ids = runBlocking {
+            val dao = e.db.cardDao()
+            val sd = e.db.cardScheduleDao()
+            fun card(deck: Long, w: String) = CardEntity(deckId = deck, word = w, meaning = "m", createdAt = e.now, updatedAt = e.now)
+            val unscheduled = dao.insert(card(below, "unscheduled"))
+            val future = dao.insert(card(below, "future")).also { sd.upsert(CardScheduleEntity(cardId = it, state = "REVIEW", dueAt = e.now + 86_400_000L, repetitions = 1, intervalDays = 1)) }
+            val learning = dao.insert(card(below, "learning")).also { sd.upsert(CardScheduleEntity(cardId = it, state = "LEARNING", dueAt = e.now - 60_000)) }
+            val fresh = dao.insert(card(top, "new")).also { sd.upsert(CardScheduleEntity(cardId = it, state = "NEW", dueAt = e.now + 86_400_000L)) }
+            listOf(unscheduled, future, learning, fresh)
+        }
+        val q = e.queueOf(top)
+        assertEquals(setOf(ids[2], ids[3]), q.cards.map { it.card.id }.toSet())
+        assertEquals(1 to 1, q.dueCount to q.newCount)
+        val (subtree, _) = e.screenCounts(e.pair)
+        assertEquals(DeckCounts(total = 4, newCount = 1, dueCount = 1, learnedCount = 1), subtree[top])
+    }
+
     /** The daily new-card cap still applies to a subtree session, and takes the subtree's new cards only. */
     @Test
     fun theDailyNewCardCapAppliesToASubtreeSession() = isolated { e, s ->
