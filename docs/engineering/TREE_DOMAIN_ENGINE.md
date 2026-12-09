@@ -207,8 +207,22 @@ The build of the wide tree is its largest cost, because sorting the children is 
 costs grow linearly. Neither depth nor loops change the asymptotic cost. Real collections are in the thousands of
 decks, where everything above takes well under a millisecond to a few milliseconds.
 
-**ART** (CI emulators, API 26 and API 36): the `YamoraTestMetrics` figures from `DeckForestOnDeviceTest` are in the
-PR description.
+**ART** (CI x86_64 emulators, `DeckForestOnDeviceTest`, one run on the first head of PR #45, 256 KB thread stack;
+emulator figures, indicative only):
+
+| Scenario | API 26 | API 36 |
+|---|---|---|
+| Deep chain of 100,000: build | 76 ms | 66 ms |
+| Deep chain of 100,000: subtree totals | 36 ms | 52 ms |
+| Deep chain of 100,000: path of the deepest deck | 33 ms | 77 ms |
+| Wide tree of 100,000 children: build | 99 ms | 132 ms |
+| Wide tree of 100,000 children: subtree totals | 27 ms | 29 ms |
+| Realistic collection of 2,000 decks: build | 2 ms | 2 ms |
+| Realistic collection of 2,000 decks: subtree totals | 1 ms | 1 ms |
+| One loop of 100,000 decks: build | 38 ms | 29 ms |
+
+No stack overflow at any depth on either API level. A realistic collection is built and totalled in about 3 ms, so
+a rebuild per database emission (§7) is affordable.
 
 ## 7. B2.2 integration plan
 
@@ -218,8 +232,8 @@ B2.2 (subtree-aware repository operations) adopts the engine as follows. Each st
    the data layer, so the engine stays free of persistence types.
 2. **Snapshots.** Repositories build a forest off the main thread (`Dispatchers.Default`) from `deckDao.getAll()`
    for one-off operations, or from the existing deck `Flow`s for observing screens. A forest is immutable, so it can
-   be shared and rebuilt on each emission. For realistic collections a rebuild costs about a millisecond (the
-   2,000-deck figure on ART is in the PR).
+   be shared and rebuilt on each emission. For realistic collections a rebuild costs a few milliseconds (2 ms for
+   2,000 decks on the CI emulators, §6).
 3. **Revalidate inside the write.** A forest is a snapshot. Every mutation must rebuild, or re-check, from rows
    read **inside** its write transaction under `DataOperations`. This includes move, delete-with-subtree,
    delete-keeping-sub-decks and create-under-parent. A stale snapshot then cannot authorise a move that became a
