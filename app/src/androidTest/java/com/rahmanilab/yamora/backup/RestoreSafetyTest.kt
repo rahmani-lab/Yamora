@@ -359,11 +359,14 @@ class RestoreSafetyTest {
         assertNothingChanged(before, "cancelled before commit")
     }
 
-    /** After the commit, cancellation changes nothing: the restore completes, preferences included, and never reports a failure. */
+    /**
+     * After the commit, cancellation changes nothing. The restore completes, preferences included, and its result reaches
+     * the cancelled caller as a success: never a failure, and never a cancellation (`BulkOperationCancellationTest`).
+     */
     @Test
     fun cancellationAfterTheCommitStillCompletesTheRestore() = withOriginalDatabase {
         val (_, result) = restoreCancelledAt(RestoreStage.COMMITTED)
-        assertTrue("a committed restore is never reported as failed: $result", result == null || result.success)
+        assertTrue("a committed restore returns its success to the cancelled caller: $result", result != null && result.success)
         assertRestored("cancelled after commit")
         assertEquals(restoredPair, activePair())
         assertFalse(restorePending())

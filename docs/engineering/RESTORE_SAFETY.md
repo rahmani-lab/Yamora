@@ -32,7 +32,8 @@ hierarchy semantics, no backup-format change.
    (after each stage); any failure or cancellation there rolls everything back and the exclusions become valid again.
    *Why:* Room resumes a `withTransaction` caller through a cancellable continuation, so a cancellation arriving while
    the commit runs could report "cancelled" for a restore that **did** commit, skipping the preference step. Now the
-   transaction always finishes before the caller is resumed, and its result is known exactly.
+   transaction always finishes before the caller is resumed, and its result is known exactly. Since PR #52 that result
+   also **reaches** a caller cancelled meanwhile (`runToCompletion`, §7).
 6. **After the commit** — always a success. One atomic preference write drops the old exclusions, switches to the
    restored workspace and clears the marker. If that write fails, the result is still a success ("Choose the restored
    workspace in Settings"); the marker keeps the old exclusions ignored, and the next launch finishes the step.
@@ -104,7 +105,7 @@ marker.
 | v9 FK consistency of the clearing strategy | `tableClearingIsConsistentWithTheV9ForeignKeys` |
 | Real SQLite error during insertion | `databaseErrorDuringInsertionRollsBack` |
 | Cancellation during the inserts / immediately before the commit | `cancellationDuringTheInsertsRollsBack`, `cancellationImmediatelyBeforeTheCommitRollsBack` |
-| Cancellation after the commit: completes, never reported as failed | `cancellationAfterTheCommitStillCompletesTheRestore` |
+| Cancellation after the commit: completes, and returns its success to the cancelled caller | `cancellationAfterTheCommitStillCompletesTheRestore` |
 | Preference write fails after the commit; next launch recovers a valid workspace | `preferenceFailureAfterTheCommitIsReportedAsSuccessAndRecoveredAtTheNextLaunch` |
 | Launch repairs a missing active workspace | `launchMovesAnInvalidActiveWorkspaceToAnExistingOne` |
 | Merge and selective import keep exclusions | `mergeAndSelectiveImportKeepTheExclusions` |
@@ -120,3 +121,55 @@ Not directly testable: a failure inside SQLite's own commit (atomic by design; i
 Three new strings in all ten locales (`settings_restore_empty_title / _message / _confirm`); translations other than
 English are drafts recorded in `docs/design/LOCALIZATION_REVIEW_OUTSTANDING.md`. The repository's result messages
 remain English, as before.
+
+## 7. Cancellation of restore, merge and recovery restore (B2.2 investigation, PR #52)
+
+**Defect, confirmed and fixed.** A restore, merge or recovery restore that had **committed** could reach its caller as
+*cancelled*. The screens then showed "Cancelled. Your data was not changed." for a merge that had been applied, and
+lost the Undo offer of a committed restore.
+
+The cause:
+* Each operation ran as `withContext(NonCancellable) { … db.withTransaction { … } … }`.
+* Room runs the transaction in a coroutine that is a **child** of that scope (`runBlocking` inherits the caller's Job).
+* When the operation's last step returned while that child was still finishing, kotlinx.coroutines completed the scope
+  through a *cancellable* resumption.
+* A caller cancelled by then received a `CancellationException` instead of the result.
+
+The data, the published generation and the preferences were always correct; only the reported outcome was wrong.
+
+Exposure:
+* A **merge** has nothing to do after its commit, so it was exposed every time its caller was cancelled after the last
+  checkpoint.
+* A **restore** was usually shielded by its post-commit preference write, but not guaranteed.
+* In the app, only a cancellation of the screen's scope reaches that point: its ViewModel cleared while an operation
+  runs. The Cancel button is offered only before any data changes.
+
+**Evidence.** The current code ran against `BulkOperationCancellationTest` (commit `c61d59f`, CI on API 26 and API 36):
+* Natural timing (the caller cancelled after the last checkpoint): **17 of 30** committed merges on API 26 and **9 of
+  30** on API 36 were reported as cancelled. Restores lost 0 of 10.
+* Deterministic timing (a child of the scope still finishing): every committed merge, restore and recovery restore was
+  reported as cancelled.
+* The screens' runner showed "Cancelled. Your data was not changed." for a committed merge, and no Undo for a committed
+  restore.
+
+**Fix** (minimal, the pattern PR #50 uses for deck operations). `runToCompletion` runs the operation non-cancellably and
+keeps its outcome. If the scope's return is turned into a cancellation, it returns that outcome anyway. A cancellation
+the operation itself ends with, at a checkpoint after rolling back, still reaches the caller. Nothing else changes: the
+checkpoints, the transaction, the recovery backup, the fence and the post-commit steps.
+
+| Cancelled… | Outcome for the caller | Data, preferences, recovery backup | Test |
+|---|---|---|---|
+| while the file is checked (before the transaction) | cancelled | unchanged; no recovery backup | `cancelledWhileTheFileIsCheckedNothingRuns` |
+| during the transaction | cancelled | rolled back; the recovery backup taken first stays listed, with its checksum matching and the data from before | `a…CancelledDuringItsTransaction…` (restore, merge, recovery restore) |
+| after the commit, before the result reaches the caller | **the result: a success, with Undo** | committed; preferences finished; generation published and equal to the fence | `aCommitted…IsNeverReportedAsCancelled`, `aCommitted…IsReturnedToItsCancelledCaller` (30 merges, 10 restores) |
+| during the post-commit preference write | the result: a success | the restored workspace is active, old exclusions dropped, no restore pending | `aRestoreCancelledWhileItsPreferencesAreWrittenStillFinishesThem` |
+
+Also covered:
+* Work prepared before a restore that committed under cancellation can't change the restored data: a stale rename is
+  refused, and a stale deletion preview is stale (`workPreparedBefore…`).
+* The screens' runner reports a committed merge or restore as done and offers Undo (`theScreensReport…`). A
+  cancellation before the commit still reads "Cancelled. Your data was not changed."
+
+The runner's earlier fallback ("The restore had already finished when it was cancelled.", based on the dataset
+generation) is kept as defence in depth.
+

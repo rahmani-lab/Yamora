@@ -350,7 +350,7 @@ class ImportExportRepository(
             return ImportResult(0, 0, "The merge did not run: recovery backups are not available. Your current data was not changed.", success = false)
         }
         val caller = currentCoroutineContext()[Job]
-        return withContext(NonCancellable) { mergeAtomically(backup, safetyBackup, caller, progress) }
+        return runToCompletion { mergeAtomically(backup, safetyBackup, caller, progress) }
     }
 
     private class MergeCounts(val imported: Int, val skipped: Int, val chapters: Int)
@@ -460,6 +460,28 @@ class ImportExportRepository(
         return added
     }
 
+    /**
+     * Runs [block] (a restore or a merge, which checks its caller's cancellation only at its own checkpoints) to its end
+     * without cancellation. Its outcome is returned **even if the caller was cancelled meanwhile**: a committed
+     * operation is never reported as cancelled.
+     *
+     * `withContext(NonCancellable)` alone does not ensure that. Room runs a transaction in a coroutine that is a child of
+     * this scope. When [block] returns while that child is still finishing, the scope hands its result back through a
+     * *cancellable* resumption, and a caller cancelled by then would receive a CancellationException instead, although
+     * the transaction committed.
+     *
+     * A cancellation that [block] itself ends with (at a checkpoint, after rolling back) still reaches the caller.
+     */
+    private suspend fun <T> runToCompletion(block: suspend () -> T): T {
+        var outcome: Result<T>? = null
+        try {
+            withContext(NonCancellable) { outcome = runCatching { block() } }
+        } catch (e: CancellationException) {
+            if (outcome == null) throw e
+        }
+        return outcome!!.getOrThrow()
+    }
+
     /** A point in [restoreBackupJson], reported to [restoreObserver]. */
     enum class RestoreStage {
         /** Inside the transaction, before anything is deleted. */
@@ -540,7 +562,7 @@ class ImportExportRepository(
             return ImportResult(0, 0, "The restore did not run: recovery backups are not available. Your current data was not changed.", success = false)
         }
         val caller = currentCoroutineContext()[Job]
-        return withContext(NonCancellable) { replaceDatabase(backup, pairs, caller, safetyBackup, progress, operation) }
+        return runToCompletion { replaceDatabase(backup, pairs, caller, safetyBackup, progress, operation) }
     }
 
     /**
