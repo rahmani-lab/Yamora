@@ -21,7 +21,9 @@ import com.rahmanilab.yamora.domain.scheduler.Sm2Scheduler
 import com.rahmanilab.yamora.ui.decks.DeckGroup
 import com.rahmanilab.yamora.ui.decks.DecksViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -107,7 +109,7 @@ class HierarchyTestEnv(
         try {
             withTimeoutOrNull(10_000) { vm.groups.first { it.isNotEmpty() } } ?: emptyList()
         } finally {
-            vm.viewModelScope.cancel() // so it never queries the database after the test has closed it
+            vm.stopAndWait()
         }
     }
 
@@ -127,4 +129,13 @@ class HierarchyTestEnv(
     fun integrity(): HierarchyIntegrityProbe.Report = HierarchyIntegrityProbe.inspect(db.openHelper.readableDatabase)
 
     override fun close() = db.close()
+}
+
+/**
+ * Cancels this view model's coroutines **and waits until they have finished**, so none of them (e.g. Room's flow clean-up,
+ * which runs after cancellation on the flow's dispatcher) touches a database the test is about to close. A bare
+ * `cancel()` returns at once and leaves that clean-up racing the close. Not to be called on the main thread.
+ */
+internal fun androidx.lifecycle.ViewModel.stopAndWait() = runBlocking {
+    withTimeout(10_000) { viewModelScope.coroutineContext.job.cancelAndJoin() }
 }

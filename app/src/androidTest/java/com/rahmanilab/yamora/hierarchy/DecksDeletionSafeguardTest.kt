@@ -1,6 +1,5 @@
 package com.rahmanilab.yamora.hierarchy
 
-import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rahmanilab.yamora.data.local.entity.CardEntity
@@ -11,7 +10,6 @@ import com.rahmanilab.yamora.ui.decks.DecksViewModel
 import com.rahmanilab.yamora.ui.decks.DeletionBlock
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -34,7 +32,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DecksDeletionSafeguardTest {
 
-    /** The view models are cancelled before the database closes. */
+    /** The view models are stopped, and their work has finished, before the database closes. */
     private fun env(block: (HierarchyTestEnv) -> Unit) =
         IsolatedSettings(ApplicationProvider.getApplicationContext()).use { s ->
             HierarchyTestEnv(s.repository).use { e ->
@@ -46,14 +44,14 @@ class DecksDeletionSafeguardTest {
             }
         }
 
-    /** The tests' view models; cancelled after each test, so none keeps querying a database the test has closed. */
+    /** The tests' view models; stopped after each test, so none keeps querying a database the test has closed. */
     private val models = ArrayList<DecksViewModel>()
 
     private fun HierarchyTestEnv.vm() = DecksViewModel(decks, settings, bundle, operations).also { models += it }
 
     @After
     fun cancelViewModels() {
-        models.forEach { it.viewModelScope.cancel() }
+        models.forEach { it.stopAndWait() }
         models.clear()
     }
 
