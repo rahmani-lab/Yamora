@@ -6,6 +6,8 @@ import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.dao.DeckDao
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.data.local.projection.DeckStats
+import com.rahmanilab.yamora.domain.hierarchy.DeckForest
+import com.rahmanilab.yamora.domain.hierarchy.SiblingOrder
 import kotlinx.coroutines.flow.Flow
 
 class DeckRepository(
@@ -33,6 +35,16 @@ class DeckRepository(
 
     /** A parent deck's direct lessons (sub-decks). */
     suspend fun getChildren(parentId: Long): List<DeckEntity> = deckDao.getChildren(parentId)
+
+    /**
+     * Every workspace's deck hierarchy as one snapshot: one read, built off the main thread. Malformed v9 links are
+     * reported in [DeckForest.issues] and shown as the engine's view, never repaired here.
+     */
+    suspend fun hierarchy(order: SiblingOrder = SiblingOrder.NEWEST_FIRST): DeckForest =
+        forestOf(deckDao.getAll(), order) { it.toDeckRecord() }
+
+    /** [rootId] and every deck below it, by the recursive query: the same set as `hierarchy().subtreeOf(rootId)`. */
+    suspend fun subtreeDeckIds(rootId: Long): List<Long> = deckDao.subtreeDeckIds(rootId)
 
     suspend fun createDeck(
         name: String,

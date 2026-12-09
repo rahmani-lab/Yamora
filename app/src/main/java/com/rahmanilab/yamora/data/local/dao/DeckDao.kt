@@ -55,6 +55,14 @@ interface DeckDao {
     suspend fun insertAll(decks: List<DeckEntity>)
 
     /**
+     * [rootId] and every deck below it, by the recursive query [SUBTREE_CTE]: the same set as
+     * `DeckForest.subtreeOf(rootId)` for the same rows, never crossing workspaces, ending on any data. Empty for an
+     * unknown deck. In no particular order.
+     */
+    @Query(SUBTREE_CTE + "SELECT id FROM sub")
+    suspend fun subtreeDeckIds(rootId: Long): List<Long>
+
+    /**
      * One grouped query returning per-deck counts. New cards, due cards (excluding new) and
      * graduated ("learned") cards are counted separately.
      */

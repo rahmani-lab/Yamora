@@ -1,5 +1,10 @@
 package com.rahmanilab.yamora.ui.settings
 
+import com.rahmanilab.yamora.domain.hierarchy.DeckForest
+import com.rahmanilab.yamora.domain.hierarchy.DeckRecord
+import com.rahmanilab.yamora.domain.hierarchy.HierarchyIssue
+import com.rahmanilab.yamora.domain.hierarchy.SiblingOrder
+
 /** Just what the Study-decks tree needs from a deck. */
 data class DeckLite(val id: Long, val name: String, val parentId: Long?, val cardCount: Int = 0)
 
@@ -12,12 +17,26 @@ data class DeckNode(
     /** Cards directly in this deck (shown in the export/import pickers). */
     val cardCount: Int = 0
 ) {
-    /** This deck and every descendant. */
-    val subtree: List<DeckNode> get() = listOf(this) + children.flatMap { it.subtree }
+    /** Decks in this subtree, this one included. Computed once from the children's totals: no walk, no recursion. */
+    val total: Int = 1 + children.sumOf { it.total }
+
+    /** Decks in this subtree that take part in global review. */
+    val active: Int = (if (included) 1 else 0) + children.sumOf { it.active }
+
+    /** This deck and every descendant, in pre-order. Walked iteratively, so any depth is fine. */
+    val subtree: List<DeckNode>
+        get() {
+            val out = ArrayList<DeckNode>(total)
+            val stack = ArrayDeque<DeckNode>().apply { addLast(this@DeckNode) }
+            while (stack.isNotEmpty()) {
+                val node = stack.removeLast()
+                out += node
+                for (k in node.children.indices.reversed()) stack.addLast(node.children[k])
+            }
+            return out
+        }
 
     val subtreeIds: List<Long> get() = subtree.map { it.id }
-    val total: Int get() = subtree.size
-    val active: Int get() = subtree.count { it.included }
 
     /** Everything under (and including) this deck is on. */
     val allOn: Boolean get() = active == total
@@ -35,28 +54,28 @@ data class StudyDecksTree(val reading: List<DeckNode>, val regular: List<DeckNod
 }
 
 /**
- * Builds the deck forest. A deck whose parent is missing (deleted, or in another workspace) becomes a
- * root. Siblings are sorted by name; a cycle in bad data is cut instead of looping forever.
+ * Builds the deck forest with the hierarchy engine ([DeckForest], B2.2): siblings by name, and **every deck exactly
+ * once** at any depth. A deck whose parent is missing (deleted, or in another workspace) or itself becomes a root; a
+ * loop of parent links is cut at its lowest id, which becomes a root with the rest of the loop below it (HD-13).
+ * Iterative throughout (HD-14).
+ *
+ * [decks] must hold each id once: they come from the database (where the id is the key) or from a bundle file, which
+ * is refused when it repeats a deck id ([com.rahmanilab.yamora.data.backup.hasRepeatedDeckIds]). A repeated id here
+ * is a programming error, never silently merged.
  */
 fun buildDeckForest(decks: List<DeckLite>, excluded: Set<Long>): List<DeckNode> {
-    val byParent = decks.groupBy { it.parentId }
-    val ids = decks.map { it.id }.toSet()
-    val visited = HashSet<Long>()
-
-    fun node(deck: DeckLite): DeckNode {
-        visited += deck.id
-        val children = byParent[deck.id].orEmpty()
-            .filter { it.id !in visited }
-            .sortedBy { it.name.lowercase() }
-            .map { node(it) }
-        return DeckNode(deck.id, deck.name, deck.id !in excluded, children, deck.cardCount)
+    val forest = DeckForest.build(decks.map { DeckRecord(it.id, it.parentId, workspaceId = 0L, name = it.name) }, SiblingOrder.BY_NAME)
+    require(forest.issues.none { it is HierarchyIssue.DuplicateId }) { "repeated deck ids: refuse such data before building a tree" }
+    val lite = HashMap<Long, DeckLite>(decks.size * 2).apply { decks.forEach { put(it.id, it) } }
+    // Children before parents (reverse pre-order), so each node is built from finished children.
+    val nodes = HashMap<Long, DeckNode>(decks.size * 2)
+    val order = forest.preOrder()
+    for (k in order.indices.reversed()) {
+        val id = order[k]
+        val deck = lite.getValue(id)
+        nodes[id] = DeckNode(id, deck.name, id !in excluded, forest.childrenOf(id).map { nodes.getValue(it) }, deck.cardCount)
     }
-
-    return decks
-        .filter { it.parentId == null || it.parentId !in ids }
-        .sortedBy { it.name.lowercase() }
-        .filter { it.id !in visited }
-        .map { node(it) }
+    return forest.roots(0L).map { nodes.getValue(it) }
 }
 
 /**

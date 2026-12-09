@@ -51,9 +51,10 @@ silently. Main's required CI stays green throughout.
 | HD-10 | ~~`restoreBackupJson` wipes all tables **before** its insert transaction: a failing backup leaves an empty database~~ **Fixed in B2.0.1** | regression: `backup.RestoreSafetyTest` | **B2.0.1** | Atomic restore; on failure existing data untouched — see `RESTORE_SAFETY.md` |
 | HD-11 | A valid selective bundle creates depth > 2 that the Decks screen cannot show | `hd11_…` | B2.4 | Imported decks visible |
 | HD-12 | Card queries bind one SQL variable per deck id; large lists fail | `hd12_…` | B2.2 | Recursive-CTE subtree queries |
-| HD-13 | `buildDeckForest` drops decks on (and below) a parent cycle | `HierarchyPureLogicBaselineTest.hd13_…` | B2.1 engine (done: `DeckForest`, `TREE_DOMAIN_ENGINE.md`); callers switch in B2.2 | Every deck appears once; cycle cut |
-| HD-14 | Recursive helpers overflow the stack on very deep chains | `hd14_…` | B2.1 engine (done: `DeckForest`); callers switch in B2.2; B2.6 (import plan) | Iterative, any depth |
+| HD-13 | ~~`buildDeckForest` drops decks on (and below) a parent cycle~~ **Fixed in B2.2a** (helper built on the B2.1 engine) | regression: `HierarchyPureLogicBaselineTest.hd13_everyDeckAppearsOnce…`, `DeckTreeTest`, `SubtreeQueryConsistencyTest` | **B2.2a** | Every deck appears once; cycle cut |
+| HD-14 | Recursive helpers overflow the stack on very deep chains — **tree helpers fixed in B2.2a**; the import planner remains | regression: `hd14_treeHelpersHandleAnyDepth`; reproduction: `hd14_importPlanOverflowsOnVeryDeepChains` | B2.2a (tree helpers), B2.6 (import plan) | Iterative, any depth |
 | HD-15 | The import plan keeps a self-reference for a self-parented deck (resolved to root by the importer) | `hd15_…` | B2.6 | Plan emits no self-reference |
+| HD-16 | A full **restore** of a backup naming one deck id twice passes the pre-check; the REPLACE insert keeps the last record silently (found in B2.2a; selective import and full backups opened through it are refused since B2.2a) | `hd16_restoreValidationAcceptsRepeatedDeckIds` | B2.3 | Restore refuses the file before touching the database |
 
 Also noted (not separately reproduced): `deleteDeckAndChildren` and `deleteDeckPromotingChildren` are several DAO calls
 without a transaction (fix with B2.2's atomic operations); the Browse deck filter is exact-deck only and the

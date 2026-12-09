@@ -1,24 +1,30 @@
 package com.rahmanilab.yamora.data.backup
 
+import com.rahmanilab.yamora.domain.hierarchy.DeckForest
+
 /**
  * Pure helpers behind selective export/import: choosing subtrees, stripping progress, ordering
  * decks parents-first and re-mapping ids. No Room / Android types, so they are unit-tested directly.
  */
 
-/** Just a deck's place in the hierarchy. */
-data class DeckRef(val id: Long, val parentId: Long?)
-
-/** [roots] plus every deck below them, following parent links. Unknown ids are ignored. */
-fun descendantsOf(decks: List<DeckRef>, roots: Set<Long>): Set<Long> {
-    val known = decks.map { it.id }.toSet()
-    val childrenOf = decks.groupBy { it.parentId }
+/**
+ * [roots] plus every deck below them in [forest] — the engine's subtrees (B2.2), so an export holds exactly the decks
+ * the hierarchy shows under the chosen ones: never a deck of another workspace, and a loop cut where the view cuts
+ * it. Iterative at any depth (HD-14). Unknown ids are ignored. Each root's subtree in pre-order.
+ */
+fun descendantsOf(forest: DeckForest, roots: Set<Long>): Set<Long> {
     val result = LinkedHashSet<Long>()
-    fun visit(id: Long) {
-        if (!result.add(id)) return // also stops cycles in bad data
-        childrenOf[id].orEmpty().forEach { visit(it.id) }
-    }
-    roots.filter { it in known }.forEach { visit(it) }
+    for (root in roots) if (root !in result) result.addAll(forest.subtreeOf(root))
     return result
+}
+
+/**
+ * True when [bundle] names one deck id more than once. Such a file is refused as invalid (B2.2): the decks are
+ * identified by these ids, so silently keeping one of the records would drop the others and their cards.
+ */
+fun hasRepeatedDeckIds(bundle: SelectiveBundle): Boolean {
+    val seen = HashSet<Long>(bundle.decks.size * 2)
+    return bundle.decks.any { !seen.add(it.id) }
 }
 
 /** The bundle without any SRS state: every imported card will start as New. */
@@ -53,8 +59,8 @@ fun BundleBook.linkedDeckIds(): Set<Long> =
  * Decks to export for a quick single-book export: with [includeLinkedDecks] the book's decks and
  * everything under them (its chapter sub-decks), otherwise none.
  */
-fun linkedDeckSubtrees(decks: List<DeckRef>, linkedRoots: Set<Long>, includeLinkedDecks: Boolean): Set<Long> =
-    if (includeLinkedDecks) descendantsOf(decks, linkedRoots) else emptySet()
+fun linkedDeckSubtrees(forest: DeckForest, linkedRoots: Set<Long>, includeLinkedDecks: Boolean): Set<Long> =
+    if (includeLinkedDecks) descendantsOf(forest, linkedRoots) else emptySet()
 
 /** One deck to create (or reuse) on import. */
 data class DeckStep(

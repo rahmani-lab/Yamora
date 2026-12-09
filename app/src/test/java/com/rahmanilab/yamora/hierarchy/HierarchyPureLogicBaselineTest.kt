@@ -1,13 +1,18 @@
 package com.rahmanilab.yamora.hierarchy
 
+import com.rahmanilab.yamora.data.backup.BackupData
 import com.rahmanilab.yamora.data.backup.BundleDeck
-import com.rahmanilab.yamora.data.backup.DeckRef
 import com.rahmanilab.yamora.data.backup.SelectiveBundle
 import com.rahmanilab.yamora.data.backup.descendantsOf
 import com.rahmanilab.yamora.data.backup.planDeckSteps
+import com.rahmanilab.yamora.data.backup.restoreProblems
+import com.rahmanilab.yamora.data.local.entity.DeckEntity
+import com.rahmanilab.yamora.domain.hierarchy.DeckForest
+import com.rahmanilab.yamora.domain.hierarchy.DeckRecord
 import com.rahmanilab.yamora.ui.settings.DeckLite
 import com.rahmanilab.yamora.ui.settings.buildDeckForest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,7 +25,8 @@ import org.junit.Test
  */
 class HierarchyPureLogicBaselineTest {
 
-    private fun chainRefs(n: Int) = (1..n).map { DeckRef(it.toLong(), if (it == 1) null else (it - 1).toLong()) }
+    private fun forest(vararg links: Pair<Long, Long?>) = DeckForest.build(links.map { (id, parent) -> DeckRecord(id, parent, 1) })
+    private fun chainForest(n: Int) = DeckForest.build((1..n).map { DeckRecord(it.toLong(), if (it == 1) null else (it - 1).toLong(), 1) })
     private fun chainLite(n: Int) = (1..n).map { DeckLite(it.toLong(), "D$it", if (it == 1) null else (it - 1).toLong()) }
     private fun chainBundle(n: Int) = SelectiveBundle(decks = (1..n).map { BundleDeck(it.toLong(), if (it == 1) null else (it - 1).toLong(), "D$it") })
 
@@ -33,37 +39,56 @@ class HierarchyPureLogicBaselineTest {
         return thrown
     }
 
-    // ---------------------------------------------------------------- known defects (reproductions)
+    // ---------------------------------------------------------------- fixed defects (regression tests)
 
     /**
-     * HD-13 (fix: B2.1). `buildDeckForest` (Study-decks settings, selective export/import pickers) starts only from roots
-     * and decks with a missing parent, so decks on a parent cycle — and everything below them — are left out of the tree
-     * entirely. Target: every deck appears exactly once (the cycle is cut and surfaced at the root).
+     * HD-13 (fixed in B2.2a: the helper is built on the B2.1 engine). `buildDeckForest` (Study-decks settings, selective
+     * export/import pickers) used to start only from roots and decks with a missing parent, so decks on a parent cycle —
+     * and everything below them — were left out of the tree entirely. Now every deck appears exactly once: the loop is
+     * cut at its lowest id (A), a self-parent is a root.
      */
     @Test
-    fun hd13_forestDropsDecksOnAndBelowACycle() {
+    fun hd13_everyDeckAppearsOnceIncludingLoopsAndSelfParents() {
         val decks = listOf(
             DeckLite(1, "A", 2), DeckLite(2, "B", 1), DeckLite(3, "UnderA", 1),
             DeckLite(4, "Self", 4), DeckLite(5, "Root", null)
         )
         val forest = buildDeckForest(decks, excluded = emptySet())
-        assertEquals(listOf(5L), forest.flatMap { it.subtreeIds })
+        assertEquals(listOf("A", "Root", "Self"), forest.map { it.name })
+        assertEquals(listOf("B", "UnderA"), forest.first().children.map { it.name })
+        assertEquals(listOf(1L, 2L, 3L, 5L, 4L), forest.flatMap { it.subtreeIds })
     }
 
     /**
-     * HD-14 (fix: B2.1 for the tree helpers, B2.6 for the import planner). The helpers recurse once per level, so a deep
-     * enough chain overflows the stack (measured on Android: 1.5 k–74 k levels depending on helper and thread). Here:
-     * 200 000 levels on a 512 KB stack. Target: iterative implementations that handle any depth.
+     * HD-14, tree part (fixed in B2.2a). The tree helpers used to recurse once per level and overflow the stack on a deep
+     * enough chain. Now `buildDeckForest` (with its node counts and subtree list) and `descendantsOf` are iterative:
+     * 200 000 levels on a 512 KB stack complete.
      */
     @Test
-    fun hd14_recursiveHelpersOverflowOnVeryDeepChains() {
+    fun hd14_treeHelpersHandleAnyDepth() {
         val n = 200_000
-        val refs = chainRefs(n)
-        val lite = chainLite(n)
+        var thrown = onSmallStack {
+            val root = buildDeckForest(chainLite(n), excluded = setOf(n.toLong())).single()
+            assertEquals(n, root.total)
+            assertEquals(n - 1, root.active)
+            assertEquals(n, root.subtreeIds.size)
+        }
+        assertNull(thrown)
+        thrown = onSmallStack { assertEquals(n, descendantsOf(chainForest(n), setOf(1L)).size) }
+        assertNull(thrown)
+    }
+
+    // ---------------------------------------------------------------- known defects (reproductions)
+
+    /**
+     * HD-14, import-plan part (fix: B2.6). The import planner recurses once per level, so a deep enough chain overflows
+     * the stack (measured on Android: 1.5 k–74 k levels depending on helper and thread). Here: 200 000 levels on a
+     * 512 KB stack. Target: an iterative planner that handles any depth.
+     */
+    @Test
+    fun hd14_importPlanOverflowsOnVeryDeepChains() {
         // Children listed before their parents: the planner recurses up the parent chain.
-        val bundle = chainBundle(n).let { it.copy(decks = it.decks.reversed()) }
-        assertTrue(onSmallStack { descendantsOf(refs, setOf(1L)) } is StackOverflowError)
-        assertTrue(onSmallStack { buildDeckForest(lite, emptySet()) } is StackOverflowError)
+        val bundle = chainBundle(200_000).let { it.copy(decks = it.decks.reversed()) }
         assertTrue(onSmallStack { planDeckSteps(bundle, bundle.decks.map { it.id }.toSet()) } is StackOverflowError)
     }
 
@@ -71,9 +96,11 @@ class HierarchyPureLogicBaselineTest {
 
     @Test
     fun descendantsCoverEveryDepthAndStopOnCycles() {
-        assertEquals((1L..300L).toSet(), descendantsOf(chainRefs(300), setOf(1L)))
-        val cyclic = listOf(DeckRef(1, 2), DeckRef(2, 1), DeckRef(3, 2))
+        assertEquals((1L..300L).toSet(), descendantsOf(chainForest(300), setOf(1L)))
+        val cyclic = forest(1L to 2L, 2L to 1L, 3L to 2L)
         assertEquals(setOf(1L, 2L, 3L), descendantsOf(cyclic, setOf(1L)))
+        // The loop is cut at its lowest id (1), as everywhere in the hierarchy: 2's subtree no longer wraps round to 1.
+        assertEquals(setOf(2L, 3L), descendantsOf(cyclic, setOf(2L)))
         assertEquals(emptySet<Long>(), descendantsOf(cyclic, setOf(99L)))
     }
 
@@ -117,5 +144,19 @@ class HierarchyPureLogicBaselineTest {
     fun hd15_importPlanKeepsASelfReference() {
         val steps = planDeckSteps(SelectiveBundle(decks = listOf(BundleDeck(3, 3, "Self"))), setOf(3L))
         assertEquals(3L, steps.single().parentBundleId)
+    }
+
+    /**
+     * HD-16 (found in B2.2a; fix: B2.3 restore validation). A full backup that names one deck id twice (only a corrupted
+     * or hand-edited file can) passes the restore's pre-check, and the restore's REPLACE insert then keeps the last
+     * record without a word. (Selective import and a full backup opened through it are refused since B2.2a.) Target: the
+     * restore refuses such a file before touching the database.
+     */
+    @Test
+    fun hd16_restoreValidationAcceptsRepeatedDeckIds() {
+        val backup = BackupData(
+            decks = listOf(DeckEntity(id = 1, name = "First", createdAt = 0), DeckEntity(id = 1, name = "Second", createdAt = 0))
+        )
+        assertEquals(emptyList<String>(), backup.restoreProblems())
     }
 }

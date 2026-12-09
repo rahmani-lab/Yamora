@@ -16,6 +16,7 @@ import com.rahmanilab.yamora.ui.appContainer
 import com.rahmanilab.yamora.ui.settings.DeckLite
 import com.rahmanilab.yamora.ui.settings.DeckNode
 import com.rahmanilab.yamora.ui.settings.buildDeckForest
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -105,7 +107,8 @@ class SelectiveExportViewModel(
             selectedDecks = pickedDecks.size,
             busy = working
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SelectiveExportUi())
+    }.flowOn(Dispatchers.Default) // the tree is built off the main thread (B2.2)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SelectiveExportUi())
 
     fun toggleBook(id: Long, on: Boolean) = selectedBooks.update { if (on) it + id else it - id }
 
