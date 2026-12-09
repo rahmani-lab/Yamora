@@ -353,25 +353,33 @@ Key: ✔ supported as is; ◐ partly (gap named); ✘ missing.
 * **R3: an explicit destination for preserved descendants.**
   * Yes, the B2.2 operation needs one. Add `ChildDestination { DeletedDecksParent, TopLevel, Deck(id) }` to
     `previewDeletionKeepingDescendants`.
-  * The default is today's behaviour, so B2.2's callers are unchanged.
-  * The planner validates `Deck(id)`: it must exist, be in the same workspace, not be the deleted deck, and not lie
-    inside its subtree. A destination below one of the preserved children would make that child its own descendant.
+  * The parameter is **required, with no default**. Today's interim dialog passes `DeletedDecksParent` explicitly,
+    keeping B2.2's behaviour; the B2.5 UI passes whatever the user chose.
+  * The planner validates every destination (`Deck(id)`, and `DirectCards.MoveTo`). It must exist, belong to the same
+    workspace and survive the operation. It must not create a cycle, and must not lie inside the subtree being deleted
+    (the deleted deck or anything below it). A destination below one of the preserved children would make that child
+    its own descendant.
   * The destination becomes part of the preview, so a destination that vanished or moved into the subtree meanwhile
-    makes the confirmation `Stale`.
-  * `Reparent` already records each child's old and new parent. `DirectCards` stays independent: the cards and the
-    children can go to different places.
+    makes the confirmation `Stale`. The preview already lists every affected identity: deleted decks and cards, moved
+    cards, and re-parented children with their old and new parents.
+  * `DirectCards` stays a separate, explicit choice: the cards and the children can go to different places.
 * **R2: previewed moves.**
   * Add `previewMove(deckId, newParentId?)`, returning a `MovePreview`. It holds the deck, its subtree's deck ids,
     the card count, the old and new parent and the generation.
   * Add `move(preview)`, returning `Moved`, `Stale(fresh)` or `Refused(reason)`. It is recomputed and compared in the
     write transaction, exactly like deletions.
+  * Moving to the top level (`newParentId = null`) is a normal move, previewed and protected the same way.
+  * The whole subtree moves with its root, and only the root's `parentId` changes.
   * `moveDeck` stays as the primitive underneath.
 * **R2: valid destinations.**
   * Add a domain helper that lists every deck of the workspace outside the moving deck's subtree, with its path,
     using `isInSubtree` and `pathOf`. It is O(n).
   * Add a repository read that builds it on one snapshot, used for both moves and R3's "another deck".
-* **R1 and decision 1.7: sibling names.** Add a check that a new or renamed deck's name is free among its siblings. It
-  warns only, with no database constraint.
+* **R1 and decision 1.7: sibling names.** Add a check that a new or renamed deck's name is free among its siblings.
+  * It warns only, with no database constraint.
+  * A move or re-parenting into a parent that already has a child of that name never renames, merges or discards
+    either deck.
+  * Legacy duplicates stay accessible, told apart by identity and path.
 * **Stored-link edge cases.** Moves and keep-descendants check the *stored* links, so malformed v9 data (loops,
   cross-workspace parents) is refused, as it is today. After B2.3's repair it cannot occur, so B2.5 builds on B2.3.
 
@@ -414,14 +422,21 @@ safety checks.
 B2.3's restore and import validation must enforce the same invariants as create and move: the parent exists, is in the
 same workspace, and forms no loop. Those invariants are also what makes R1's any-depth creation safe to expose.
 
-### 7.4 Recommended sequence (for approval)
+### 7.4 Sequence (approved by the owner on 2026-12-09)
 
 | Step | Content | Notes |
 |---|---|---|
 | **B2.3** | v9 → v10 repair and self-FK (`NO ACTION`); minimum restore and import validation for the new invariants; a test that an FK violation rolls back a deletion | No R1–R4 UI; after device acceptance and explicit authorisation |
 | **B2.4** | Recursive Decks screen: every level visible, expansion, focused navigation, breadcrumbs, subtree counts, an own-cards indicator; Deck / Sub-deck terminology for what it shows | Read-only hierarchy plus Study. The B2.2c blocks stay until B2.5 |
-| **B2.5a** | Repository: `ChildDestination`, previewed moves, valid-destination listing, sibling-name check (§7.2) | No schema change; can be developed alongside B2.4 |
-| **B2.5b** | Management UI: Add sub-deck at every level in both workspace modes; Move to… with picker and preview; the delete dialog with the four choices and the direct-card decision; path-labelled pickers in the card editor and Quick Lookup; deck search | Exposes arbitrary-depth creation only now, as decision 11.3 requires |
+| **B2.5a** | Repository: `ChildDestination` (required), previewed and stale-protected moves (top level included), valid-destination listing, sibling-name check (§7.2) | No schema change; may be developed alongside B2.4 after B2.3 is approved |
+| **B2.5b** | Management UI: Add sub-deck at every level in both workspace modes; Move to… (top level included) with picker and preview; the delete dialog with the four choices, nothing preselected and confirmation disabled until every required choice is made, plus the separate direct-card decision; path-labelled pickers in the card editor and Quick Lookup; deck search | Exposes arbitrary-depth creation only now, as decision 11.3 requires |
 
-B2.6 (hierarchy-aware import and export) and B2.7 (integration and device validation) are unchanged.
+B2.6 (hierarchy-aware import and export) and B2.7 (final validation) are unchanged.
+
+Conditions of the approval:
+* B2.5a may be developed alongside B2.4 only after B2.3 is approved, in independently reviewable PRs.
+* No additional schema columns are authorised solely for R1–R4.
+* The soft depth advisory stays, with no fixed limit.
+* In the final UI, keeping descendants needs an explicit destination choice, with no silent or destructive
+  preselection (consultation §11.5, R3).
 
