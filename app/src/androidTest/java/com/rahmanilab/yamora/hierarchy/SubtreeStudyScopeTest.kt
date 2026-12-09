@@ -58,10 +58,11 @@ class SubtreeStudyScopeTest {
         assertEquals(25, g.totalCards)
         assertEquals(10, g.dueCount)
         assertEquals(10, g.newCount)
-        assertEquals(5, g.learnedCount)
+        // "Learned" is state REVIEW: each deck's 2 overdue and 1 not-yet-due reviewed cards (HierarchyTestEnv.fill).
+        assertEquals(15, g.learnedCount)
         val l1 = g.children.single()
-        assertEquals(DeckCounts(total = 20, newCount = 8, dueCount = 8, learnedCount = 4), g.counts(l1))
-        assertEquals("a row's own cards stay available apart", DeckCounts(5, 2, 2, 1), l1.directCounts())
+        assertEquals(DeckCounts(total = 20, newCount = 8, dueCount = 8, learnedCount = 12), g.counts(l1))
+        assertEquals("a row's own cards stay available apart", DeckCounts(5, 2, 2, 3), l1.directCounts())
     }
 
     /** HD-12 (fixed in B2.2b). No deck-id list is bound any more: a subtree of 40 000 decks is studied in one query. */
