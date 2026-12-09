@@ -28,10 +28,15 @@ class IsolatedSettings(context: Context) : AutoCloseable {
     @Volatile
     var failWrites = false
 
+    /** Called at the start of every preference write, before it is applied (tests inject a cancellation here). */
+    @Volatile
+    var beforeWrite: (suspend () -> Unit)? = null
+
     private val faulty = object : DataStore<Preferences> {
         override val data: Flow<Preferences> get() = real.data
         override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
             if (failWrites) throw IOException("injected preference write failure")
+            beforeWrite?.invoke()
             return real.updateData(transform)
         }
     }
