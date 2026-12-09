@@ -12,7 +12,7 @@ import com.rahmanilab.yamora.data.backup.ImportExportRepository
 import com.rahmanilab.yamora.data.backup.RecoveryBackup
 import com.rahmanilab.yamora.data.backup.RecoveryBackupStore
 import com.rahmanilab.yamora.data.backup.RecoveryOperation
-import com.rahmanilab.yamora.data.backup.SafetyBackup
+import com.rahmanilab.yamora.data.backup.ImportExportRepository.SafetyBackup
 import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.hierarchy.HierarchyTestEnv
