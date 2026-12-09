@@ -113,3 +113,17 @@ native-speaker review; they use each locale's existing terms for "deck", "card",
 | `recovery_replaces_all` | All learning data changed since then will be replaced: cards and decks added, edited or deleted, learning progress, review history and the reading library. | همهٔ داده‌های یادگیری که از آن زمان تغییر کرده‌اند جایگزین می‌شوند: کارت‌ها و دسته‌های افزوده، ویرایش یا حذف‌شده، پیشرفت یادگیری، سابقهٔ مرور و کتابخانهٔ خواندن. |
 
 Any new strings proposed by later phases are listed in their proposal documents and added here once implemented.
+
+## 7. B2.2c deck-deletion safeguard strings (drafts in every locale except `en`) — Persian for review
+
+The Decks screen's delete dialogs now state when an option is not available and why (B2.2c,
+`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md` §5.4). There are 5 keys. All nine translations are drafts
+awaiting native-speaker review; they use each locale's existing terms for "deck", "lesson" and "card".
+
+| Key | en | fa (draft) |
+|---|---|---|
+| `deck_operation_changed` | The decks changed in the meantime, so nothing was done. Check them and try again. | دسته‌ها در این فاصله تغییر کردند، پس کاری انجام نشد. آن‌ها را بررسی کنید و دوباره امتحان کنید. |
+| `deck_delete_blocked_title` | Can’t delete this here yet | فعلاً از اینجا حذف نمی‌شود |
+| `deck_delete_blocked_hidden` | “%1$s” contains sub-decks that this screen can’t show yet. To keep them safe, it can’t be deleted here for now. | «%1$s» زیردسته‌هایی دارد که این صفحه هنوز نمی‌تواند نشان دهد. برای حفظ آن‌ها، فعلاً از اینجا حذف نمی‌شود. |
+| `deck_delete_blocked_links` | “%1$s” is still linked to other decks by data from an older version. It can’t be deleted until that is repaired. Nothing was changed. | «%1$s» هنوز با داده‌هایی از نسخه‌ای قدیمی‌تر به دسته‌های دیگر پیوند دارد. تا وقتی این مشکل ترمیم نشود، حذف نمی‌شود. چیزی تغییر نکرد. |
+| `deck_delete_keep_unavailable_cards` | Keeping the lessons isn’t available here: “%1$s” has %2$d card(s) of its own, and this screen can’t yet ask where they should go. Move them to another deck first. | نگه داشتن درس‌ها اینجا ممکن نیست: «%1$s» %2$d کارت مخصوص خودش دارد و این صفحه هنوز نمی‌تواند بپرسد این کارت‌ها به کجا بروند. ابتدا آن‌ها را به دستهٔ دیگری منتقل کنید. |

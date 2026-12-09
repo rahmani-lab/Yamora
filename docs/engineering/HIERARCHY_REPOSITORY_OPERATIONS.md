@@ -11,7 +11,7 @@ exposed in the UI.
 |---|---|---|
 | **B2.2a** (this document's §2–§4) | Domain-to-data mapping; snapshots built off the main thread; **one hierarchy semantics in SQL and in the engine** (the recursive subtree query); replacing the recursive helpers; export scope; refusing files that repeat a deck id | HD-13, HD-14 (tree part); new HD-16 recorded |
 | **B2.2b** (§4) | Study scope: the whole subtree by default, "this deck only" as an option. Queue queries move from deck-id lists to the recursive query. Subtree and direct counts from one grouped query, aggregated with `rollUp`. Progress from counts. Large exclusion lists | HD-02 (data part), HD-03, HD-12 |
-| **B2.2c** | Create and move validation. Atomic subtree deletion, and deletion that keeps the sub-decks: both with a preview and with stale confirmations rejected. A rule for refusing destructive scopes on malformed data. Concurrency and rollback tests. A compatibility review of today's deletion dialogs before any change to their meaning | HD-04, HD-05, HD-06, HD-07 |
+| **B2.2c** (§5) | Create and move validation. Atomic subtree deletion, and deletion that keeps the sub-decks: both with a preview and with stale confirmations rejected. A rule for refusing destructive scopes on malformed data. Concurrency and rollback tests. A compatibility review of today's deletion dialogs before any change to their meaning | HD-04, HD-05, HD-06, HD-07 |
 
 The suggested boundaries are kept, with two adjustments:
 
@@ -159,7 +159,115 @@ equal what its Study button queues before the daily cap.
 
 JVM tests (`DeckCountsTest`): depth, malformed links, weighted progress, and a 100,000-level chain.
 
-## 5. Limitations carried forward
+## 5. What B2.2c changes (management operations)
+
+### 5.1 Architecture
+
+* **`DeckDeletionPlanner`** (pure Kotlin, JVM-tested) plans a deletion on **one snapshot of stored rows**. Its output is
+  either a `DeckDeletionPreview` or an explicit `Refused(reason, decks)`.
+* **`DeckOperations`** (Room) does three things:
+  * reads that snapshot inside a transaction (`previewSubtreeDeletion`, `previewDeletionKeepingDescendants`);
+  * carries out a confirmed preview (`delete`);
+  * moves decks (`moveDeck`).
+* **Deck creation** stays in `DeckRepository`, which now validates the parent.
+* `DeckRepository` no longer has the three deletions that could orphan sub-decks or drop a deck's own cards
+  unannounced: `deleteDeck`, `deleteDeckAndChildren` and `deleteDeckPromotingChildren`. Every deletion now goes
+  through a preview.
+* A rename (`updateDeck`) keeps the stored parent and workspace. A deck moves only through the validated `moveDeck`,
+  and a rename prepared from an earlier read can't undo a concurrent move.
+
+### 5.2 Operation semantics
+
+| Operation | What it does |
+|---|---|
+| Delete subtree | The deck and every deck below it, at any depth, as the hierarchy shows it (the same set as the SQL subtree query), with all their cards. Each card's schedule, review history, tag links and card links go with it (cascade). |
+| Delete, keeping the descendants | Only the deck. Its children are re-attached to **its parent as the hierarchy shows it**: the stored parent when that is valid, otherwise the top level. Deeper levels are untouched. Its **own** cards follow an explicit `DirectCards` choice: `MoveTo(deck)` (surviving, same workspace; ids, schedules, review history, tags, links and every other field kept; only `deckId` changes) or `Delete` (only after explicit confirmation). With no own cards, `NoneExpected` suffices: no destination is asked for. With own cards, `NoneExpected` is refused. |
+| Move | `DeckForest.checkMove` against the **stored** links read inside the write transaction: never onto itself, into its own subtree, into another workspace or under a missing deck. Not offered in the UI (B2.5). |
+| Create | The parent must exist and be in the same workspace (HD-07), checked inside the write transaction. `InvalidDeckParentException` otherwise; nothing is written. |
+
+### 5.3 Safety guarantees
+
+* **Precise preview.** It lists:
+  * the affected decks, with their stored parent links, in order;
+  * the deleted card ids and the moved card ids;
+  * the destination;
+  * the re-attached children (old and new parent);
+  * the direct and descendant counts;
+  * the dataset generation.
+* **Revalidation inside the write transaction.** First the dataset check (`DatasetGeneration.checkCaller`). Then the
+  same request is recomputed from fresh rows, and it must give an **equal** preview: identities, relationships,
+  destination and generation, not only counts. Otherwise `DeletionOutcome.Stale` is returned and nothing is written.
+  This covers three cases:
+  * a card replaced by another at the same count;
+  * a deck moved within the subtree at the same counts;
+  * a restore in between, even without a screen session.
+* **Atomic.** Moving cards, re-attaching children and deleting rows happen in one transaction. A failure at any step
+  rolls all of it back.
+* **No new dangling parents.** Before the commit, the number of decks whose stored parent is missing must not have
+  grown; otherwise the transaction rolls back.
+* **Malformed v9 data (decision 3).** A deletion is refused (`SURVIVING_REFERENCE`) when any surviving deck, in any
+  workspace, names a deleted deck as its **stored** parent. Consequences:
+  * a deck of another workspace pointing in blocks the deletion;
+  * another workspace's data is never deleted or changed to make room;
+  * deleting **part** of a loop is refused, and so is keeping the descendants of a loop member (`PART_OF_A_LOOP`);
+  * deleting a **whole** loop is allowed, and so is deleting a deck with a missing parent or a self-link;
+  * nothing is repaired silently;
+  * unrelated malformed data elsewhere never blocks a safe deletion.
+* **Coordination.**
+  * The dataset fence is preserved: every operation starts with the dataset check inside its transaction.
+  * Deck operations are not bulk operations, so they don't take the `DataOperations` slot. They are serialised by the
+    database's write lock, and a deletion that waited behind an import or a merge revalidates against what that
+    committed.
+  * Two moves racing to form a loop are serialised, so the second sees the first and is rejected.
+
+### 5.4 The Decks screen today (decision 2; minimal UI change)
+
+Today's screen shows top-level decks and their direct sub-decks only. Its existing buttons never silently remove more
+than it shows:
+
+| Button | Now |
+|---|---|
+| **Delete** on a deck shown without sub-decks (a top-level deck without lessons, or a lesson) | A leaf deck is deleted as before; the card count comes from the preview. A deck holding sub-decks the screen can't show is **blocked** ("can't be deleted here for now"); a card count alone would not disclose them. |
+| Book → **Delete everything** | Offered only when every affected deck is on the screen: the book and its lessons, no deeper level. Otherwise not offered, with the reason. |
+| Book → **Keep lessons** | Offered only when the book has **no cards of its own**. Their destination can't be chosen on this screen yet, so the option is not offered and the dialog explains why. The lessons are re-attached as before, to the top level. |
+| Any option on data with stored links into it | Blocked with the "older data needs repair" explanation (B2.3). |
+
+Confirming carries out exactly the preview shown. If anything changed meanwhile, nothing is deleted and the user is
+told to check again. The book dialog gained an explicit **Cancel**. The full management interaction, including a
+destination picker for own cards and whole-subtree deletion with the affected hierarchy shown, belongs to B2.5. Five
+new strings, drafts in every locale except `en`, are listed in `docs/design/LOCALIZATION_REVIEW_OUTSTANDING.md` §7.
+
+### 5.5 Tests
+
+* **`DeckDeletionPlannerTest`** (JVM, 12 tests). It covers:
+  * a leaf deck, and whole subtrees at depth 10,000;
+  * a cross-workspace incoming link; a whole loop versus part of a loop; a missing parent and a self-link;
+  * unrelated malformed data;
+  * re-attachment of children to the root, a non-root parent, the top level (missing or self parent);
+  * own cards moved, deleted or refused, and invalid destinations;
+  * keeping the descendants of a loop member;
+  * staleness: the same data gives an equal preview, while a replaced card, a moved deck, another generation or
+    another destination each give a different one.
+* **`DeckOperationsTest`** (instrumented, 16 tests). It covers:
+  * HD-04, HD-05, HD-06 and HD-07 regressions;
+  * descendants kept at depth 12;
+  * moved cards keeping their identity, schedule, review history, tags and links;
+  * explicit deletion of own cards;
+  * refusals that change nothing;
+  * a failure injected part-way (a trigger) rolling back moves and re-attachment;
+  * stale confirmations for a replaced card at the same count, a changed relationship at the same counts, and a late
+    child;
+  * the safety rule on the stored v9 data, with workspace 2 left untouched;
+  * move validation, 25 rounds of concurrent opposite moves, and renames.
+* **`DecksDeletionSafeguardTest`** (instrumented, 7 tests): the real `DecksViewModel`'s dialogs for each row of the
+  table in §5.4, and a stale confirmation.
+* **Updated tests:**
+  * `DatasetFenceTest`: previewed deletions and a move prepared before a restore are refused, and a preview confirmed
+    after a restore without a session deletes nothing;
+  * `HierarchyBaselineInvariantsTest`: cascade and soft reading links, through the new deletion;
+  * `KnownHierarchyDefectsTest`: the HD-04 to HD-07 reproductions retired, with pointers.
+
+## 6. Limitations carried forward
 
 * `DeckNode` is a nested data class. Its generated `equals`/`hashCode`/`toString`, and the picker UIs that render it,
   still recurse once per level. The tree *helpers* are iterative; deep-tree UI is B2.4/B2.5.

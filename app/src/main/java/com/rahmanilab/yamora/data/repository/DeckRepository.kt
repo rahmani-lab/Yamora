@@ -46,12 +46,21 @@ class DeckRepository(
     /** [rootId] and every deck below it, by the recursive query: the same set as `hierarchy().subtreeOf(rootId)`. */
     suspend fun subtreeDeckIds(rootId: Long): List<Long> = deckDao.subtreeDeckIds(rootId)
 
+    /**
+     * Creates a deck — top-level, or below [parentId], which must exist **in the same workspace** (B2.2c, HD-07),
+     * checked inside the write transaction. A missing or other-workspace parent throws [InvalidDeckParentException]
+     * and nothing is written. (The current UI only creates top-level decks and lessons of top-level decks.)
+     */
     suspend fun createDeck(
         name: String,
         description: String = "",
         languagePairId: Long = DeckEntity.DEFAULT_PAIR_ID,
         parentId: Long? = null
     ): Long = fenced {
+        if (parentId != null) {
+            val parent = deckDao.getById(parentId) ?: throw InvalidDeckParentException("The parent deck no longer exists.")
+            if (parent.languagePairId != languagePairId) throw InvalidDeckParentException("The parent deck is in another workspace.")
+        }
         deckDao.insert(
             DeckEntity(
                 name = name.trim(),
@@ -63,20 +72,19 @@ class DeckRepository(
         )
     }
 
-    suspend fun updateDeck(deck: DeckEntity) = fenced { deckDao.update(deck) }
-
-    /** Delete a single deck; its cards cascade via the foreign key. */
-    suspend fun deleteDeck(deck: DeckEntity) = fenced { deckDao.delete(deck) }
-
-    /** Delete a book together with all its lessons (and, by cascade, every card in them). */
-    suspend fun deleteDeckAndChildren(deck: DeckEntity) = fenced {
-        deckDao.getChildren(deck.id).forEach { deckDao.delete(it) }
-        deckDao.delete(deck)
+    /**
+     * Updates a deck's name and description. Its place in the hierarchy and its workspace are **kept as stored** (read
+     * inside the transaction): a deck moves only through the validated `DeckOperations.moveDeck`, and a rename prepared
+     * from an earlier read can never undo a move made meanwhile. A deck that no longer exists is left alone.
+     */
+    suspend fun updateDeck(deck: DeckEntity) = fenced {
+        val stored = deckDao.getById(deck.id) ?: return@fenced
+        deckDao.update(deck.copy(parentId = stored.parentId, languagePairId = stored.languagePairId))
     }
 
-    /** Delete a book but keep its lessons, promoting them to top-level decks. */
-    suspend fun deleteDeckPromotingChildren(deck: DeckEntity) = fenced {
-        deckDao.getChildren(deck.id).forEach { deckDao.update(it.copy(parentId = null)) }
-        deckDao.delete(deck)
-    }
+    // Deleting decks: see DeckOperations (B2.2c). The former single-row, direct-children and promote-to-root deletions
+    // could orphan descendants (HD-04, HD-05) or drop a deck's own cards unannounced; they were removed.
 }
+
+/** A new deck's parent is missing or in another workspace; nothing was created. */
+class InvalidDeckParentException(message: String) : IllegalArgumentException(message)

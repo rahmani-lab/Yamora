@@ -10,6 +10,9 @@ import com.rahmanilab.yamora.data.local.entity.CardScheduleEntity
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.data.preferences.SettingsRepository
 import com.rahmanilab.yamora.data.repository.CardRepository
+import com.rahmanilab.yamora.data.repository.DeckOperations
+import com.rahmanilab.yamora.data.repository.DeletionOutcome
+import com.rahmanilab.yamora.data.repository.DeletionPlan
 import com.rahmanilab.yamora.data.repository.DeckRepository
 import com.rahmanilab.yamora.data.repository.ReviewRepository
 import com.rahmanilab.yamora.data.repository.StatsRepository
@@ -38,6 +41,7 @@ class HierarchyTestEnv(
     val ctx: YamoraApplication get() = ApplicationProvider.getApplicationContext()
     val db: YamoraDatabase = Room.inMemoryDatabaseBuilder(ctx, YamoraDatabase::class.java).allowMainThreadQueries().build()
     val decks = DeckRepository(db.deckDao())
+    val operations = DeckOperations(db)
     val cards = CardRepository(db)
     val bundle = BundleRepository(db, cards, decks, settings)
     val review = ReviewRepository(db, Sm2Scheduler(), FsrsScheduler(), settings)
@@ -53,6 +57,13 @@ class HierarchyTestEnv(
         runBlocking { decks.createDeck(name, "", pair, parent) }
 
     fun deckEntity(id: Long): DeckEntity = runBlocking { decks.getDeck(id) }!!
+
+    /** Deletes [id] and its whole subtree through the previewed operation (B2.2c); fails the test if it is refused. */
+    fun deleteSubtree(id: Long) = runBlocking {
+        val plan = operations.previewSubtreeDeletion(id)
+        check(plan is DeletionPlan.Ready) { "deletion of $id refused: $plan" }
+        check(operations.delete(plan.preview) == DeletionOutcome.Done) { "deletion of $id did not run" }
+    }
 
     /** Adds cards: [due] reviewed and overdue, [new] never studied, [learned] reviewed and not yet due. */
     fun fill(deckId: Long, due: Int = 2, new: Int = 2, learned: Int = 1): List<Long> = runBlocking {
@@ -90,7 +101,7 @@ class HierarchyTestEnv(
 
     /** What the real Decks screen ViewModel publishes for the active workspace. */
     fun decksScreen(): List<DeckGroup> = runBlocking {
-        val vm = DecksViewModel(decks, settings, bundle)
+        val vm = DecksViewModel(decks, settings, bundle, operations)
         withTimeoutOrNull(10_000) { vm.groups.first { it.isNotEmpty() } } ?: emptyList()
     }
 

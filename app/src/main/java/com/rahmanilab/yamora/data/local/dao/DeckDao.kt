@@ -58,6 +58,24 @@ interface DeckDao {
     @Query(SUBTREE_CTE + "SELECT id FROM sub")
     suspend fun subtreeDeckIds(rootId: Long): List<Long>
 
+    // ---- B2.2c: the building blocks of the previewed deck operations (DeckOperations); used inside its transactions.
+
+    /** Deletes one deck row (its cards cascade with their schedules, history and links). Returns the rows deleted. */
+    @Query("DELETE FROM decks WHERE id = :id")
+    suspend fun deleteById(id: Long): Int
+
+    /** Re-attaches [fromParentId]'s stored children in [workspaceId] (never the deck itself) to [toParentId]. */
+    @Query("UPDATE decks SET parentId = :toParentId WHERE parentId = :fromParentId AND id != :fromParentId AND languagePairId = :workspaceId")
+    suspend fun reparentChildren(fromParentId: Long, toParentId: Long?, workspaceId: Long): Int
+
+    /** Sets one deck's stored parent. Returns the rows changed. */
+    @Query("UPDATE decks SET parentId = :parentId WHERE id = :id")
+    suspend fun setParent(id: Long, parentId: Long?): Int
+
+    /** Decks whose stored parent does not exist: a deck operation must never increase this number. */
+    @Query("SELECT COUNT(*) FROM decks d WHERE d.parentId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM decks p WHERE p.id = d.parentId)")
+    suspend fun countMissingParents(): Int
+
     /**
      * One grouped query returning per-deck counts. New cards, due cards (excluding new) and
      * graduated ("learned") cards are counted separately.

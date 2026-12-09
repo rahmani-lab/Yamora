@@ -54,6 +54,12 @@
     <string name="deck_delete_book_message">„%1$s“ hat %2$d Lektion(en). Sie samt ihren Karten löschen oder die Lektionen als eigene Stapel behalten?</string>
     <string name="deck_delete_all">Alles löschen</string>
     <string name="deck_delete_keep">Lektionen behalten</string>
+    <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
+    <string name="deck_operation_changed">Die Stapel haben sich inzwischen geändert, daher wurde nichts ausgeführt. Bitte prüfen und erneut versuchen.</string>
+    <string name="deck_delete_blocked_title">Hier noch nicht löschbar</string>
+    <string name="deck_delete_blocked_hidden">„%1$s“ enthält Unterstapel, die dieser Bildschirm noch nicht anzeigen kann. Zu ihrem Schutz kann er hier vorerst nicht gelöscht werden.</string>
+    <string name="deck_delete_blocked_links">„%1$s“ ist noch über Daten aus einer älteren Version mit anderen Stapeln verknüpft. Er kann erst gelöscht werden, wenn das repariert ist. Es wurde nichts geändert.</string>
+    <string name="deck_delete_keep_unavailable_cards">Lektionen behalten ist hier nicht möglich: „%1$s“ hat %2$d eigene Karte(n), und dieser Bildschirm kann noch nicht fragen, wohin sie sollen. Verschiebe sie zuerst in einen anderen Stapel.</string>
 
     <!-- Statistics -->
     <string name="stats_title">Statistik</string>

@@ -54,6 +54,12 @@
     <string name="deck_delete_book_message">“%1$s”包含 %2$d 个课程。要连同其卡片一起删除，还是将这些课程保留为单独的卡组？</string>
     <string name="deck_delete_all">全部删除</string>
     <string name="deck_delete_keep">保留课程</string>
+    <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
+    <string name="deck_operation_changed">卡组在此期间已发生变化，因此未执行任何操作。请检查后重试。</string>
+    <string name="deck_delete_blocked_title">暂时无法在此删除</string>
+    <string name="deck_delete_blocked_hidden">“%1$s”包含此界面还无法显示的子卡组。为保护它们，目前无法在此删除。</string>
+    <string name="deck_delete_blocked_links">“%1$s”仍通过旧版本的数据与其他卡组相关联。修复之前无法删除。未作任何更改。</string>
+    <string name="deck_delete_keep_unavailable_cards">此处无法保留课程：“%1$s”有 %2$d 张自己的卡片，而此界面还无法询问这些卡片应放到哪里。请先将它们移到其他卡组。</string>
 
     <!-- Statistics -->
     <string name="stats_title">统计</string>

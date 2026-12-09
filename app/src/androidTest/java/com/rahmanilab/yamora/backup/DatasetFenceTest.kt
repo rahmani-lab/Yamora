@@ -24,7 +24,11 @@ import com.rahmanilab.yamora.data.local.entity.LanguagePairEntity
 import com.rahmanilab.yamora.data.local.entity.ReadingBookEntity
 import com.rahmanilab.yamora.data.local.entity.ReadingChapterEntity
 import com.rahmanilab.yamora.data.repository.CardRepository
+import com.rahmanilab.yamora.data.repository.DeckOperations
 import com.rahmanilab.yamora.data.repository.DeckRepository
+import com.rahmanilab.yamora.data.repository.DeletionOutcome
+import com.rahmanilab.yamora.data.repository.DeletionPlan
+import com.rahmanilab.yamora.data.repository.DirectCards
 import com.rahmanilab.yamora.data.repository.LanguagePairRepository
 import com.rahmanilab.yamora.data.repository.ReadingRepository
 import com.rahmanilab.yamora.data.repository.ReviewRepository
@@ -68,6 +72,7 @@ class DatasetFenceTest {
     private class Rig(val db: YamoraDatabase, val prefs: IsolatedSettings) {
         val settings = prefs.repository
         val decks = DeckRepository(db.deckDao(), db)
+        val ops = DeckOperations(db)
         val cards = CardRepository(db)
         val review = ReviewRepository(db, Sm2Scheduler(), FsrsScheduler(), settings)
         val reading = ReadingRepository(db, decks, settings)
@@ -163,6 +168,9 @@ class DatasetFenceTest {
         val oldDeck2 = runBlocking { decks.getDeck(2) }!!
         val oldChapter = runBlocking { db.readingDao().getAllChapters() }.single()
         val oldWorkspace = runBlocking { workspaces.getPair(2) }!!
+        // Deck operations previewed on the old data (B2.2c): a subtree deletion and a keep-the-lessons deletion.
+        val oldSubtreeDeletion = (runBlocking { ops.previewSubtreeDeletion(2) } as DeletionPlan.Ready).preview
+        val oldKeepDeletion = (runBlocking { ops.previewDeletionKeepingDescendants(10, DirectCards.Delete) } as DeletionPlan.Ready).preview
         assertTrue(restoreIncoming())
         // The restored data has a chapter and a workspace 2 again, so stale writes would have targets.
         runBlocking {
@@ -180,14 +188,28 @@ class DatasetFenceTest {
         assertRefused("a Quick Lookup save", session) { cards.addCardIfNew(oldCard.copy(id = 0, word = "looked up"), emptyList()) }
         assertRefused("a deck rename", session) { decks.updateDeck(oldDeck1.copy(name = "stale rename")) }
         assertRefused("a sub-deck under an old parent", session) { decks.createDeck("Stale child", "", 1L, parentId = 1L) }
-        assertRefused("a deck delete", session) { decks.deleteDeck(oldDeck2) }
-        assertRefused("a deck-and-children delete", session) { decks.deleteDeckAndChildren(oldDeck1) }
+        assertRefused("a deck's subtree deletion", session) { ops.delete(oldSubtreeDeletion) }
+        assertRefused("a deletion keeping the lessons", session) { ops.delete(oldKeepDeletion) }
+        assertRefused("a deck move", session) { ops.moveDeck(oldDeck2.id, null) }
         assertRefused("a chapter edit", session) { reading.updateChapter(oldChapter, "stale", "stale") }
         assertRefused("a chapter delete", session) { reading.deleteChapter(oldChapter) }
         assertRefused("a workspace rename", session) { workspaces.updateWorkspace(oldWorkspace.id, "stale", WorkspaceMode.LANGUAGE) }
         assertRefused("a workspace delete", session) { workspaces.deletePair(oldWorkspace) }
 
         assertEquals("no stale write changed the restored data", after, snapshot())
+    }
+
+    /**
+     * B2.2c: a deletion previewed before a restore and confirmed after it — even without a screen session — is reported
+     * stale and deletes nothing: the preview carries its dataset generation, and the restored decks 1 and 2 are others.
+     */
+    @Test
+    fun aDeletionPreviewedBeforeARestoreDeletesNothingAfterIt() = rig {
+        val preview = (runBlocking { ops.previewSubtreeDeletion(2) } as DeletionPlan.Ready).preview
+        assertTrue(restoreIncoming())
+        val after = snapshot()
+        assertTrue(runBlocking { ops.delete(preview) } is DeletionOutcome.Stale)
+        assertEquals(after, snapshot())
     }
 
     /** A write waiting behind the restore's lock is refused when it finally runs; it never lands in the restored data. */
