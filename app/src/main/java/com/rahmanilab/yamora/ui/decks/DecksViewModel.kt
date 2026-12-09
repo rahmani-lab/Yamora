@@ -10,6 +10,9 @@ import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.backup.BundleRepository
 import com.rahmanilab.yamora.data.local.projection.DeckStats
+import com.rahmanilab.yamora.data.repository.DeckCounts
+import com.rahmanilab.yamora.data.repository.directCounts
+import com.rahmanilab.yamora.data.repository.subtreeCounts
 import com.rahmanilab.yamora.ui.UiText
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -17,27 +20,35 @@ import kotlinx.coroutines.flow.asSharedFlow
 import com.rahmanilab.yamora.data.preferences.SettingsRepository
 import com.rahmanilab.yamora.data.repository.DeckRepository
 import com.rahmanilab.yamora.ui.appContainer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * A top-level deck ("book") together with its lessons (sub-decks). Counts are aggregated so the
- * Decks screen can show a book's combined workload at a glance.
+ * A top-level deck ("book") together with its lessons (sub-decks). A [DeckStats] holds a deck's **own** cards only;
+ * [subtreeCounts] holds every deck's **subtree** counts — the deck and every deck below it, at any depth (B2.2b) — which
+ * is what each row shows and what its Study button covers.
  */
 data class DeckGroup(
     val parent: DeckStats,
-    val children: List<DeckStats>
+    val children: List<DeckStats>,
+    val subtreeCounts: Map<Long, DeckCounts> = emptyMap()
 ) {
     val hasChildren: Boolean get() = children.isNotEmpty()
-    val totalCards: Int get() = parent.total + children.sumOf { it.total }
-    val dueCount: Int get() = parent.dueCount + children.sumOf { it.dueCount }
-    val newCount: Int get() = parent.newCount + children.sumOf { it.newCount }
-    val learnedCount: Int get() = parent.learnedCount + children.sumOf { it.learnedCount }
+
+    /** The counts of [deck]'s whole subtree (its own counts when the subtree was not computed). */
+    fun counts(deck: DeckStats): DeckCounts = subtreeCounts[deck.id] ?: deck.directCounts()
+
+    val totalCards: Int get() = counts(parent).total
+    val dueCount: Int get() = counts(parent).dueCount
+    val newCount: Int get() = counts(parent).newCount
+    val learnedCount: Int get() = counts(parent).learnedCount
 }
 
 class DecksViewModel(
@@ -75,12 +86,18 @@ class DecksViewModel(
     val groups: StateFlow<List<DeckGroup>> =
         settings.activePairId.flatMapLatest { pairId -> deckRepository.observeDeckStats(pairId) }
             .map { flat -> buildGroups(flat) }
+            .flowOn(Dispatchers.Default) // the hierarchy is built off the main thread
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /**
+     * The screen's rows are unchanged (top-level decks and their direct sub-decks; deeper levels arrive with B2.4), but
+     * every count is now the deck's whole subtree, computed from the same query's rows (one snapshot).
+     */
     private fun buildGroups(flat: List<DeckStats>): List<DeckGroup> {
+        val subtree = subtreeCounts(flat)
         val childrenByParent = flat.filter { it.parentId != null }.groupBy { it.parentId }
         return flat.filter { it.parentId == null }
-            .map { top -> DeckGroup(top, childrenByParent[top.id].orEmpty()) }
+            .map { top -> DeckGroup(top, childrenByParent[top.id].orEmpty(), subtree) }
     }
 
     /** Create a top-level deck, or a lesson when [parentId] is given (it inherits the active pair). */

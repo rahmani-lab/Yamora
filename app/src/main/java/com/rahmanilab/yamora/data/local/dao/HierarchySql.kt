@@ -43,3 +43,9 @@ WITH RECURSIVE
      WHERE d.languagePairId = p.languagePairId AND d.id != p.id AND d.id IS NOT (SELECT id FROM cut)
   )
 """
+
+/**
+ * A set of deck ids as **one** SQL text parameter, `",3,17,42,"`, for `instr(:list, ',' || deckId || ',')` tests: no
+ * bound variable per deck, so no limit on the number of ids (B2.2b). Ids are plain numbers, so no escaping is needed.
+ */
+fun deckIdList(ids: Collection<Long>): String = ids.joinToString(separator = ",", prefix = ",", postfix = ",")

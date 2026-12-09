@@ -40,8 +40,8 @@ silently. Main's required CI stays green throughout.
 | ID | Defect (verified) | Reproduction | Fix phase | Target behaviour |
 |---|---|---|---|---|
 | HD-01 | Decks screen shows only roots and their direct children; depth ≥ 3 is invisible | `KnownHierarchyDefectsTest.hd01_…` | B2.4 | Every deck is reachable on the Decks screen |
-| HD-02 | Ancestor totals/due/new include only direct children | `hd02_…` | B2.1 / B2.4 | Subtree aggregates (L0 of the 5-chain: 25 / 10 / 10) |
-| HD-03 | Studying a deck queues itself + direct children only | `hd03_…` | B2.2 | Whole subtree by default; "this deck only" as an option |
+| HD-02 | ~~Ancestor totals/due/new include only direct children~~ **Fixed in B2.2b** (every Decks row counts its whole subtree; showing every depth is HD-01) | regression: `SubtreeStudyScopeTest.hd02_…` | **B2.2b** | Subtree aggregates (L0 of the 5-chain: 25 / 10 / 10) |
+| HD-03 | ~~Studying a deck queues itself + direct children only~~ **Fixed in B2.2b** | regression: `SubtreeStudyScopeTest.hd03_…` | **B2.2b** | Whole subtree by default; "this deck only" as an option (repository level) |
 | HD-04 | "Delete with sub-decks" deletes direct children only; grandchildren orphaned, invisible | `hd04_…` | B2.2 | Whole subtree deleted atomically, counts shown first |
 | HD-05 | Deleting a deck with children orphans them; their cards stay in the global queue | `hd05_…` | B2.2 / B2.3 | No delete path can orphan; FK rejects it |
 | HD-06 | "Delete, keep sub-decks" promotes children to root, not to the deleted deck's parent | `hd06_…` | B2.2 | Re-parent to the deleted deck's parent; direct cards moved or explicitly deleted |
@@ -50,7 +50,7 @@ silently. Main's required CI stays green throughout.
 | HD-09 | The restore insert step stores self-parents and cycles; such decks are invisible everywhere | `hd09_…` | B2.3 | Restore validates/repairs before inserting |
 | HD-10 | ~~`restoreBackupJson` wipes all tables **before** its insert transaction: a failing backup leaves an empty database~~ **Fixed in B2.0.1** | regression: `backup.RestoreSafetyTest` | **B2.0.1** | Atomic restore; on failure existing data untouched — see `RESTORE_SAFETY.md` |
 | HD-11 | A valid selective bundle creates depth > 2 that the Decks screen cannot show | `hd11_…` | B2.4 | Imported decks visible |
-| HD-12 | Card queries bind one SQL variable per deck id; large lists fail | `hd12_…` | B2.2 | Recursive-CTE subtree queries |
+| HD-12 | ~~Card queries bind one SQL variable per deck id; large lists fail~~ **Fixed in B2.2b** (subtree queries use the recursive CTE; global exclusions are one text parameter) | regression: `SubtreeStudyScopeTest.hd12_…`, `thousandsOfExcludedDecks…` | **B2.2b** | Recursive-CTE subtree queries |
 | HD-13 | ~~`buildDeckForest` drops decks on (and below) a parent cycle~~ **Fixed in B2.2a** (helper built on the B2.1 engine) | regression: `HierarchyPureLogicBaselineTest.hd13_everyDeckAppearsOnce…`, `DeckTreeTest`, `SubtreeQueryConsistencyTest` | **B2.2a** | Every deck appears once; cycle cut |
 | HD-14 | Recursive helpers overflow the stack on very deep chains — **tree helpers fixed in B2.2a**; the import planner remains | regression: `hd14_treeHelpersHandleAnyDepth`; reproduction: `hd14_importPlanOverflowsOnVeryDeepChains` | B2.2a (tree helpers), B2.6 (import plan) | Iterative, any depth |
 | HD-15 | The import plan keeps a self-reference for a self-parented deck (resolved to root by the importer) | `hd15_…` | B2.6 | Plan emits no self-reference |
