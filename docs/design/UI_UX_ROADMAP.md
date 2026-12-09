@@ -201,6 +201,30 @@ Release readiness: no known blocking crash, data-loss issue, security/privacy is
 - Android Release: release a polished, stable product without waiting for speculative advanced intelligence.
 - iOS Expansion: reuse design principles and approved tokens; defer platform implementation decisions to a separate architecture review.
 
+### 8.1 Product decisions recorded (maintainer, 2026-12-09)
+
+- **The brand name Yamora is final.** The previously considered rebrand has been abandoned. The repository
+  (`rahmani-lab/Yamora`), applicationId, namespace (`com.rahmanilab.yamora`) and brand identity stay as they are.
+- **Licence:** a possible move from MIT to GPLv3 is **under consideration only**. No licence change is authorised; the
+  project remains MIT-licensed until a decision is recorded here.
+
+### 8.2 Mandatory future requirement: Standalone Dictionary / Word Lookup
+
+Recorded 2026-12-09 as a **mandatory future product requirement**. It is not part of the hierarchical deck work (B2)
+and is not to be implemented until it has been scheduled.
+
+- **Availability:** only in **Language Learning** workspaces.
+- **Purpose:** users can look up words **without creating flashcards**.
+- **Saving:** saving a lookup result as a flashcard is **optional and explicit**, never automatic.
+- **Reuse:** prefer reusing the existing lookup infrastructure (Quick Lookup and the dictionary/AI lookup services)
+  over building a parallel one.
+- **Design constraints:** offline-first and lightweight.
+- **Still open, for a future architectural consultation:**
+  - providers;
+  - offline language packs;
+  - UI placement;
+  - the implementation phase.
+
 ## 9. Risks and open decisions
 
 | Risk | Mitigation |
