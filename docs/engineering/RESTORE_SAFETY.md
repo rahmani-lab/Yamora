@@ -16,11 +16,12 @@ hierarchy semantics, no backup-format change.
    `encodeDefaults = true`, verified per version in history). Card exports and selective exports are named in the
    message; a newer format asks for an app update; malformed content is "damaged".
 2. **Validate** the foreign-key relationships (`restoreProblems`) — only what the database itself would reject, so
-   every valid historical backup still restores. **Repeated deck ids (HD-16)** are refused too. A deck is identified
-   by its id, and the REPLACE insert would let one record silently replace the others. Both full-backup readers refuse
-   such a file in step 1 already (`repeatedDeckIdsReason`), with the same actionable reason, so the confirmation preview,
-   a restore, a merge and a recovery restore all stop before anything is written. Only a damaged or hand-edited file can
-   hold repeated ids; a file is never deduplicated.
+   every valid historical backup still restores. **Repeated identities** are refused too: deck ids (HD-16) and, since
+   the follow-up, every table's primary or unique key (`BACKUP_IDENTITY_VALIDATION.md`). The inserts would otherwise let
+   one record silently replace or drop another. Both full-backup readers refuse such a file in step 1 already
+   (`identityConflictsReason`), with the same actionable reason, so the confirmation preview, a restore, a merge and a
+   recovery restore all stop before anything is written. Only a damaged or hand-edited file can hold repeated
+   identities; a file is never deduplicated.
 3. **Empty backups need informed confirmation.** A valid backup without decks, cards, review history or reading books
    returns `needsEmptyBackupConfirmation`; the Settings screen then shows *Empty backup* — "Restoring it will
    permanently delete all your current decks, cards and learning history and leave the app empty" — with **Cancel** as
