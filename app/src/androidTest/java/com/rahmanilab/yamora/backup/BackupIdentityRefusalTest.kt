@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rahmanilab.yamora.data.backup.AndroidFileSync
 import com.rahmanilab.yamora.data.backup.BackupData
 import com.rahmanilab.yamora.data.backup.BackupSource
+import com.rahmanilab.yamora.data.backup.BundleParse
 import com.rahmanilab.yamora.data.backup.FullBackupCheck
 import com.rahmanilab.yamora.data.backup.FullBackupJson
 import com.rahmanilab.yamora.data.backup.ImportExportRepository
@@ -158,6 +159,31 @@ class BackupIdentityRefusalTest {
         assertFalse(result.success)
         assertActionable(result.message, "more than one schedule", "recovery restore")
         assertNothingChanged(before, "recovery restore")
+    }
+
+    /**
+     * **Selective import is a different path; the selective bundle is a different format.**
+     *
+     * "Import selection" also reads a file from "Back up everything". Such a full backup is refused for every repeated
+     * identity above, before anything can be selected or written.
+     *
+     * A **selective bundle** is a separate format. Its ids are local to the file; cards, schedules and tags are nested
+     * inside their deck; every record gets a new id on import. It keeps its own check: a repeated deck id (the one id it
+     * references) is refused.
+     */
+    @Test
+    fun aSelectiveImportOfAFullBackupRefusesEveryRepeatedIdentity() = rig {
+        val before = snapshot()
+        for ((what, backup) in malformed) {
+            assertEquals("$what: selective import of a full backup", BundleParse.Invalid, env.bundle.parse(encoded(backup)))
+        }
+        val parsed = env.bundle.parse(encoded(valid))
+        assertTrue("a valid full backup is offered for selection", parsed is BundleParse.Success && parsed.fromFullBackup)
+        val bundle = (parsed as BundleParse.Success).bundle
+        assertTrue("a selective bundle", env.bundle.parse(env.bundle.encode(bundle)).let { it is BundleParse.Success && !it.fromFullBackup })
+        val repeatedDeck = bundle.copy(decks = bundle.decks + bundle.decks.first().copy(name = "Other"))
+        assertEquals("a selective bundle repeating a deck id", BundleParse.Invalid, env.bundle.parse(env.bundle.encode(repeatedDeck)))
+        assertNothingChanged(before, "selective import")
     }
 
     @Test
