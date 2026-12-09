@@ -24,6 +24,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 
 /**
  * Imports and exports card data and full backups.
@@ -215,16 +218,22 @@ class ImportExportRepository(
     // ---------------------------------------------------------------- imports
 
     private suspend fun importJsonNow(text: String): ImportResult {
-        val cards = runCatching { json.decodeFromString<CardsExport>(text).cards }
-            .recoverCatching { json.decodeFromString<List<CardExportDto>>(text) }
-            .getOrNull()
-            ?: return ImportResult(0, 0, "Could not parse the JSON file.", success = false)
+        val cards = try {
+            parseCardsJson(text, json)
+        } catch (e: LegacyMeaningException) {
+            return ImportResult(0, 0, "${e.message} Nothing was imported.", success = false)
+        } ?: return ImportResult(0, 0, "Could not parse the JSON file.", success = false)
         return addCards(cards)
     }
 
     private suspend fun importCsvNow(text: String): ImportResult {
-        val cards = runCatching { Csv.parse(text) }.getOrNull()
-            ?: return ImportResult(0, 0, "Could not parse the CSV file.", success = false)
+        val cards = try {
+            Csv.parse(text)
+        } catch (e: LegacyMeaningException) {
+            return ImportResult(0, 0, "${e.message} Nothing was imported.", success = false)
+        } catch (e: Exception) {
+            null
+        } ?: return ImportResult(0, 0, "Could not parse the CSV file.", success = false)
         return addCards(cards)
     }
 
@@ -672,6 +681,27 @@ private fun CardExportDto.toEntity(deckId: Long, defaultType: CardType): CardEnt
     updatedAt = 0L
 )
 
+/**
+ * Cards of a JSON card export: a `CardsExport` object or a bare list (as before), with Lexico 1a's `persianMeaning`
+ * read as the meaning ([withLegacyMeaningResolved]; `back` and `answer` are the meaning's other accepted names). Null
+ * when the text is not such a file; throws [LegacyMeaningException] for a 1a card that cannot be read safely.
+ */
+internal fun parseCardsJson(text: String, json: Json): List<CardExportDto>? {
+    val root = runCatching { json.parseToJsonElement(text) }.getOrNull() ?: return null
+    val meaningKeys = listOf("meaning", "back", "answer")
+    val resolved = when (root) {
+        is JsonArray -> root.withLegacyMeaningsResolved(meaningKeys)
+        is JsonObject -> (root["cards"] as? JsonArray)?.let { JsonObject(root + ("cards" to it.withLegacyMeaningsResolved(meaningKeys))) } ?: root
+        else -> root
+    }
+    return runCatching { json.decodeFromJsonElement<CardsExport>(resolved).cards }
+        .recoverCatching { json.decodeFromJsonElement<List<CardExportDto>>(resolved) }
+        .getOrNull()
+}
+
+/** Cards of a CSV card export (see [Csv.parse]); for tests. */
+internal fun parseCardsCsv(text: String): List<CardExportDto> = Csv.parse(text)
+
 /** Minimal RFC 4180–style CSV reader/writer for card data. */
 private object Csv {
 
@@ -752,11 +782,15 @@ private object Csv {
         val defi = index("englishDefinition"); val exi = index("examples"); val syi = index("synonyms")
         val ai = index("antonyms"); val ci = index("collocations"); val ni = index("notes")
         val si = index("source"); val ti = index("tags"); val cti = index("cardType")
+        // Lexico 1a's name for the meaning column (B2.0.3); read only, resolved with the current one (resolveMeaning).
+        val li = if (hasHeader) header.indexOf(LEGACY_MEANING.lowercase()) else -1
 
-        return body.mapNotNull { cols ->
+        return body.mapIndexedNotNull { n, cols ->
             fun col(i: Int) = if (i in cols.indices) cols[i] else ""
             val word = col(wi).trim()
-            if (word.isBlank()) return@mapNotNull null
+            if (word.isBlank()) return@mapIndexedNotNull null
+            val meaning = if (li < 0) col(mi).trim()
+            else resolveMeaning(word, if (mi >= 0) col(mi).trim() else null, col(li).trim(), where = " (card ${n + 1} in the file)")
             CardExportDto(
                 deck = col(di).trim(),
                 cardType = col(cti).trim(),
@@ -764,7 +798,7 @@ private object Csv {
                 partOfSpeech = col(pi).trim(),
                 phonetic = col(phi).trim(),
                 pronunciationHint = col(hi).trim(),
-                meaning = col(mi).trim(),
+                meaning = meaning,
                 englishDefinition = col(defi).trim(),
                 examples = parseExamples(col(exi)),
                 synonyms = splitList(col(syi)),

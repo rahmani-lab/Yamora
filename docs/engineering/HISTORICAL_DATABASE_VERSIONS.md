@@ -73,6 +73,9 @@ treats each id as a different app with its own private storage, so:
 
 ## 6. `persianMeaning` (Lexico 1a) — compatibility adapter investigation
 
+**Implemented in B2.0.3** (`LEGACY_BACKUP_COMPATIBILITY.md`): all three formats are read, with a deterministic rule for
+files that carry both names and genuine 1a fixtures. The investigation below is kept as written.
+
 Lexico 1a builds wrote the card's meaning as `persianMeaning` in **three** places (verified at `469b388`): the full
 backup (`cards[].persianMeaning`, the serialized `CardEntity`), the JSON card export (`CardExportDto.persianMeaning`) and
 the CSV card export (header column `persianMeaning`). Today:

@@ -91,8 +91,14 @@ fun checkFullBackup(text: String, json: Json): FullBackupCheck {
         return FullBackupCheck.Invalid("This backup was made by a newer version of the app (format $version); update the app to restore it.")
     }
     if (version < 1) return FullBackupCheck.Invalid("$notABackup (unknown format $version).")
-    val backup = runCatching { json.decodeFromJsonElement(BackupData.serializer(), root) }.getOrNull()
-        ?: return FullBackupCheck.Invalid("The backup file is damaged and cannot be read.")
+    // Decoded with the same reader as the streaming path (Lexico 1a's `persianMeaning` included), so both agree.
+    val backup = try {
+        json.decodeFromJsonElement(StrictFullBackup.serializer(), root).toBackupData(version)
+    } catch (e: LegacyMeaningException) {
+        return FullBackupCheck.Invalid(e.message ?: "The backup file is damaged and cannot be read.")
+    } catch (e: Exception) {
+        return FullBackupCheck.Invalid("The backup file is damaged and cannot be read.")
+    }
     return FullBackupCheck.Valid(backup)
 }
 
@@ -137,7 +143,8 @@ private class StrictFullBackup(
     val exportedAt: Long = 0L,
     val languagePairs: List<LanguagePairEntity> = emptyList(),
     val decks: List<DeckEntity>,
-    val cards: List<CardEntity>,
+    /** Cards of a Lexico 1a backup name the meaning `persianMeaning` ([BackupCardSerializer]). */
+    val cards: List<@Serializable(with = BackupCardSerializer::class) CardEntity>,
     val schedules: List<CardScheduleEntity>,
     val tags: List<TagEntity>,
     val cardTags: List<CardTagCrossRef>,
@@ -166,6 +173,8 @@ fun readFullBackup(source: BackupSource, json: Json, sizeBytes: Long?): FullBack
     val strict = try {
         source.open().buffered().use { json.decodeFromStream(StrictFullBackup.serializer(), it) }
     } catch (e: Exception) {
+        // A Lexico 1a card with two different meanings: the reason names the card, whatever the file size.
+        if (e is LegacyMeaningException) return FullBackupCheck.Invalid(e.message ?: "This file is not a Yamora full backup, or it is damaged.")
         // Cancellation (and anything unexpected) is not a verdict on the file: let it propagate.
         if (e !is SerializationException && e !is IllegalArgumentException && e !is IOException) throw e
         val detailed = if (sizeBytes != null && sizeBytes <= DETAILED_REASON_MAX_BYTES) {
