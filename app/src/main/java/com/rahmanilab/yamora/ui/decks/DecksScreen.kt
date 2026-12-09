@@ -84,8 +84,7 @@ fun DecksScreen(
     var editing by remember { mutableStateOf<DeckStats?>(null) }
     var creating by remember { mutableStateOf(false) }
     var addingLessonTo by remember { mutableStateOf<DeckStats?>(null) }
-    var deleting by remember { mutableStateOf<DeckStats?>(null) }
-    var deletingBook by remember { mutableStateOf<DeckGroup?>(null) }
+    val deletion by viewModel.deletion.collectAsStateWithLifecycle()
     var expandedIds by remember { mutableStateOf(setOf<Long>()) }
 
     // Quick export: pick options -> pick a file -> write the deck (+ sub-decks) there.
@@ -150,13 +149,13 @@ fun DecksScreen(
                             onOpenBook = { onOpenDeck(group.parent.id) },
                             onStudyAll = { onStudyDeck(group.parent.id) },
                             onEditBook = { editing = group.parent },
-                            onDeleteBook = { deletingBook = group },
+                            onDeleteBook = { viewModel.requestDeleteBook(group) },
                             onAddLesson = { addingLessonTo = group.parent },
                             onExportBook = { exportOptionsFor = group.parent },
                             onStudyLesson = onStudyDeck,
                             onOpenLesson = onOpenDeck,
                             onEditLesson = { editing = it },
-                            onDeleteLesson = { deleting = it },
+                            onDeleteLesson = { viewModel.requestDeleteDeck(it) },
                             onExportLesson = { exportOptionsFor = it }
                         )
                     } else {
@@ -166,7 +165,7 @@ fun DecksScreen(
                             onOpen = { onOpenDeck(group.parent.id) },
                             onStudy = { onStudyDeck(group.parent.id) },
                             onEdit = { editing = group.parent },
-                            onDelete = { deleting = group.parent },
+                            onDelete = { viewModel.requestDeleteDeck(group.parent) },
                             onAddLesson = { addingLessonTo = group.parent },
                             onExport = { exportOptionsFor = group.parent }
                         )
@@ -228,41 +227,48 @@ fun DecksScreen(
         )
     }
 
-    deleting?.let { deck ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
+    // B2.2c: every delete dialog comes from a precise preview, and confirming carries out exactly that preview (or, if
+    // the decks changed meanwhile, nothing). An option this screen cannot present truthfully is not offered.
+    when (val d = deletion) {
+        null -> Unit
+        is DeckDeletionUi.ConfirmDeck -> AlertDialog(
+            onDismissRequest = viewModel::dismissDeletion,
             title = { Text(stringResource(R.string.deck_delete_title)) },
-            text = { Text(stringResource(R.string.deck_delete_message, deck.name, deck.total)) },
+            text = { Text(stringResource(R.string.deck_delete_message, d.name, d.preview.deletedCardIds.size)) },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteDeck(deck.id)
-                    deleting = null
-                }) { Text(stringResource(R.string.action_delete)) }
+                TextButton(onClick = { viewModel.confirmDeletion(d.preview) }) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = viewModel::dismissDeletion) { Text(stringResource(R.string.action_cancel)) }
             }
         )
-    }
-
-    deletingBook?.let { group ->
-        AlertDialog(
-            onDismissRequest = { deletingBook = null },
+        is DeckDeletionUi.ConfirmBook -> AlertDialog(
+            onDismissRequest = viewModel::dismissDeletion,
             title = { Text(stringResource(R.string.deck_delete_book_title)) },
             text = {
-                Text(stringResource(R.string.deck_delete_book_message, group.parent.name, group.children.size))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.deck_delete_book_message, d.name, d.lessons))
+                    listOfNotNull(d.deleteAllBlock, d.keepLessonsBlock).forEach { Text(deletionBlockText(d.name, it)) }
+                }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteBookAndLessons(group.parent.id)
-                    deletingBook = null
-                }) { Text(stringResource(R.string.deck_delete_all)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    viewModel.deleteBookKeepLessons(group.parent.id)
-                    deletingBook = null
-                }) { Text(stringResource(R.string.deck_delete_keep)) }
+                Row {
+                    TextButton(onClick = viewModel::dismissDeletion) { Text(stringResource(R.string.action_cancel)) }
+                    d.keepLessons?.let { keep ->
+                        TextButton(onClick = { viewModel.confirmDeletion(keep) }) { Text(stringResource(R.string.deck_delete_keep)) }
+                    }
+                    d.deleteAll?.let { all ->
+                        TextButton(onClick = { viewModel.confirmDeletion(all) }) { Text(stringResource(R.string.deck_delete_all)) }
+                    }
+                }
+            }
+        )
+        is DeckDeletionUi.Blocked -> AlertDialog(
+            onDismissRequest = viewModel::dismissDeletion,
+            title = { Text(stringResource(R.string.deck_delete_blocked_title)) },
+            text = { Text(deletionBlockText(d.name, d.block)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::dismissDeletion) { Text(stringResource(R.string.action_close)) }
             }
         )
     }
@@ -551,4 +557,12 @@ private fun DeckDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
+}
+
+/** Why a delete is not offered here, in the user's words (B2.2c). */
+@Composable
+private fun deletionBlockText(name: String, block: DeletionBlock): String = when (block) {
+    DeletionBlock.HiddenSubDecks -> stringResource(R.string.deck_delete_blocked_hidden, name)
+    DeletionBlock.OldLinks -> stringResource(R.string.deck_delete_blocked_links, name)
+    is DeletionBlock.OwnCards -> stringResource(R.string.deck_delete_keep_unavailable_cards, name, block.count)
 }

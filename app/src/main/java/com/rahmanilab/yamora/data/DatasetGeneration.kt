@@ -79,6 +79,14 @@ object DatasetGeneration {
         }
     }
 
+    /**
+     * The generation of the data the database holds **as seen from inside a transaction**: the fence (B2.2c). Data read
+     * in a transaction can be stamped with it and compared inside a later write transaction; since a restore advances the
+     * fence inside its own transaction, a restore that committed in between is always noticed — also before its
+     * generation is [publish]ed, and also by a caller that has no [session]. Read it only inside a transaction.
+     */
+    internal fun inTransaction(): Long = fence
+
     /** What [advance] changed, for [publish] or [rollBack]. */
     class Advance internal constructor(internal val previous: Long, internal val next: Long)
 

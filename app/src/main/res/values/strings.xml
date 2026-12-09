@@ -58,6 +58,11 @@
     <string name="deck_delete_book_message">“%1$s” has %2$d lesson(s). Delete them and their cards too, or keep the lessons as separate decks?</string>
     <string name="deck_delete_all">Delete everything</string>
     <string name="deck_delete_keep">Keep lessons</string>
+    <string name="deck_operation_changed">The decks changed in the meantime, so nothing was done. Check them and try again.</string>
+    <string name="deck_delete_blocked_title">Can’t delete this here yet</string>
+    <string name="deck_delete_blocked_hidden">“%1$s” contains sub-decks that this screen can’t show yet. To keep them safe, it can’t be deleted here for now.</string>
+    <string name="deck_delete_blocked_links">“%1$s” is still linked to other decks by data from an older version. It can’t be deleted until that is repaired. Nothing was changed.</string>
+    <string name="deck_delete_keep_unavailable_cards">Keeping the lessons isn’t available here: “%1$s” has %2$d card(s) of its own, and this screen can’t yet ask where they should go. Move them to another deck first.</string>
 
     <!-- Statistics -->
     <string name="stats_title">Statistics</string>

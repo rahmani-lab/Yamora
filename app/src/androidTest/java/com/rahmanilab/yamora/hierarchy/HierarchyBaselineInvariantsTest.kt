@@ -129,7 +129,7 @@ class HierarchyBaselineInvariantsTest {
             e.db.cardLinkDao().insertAll(listOf(CardLinkCrossRef(cardId = keptCards[0], linkedCardId = keptCards[1]), CardLinkCrossRef(cardId = keptCards[0], linkedCardId = goneCards[0])))
         }
         val before = e.integrity().rows
-        runBlocking { e.decks.deleteDeck(e.deckEntity(gone)) }
+        e.deleteSubtree(gone)
         val after = e.integrity().rows
         assertEquals(before.getValue("cards") - 3, after.getValue("cards"))
         assertEquals(before.getValue("card_schedule") - 3, after.getValue("card_schedule"))
@@ -167,8 +167,10 @@ class HierarchyBaselineInvariantsTest {
         runBlocking {
             val book = e.db.readingDao().insertBook(ReadingBookEntity(title = "Book", createdAt = e.now, updatedAt = e.now, deckId = bookDeck, workspaceId = e.pair))
             e.db.readingDao().insertChapter(ReadingChapterEntity(bookId = book, title = "Chapter 1", orderIndex = 0, content = "text", createdAt = e.now, updatedAt = e.now, deckId = chapterDeck))
-            e.decks.deleteDeck(e.deckEntity(chapterDeck))
-            e.decks.deleteDeck(e.deckEntity(bookDeck))
+        }
+        e.deleteSubtree(chapterDeck)
+        e.deleteSubtree(bookDeck)
+        runBlocking {
             assertEquals(1, e.db.readingDao().getAllBooks().size)
             assertEquals(1, e.db.readingDao().getAllChapters().size)
         }

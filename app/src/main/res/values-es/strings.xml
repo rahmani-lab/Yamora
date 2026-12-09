@@ -54,6 +54,12 @@
     <string name="deck_delete_book_message">«%1$s» tiene %2$d lección(es). ¿Eliminarlas junto con sus tarjetas o conservar las lecciones como mazos separados?</string>
     <string name="deck_delete_all">Eliminar todo</string>
     <string name="deck_delete_keep">Conservar lecciones</string>
+    <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
+    <string name="deck_operation_changed">Los mazos cambiaron mientras tanto, así que no se hizo nada. Revísalos e inténtalo de nuevo.</string>
+    <string name="deck_delete_blocked_title">Aún no se puede eliminar aquí</string>
+    <string name="deck_delete_blocked_hidden">«%1$s» contiene submazos que esta pantalla aún no puede mostrar. Para protegerlos, por ahora no se puede eliminar aquí.</string>
+    <string name="deck_delete_blocked_links">«%1$s» sigue vinculado a otros mazos por datos de una versión anterior. No se puede eliminar hasta que se repare. No se ha cambiado nada.</string>
+    <string name="deck_delete_keep_unavailable_cards">Conservar las lecciones no está disponible aquí: «%1$s» tiene %2$d tarjeta(s) propia(s) y esta pantalla aún no puede preguntar adónde deben ir. Muévelas primero a otro mazo.</string>
 
     <!-- Statistics -->
     <string name="stats_title">Estadísticas</string>

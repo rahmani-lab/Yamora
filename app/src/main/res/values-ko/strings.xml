@@ -54,6 +54,12 @@
     <string name="deck_delete_book_message">“%1$s”에 %2$d개의 레슨이 있습니다. 카드와 함께 삭제할까요, 아니면 레슨을 개별 덱으로 남길까요?</string>
     <string name="deck_delete_all">모두 삭제</string>
     <string name="deck_delete_keep">레슨 유지</string>
+    <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
+    <string name="deck_operation_changed">그사이 덱이 변경되어 아무 작업도 하지 않았습니다. 확인한 뒤 다시 시도하세요.</string>
+    <string name="deck_delete_blocked_title">아직 여기에서는 삭제할 수 없습니다</string>
+    <string name="deck_delete_blocked_hidden">“%1$s”에는 이 화면에서 아직 표시할 수 없는 하위 덱이 있습니다. 이를 보호하기 위해 지금은 여기에서 삭제할 수 없습니다.</string>
+    <string name="deck_delete_blocked_links">“%1$s”은(는) 이전 버전의 데이터로 아직 다른 덱과 연결되어 있습니다. 이 문제가 복구될 때까지 삭제할 수 없습니다. 아무것도 변경되지 않았습니다.</string>
+    <string name="deck_delete_keep_unavailable_cards">여기에서는 레슨을 유지할 수 없습니다. “%1$s”에 자체 카드 %2$d장이 있는데, 이 화면에서는 아직 카드를 어디로 옮길지 물을 수 없습니다. 먼저 다른 덱으로 옮기세요.</string>
 
     <!-- Statistics -->
     <string name="stats_title">통계</string>

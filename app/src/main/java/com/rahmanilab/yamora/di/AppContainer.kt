@@ -25,6 +25,7 @@ import com.rahmanilab.yamora.data.translate.OfflineTranslator
 import com.rahmanilab.yamora.data.repository.DictionaryCacheRepository
 import com.rahmanilab.yamora.data.repository.DictionaryConfigRepository
 import com.rahmanilab.yamora.data.repository.CardRepository
+import com.rahmanilab.yamora.data.repository.DeckOperations
 import com.rahmanilab.yamora.data.repository.DeckRepository
 import com.rahmanilab.yamora.data.repository.LanguagePairRepository
 import com.rahmanilab.yamora.data.repository.ReadingRepository
@@ -67,6 +68,9 @@ class AppContainer(context: Context) {
     val fsrsScheduler: Scheduler by lazy { FsrsScheduler() }
 
     val deckRepository: DeckRepository by lazy { DeckRepository(database.deckDao(), database) }
+
+    /** Previewed, revalidated and atomic deck deletions and moves (B2.2c). */
+    val deckOperations: DeckOperations by lazy { DeckOperations(database) }
 
     val cardRepository: CardRepository by lazy { CardRepository(database) }
 

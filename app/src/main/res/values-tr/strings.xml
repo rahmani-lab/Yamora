@@ -54,6 +54,12 @@
     <string name="deck_delete_book_message">“%1$s” %2$d ders içeriyor. Kartlarıyla birlikte silinsin mi, yoksa dersler ayrı desteler olarak mı kalsın?</string>
     <string name="deck_delete_all">Tümünü sil</string>
     <string name="deck_delete_keep">Dersleri koru</string>
+    <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
+    <string name="deck_operation_changed">Desteler bu arada değişti, bu yüzden hiçbir şey yapılmadı. Kontrol edip yeniden deneyin.</string>
+    <string name="deck_delete_blocked_title">Burada henüz silinemiyor</string>
+    <string name="deck_delete_blocked_hidden">“%1$s”, bu ekranın henüz gösteremediği alt desteler içeriyor. Onları korumak için şimdilik buradan silinemez.</string>
+    <string name="deck_delete_blocked_links">“%1$s”, eski bir sürümden kalan verilerle hâlâ başka destelere bağlı. Bu onarılana kadar silinemez. Hiçbir şey değiştirilmedi.</string>
+    <string name="deck_delete_keep_unavailable_cards">Dersleri korumak burada mümkün değil: “%1$s” destesinin kendine ait %2$d kartı var ve bu ekran henüz kartların nereye gideceğini soramıyor. Önce kartları başka bir desteye taşıyın.</string>
 
     <!-- Statistics -->
     <string name="stats_title">İstatistikler</string>

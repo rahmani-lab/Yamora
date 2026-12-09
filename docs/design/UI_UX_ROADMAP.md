@@ -83,7 +83,7 @@ UI; no temporary two-level UI. Phases, each a separate reviewed PR with a verifi
 | B2.0.2b | Recovery backup UI and integration | **done** (PR #42; approved after physical-device validation on a Galaxy A73 5G, 2026-12-08; `docs/engineering/RECOVERY_BACKUP_UI.md`) |
 | B2.0.3 | Legacy `persianMeaning` import compatibility (full backup, JSON and CSV card exports) | **done** (PR #44; `docs/engineering/LEGACY_BACKUP_COMPATIBILITY.md`) |
 | B2.1 | Iterative, cycle-safe tree domain engine | **done** (PR #45; `docs/engineering/TREE_DOMAIN_ENGINE.md`; pure Kotlin, wired in by B2.2) |
-| B2.2 | Subtree-aware repository operations (study, delete, move, validation; recursive CTEs) | **in progress** — B2.2a (PR #46: one hierarchy semantics in SQL and the engine, helper replacement) **done**; B2.2b (PR #47: subtree study scope and counts) **done**; HD-16 duplicate-deck-id fix (PR #48: full-backup readers refuse repeated deck ids) **done**; B2.2c management operations next (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md`) |
+| B2.2 | Subtree-aware repository operations (study, delete, move, validation; recursive CTEs) | **in progress** — B2.2a (PR #46: one hierarchy semantics in SQL and the engine, helper replacement) **done**; B2.2b (PR #47: subtree study scope and counts) **done**; HD-16 duplicate-deck-id fix (PR #48: full-backup readers refuse repeated deck ids) **done**; B2.2c (PR #50: previewed, revalidated, atomic deck deletions and moves; truthful Decks dialogs) **done**; full-backup identity validation (follow-up) and physical-device acceptance next (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md`) |
 | B2.3 prep | Historical schema reconstruction (v1a, v1b, v2–v8, with provenance), historical backup-format fixtures, `persianMeaning` adapter; FK/transaction rebuild experiments | planned (`docs/engineering/HISTORICAL_DATABASE_VERSIONS.md`) |
 | B2.3 | v9 → v10 repair + self-FK migration; minimum import/restore validation | planned |
 | B2.4 | Recursive Modern Premium Decks UI (Calm List) | planned |
@@ -200,6 +200,30 @@ Release readiness: no known blocking crash, data-loss issue, security/privacy is
 - Personalized Intelligence: introduce new recommendations and practice experiences only when useful; keep existing learning flows usable without external AI.
 - Android Release: release a polished, stable product without waiting for speculative advanced intelligence.
 - iOS Expansion: reuse design principles and approved tokens; defer platform implementation decisions to a separate architecture review.
+
+### 8.1 Product decisions recorded (maintainer, 2026-12-09)
+
+- **The brand name Yamora is final.** The previously considered rebrand has been abandoned. The repository
+  (`rahmani-lab/Yamora`), applicationId, namespace (`com.rahmanilab.yamora`) and brand identity stay as they are.
+- **Licence:** a possible move from MIT to GPLv3 is **under consideration only**. No licence change is authorised; the
+  project remains MIT-licensed until a decision is recorded here.
+
+### 8.2 Mandatory future requirement: Standalone Dictionary / Word Lookup
+
+Recorded 2026-12-09 as a **mandatory future product requirement**. It is not part of the hierarchical deck work (B2)
+and is not to be implemented until it has been scheduled.
+
+- **Availability:** only in **Language Learning** workspaces.
+- **Purpose:** users can look up words **without creating flashcards**.
+- **Saving:** saving a lookup result as a flashcard is **optional and explicit**, never automatic.
+- **Reuse:** prefer reusing the existing lookup infrastructure (Quick Lookup and the dictionary/AI lookup services)
+  over building a parallel one.
+- **Design constraints:** offline-first and lightweight.
+- **Still open, for a future architectural consultation:**
+  - providers;
+  - offline language packs;
+  - UI placement;
+  - the implementation phase.
 
 ## 9. Risks and open decisions
 
