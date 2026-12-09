@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.rahmanilab.yamora.data.local.entity.CardEntity
+import com.rahmanilab.yamora.data.local.projection.CardInDeck
 import com.rahmanilab.yamora.data.local.relation.CardWithDetails
 import kotlinx.coroutines.flow.Flow
 
@@ -137,6 +138,21 @@ interface CardDao {
         """
     )
     suspend fun getNewCardsInSubtree(rootId: Long, limit: Int, pairId: Long?): List<CardWithDetails>
+
+    /** Every card in [rootId]'s subtree with its deck ([SUBTREE_CTE]; no deck-id list) — for deletion previews (B2.2c). */
+    @Query(SUBTREE_CTE + "SELECT c.id AS id, c.deckId AS deckId FROM cards c WHERE c.deckId IN (SELECT id FROM sub)")
+    suspend fun cardsInSubtree(rootId: Long): List<CardInDeck>
+
+    /** The ids of the cards directly in [deckId]. */
+    @Query("SELECT id FROM cards WHERE deckId = :deckId")
+    suspend fun cardIdsInDeck(deckId: Long): List<Long>
+
+    /**
+     * Moves every card of [fromDeckId] to [toDeckId]: only the deck changes — ids, schedules, review history, tags,
+     * links and every other field stay as they are. Returns the cards moved.
+     */
+    @Query("UPDATE cards SET deckId = :toDeckId WHERE deckId = :fromDeckId")
+    suspend fun moveAllCards(fromDeckId: Long, toDeckId: Long): Int
 
     /** Every card in a language pair, for pickers such as the card-link chooser. */
     @Query(

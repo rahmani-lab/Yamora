@@ -54,6 +54,12 @@
     <string name="deck_delete_book_message">يحتوي «%1$s» على %2$d درس. هل تحذفها مع بطاقاتها، أم تحتفظ بالدروس كمجموعات منفصلة؟</string>
     <string name="deck_delete_all">حذف الكل</string>
     <string name="deck_delete_keep">الاحتفاظ بالدروس</string>
+    <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
+    <string name="deck_operation_changed">تغيّرت المجموعات في هذه الأثناء، لذلك لم يُنفَّذ شيء. تحقّق منها وحاول مرة أخرى.</string>
+    <string name="deck_delete_blocked_title">لا يمكن الحذف من هنا بعد</string>
+    <string name="deck_delete_blocked_hidden">تحتوي «%1$s» على مجموعات فرعية لا تستطيع هذه الشاشة عرضها بعد. حفاظًا عليها، لا يمكن حذفها من هنا حاليًا.</string>
+    <string name="deck_delete_blocked_links">لا تزال «%1$s» مرتبطة بمجموعات أخرى ببيانات من إصدار أقدم. لا يمكن حذفها حتى يتم إصلاح ذلك. لم يتغيّر شيء.</string>
+    <string name="deck_delete_keep_unavailable_cards">الاحتفاظ بالدروس غير متاح هنا: في «%1$s» %2$d بطاقة خاصة بها، ولا تستطيع هذه الشاشة بعد أن تسأل أين توضع. انقلها إلى مجموعة أخرى أولًا.</string>
 
     <!-- Statistics -->
     <string name="stats_title">الإحصاءات</string>

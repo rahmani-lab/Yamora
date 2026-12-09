@@ -54,6 +54,12 @@
     <string name="deck_delete_book_message">«%1$s» دارای %2$d درس است. آن‌ها و کارت‌هایشان هم حذف شوند، یا درس‌ها به‌صورت دسته‌های جداگانه نگه داشته شوند؟</string>
     <string name="deck_delete_all">حذف همه</string>
     <string name="deck_delete_keep">نگه داشتن درس‌ها</string>
+    <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
+    <string name="deck_operation_changed">دسته‌ها در این فاصله تغییر کردند، پس کاری انجام نشد. آن‌ها را بررسی کنید و دوباره امتحان کنید.</string>
+    <string name="deck_delete_blocked_title">فعلاً از اینجا حذف نمی‌شود</string>
+    <string name="deck_delete_blocked_hidden">«%1$s» زیردسته‌هایی دارد که این صفحه هنوز نمی‌تواند نشان دهد. برای حفظ آن‌ها، فعلاً از اینجا حذف نمی‌شود.</string>
+    <string name="deck_delete_blocked_links">«%1$s» هنوز با داده‌هایی از نسخه‌ای قدیمی‌تر به دسته‌های دیگر پیوند دارد. تا وقتی این مشکل ترمیم نشود، حذف نمی‌شود. چیزی تغییر نکرد.</string>
+    <string name="deck_delete_keep_unavailable_cards">نگه داشتن درس‌ها اینجا ممکن نیست: «%1$s» %2$d کارت مخصوص خودش دارد و این صفحه هنوز نمی‌تواند بپرسد این کارت‌ها به کجا بروند. ابتدا آن‌ها را به دستهٔ دیگری منتقل کنید.</string>
 
     <!-- Statistics -->
     <string name="stats_title">آمار</string>

@@ -9,7 +9,6 @@ import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -39,52 +38,8 @@ class KnownHierarchyDefectsTest {
 
     // HD-02 (data part) and HD-03 were fixed in B2.2b; their regression tests are in SubtreeStudyScopeTest.
 
-    /** HD-04 (fix: B2.2). Target: deleting L0 "and its sub-decks" removes all five decks and all 25 cards, no orphans. */
-    @Test
-    fun hd04_deleteWithChildrenLeavesGrandchildrenOrphaned() = env { e ->
-        val ids = e.chain(5)
-        runBlocking { e.decks.deleteDeckAndChildren(e.deckEntity(ids[0])) }
-        assertEquals(setOf("L2", "L3", "L4"), e.deckNames())
-        assertEquals(15, e.cardCount())
-        assertEquals(setOf("L2"), e.orphanNames())
-        assertTrue("orphaned decks are visible nowhere", e.visibleOnDecksScreen().isEmpty())
-    }
-
-    /**
-     * HD-05 (fix: B2.2 / B2.3). Target: a deck with sub-decks can't be deleted in a way that leaves them pointing at a
-     * missing parent; the new delete operations either remove or re-parent the subtree.
-     */
-    @Test
-    fun hd05_deletingAMiddleDeckOrphansItsChildrenWhoseCardsAreStillReviewed() = env { e ->
-        assumeTrue("needs no decks excluded from global review in this test device's settings",
-            runBlocking { e.settings.currentExcludedDeckIds() }.isEmpty())
-        val ids = e.chain(5)
-        runBlocking { e.decks.deleteDeck(e.deckEntity(ids[1])) }
-        assertEquals(setOf("L2"), e.orphanNames())
-        assertEquals(setOf("L0"), e.visibleOnDecksScreen())
-        // L2..L4 are invisible, yet their cards stay in the global review queue.
-        assertEquals(8 to 8, e.queue(null))
-    }
-
-    /** HD-06 (fix: B2.2). Target: "delete, keep sub-decks" re-parents L2 to L0 (the deleted deck's parent), not to root. */
-    @Test
-    fun hd06_deleteKeepingChildrenPromotesThemToRootInsteadOfTheGrandparent() = env { e ->
-        val ids = e.chain(5)
-        runBlocking { e.decks.deleteDeckPromotingChildren(e.deckEntity(ids[1])) }
-        assertEquals(null, e.allDecks().single { it.name == "L2" }.parentId)
-    }
-
-    /** HD-07 (fix: B2.2). Target: createDeck rejects a missing parent and a parent from another workspace. */
-    @Test
-    fun hd07_createDeckAcceptsInvalidParents() = env { e ->
-        val dangling = e.deck("Dangling", parent = 999_999L)
-        val root = e.deck("Root")
-        val cross = e.deck("OtherWorkspace", parent = root, pair = e.pair + 1)
-        val report = e.integrity()
-        assertEquals(setOf(dangling), report.danglingParent)
-        assertEquals(setOf(cross), report.crossWorkspaceParent)
-        assertTrue("a deck with a missing parent is invisible on the Decks screen", "Dangling" !in e.visibleOnDecksScreen())
-    }
+    // HD-04, HD-05, HD-06 and HD-07 were fixed in B2.2c; their regression tests are in DeckOperationsTest (and the
+    // Decks screen's safeguards in DecksDeletionSafeguardTest).
 
     /** HD-08 (fix: B2.3). Target: `decks.parentId` has a self-referencing foreign key (no deck-level cascade). */
     @Test

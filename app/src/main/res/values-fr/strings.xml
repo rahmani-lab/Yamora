@@ -54,6 +54,12 @@
     <string name="deck_delete_book_message">« %1$s » contient %2$d leçon(s). Les supprimer avec leurs cartes, ou conserver les leçons comme paquets séparés ?</string>
     <string name="deck_delete_all">Tout supprimer</string>
     <string name="deck_delete_keep">Garder les leçons</string>
+    <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
+    <string name="deck_operation_changed">Les paquets ont changé entre-temps, rien n’a donc été fait. Vérifiez-les et réessayez.</string>
+    <string name="deck_delete_blocked_title">Suppression impossible ici pour l’instant</string>
+    <string name="deck_delete_blocked_hidden">« %1$s » contient des sous-paquets que cet écran ne peut pas encore afficher. Pour les protéger, il ne peut pas être supprimé ici pour le moment.</string>
+    <string name="deck_delete_blocked_links">« %1$s » est encore lié à d’autres paquets par des données d’une version antérieure. Il ne pourra être supprimé qu’après réparation. Rien n’a été modifié.</string>
+    <string name="deck_delete_keep_unavailable_cards">Garder les leçons n’est pas possible ici : « %1$s » a %2$d carte(s) en propre, et cet écran ne peut pas encore demander où les placer. Déplacez-les d’abord vers un autre paquet.</string>
 
     <!-- Statistics -->
     <string name="stats_title">Statistiques</string>

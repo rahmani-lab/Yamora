@@ -54,6 +54,12 @@
     <string name="deck_delete_book_message">「%1$s」には %2$d 個のレッスンがあります。カードごと削除しますか、それともレッスンを個別のデッキとして残しますか？</string>
     <string name="deck_delete_all">すべて削除</string>
     <string name="deck_delete_keep">レッスンを残す</string>
+    <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
+    <string name="deck_operation_changed">その間にデッキが変更されたため、何も実行されませんでした。確認してからもう一度お試しください。</string>
+    <string name="deck_delete_blocked_title">ここではまだ削除できません</string>
+    <string name="deck_delete_blocked_hidden">「%1$s」には、この画面ではまだ表示できないサブデッキがあります。それらを守るため、ここでは今のところ削除できません。</string>
+    <string name="deck_delete_blocked_links">「%1$s」は、古いバージョンのデータによってまだ他のデッキとつながっています。修復されるまで削除できません。何も変更されていません。</string>
+    <string name="deck_delete_keep_unavailable_cards">ここではレッスンを残せません：「%1$s」には独自のカードが %2$d 枚あり、この画面ではまだその移動先を選べません。先に別のデッキへ移動してください。</string>
 
     <!-- Statistics -->
     <string name="stats_title">統計</string>
