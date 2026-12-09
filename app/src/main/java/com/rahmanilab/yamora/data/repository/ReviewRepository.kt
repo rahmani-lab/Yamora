@@ -3,11 +3,13 @@ package com.rahmanilab.yamora.data.repository
 import androidx.room.withTransaction
 import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.YamoraDatabase
+import com.rahmanilab.yamora.data.local.dao.deckIdList
 import com.rahmanilab.yamora.data.local.entity.CardScheduleEntity
 import com.rahmanilab.yamora.data.local.entity.ReviewLogEntity
 import com.rahmanilab.yamora.data.local.relation.CardWithDetails
 import com.rahmanilab.yamora.data.preferences.SettingsRepository
 import com.rahmanilab.yamora.data.preferences.model.SchedulerType
+import com.rahmanilab.yamora.domain.hierarchy.DeckScope
 import com.rahmanilab.yamora.domain.model.CardState
 import com.rahmanilab.yamora.domain.model.Rating
 import com.rahmanilab.yamora.domain.scheduler.Scheduler
@@ -34,7 +36,6 @@ class ReviewRepository(
     private val cardDao get() = db.cardDao()
     private val scheduleDao get() = db.cardScheduleDao()
     private val reviewLogDao get() = db.reviewLogDao()
-    private val deckDao get() = db.deckDao()
     private val cardLinkDao get() = db.cardLinkDao()
 
     /** The scheduler chosen in Settings, resolved when a session's queue is built. */
@@ -52,50 +53,54 @@ class ReviewRepository(
      * Build a study queue: every due card plus up to the remaining daily allowance of new cards.
      *
      * @param deckId restrict to one deck, or null for all decks
+     * @param scope for a deck: its whole subtree — the deck and every deck below it, at any depth, as the hierarchy
+     *   shows it (the default, B2.2b) — or [DeckScope.DIRECT], the deck's own cards only. Ignored for a global session.
      * @param includeNew whether to introduce new cards at all
      * @param respectDailyLimit when false, the daily new-card cap is ignored (e.g. "cram" mode)
      */
     suspend fun buildQueue(
         deckId: Long?,
         includeNew: Boolean = true,
-        respectDailyLimit: Boolean = true
+        respectDailyLimit: Boolean = true,
+        scope: DeckScope = DeckScope.SUBTREE
     ): ReviewQueue {
         val now = System.currentTimeMillis()
         val settings = settingsRepository.current()
         resolveActiveScheduler()
 
-        // Restrict the session to the active language pair's decks. A parent deck ("book") expands
-        // to itself plus all of its lessons, so "Study all" reviews the whole book in one session.
+        // Restrict the session to the active language pair's decks. A deck expands to its whole subtree by
+        // default (the recursive subtree query: any depth, no deck-id list, each card once), so studying a book
+        // reviews every lesson and sub-lesson below it in one session.
         val pairId = settingsRepository.currentActivePairId()
-        val deckIds = deckId?.let { listOf(it) + deckDao.childDeckIds(it) }
         // A global session honours the decks the user switched off in Settings; studying a specific
-        // deck always includes it, even when it sits out of global review.
-        val excluded = if (deckIds == null) settingsRepository.currentExcludedDeckIds() else emptySet()
-
-        val due = when {
-            deckIds != null -> cardDao.getDueCardsIn(now, deckIds, pairId)
-            excluded.isNotEmpty() -> cardDao.getDueCardsExcluding(now, excluded.toList(), pairId)
-            else -> cardDao.getDueCards(now, null, pairId)
-        }
-
-        val newCards = if (includeNew) {
-            val limit = if (respectDailyLimit) {
+        // deck always includes it (and, in a subtree session, every deck below it), even when it sits out of
+        // global review.
+        val excluded = if (deckId == null) settingsRepository.currentExcludedDeckIds() else emptySet()
+        val newLimit = when {
+            !includeNew -> 0
+            respectDailyLimit -> {
                 val studied = settingsRepository.newCardsStudiedToday(DateUtils.todayEpochDay())
                 (settings.dailyNewLimit - studied).coerceAtLeast(0)
-            } else {
-                Int.MAX_VALUE
             }
-            if (limit > 0) {
-                when {
-                    deckIds != null -> cardDao.getNewCardsIn(deckIds, limit, pairId)
-                    excluded.isNotEmpty() -> cardDao.getNewCardsExcluding(excluded.toList(), limit, pairId)
-                    else -> cardDao.getNewCards(null, limit, pairId)
-                }
-            } else {
-                emptyList()
+            else -> Int.MAX_VALUE
+        }
+
+        // Due and new cards are read in one transaction: one consistent snapshot of the hierarchy and the cards.
+        val (due, newCards) = db.withTransaction {
+            val due = when {
+                deckId != null && scope == DeckScope.SUBTREE -> cardDao.getDueCardsInSubtree(now, deckId, pairId)
+                deckId != null -> cardDao.getDueCards(now, deckId, pairId)
+                excluded.isNotEmpty() -> cardDao.getDueCardsExcluding(now, deckIdList(excluded), pairId)
+                else -> cardDao.getDueCards(now, null, pairId)
             }
-        } else {
-            emptyList()
+            val newCards = when {
+                newLimit <= 0 -> emptyList()
+                deckId != null && scope == DeckScope.SUBTREE -> cardDao.getNewCardsInSubtree(deckId, newLimit, pairId)
+                deckId != null -> cardDao.getNewCards(deckId, newLimit, pairId)
+                excluded.isNotEmpty() -> cardDao.getNewCardsExcluding(deckIdList(excluded), newLimit, pairId)
+                else -> cardDao.getNewCards(null, newLimit, pairId)
+            }
+            due to newCards
         }
 
         // Due cards first (already ordered by due time), then new cards, with linked cards pulled

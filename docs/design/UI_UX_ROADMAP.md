@@ -83,7 +83,7 @@ UI; no temporary two-level UI. Phases, each a separate reviewed PR with a verifi
 | B2.0.2b | Recovery backup UI and integration | **done** (PR #42; approved after physical-device validation on a Galaxy A73 5G, 2026-12-08; `docs/engineering/RECOVERY_BACKUP_UI.md`) |
 | B2.0.3 | Legacy `persianMeaning` import compatibility (full backup, JSON and CSV card exports) | **done** (PR #44; `docs/engineering/LEGACY_BACKUP_COMPATIBILITY.md`) |
 | B2.1 | Iterative, cycle-safe tree domain engine | **done** (PR #45; `docs/engineering/TREE_DOMAIN_ENGINE.md`; pure Kotlin, wired in by B2.2) |
-| B2.2 | Subtree-aware repository operations (study, delete, move, validation; recursive CTEs) | **in progress** — B2.2a (one hierarchy semantics in SQL and the engine, helper replacement) in review; B2.2b study scope and counts, B2.2c management operations next (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md`) |
+| B2.2 | Subtree-aware repository operations (study, delete, move, validation; recursive CTEs) | **in progress** — B2.2a (one hierarchy semantics in SQL and the engine, helper replacement) and B2.2b (subtree study scope and counts) in review; B2.2c management operations next (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md`) |
 | B2.3 prep | Historical schema reconstruction (v1a, v1b, v2–v8, with provenance), historical backup-format fixtures, `persianMeaning` adapter; FK/transaction rebuild experiments | planned (`docs/engineering/HISTORICAL_DATABASE_VERSIONS.md`) |
 | B2.3 | v9 → v10 repair + self-FK migration; minimum import/restore validation | planned |
 | B2.4 | Recursive Modern Premium Decks UI (Calm List) | planned |
