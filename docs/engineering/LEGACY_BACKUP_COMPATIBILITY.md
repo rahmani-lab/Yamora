@@ -1,6 +1,8 @@
 # B2.0.3 — Legacy Backup Compatibility (Lexico 1a `persianMeaning`)
 
-**Status: implementation PR, for review.** Follows the investigation in `HISTORICAL_DATABASE_VERSIONS.md` §6.
+**Status: approved and complete (PR #44, 2026-12-09).** Follows the investigation in `HISTORICAL_DATABASE_VERSIONS.md`
+§6. The owner approved the whole resolution policy (§2), including refusing a conflicting file outright with no
+conflict-resolution UI, and the fixture-generation and provenance-verification approach (§3).
 
 ## 1. The problem
 
@@ -26,11 +28,16 @@ current format, and the backup format is not extended. For one card that has the
 | empty | non-empty | the `persianMeaning` value |
 | any | empty | the `meaning` value |
 | the same text, ignoring surrounding spaces | the same | the `meaning` value, as written |
-| non-empty | non-empty and **different** | the **whole file is refused**, naming the card; nothing is restored, merged or imported |
+| non-empty | non-empty and **different** | the **whole file is refused**, naming the card (and, for CSV, its position); nothing is restored, merged or imported |
 | any | not text (number, `null`, object…) | the file is refused as malformed |
 
 So a valid meaning is never dropped: either one value is empty or they agree, or the user is told which card has two
 different meanings. No historical build wrote both names; such a file can only come from hand editing.
+
+**Refused before anything is written, in every path.** Each reader resolves every card of the file before returning
+anything: full restore and merge refuse the file while reading it (before the restore marker, the transaction or any
+recovery backup), and the JSON and CSV imports refuse it before their first card is added. `LexicoV1aDeviceTest`
+places the conflict on the **last** card of the genuine files and shows the database unchanged in all four paths.
 
 The accepted aliases are the ones each reader already accepted before: `meaning` for full backups; `meaning`,
 `back` and `answer` for JSON card exports; the CSV meaning column (`meaning`, `back`, `answer`, `definition`). The CSV

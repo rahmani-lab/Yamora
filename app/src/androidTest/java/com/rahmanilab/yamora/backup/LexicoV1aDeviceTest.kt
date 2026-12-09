@@ -162,10 +162,14 @@ class LexicoV1aDeviceTest {
 
     // ---------------------------------------------------------------- refused files change nothing
 
+    /**
+     * The genuine file with a conflicting meaning on its **last** card: every card before it would already have been
+     * written if a reader worked card by card, so an unchanged database shows the whole file was refused up front.
+     */
     private fun withConflict(file: String): String {
         val root = FullBackupJson.parseToJsonElement(asset(file)).jsonObject
         val cards = root.getValue("cards").jsonArray.map { it.jsonObject }.toMutableList()
-        cards[0] = JsonObject(cards[0] + ("meaning" to JsonPrimitive("a different meaning")))
+        cards[cards.lastIndex] = JsonObject(cards.last() + ("meaning" to JsonPrimitive("a different meaning")))
         return JsonObject(root + ("cards" to JsonArray(cards))).toString()
     }
 
@@ -174,15 +178,22 @@ class LexicoV1aDeviceTest {
         val before = snapshot()
         val restore = runBlocking { repo.restoreBackupJson(withConflict("full-backup.json"), SafetyBackup.SKIP) }
         assertFalse(restore.success)
-        assertTrue(restore.message, restore.message.contains("\"resilient\"") && restore.message.contains("not changed"))
+        assertTrue(restore.message, restore.message.contains("\"Zürich\"") && restore.message.contains("not changed"))
         val merge = runBlocking { repo.mergeBackupJson(withConflict("full-backup.json"), SafetyBackup.SKIP) }
         assertFalse(merge.success)
         val json = runBlocking { repo.importJson(withConflict("cards-export.json")) }
         assertFalse(json.success)
         assertTrue(json.message, json.message.contains("Nothing was imported"))
-        val csv = runBlocking { repo.importCsv("word,meaning,persianMeaning\nresilient,resistant,مقاوم\n") }
+        // The genuine CSV with a "meaning" column added after the others: empty (missing) on every card except the
+        // last, a single-line record, where it differs. Multi-line quoted records in between stay untouched.
+        val text = asset("cards-export.csv").trimEnd('\n')
+        val header = text.substringBefore('\n')
+        val lastRecord = text.substringAfterLast('\n')
+        val middle = text.removePrefix(header).removeSuffix(lastRecord)
+        val conflictingCsv = "$header,meaning$middle$lastRecord,a different meaning\n"
+        val csv = runBlocking { repo.importCsv(conflictingCsv) }
         assertFalse(csv.success)
-        assertTrue(csv.message, csv.message.contains("\"resilient\""))
+        assertTrue(csv.message, csv.message.contains("\"Zürich\" (card 6 in the file)"))
         assertEquals(before, snapshot())
         assertFalse("the restore marker was not left behind", runBlocking { env.settings.isFullRestorePending() })
     }

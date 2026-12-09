@@ -53,6 +53,21 @@ jobs:
       - name: Unit tests, lint and assemble (debug)
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue --stacktrace --no-build-cache
 
+      # Which JVM test classes ran, with their counts (Gradle itself prints nothing for passing tests).
+      - name: Summarise the unit test results
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          total = failed = skipped = 0
+          for f in sorted(glob.glob('app/build/test-results/testDebugUnitTest/*.xml')):
+              root = ET.parse(f).getroot()
+              tests, bad, skip = int(root.get('tests', 0)), int(root.get('failures', 0)) + int(root.get('errors', 0)), int(root.get('skipped', 0))
+              total += tests; failed += bad; skipped += skip
+              print(f"{root.get('name', '?').split('.')[-1]}: {tests} tests, {bad} failed, {skip} skipped")
+          print(f'{total} tests, {failed} failed, {skipped} skipped')
+          PY
+
       # app/schemas holds the committed Room schema files (migration tests are built on them). The build above
       # regenerates them; any difference means an entity changed without its schema being committed, or a hand edit.
       - name: Room schema files are committed and up to date
