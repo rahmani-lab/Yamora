@@ -122,8 +122,13 @@ class SubtreeQueryConsistencyTest {
         val chain = e.forest()
         for (id in listOf(1L, 2L, n / 2, n - 1, n)) assertEquals(chain.subtreeOf(id).toSet(), e.sql(id))
 
-        e.load(listOf(deck(0, null)) + (1L..n).map { deck(it, 0) })
-        assertEquals(n.toInt() + 1, timed("wide tree of $n children") { e.sql(0) }.size)
+        // The parent gets a real id: Room treats id 0 on an auto-generated key as "no id" and would assign another.
+        val top = n + 1
+        e.load(listOf(deck(top, null)) + (1L..n).map { deck(it, top) })
+        assertEquals(n.toInt() + 1, timed("wide tree of $n children") { e.sql(top) }.size)
+        assertEquals(setOf(7L), e.sql(7))
+        val wide = e.forest()
+        assertEquals(wide.subtreeOf(top).toSet(), e.sql(top))
 
         // One loop of n decks: i → i + 1, n → 1. The view cuts it at 1, so n hangs below 1, n − 1 below n, …, 2 deepest.
         e.load((1L..n).map { deck(it, if (it == n) 1L else it + 1) })
