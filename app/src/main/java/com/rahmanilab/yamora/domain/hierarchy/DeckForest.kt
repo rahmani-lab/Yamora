@@ -18,7 +18,14 @@ package com.rahmanilab.yamora.domain.hierarchy
  * used: the first one). Workspaces follow each other by ascending id in [preOrder].
  *
  * Unknown ids are answered with an empty list, `null` or `false` (a screen may still hold an id that was just
- * deleted). Immutable and thread-safe once built.
+ * deleted).
+ *
+ * **Immutable and thread-safe once built.** [build] copies its input, so later changes to the caller's collection do
+ * not reach the forest ([DeckRecord] is itself immutable). The collections the forest holds and hands out — [issues],
+ * [workspaceIds] and a [HierarchyIssue.Cycle]'s members — are read-only at run time: any attempt to change them,
+ * from Kotlin or Java, throws [UnsupportedOperationException]. Every query returns a **new** list or map owned by the
+ * caller, so whatever the caller does with it cannot change the forest or another caller's answer. All state is
+ * written before construction completes and never afterwards, so a forest may be shared between threads freely.
  */
 class DeckForest private constructor(
     /** Dense index → record; ids are unique. */
@@ -36,7 +43,7 @@ class DeckForest private constructor(
     private val subtreeSize: IntArray,
     private val depth: IntArray,
     private val rootsByWorkspace: Map<Long, IntArray>,
-    /** Every malformation found, by ascending deck id then kind. Empty for a well-formed hierarchy. */
+    /** Every malformation found, by ascending deck id then kind. Empty for a well-formed hierarchy. Read-only. */
     val issues: List<HierarchyIssue>,
     /** The sibling order this forest was built with. */
     val order: SiblingOrder
@@ -48,8 +55,8 @@ class DeckForest private constructor(
     /** No malformation was found. */
     val isWellFormed: Boolean get() = issues.isEmpty()
 
-    /** The workspaces present, ascending. */
-    val workspaceIds: List<Long> = rootsByWorkspace.keys.sorted()
+    /** The workspaces present, ascending. Read-only. */
+    val workspaceIds: List<Long> = buildList { addAll(rootsByWorkspace.keys.sorted()) }
 
     /** The deepest depth in the forest (a top-level deck has depth 0); -1 when empty. */
     val maxDepth: Int = depth.maxOrNull() ?: -1
@@ -126,6 +133,17 @@ class DeckForest private constructor(
      * Bottom-up aggregation over every subtree in one O(n) pass: each deck's value is [own] of the deck combined
      * (with [combine]) with the values of its children, so a deck holding cards *and* sub-decks counts both. Use it
      * for subtree card counts, due/new totals, sizes…
+     *
+     * The callbacks run synchronously on the calling thread, and the forest keeps none of the values:
+     * * [own] is called exactly once per deck. If [combine] mutates values, [own] must return a **new** object for
+     *   each deck, never one shared between decks.
+     * * [combine] is called once per parent–child link as `combine(accumulator, childTotal)`. The accumulator starts
+     *   as [own] of the parent, and the children follow in sibling order. [combine] may mutate and return its
+     *   **first** argument, but must not mutate its **second**: each child's total is also an entry of the result.
+     * * For a result that does not depend on the sibling order, [combine] should be associative and commutative
+     *   (sum, maximum, set union, …). With immutable values such as numbers, none of this needs any care.
+     *
+     * The result is a new map owned by the caller, holding every deck in [preOrder] order.
      */
     fun <T> rollUp(own: (deckId: Long) -> T, combine: (T, T) -> T): Map<Long, T> {
         @Suppress("UNCHECKED_CAST")
@@ -190,7 +208,14 @@ class DeckForest private constructor(
 
     companion object {
 
-        /** Builds the forest of [decks] (any number of workspaces), ordering siblings by [order]. */
+        /**
+         * Builds the forest of [decks] (any number of workspaces), ordering siblings by [order].
+         *
+         * A repeated id is reported as [HierarchyIssue.DuplicateId] and only its first record is used. That choice
+         * exists so a **diagnostic** view can always be built; it is not a policy for user data. Code that brings
+         * decks in from outside (import, restore, merge) must reject repeated ids, or resolve them explicitly and
+         * visibly, before relying on a forest — never let this first-wins rule deduplicate them silently.
+         */
         fun build(decks: Collection<DeckRecord>, order: SiblingOrder = SiblingOrder.NEWEST_FIRST): DeckForest {
             val issues = ArrayList<HierarchyIssue>()
 
@@ -241,12 +266,13 @@ class DeckForest private constructor(
                         if (records[y].id < records[lowest].id) lowest = y
                         y = parent[y]
                     }
-                    val members = ArrayList<Long>()
-                    y = lowest
-                    do {
-                        members += records[y].id
-                        y = parent[y]
-                    } while (y != lowest)
+                    val members = buildList { // read-only: the issue is shared by every caller of `issues`
+                        var z = lowest
+                        do {
+                            add(records[z].id)
+                            z = parent[z]
+                        } while (z != lowest)
+                    }
                     issues += HierarchyIssue.Cycle(members)
                     parent[lowest] = -1
                 }
@@ -305,7 +331,7 @@ class DeckForest private constructor(
                 if (parent[i] >= 0) subtreeSize[parent[i]] += subtreeSize[i]
             }
 
-            val sortedIssues = issues.sortedWith(compareBy<HierarchyIssue> { it.deckId }.thenBy { it::class.simpleName })
+            val sortedIssues = buildList { addAll(issues.sortedWith(compareBy<HierarchyIssue> { it.deckId }.thenBy { it::class.simpleName })) }
             return DeckForest(
                 records, indexById, parent, childStart, childArray, preorder, position, subtreeSize, depth,
                 rootsByWorkspace, sortedIssues, order

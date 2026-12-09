@@ -62,12 +62,17 @@ sealed interface HierarchyIssue {
     /**
      * The decks follow each other's parent links round in a loop. [members] start at the lowest id and follow the
      * parent links; the view treats that lowest-id deck as top-level, so the others hang below it in the same order.
+     * In an issue reported by [DeckForest], [members] is read-only.
      */
     data class Cycle(val members: List<Long>) : HierarchyIssue {
         override val deckId: Long get() = members.first()
     }
 
-    /** The same id was supplied [count] times; the first record is used and the others are reported, not merged. */
+    /**
+     * The same id was supplied [count] times; the first record is used and the others are reported, not merged.
+     * Diagnostic only: data from outside (import, restore, merge) must reject or explicitly resolve repeated ids
+     * rather than rely on this first-wins rule (see [DeckForest.build]).
+     */
     data class DuplicateId(override val deckId: Long, val count: Int) : HierarchyIssue
 }
 

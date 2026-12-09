@@ -62,7 +62,7 @@ P0 = foundation or release-critical issue; P1 = important improvement scheduled 
 | Wave | Screens / flows | Key acceptance checks |
 |---|---|---|
 | A — Daily learning | **Home (Phase B1: complete, device-approved, see `HOME_SCREEN_PROPOSAL.md` §12.4)**; Review/flashcards; rating controls | Clear next action; reveal and ratings work; scheduling and history behavior unchanged; fast, accessible input. |
-| B — Vocabulary management | **Decks (Phase B2: hierarchical deck system — approved 2026-12-07, Option C, phases B2.0–B2.7, see `HIERARCHICAL_DECKS_CONSULTATION.md` §11; B2.0 to B2.0.3 done (data-safety work complete); B2.1 tree domain engine in review)**; Browse; Add/Edit Card; lookup and card viewer | Capture, search, hierarchy, editing, pronunciation and destructive confirmations remain usable. |
+| B — Vocabulary management | **Decks (Phase B2: hierarchical deck system — approved 2026-12-07, Option C, phases B2.0–B2.7, see `HIERARCHICAL_DECKS_CONSULTATION.md` §11; B2.0 to B2.0.3 done (data-safety work complete); B2.1 tree domain engine done; B2.2 repository operations next)**; Browse; Add/Edit Card; lookup and card viewer | Capture, search, hierarchy, editing, pronunciation and destructive confirmations remain usable. |
 | C — Applied learning | Smart Practice; Writing Practice; Reader; reading library/books | Clear tasks and feedback; correct/incorrect states; comfortable long reading; offline/AI failure recovery; no lost edits. |
 | D — Progress and trust | Statistics; Settings; workspace; backup/export/import; Help | Clear metric definitions; settings persist; selective backup/restore verified; full localization and clear confirmations. |
 
@@ -82,7 +82,7 @@ UI; no temporary two-level UI. Phases, each a separate reviewed PR with a verifi
 | B2.0.2 | Concurrent-write safety (PR #39), atomic merge (PR #40), compact recovery files (PR #41), CI reliability (PR #43) | **done** |
 | B2.0.2b | Recovery backup UI and integration | **done** (PR #42; approved after physical-device validation on a Galaxy A73 5G, 2026-12-08; `docs/engineering/RECOVERY_BACKUP_UI.md`) |
 | B2.0.3 | Legacy `persianMeaning` import compatibility (full backup, JSON and CSV card exports) | **done** (PR #44; `docs/engineering/LEGACY_BACKUP_COMPATIBILITY.md`) |
-| B2.1 | Iterative, cycle-safe tree domain engine | **in review** (`docs/engineering/TREE_DOMAIN_ENGINE.md`; pure Kotlin, not yet used by the app) |
+| B2.1 | Iterative, cycle-safe tree domain engine | **done** (PR #45; `docs/engineering/TREE_DOMAIN_ENGINE.md`; pure Kotlin, wired in by B2.2) |
 | B2.2 | Subtree-aware repository operations (study, delete, move, validation; recursive CTEs) | planned |
 | B2.3 prep | Historical schema reconstruction (v1a, v1b, v2–v8, with provenance), historical backup-format fixtures, `persianMeaning` adapter; FK/transaction rebuild experiments | planned (`docs/engineering/HISTORICAL_DATABASE_VERSIONS.md`) |
 | B2.3 | v9 → v10 repair + self-FK migration; minimum import/restore validation | planned |

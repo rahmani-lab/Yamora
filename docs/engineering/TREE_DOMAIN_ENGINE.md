@@ -17,6 +17,7 @@ app/src/test/java/com/rahmanilab/yamora/domain/hierarchy/
   ReferenceHierarchy.kt         an independent, deliberately naive model (no shared code with the engine)
   DeckForestReferenceTest.kt    generated forests compared query by query with the reference, plus invariants
   DeckForestScaleTest.kt        deep, wide, large and looping forests on a 256 KB stack, with timings
+  DeckForestImmutabilityTest.kt nothing a caller does with a result, or with the input, changes a forest (§2)
   HierarchyArchitectureTest.kt  the engine imports only the Kotlin standard library and names no product
 app/src/androidTest/java/com/rahmanilab/yamora/hierarchy/
   DeckForestOnDeviceTest.kt     the engine on API 26 / 36: the real v9 fixture rows read through Room, and ART timings
@@ -72,6 +73,33 @@ id (§3).
 **Unknown ids.** An id the forest does not hold gives an empty list, `null`, `0` or `false`, never an exception. A
 screen may still hold the id of a deck that was just deleted.
 
+**Immutability and thread safety.** A forest never changes after `build`, and nothing a caller does can change it:
+
+* `build` copies its input, so later changes to the caller's collection don't reach the forest. `DeckRecord` is
+  itself immutable.
+* The collections the forest **holds** are read-only at run time: `issues`, `workspaceIds`, and the `members` of a
+  reported `Cycle`. They are built with the standard library's `buildList`, so any attempt to change them throws
+  `UnsupportedOperationException`. This includes Java code, or a cast to `MutableList`. No new dependency is
+  involved.
+* Every **query** returns a new list or map, which belongs to the caller. Clearing or rewriting it changes nothing
+  in the forest and nothing in another caller's answer. A few results are immutable library singletons, such as an
+  empty list or a one-element list; the caller can't change those either.
+* `rollUp` keeps none of the values it computes, and its callback contract is documented in its KDoc:
+  * `own` is called once per deck, and must return a new object per deck if `combine` mutates values;
+  * `combine(accumulator, childTotal)` is called once per parent–child link. It may mutate and return its
+    **first** argument, but must never mutate its **second**, because each child's total is also in the result;
+  * `combine` should be associative and commutative when the result must not depend on sibling order.
+* All state is written before construction completes and never afterwards: `val` fields, and arrays filled before
+  the constructor runs. Any number of threads may therefore share one forest.
+
+`DeckForestImmutabilityTest` checks each point:
+* it tries every way to modify the held collections;
+* it scribbles on every query result and on the input, then compares every answer with the answers before;
+* 16 parallel readers write to their own results and must all see identical answers;
+* `rollUp` calls `own` and `combine` exactly as documented.
+
+Restoring a mutable `issues` or `workspaceIds` makes the test fail; this was checked.
+
 ## 3. Validation and malformed-data behaviour
 
 The engine never changes stored data and never drops a deck. For each malformation it records an explicit
@@ -84,7 +112,7 @@ at the top level of **its own** workspace.
 | Parent id not present | `MissingParent(deckId, parentId)` | The deck is top-level |
 | Parent in another workspace | `CrossWorkspaceParent(deckId, parentId, workspaceId, parentWorkspaceId)` | The deck is top-level in its own workspace; no traversal crosses workspaces |
 | Parent links form a loop of any length | `Cycle(members)`: starts at the lowest id and follows the parent links | The loop is broken at its lowest id. The others hang below it in loop order, and decks hanging off the loop stay below their parents |
-| The same id appears more than once in the input | `DuplicateId(deckId, count)` | The first record is used; the others are reported, never merged |
+| The same id appears more than once in the input | `DuplicateId(deckId, count)` | The first record is used; the others are reported, never merged. **Diagnostic only** (see below) |
 
 The same issues are reported for the same input in every run. A deck may have more than one issue, for example a
 repeated id together with a missing parent. After building, the engine checks that every deck was reached exactly
@@ -132,7 +160,7 @@ Let *n* be the number of decks.
 
 ## 5. Tests and results
 
-**JVM (required CI, `:app:testDebugUnitTest`)** — 25 tests in 5 classes, all passing locally (JDK 21) before push:
+**JVM (required CI, `:app:testDebugUnitTest`)** — 30 tests in 6 classes, all passing locally (JDK 21) before push:
 
 * **`DeckForestReferenceTest`** compares the engine with an independent naive model.
   * Generated input: 3,000 seeded dirty forests × both orders. They hold missing parents, self-parents, loops,
@@ -159,6 +187,7 @@ Let *n* be the number of decks.
   loops. The default is *n* = 100,000; set the `hierarchy.scale` system property to change it. 1,000,000 was also
   run locally (§6).
 * **`HierarchyArchitectureTest`** — the dependency and branding rules of §1.
+* **`DeckForestImmutabilityTest`** — 5 tests for the immutability contract of §2.
 
 **Instrumented (`Android instrumented tests`, API 26 and API 36).** All existing suites are kept unchanged. One
 class is new, **`DeckForestOnDeviceTest`**:
@@ -264,14 +293,17 @@ helper is added with tests in that PR.
   so the views before and after the migration match. The stored data is untouched until B2.3.
 * **Loops are broken at the lowest id** (decision 1.4). This is deterministic and independent of input order and
   sibling order.
-* **Repeated ids: the first record wins.** Room's primary key prevents repeated ids in the database, so they can
-  only come from external data. They are reported, never merged.
+* **Repeated ids: the first record wins, for diagnostics only.** Room's primary key prevents repeated ids in the
+  database, so they can only come from external data. They are reported, never merged. The first-wins choice
+  exists only so that a diagnostic view can always be built. It is **not** a deduplication policy for user data.
+  Import, restore and merge must reject repeated ids, or resolve them explicitly and visibly, before relying on a
+  forest. This is stated on `DeckForest.build` and on `HierarchyIssue.DuplicateId`.
 * **`checkMove` uses stored links** (§3), and is conservative across malformed cross-workspace links.
 * **Whole-snapshot, not incremental.** Each change means a rebuild. This is cheap at realistic sizes and keeps the
   engine simple and immutable. Incremental maintenance can be added later behind the same API if measurements ever
   call for it.
 * **Memory.** O(n) arrays plus one id → index `HashMap` (boxed keys), roughly 100 bytes per deck on the JVM.
-  Answers are copied into new lists, so callers cannot change the snapshot.
+  Answers are new lists, so callers cannot change the snapshot (§2).
 * **Names.** `resolvePath` compares exactly, or case-insensitively with `ignoreCase`. It does no Unicode
   normalisation: NFC and NFD spellings of the same name do not match. It returns every match, because names are not
   unique. `BY_NAME` orders by code point after `lowercase()`, not by locale collation. This matches today's
