@@ -152,8 +152,9 @@ class BundleRepository(
         val backup = runCatching { json.decodeFromString(BackupData.serializer(), text) }.getOrNull()
             ?.takeIf { it.decks.isNotEmpty() || it.cards.isNotEmpty() || it.readingBooks.isNotEmpty() }
             ?: return BundleParse.Invalid
+        // A full backup repeating any identity is refused here as by restore and merge (BackupIdentity.kt).
+        if (backup.identityConflicts().isNotEmpty()) return BundleParse.Invalid
         val bundle = backup.toBundle()
-        if (hasRepeatedDeckIds(bundle)) return BundleParse.Invalid
         return BundleParse.Success(bundle, fromFullBackup = true)
     }
 

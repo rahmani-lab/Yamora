@@ -68,18 +68,6 @@ fun BackupData.repeatedDeckIds(): List<Long> {
     return repeated.toList()
 }
 
-/**
- * Why both full-backup readers refuse a backup with repeated deck ids — so the confirmation preview, a restore, a merge
- * and a recovery restore all refuse it the same way, before anything is written. Names up to three ids (no names or
- * contents). Null when every deck id is unique.
- */
-internal fun BackupData.repeatedDeckIdsReason(): String? {
-    val repeated = repeatedDeckIds().takeIf { it.isNotEmpty() } ?: return null
-    val examples = repeated.take(3).joinToString(", ") + if (repeated.size > 3) ", …" else ""
-    return "This backup is damaged: ${repeated.size} deck id(s) appear more than once (deck $examples), so some decks " +
-        "would silently replace others. Nothing can be restored or merged from it; use another backup."
-}
-
 /** The newest full-backup format this app writes and reads ([BackupData.version]). */
 const val CURRENT_FULL_BACKUP_VERSION = 3
 
@@ -127,7 +115,7 @@ fun checkFullBackup(text: String, json: Json): FullBackupCheck {
     } catch (e: Exception) {
         return FullBackupCheck.Invalid("The backup file is damaged and cannot be read.")
     }
-    backup.repeatedDeckIdsReason()?.let { return FullBackupCheck.Invalid(it) }
+    backup.identityConflictsReason()?.let { return FullBackupCheck.Invalid(it) }
     return FullBackupCheck.Valid(backup)
 }
 
@@ -222,7 +210,8 @@ fun readFullBackup(source: BackupSource, json: Json, sizeBytes: Long?): FullBack
     }
     if (version < 1) return FullBackupCheck.Invalid("This file is not a Yamora full backup (unknown format $version).")
     val backup = strict.toBackupData(version)
-    // The same check, in the same place in the order, as checkFullBackup: both readers keep giving one verdict.
-    backup.repeatedDeckIdsReason()?.let { return FullBackupCheck.Invalid(it) }
+    // The same check, in the same place in the order, as checkFullBackup: both readers keep giving one verdict. Every
+    // table's identities, not only the decks' (BackupIdentity.kt).
+    backup.identityConflictsReason()?.let { return FullBackupCheck.Invalid(it) }
     return FullBackupCheck.Valid(backup)
 }
