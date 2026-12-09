@@ -116,6 +116,15 @@ class LexicoV1aCompatibilityTest {
     }
 
     /** The tree reader used for detailed reasons agrees with the streaming reader on every 1a variant below. */
+    /** HD-16's check does not touch genuine historical backups: the Lexico 1a fixture has unique deck ids and is read. */
+    @Test
+    fun theRepeatedDeckIdCheckAcceptsTheGenuineLexico1aBackup() {
+        val backup = (read(v1aBackup) as FullBackupCheck.Valid).backup
+        assertEquals(emptyList<Long>(), backup.repeatedDeckIds())
+        assertTrue((checkFullBackup(v1aBackup, json)) is FullBackupCheck.Valid)
+        assertEquals(emptyList<String>(), backup.restoreProblems())
+    }
+
     @Test
     fun bothBackupReadersAgreeOnLexico1aFiles() {
         for (text in listOf(v1aBackup, withCard(0) { it + ("meaning" to JsonPrimitive("different")) }, v1aBackup.take(v1aBackup.length / 2))) {

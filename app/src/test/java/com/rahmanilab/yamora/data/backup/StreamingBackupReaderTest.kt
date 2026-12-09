@@ -90,6 +90,28 @@ class StreamingBackupReaderTest {
         assertTrue(stream(v2) is FullBackupCheck.Valid)
     }
 
+    /**
+     * HD-16: a repeated deck id is refused by both readers with the same actionable reason — in both formats, for
+     * identical and for differing records, and whatever else the file holds. Never deduplicated.
+     */
+    @Test
+    fun repeatedDeckIdsAreRefusedByBothReaders() {
+        val differing = full.copy(decks = full.decks + DeckEntity(id = 2, name = "Another B", createdAt = 1))
+        val identical = full.copy(decks = full.decks + full.decks.first())
+        val many = full.copy(decks = (1L..5L).flatMap { listOf(DeckEntity(id = it, name = "x", createdAt = 1), DeckEntity(id = it, name = "y", createdAt = 1)) })
+        for (format in listOf(FullBackupJson, CompactBackupJson)) {
+            for ((backup, ids) in listOf(differing to "deck 2", identical to "deck 1", many to "deck 1, 2, 3, …")) {
+                val text = format.encodeToString(BackupData.serializer(), backup)
+                assertSameAsCheck(text)
+                val reason = (stream(text) as FullBackupCheck.Invalid).reason
+                assertTrue(reason, ids in reason && "appear more than once" in reason && "use another backup" in reason)
+                assertTrue("also without a known size", stream(text, sizeKnown = false) is FullBackupCheck.Invalid)
+            }
+        }
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L), many.repeatedDeckIds())
+        assertEquals(emptyList<Long>(), full.repeatedDeckIds())
+    }
+
     @Test
     fun theDocumentsCheckFullBackupRejectsAreRejected() {
         for (text in listOf(

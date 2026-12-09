@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.local.projection.DeckStats
+import com.rahmanilab.yamora.data.repository.DeckCounts
 import com.rahmanilab.yamora.domain.model.WorkspaceMode
 import com.rahmanilab.yamora.ui.LocalWorkspaceMode
 import com.rahmanilab.yamora.ui.components.EmptyState
@@ -161,6 +162,7 @@ fun DecksScreen(
                     } else {
                         DeckCard(
                             deck = group.parent,
+                            counts = group.counts(group.parent),
                             onOpen = { onOpenDeck(group.parent.id) },
                             onStudy = { onStudyDeck(group.parent.id) },
                             onEdit = { editing = group.parent },
@@ -270,6 +272,8 @@ fun DecksScreen(
 @Composable
 private fun DeckCard(
     deck: DeckStats,
+    /** The deck's whole subtree (B2.2b): what its Study button covers. */
+    counts: DeckCounts,
     onOpen: () -> Unit,
     onStudy: () -> Unit,
     onEdit: () -> Unit,
@@ -304,18 +308,18 @@ private fun DeckCard(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(stringResource(R.string.deck_count_total, deck.total))
-                Pill(stringResource(R.string.deck_count_due, deck.dueCount))
-                Pill(stringResource(R.string.deck_count_new, deck.newCount))
+                Pill(stringResource(R.string.deck_count_total, counts.total))
+                Pill(stringResource(R.string.deck_count_due, counts.dueCount))
+                Pill(stringResource(R.string.deck_count_new, counts.newCount))
             }
 
-            val progress = if (deck.total > 0) deck.learnedCount.toFloat() / deck.total else 0f
+            val progress = counts.learnedFraction
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
-                text = stringResource(R.string.deck_learned_progress, deck.learnedCount, deck.total),
+                text = stringResource(R.string.deck_learned_progress, counts.learnedCount, counts.total),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -382,7 +386,7 @@ private fun BookCard(
                 Pill(stringResource(R.string.deck_count_new, group.newCount))
             }
 
-            val progress = if (group.totalCards > 0) group.learnedCount.toFloat() / group.totalCards else 0f
+            val progress = group.counts(group.parent).learnedFraction
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
 
             Button(onClick = onStudyAll, modifier = Modifier.fillMaxWidth()) {
@@ -407,6 +411,7 @@ private fun BookCard(
                     group.children.forEach { lesson ->
                         LessonRow(
                             lesson = lesson,
+                            counts = group.counts(lesson),
                             onStudy = { onStudyLesson(lesson.id) },
                             onOpen = { onOpenLesson(lesson.id) },
                             onEdit = { onEditLesson(lesson) },
@@ -424,6 +429,8 @@ private fun BookCard(
 @Composable
 private fun LessonRow(
     lesson: DeckStats,
+    /** The lesson's whole subtree (B2.2b): what its Study button covers. */
+    counts: DeckCounts,
     onStudy: () -> Unit,
     onOpen: () -> Unit,
     onEdit: () -> Unit,
@@ -450,11 +457,11 @@ private fun LessonRow(
                 DeckOverflowMenu(onEdit = onEdit, onDelete = onDelete, onExport = onExport)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Pill(stringResource(R.string.deck_count_due, lesson.dueCount))
-                Pill(stringResource(R.string.deck_count_new, lesson.newCount))
+                Pill(stringResource(R.string.deck_count_due, counts.dueCount))
+                Pill(stringResource(R.string.deck_count_new, counts.newCount))
             }
             LinearProgressIndicator(
-                progress = { if (lesson.total > 0) lesson.learnedCount.toFloat() / lesson.total else 0f },
+                progress = { counts.learnedFraction },
                 modifier = Modifier.fillMaxWidth(),
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
             )
