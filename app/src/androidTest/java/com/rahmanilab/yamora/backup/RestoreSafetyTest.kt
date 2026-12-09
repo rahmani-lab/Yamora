@@ -315,11 +315,18 @@ class RestoreSafetyTest {
         assertEquals(0, violations)
     }
 
-    /** A genuine database error part-way through (duplicate review-log ids) rolls back too. */
+    /**
+     * A genuine database error part-way through the inserts rolls back too. The error is raised by the database itself
+     * (a trigger aborts the insert of the review log, after the tables were cleared and the earlier tables inserted).
+     * It used to come from a repeated review-log id; such a file is now refused before the database is touched
+     * (`BackupIdentityRefusalTest`), so it can no longer reach the inserts.
+     */
     @Test
     fun databaseErrorDuringInsertionRollsBack() = withOriginalDatabase {
+        val b = backup()
+        val log = b.reviewLogs.first().id
+        sql.execSQL("CREATE TRIGGER injected_failure BEFORE INSERT ON review_logs WHEN new.id = $log BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
         val before = snapshot()
-        val b = backup().let { it.copy(reviewLogs = it.reviewLogs + it.reviewLogs.first().copy(rating = 1)) }
         val result = restore(b.encoded())
         assertFalse(result.success)
         assertTrue(result.message, result.message.contains("SQLite"))

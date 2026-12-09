@@ -64,7 +64,16 @@ before the next table. Composite keys are packed into one long when both parts f
 The peak extra memory is the largest table's array, typically the review logs: 8 MB per million logs. That is small
 next to the decoded records the readers already hold, so the streaming reader's memory advantage is kept.
 
-The time measured is recorded in the PR (`BackupIdentityTest`, JVM; `BackupIdentityRefusalTest`, ART).
+Time (`BackupIdentityRefusalTest`, debug build on the CI emulators) for 50,000 cards, 50,000 schedules, 50,000 tag
+links, 49,999 card links and 200,000 review logs:
+
+* **API 26:** 29 ms.
+* **API 36:** 772 ms. That emulator runs debuggable code largely interpreted; the same jobs show its restores 3–4 times
+  slower than API 26's.
+
+In both cases the check is a small part of reading and restoring such a file. It runs off the main thread, in the
+restore's checking phase. `BackupIdentityTest` measures the JVM cost at 200,000 cards and 1,000,000 review logs (in its
+test report).
 
 ## 5. Tests
 
@@ -87,3 +96,7 @@ The time measured is recorded in the PR (`BackupIdentityTest`, JVM; `BackupIdent
   * A valid backup with repeated references restores.
   * The cost on ART.
 * `StreamingBackupReaderTest`, `RepeatedDeckIdBackupTest` and `hd16_…` keep passing with the generalised message.
+* `RestoreSafetyTest.databaseErrorDuringInsertionRollsBack` used a repeated review-log id to cause a database error
+  part-way through the inserts. That file is now refused before the database is touched, so the test raises the error
+  with a trigger on the review-log insert instead. It still checks a genuine database error after the tables were
+  cleared: everything is rolled back.
