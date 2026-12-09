@@ -1,5 +1,6 @@
 package com.rahmanilab.yamora.hierarchy
 
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rahmanilab.yamora.data.local.entity.CardEntity
@@ -10,6 +11,7 @@ import com.rahmanilab.yamora.ui.decks.DecksViewModel
 import com.rahmanilab.yamora.ui.decks.DeletionBlock
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -17,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -31,10 +34,28 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DecksDeletionSafeguardTest {
 
+    /** The view models are cancelled before the database closes. */
     private fun env(block: (HierarchyTestEnv) -> Unit) =
-        IsolatedSettings(ApplicationProvider.getApplicationContext()).use { s -> HierarchyTestEnv(s.repository).use(block) }
+        IsolatedSettings(ApplicationProvider.getApplicationContext()).use { s ->
+            HierarchyTestEnv(s.repository).use { e ->
+                try {
+                    block(e)
+                } finally {
+                    cancelViewModels()
+                }
+            }
+        }
 
-    private fun HierarchyTestEnv.vm() = DecksViewModel(decks, settings, bundle, operations)
+    /** The tests' view models; cancelled after each test, so none keeps querying a database the test has closed. */
+    private val models = ArrayList<DecksViewModel>()
+
+    private fun HierarchyTestEnv.vm() = DecksViewModel(decks, settings, bundle, operations).also { models += it }
+
+    @After
+    fun cancelViewModels() {
+        models.forEach { it.viewModelScope.cancel() }
+        models.clear()
+    }
 
     private fun DecksViewModel.groupsNow(): List<DeckGroup> = runBlocking { withTimeout(10_000) { groups.first { it.isNotEmpty() } } }
 

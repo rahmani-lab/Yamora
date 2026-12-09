@@ -5,6 +5,7 @@ import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.local.YamoraDatabase
 import com.rahmanilab.yamora.domain.hierarchy.DeckForest
 import com.rahmanilab.yamora.domain.hierarchy.MoveCheck
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -73,29 +74,40 @@ class DeckOperations(private val db: YamoraDatabase) {
     }
 
     /**
-     * Runs [block] in one write transaction that ends exactly as reported: the caller's cancellation is honoured until
-     * [block] signals, by returning from `beforeChanges`, that it is about to make its first change; after that the
-     * transaction runs to its end (the caller learns the outcome at its next suspension point).
-     */
-    /**
      * Test seam (as `ImportExportRepository.restoreObserver`): called inside the write transaction once the operation is
      * past its last cancellation point, right before its first change.
      */
     internal var pointOfNoReturnObserver: (suspend () -> Unit)? = null
 
+    /**
+     * Runs [block] in one write transaction that ends exactly as reported: the caller's cancellation is honoured until
+     * [block] signals, through `beforeChanges`, that it is about to make its first change; after that the transaction
+     * runs to its end and its outcome is returned — also to a caller cancelled meanwhile. (Room finishes the transaction
+     * in a child coroutine; the result can then reach a cancelled caller as a CancellationException although the
+     * transaction committed. The outcome is therefore kept here and returned in that case.)
+     */
     private suspend fun <T> writeTransaction(block: suspend (beforeChanges: suspend () -> Unit) -> T): T {
         val caller = currentCoroutineContext()[Job]
         caller?.ensureActive()
-        return withContext(NonCancellable) {
-            db.withTransaction {
-                DatasetGeneration.checkCaller()
-                caller?.ensureActive() // cancelled while waiting for the database: nothing happens
-                block {
-                    caller?.ensureActive()
-                    pointOfNoReturnObserver?.invoke()
+        var outcome: Result<T>? = null
+        try {
+            withContext(NonCancellable) {
+                outcome = runCatching {
+                    db.withTransaction {
+                        DatasetGeneration.checkCaller()
+                        caller?.ensureActive() // cancelled while waiting for the database: nothing happens
+                        block {
+                            caller?.ensureActive()
+                            pointOfNoReturnObserver?.invoke()
+                        }
+                    }
                 }
             }
+        } catch (e: CancellationException) {
+            // The caller was cancelled while the result came back: what counts is how the transaction itself ended.
+            if (outcome == null) throw e
         }
+        return outcome!!.getOrThrow()
     }
 
     /**

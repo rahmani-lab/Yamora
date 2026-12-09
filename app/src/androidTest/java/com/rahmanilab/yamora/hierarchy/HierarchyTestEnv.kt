@@ -20,6 +20,8 @@ import com.rahmanilab.yamora.domain.scheduler.FsrsScheduler
 import com.rahmanilab.yamora.domain.scheduler.Sm2Scheduler
 import com.rahmanilab.yamora.ui.decks.DeckGroup
 import com.rahmanilab.yamora.ui.decks.DecksViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -102,7 +104,11 @@ class HierarchyTestEnv(
     /** What the real Decks screen ViewModel publishes for the active workspace. */
     fun decksScreen(): List<DeckGroup> = runBlocking {
         val vm = DecksViewModel(decks, settings, bundle, operations)
-        withTimeoutOrNull(10_000) { vm.groups.first { it.isNotEmpty() } } ?: emptyList()
+        try {
+            withTimeoutOrNull(10_000) { vm.groups.first { it.isNotEmpty() } } ?: emptyList()
+        } finally {
+            vm.viewModelScope.cancel() // so it never queries the database after the test has closed it
+        }
     }
 
     fun visibleOnDecksScreen(): Set<String> =
