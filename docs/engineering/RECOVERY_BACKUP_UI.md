@@ -170,3 +170,48 @@ When done, uninstalling **Yamora Debug** (optional) removes all of its test data
 The Android Auto Backup WAL issue (deferred to the Backup & Restore phase); a redesign of the Backup & Restore
 section; automatic deletion of recovery backups (never — only the user deletes them); plural-aware wording (the new
 strings use "Label: number", which reads correctly in every locale).
+
+## 9. Future requirement: restore-completion summary (owner, 2026-12-10)
+
+Recorded from B2.2 device testing, for the future **Backup & Restore redesign** (roadmap wave D). It is not part of
+B2.2.
+
+**Today, at main `a044aa1`:**
+* **Restore:** a temporary message at the bottom of Settings, "Restored N card(s) from backup.".
+  * *N* is the number of cards restored. The restore is atomic, so it equals what was committed.
+  * When a recovery backup was made, the message offers **Undo** and stays for about 10 seconds. Otherwise it is a
+    short plain message.
+  * If the post-commit preference write failed, it adds " Choose the restored workspace in Settings.".
+* **Merge:** "Merged N card(s); skipped M duplicate(s).", plus " Added K reading chapter(s)." when there were any.
+* **These texts are English in every language.** They come from the repository as finished strings, not from string
+  resources.
+* **Nothing is kept afterwards.** Settings → Data → Recovery backups lists the *pre-operation* recovery backup ("Before
+  restore", "Before merge") with the time and size, and with the counts of the data **before** the operation. It also
+  offers Undo by restoring it.
+
+**Requirement:** after a restore, merge or recovery restore, a summary of the **committed** result, not of the file the
+user picked. It shows:
+* restored or added cards;
+* decks;
+* workspaces;
+* review records;
+* recovery backup status: made (when), not requested, or not available;
+* whether Undo is available, and what Undo would discard (reviews done since; this is already counted for the Undo
+  confirmation).
+
+**Localization (owner, 2026-12-10; required).** The restore and merge success messages, and every other operation
+result, must not remain hardcoded in English in the final multilingual product. Today `ImportExportRepository` returns
+finished English sentences ("Restored N card(s) from backup.", "Merged N card(s); skipped M duplicate(s).", and the
+failure texts). The redesign moves them to string resources in every supported locale, with plural-aware wording.
+They are built in the UI layer from the structured result, so the repository returns data, not sentences.
+
+**Implementation notes:**
+* Count inside the operation's transaction, after the inserts and before the commit. Return the counts as a
+  structured result (not a sentence), so they are exactly the committed state and every count is localized,
+  plural-aware text.
+* For a merge, report what was added and skipped: cards, created decks and chapters. Say that review history is not
+  merged.
+* A cancellation reported after the commit must also show the summary (`RESTORE_SAFETY.md` §7).
+* Keep the latest summary viewable until the next operation, for example from Settings → Data. The exact place is for
+  the redesign.
+
