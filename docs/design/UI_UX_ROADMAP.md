@@ -64,7 +64,7 @@ P0 = foundation or release-critical issue; P1 = important improvement scheduled 
 | A — Daily learning | **Home (Phase B1: complete, device-approved, see `HOME_SCREEN_PROPOSAL.md` §12.4)**; Review/flashcards; rating controls | Clear next action; reveal and ratings work; scheduling and history behavior unchanged; fast, accessible input. |
 | B — Vocabulary management | **Decks (Phase B2: hierarchical deck system — approved 2026-12-07, Option C, phases B2.0–B2.7, see `HIERARCHICAL_DECKS_CONSULTATION.md` §11; B2.0 to B2.0.3 done (data-safety work complete); B2.1 tree domain engine done; B2.2 repository operations in progress)**; Browse; Add/Edit Card; lookup and card viewer | Capture, search, hierarchy, editing, pronunciation and destructive confirmations remain usable. |
 | C — Applied learning | Smart Practice; Writing Practice; Reader; reading library/books | Clear tasks and feedback; correct/incorrect states; comfortable long reading; offline/AI failure recovery; no lost edits. |
-| D — Progress and trust | Statistics; Settings; workspace; backup/export/import; Help | Clear metric definitions; settings persist; selective backup/restore verified; full localization and clear confirmations. |
+| D — Progress and trust | Statistics; Settings (with the mandatory **Settings search** and **offline translation management**, §8.4); workspace; backup/export/import (with the **restore-completion summary**, §8.4); Help | Clear metric definitions; settings persist; selective backup/restore verified; full localization and clear confirmations. |
 
 This is not a complete route inventory; reconcile with the actual application before finalizing scope. For each screen specification, record purpose, primary/secondary actions, current feature parity, navigation, component use, states, accessibility, theme examples and acceptance tests. Changes to feature behavior or navigation require explicit product review.
 
@@ -86,7 +86,7 @@ UI; no temporary two-level UI. Phases, each a separate reviewed PR with a verifi
 | B2.2 | Subtree-aware repository operations (study, delete, move, validation; recursive CTEs) | **in progress** — B2.2a (PR #46: one hierarchy semantics in SQL and the engine, helper replacement) **done**; B2.2b (PR #47: subtree study scope and counts) **done**; HD-16 duplicate-deck-id fix (PR #48: full-backup readers refuse repeated deck ids) **done**; B2.2c (PR #50: previewed, revalidated, atomic deck deletions and moves; truthful Decks dialogs) **done**; full-backup identity validation (PR #51, HD-17: every table's repeated identities refused before any write; `docs/engineering/BACKUP_IDENTITY_VALIDATION.md`) **done**; restore/merge cancellation reporting fix (PR #52: a committed operation is never reported as cancelled; `docs/engineering/RESTORE_SAFETY.md` §7) **done**; physical-device acceptance next (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md`) |
 | B2.3 prep | Historical schema reconstruction (v1a, v1b, v2–v8, with provenance), historical backup-format fixtures, `persianMeaning` adapter; FK/transaction rebuild experiments | planned (`docs/engineering/HISTORICAL_DATABASE_VERSIONS.md`) |
 | B2.3 | v9 → v10 repair + self-FK migration (`NO ACTION`; never `CASCADE` or `SET NULL`, confirmed by R3); minimum import/restore validation | planned; starts only after B2.2 device acceptance and explicit authorisation |
-| B2.4 | Recursive Modern Premium Decks UI (Calm List): every level visible; unified **Deck / Sub-deck** terminology (R4) | planned |
+| B2.4 | Recursive Modern Premium Decks UI (Calm List): every level visible; unified **Deck / Sub-deck** terminology (R4); workspace overview (decks, cards, progress) and deck search across every level with full paths (R5, `HIERARCHICAL_DECKS_CONSULTATION.md` §11.6) | planned |
 | B2.5 | Management actions, deep navigation, breadcrumbs, path pickers, deck search. **B2.5a** (repository, no schema change): an explicit destination for preserved descendants, previewed and stale-protected moves, a valid-destination listing, a sibling-name check. **B2.5b** (UI): Add sub-deck at every level in both workspace modes (R1), Move to… (top level included) with picker and preview (R2), a delete dialog requiring an explicit destination choice among four, with no silent or destructive preselection, plus a separate direct-card decision (R3) | planned; sequence approved 2026-12-09 (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md` §7.4). B2.5a may be developed alongside B2.4 after B2.3 is approved; no new schema columns for R1–R4 |
 | B2.6 | Hierarchy-aware import/export, previews, resource safeguards | planned |
 | B2.7 | Integration, migration, performance and device validation | planned |
@@ -261,6 +261,47 @@ to be changed until a decision is recorded here. Both predate B2.2, and B2.2 lef
    * **To decide:**
      * whether a merge should match workspaces (by languages and name) or ask for a target;
      * whether it should recreate the deck hierarchy.
+
+### 8.4 Mandatory future UX requirements from B2.2 device testing (owner, 2026-12-10)
+
+These are recorded for their redesign phases and are **not implemented in B2.2**. They don't change the database
+migration plan, the learning algorithms, the branding or the licence.
+
+1. **Deck overview and search.** This is B2.4, coordinated with B2.5: a workspace overview, search across every level,
+   full paths, identical names told apart, no double counting, and RTL. See `HIERARCHICAL_DECKS_CONSULTATION.md`
+   §11.6 (R5).
+2. **Restore-completion summary** (Backup & Restore redesign, wave D). It reports the **committed** result: cards,
+   decks, workspaces and review records restored or added; the recovery backup's status; and whether Undo is
+   available. Today there is only a temporary English-only message and no persistent summary. Details are in
+   `docs/engineering/RECOVERY_BACKUP_UI.md` §9.
+3. **Global Settings search** (Settings redesign, wave D; mandatory). It:
+   * searches setting titles, descriptions, section names and keywords. The keywords are kept as translatable string
+     resources so that every locale has its own search terms;
+   * works in the app's current language;
+   * opens the matching section and scrolls to and highlights the setting;
+   * works entirely **offline**, from an index built from the app's own resources, with no new dependency;
+   * respects what each workspace offers: Language-Learning-only settings, such as pronunciation and "Show phonetic
+     on cards", are neither found nor offered in General Learning workspaces;
+   * keeps accessibility (names, focus moved to the result) and RTL.
+
+   Today, settings sit in collapsed sections that open one at a time. For example, *New cards per day* is under
+   **Study** ("Daily goal & review options"), which is why it is easy to miss.
+4. **Offline translation management** (Settings redesign, wave D). It replaces the long language list with a compact,
+   searchable manager:
+   * search by language name, in the app language and in the language itself, and by language code;
+   * **All / Downloaded / Available** filters;
+   * the status (downloaded, downloading, failed, available) and download progress;
+   * size and storage where available;
+   * **Download** and **Remove** actions, removal with confirmation;
+   * language names in the user's language.
+
+   It reuses the existing infrastructure: `OfflineTranslator` on ML Kit Translate 17.0.3, which already lists
+   downloaded models and downloads and deletes them. Language names come from `java.util.Locale`, so nothing new is
+   added.
+
+   *Known platform limits:* ML Kit reports only a download's completion, not byte progress or a model's size.
+   Progress is therefore indeterminate per language, and sizes are the documented estimate (about 30 MB per
+   language).
 
 ## 9. Risks and open decisions
 

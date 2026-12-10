@@ -576,6 +576,39 @@ Conditions:
 * The soft depth advisory stays, with no fixed depth limit.
 * B2.3 starts only after B2.2's physical-device acceptance and explicit authorisation.
 
+### 11.6 Deck overview and search (owner, 2026-12-10; mandatory; from B2.2 device testing)
+
+**R5 — The redesigned Decks screen provides:**
+* a compact **overview of the active workspace**: total decks, total cards and the relevant learning progress (due,
+  new, learned);
+* a **searchable deck hierarchy**. Search covers **every level**, including collapsed and deeply nested decks;
+* **full hierarchy paths** in the results (for example *Unit 1 › Grammar › Verbs*);
+* a **clear distinction between decks with identical names**. The path tells them apart, and where even the paths
+  are identical (legacy duplicate siblings, decision 1.7) a secondary detail does, such as the card count or creation
+  date. Decks are never renamed for this;
+* **accurate aggregates**. Every card is counted once and every deck once: never a deck's count together with its
+  ancestors' (decision 1.1, B2.2b);
+* **multilingual text and RTL**: matching that ignores letter case, paths isolated as bidirectional text, and
+  correct layout in Persian.
+
+**Placement.**
+* R5 belongs to **B2.4**, together with the recursive presentation. Deck search (decision 1.6) moves from B2.5 to B2.4.
+* **B2.5 coordinates:**
+  * actions on a search result (open, study, the management actions);
+  * one shared search-and-path component for the destination pickers (Move to…, the card editor, Quick Lookup);
+  * the subtree-aware Browse filter (decision 1.6).
+
+**Already available, no schema change:**
+* `DeckForest.preOrder` and `pathOf` give every deck and its path at any depth.
+* The one-snapshot subtree counts (B2.2b) give the aggregates.
+* The overview's totals are the sum of every deck's *own* counts, which equals the sum of the top-level decks'
+  subtree counts.
+
+**Implementation notes:**
+* Search runs over the whole forest, not over the rows on screen, so collapsed and deep decks are found.
+* Persian text matching should tolerate the Arabic and Persian forms of *yeh* and *kaf* (ي/ی, ك/ک) and the
+  zero-width non-joiner. This is to be confirmed with the localization review.
+
 ## Appendix A — Diagnostic evidence
 
 Source: `HierarchyDiagnosticsTest` on branch `experiment/diag-hierarchy` (never merged; no app code changed),
