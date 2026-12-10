@@ -199,6 +199,12 @@ user picked. It shows:
 * whether Undo is available, and what Undo would discard (reviews done since; this is already counted for the Undo
   confirmation).
 
+**Localization (owner, 2026-12-10; required).** The restore and merge success messages, and every other operation
+result, must not remain hardcoded in English in the final multilingual product. Today `ImportExportRepository` returns
+finished English sentences ("Restored N card(s) from backup.", "Merged N card(s); skipped M duplicate(s).", and the
+failure texts). The redesign moves them to string resources in every supported locale, with plural-aware wording.
+They are built in the UI layer from the structured result, so the repository returns data, not sentences.
+
 **Implementation notes:**
 * Count inside the operation's transaction, after the inserts and before the commit. Return the counts as a
   structured result (not a sentence), so they are exactly the committed state and every count is localized,

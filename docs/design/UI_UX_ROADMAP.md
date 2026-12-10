@@ -274,6 +274,11 @@ migration plan, the learning algorithms, the branding or the licence.
    decks, workspaces and review records restored or added; the recovery backup's status; and whether Undo is
    available. Today there is only a temporary English-only message and no persistent summary. Details are in
    `docs/engineering/RECOVERY_BACKUP_UI.md` §9.
+
+   **Localized success messages** (owner, 2026-12-10; same redesign). The restore and merge success messages, and the
+   other operation results, must not stay hardcoded in English. Today the repository returns them as finished English
+   sentences. In the final multilingual product they come from string resources in every supported locale, with
+   plural-aware wording, built from the structured result.
 3. **Global Settings search** (Settings redesign, wave D; mandatory). It:
    * searches setting titles, descriptions, section names and keywords. The keywords are kept as translatable string
      resources so that every locale has its own search terms;
@@ -290,18 +295,21 @@ migration plan, the learning algorithms, the branding or the licence.
    searchable manager:
    * search by language name, in the app language and in the language itself, and by language code;
    * **All / Downloaded / Available** filters;
-   * the status (downloaded, downloading, failed, available) and download progress;
-   * size and storage where available;
-   * **Download** and **Remove** actions, removal with confirmation;
+   * the states **available, downloading, downloaded and failed**, with **retry** after a failure;
+   * size and storage information where available;
+   * **Download**, **Retry** and **Remove** actions, removal with confirmation;
    * language names in the user's language.
 
-   It reuses the existing infrastructure: `OfflineTranslator` on ML Kit Translate 17.0.3, which already lists
-   downloaded models and downloads and deletes them. Language names come from `java.util.Locale`, so nothing new is
-   added.
-
-   *Known platform limits:* ML Kit reports only a download's completion, not byte progress or a model's size.
-   Progress is therefore indeterminate per language, and sizes are the documented estimate (about 30 MB per
-   language).
+   Rules approved by the owner on 2026-12-10:
+   * Reuse the existing ML Kit infrastructure: `OfflineTranslator` on ML Kit Translate 17.0.3, which already lists
+     downloaded models and downloads and deletes them. Language names come from `java.util.Locale`.
+   * Add **no dependency** solely to show download progress or model size.
+   * When exact progress is unavailable, which is always the case with ML Kit today, show an **indeterminate** progress
+     indicator. **Never display a fabricated download percentage.**
+   * **Label estimated model sizes clearly as approximate**, for example "about 30 MB". ML Kit reports no model
+     size.
+   * Support every state: a download that fails shows the failure and offers **Retry**; a downloaded model can be
+     removed; an interrupted download is not shown as downloaded.
 
 ## 9. Risks and open decisions
 
