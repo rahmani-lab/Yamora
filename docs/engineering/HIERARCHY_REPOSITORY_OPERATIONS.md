@@ -1,5 +1,13 @@
 # B2.2 — Subtree-aware repository operations
 
+**Status: complete.**
+* Physical-device acceptance **passed** on a Samsung Galaxy A73 5G against commit
+  `a044aa1b76c05f489dc747772d893206672a1a40` (owner, 2026-12-11).
+* Merged PRs: #46 (B2.2a), #47 (B2.2b), #48 (HD-16), #50 (B2.2c), #51 (full-backup identity validation) and #52
+  (restore and merge cancellation reporting). #49, #53–#56 are documentation and test-only follow-ups.
+* The intentionally limited two-level Decks UI is accepted as a **temporary** limitation. The arbitrary-depth and
+  management requirements R1–R5 (consultation §11.5–§11.6, this document §7) stay mandatory for B2.4 and B2.5.
+
 Phase **B2.2** of the hierarchical deck system wires the B2.1 engine (`TREE_DOMAIN_ENGINE.md`) into the data layer.
 It follows the integration plan in that document's §7. The production database stays at v9: there is no migration,
 no foreign key and no persistent repair. Decks and Home are not redesigned, and no new arbitrary-depth action is
