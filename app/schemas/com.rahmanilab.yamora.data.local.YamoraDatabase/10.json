@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 10,
-    "identityHash": "00000000000000000000000000000000",
+    "identityHash": "734d51ef5a82612fcfe6c1ba8fd5cb9a",
     "entities": [
       {
         "tableName": "decks",
@@ -934,7 +934,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '00000000000000000000000000000000')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '734d51ef5a82612fcfe6c1ba8fd5cb9a')"
     ]
   }
 }
