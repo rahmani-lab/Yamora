@@ -90,3 +90,16 @@ Assessment: all three are additive, decoding-only changes with no effect on curr
 built from the real 1a format. Recommended as a small, separate compatibility PR during B2.3 preparation (together
 with the historical backup-format fixtures), not inside the restore hotfix. The silent empty-meaning import of 1a
 JSON/CSV exports is the most important of the three to fix.
+
+## 7. B2.3 status (2026-12-11)
+
+* **v9 → v10** is implemented and tested from the build-exported `9.json` (`V10_MIGRATION.md`); a fresh v10 install
+  is covered by every in-memory test and by `SchemaBaselineTest`.
+* **v1b → v10** runs in `HistoricalMigrationChainTest` through the real app configuration (every migration, Room's
+  validation). Its v1b schema is **reconstructed from the entity sources at `43fc869`** by Room's `createSql` rules and
+  labelled so in the test: building that commit's toolchain is not possible in the environment B2.3 was developed in
+  (no access to Google's Maven repository). This deviates from §5's "by building their commits" and is disclosed.
+* **Open:** build-based reconstruction of v1a, v1b and v2–v8 with their own toolchains, each labelled with its source
+  commit and build provenance, replacing the source reconstruction for v1b. Lexico is not modified.
+* **v1a** stays off every database migration path; its genuine backup fixtures and their provenance check are
+  unchanged (`LEGACY_BACKUP_COMPATIBILITY.md`).

@@ -8,7 +8,7 @@ format and the schema are unchanged.
 
 ## 1. Audit
 
-The identity of each table is its primary key or unique index in the v9 schema (`app/schemas/…/9.json`). Every key
+The identity of each table is its primary key or unique index in the current schema (`app/schemas/…/10.json` since B2.3; v10's parent foreign key adds no key, so the identities are those of v9). Every key
 column is NOT NULL and compared exactly (no COLLATE). `BackupIdentitySchemaTest` reads the schema file and fails if a key
 or a table is added without this check following it. The table also shows what a restore's insert did with a repeated
 identity before this change.
@@ -127,7 +127,7 @@ The streaming reader's memory is unchanged. On an 11.6 MB backup the heap grew b
   * both readers in both file formats giving the same verdict and reason;
   * the cost on a backup with 200,000 cards and 1,000,000 review logs.
 * **`BackupIdentitySchemaTest`** (JVM): the checked identities are exactly the primary keys, generated-id flags and
-  unique indices of `9.json`, all NOT NULL and without COLLATE; every table is either in a full backup or explicitly not.
+  unique indices of the newest schema file (`10.json` since B2.3), all NOT NULL and without COLLATE; every table is either in a full backup or explicitly not.
 * **`BackupIdentityRefusalTest`** (instrumented):
   * For every identity type, the preview, the restore and the merge (with a safety backup requested) refuse the file,
     and so does a recovery restore. After each refusal:

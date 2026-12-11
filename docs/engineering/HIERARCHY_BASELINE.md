@@ -14,7 +14,8 @@ Phase **B2.0** of the hierarchical deck system (decision record: `docs/design/HI
 * HD-02 to HD-07, HD-10, HD-12, HD-13, HD-16 and HD-17 are fixed. HD-14 is fixed for the tree helpers; the import
   planner part remains for B2.6, as does HD-15.
 * HD-01 (two-level screen) and HD-11 (deep imported hierarchies not shown) stay open by design until B2.4.
-* HD-08 and HD-09 (no parent foreign key; malformed links stored by restore) are B2.3, now in progress.
+* HD-08 and HD-09 (no parent foreign key; malformed links stored by restore) are fixed by B2.3 (PR #58, under review;
+  `V10_MIGRATION.md`).
 
 ## 1. What runs where
 
@@ -53,8 +54,8 @@ silently. Main's required CI stays green throughout.
 | HD-05 | ~~Deleting a deck with children orphans them; their cards stay in the global queue~~ **Fixed in B2.2c** for every delete path (the FK itself is B2.3) | regression: `DeckOperationsTest.hd05_…` | **B2.2c** / B2.3 (FK) | No delete path can orphan; FK rejects it |
 | HD-06 | ~~"Delete, keep sub-decks" promotes children to root, not to the deleted deck's parent~~ **Fixed in B2.2c** (repository; the screen offers it only without own cards) | regression: `DeckOperationsTest.hd06_…` | **B2.2c** | Re-parent to the deleted deck's parent; direct cards moved or explicitly deleted |
 | HD-07 | ~~`createDeck` accepts a missing parent and a parent in another workspace~~ **Fixed in B2.2c** | regression: `DeckOperationsTest.hd07_…` | **B2.2c** | Rejected in the repository |
-| HD-08 | `decks.parentId` has no foreign key | `hd08_…` | B2.3 | Self-referencing FK, **no** deck-level cascade |
-| HD-09 | The restore insert step stores self-parents and cycles; such decks are invisible everywhere | `hd09_…` | B2.3 | Restore validates/repairs before inserting |
+| HD-08 | ~~`decks.parentId` has no foreign key~~ **Fixed in B2.3** (schema v10: `NO ACTION` self-referencing key; the v9 → v10 migration repairs first) | regression: `ParentForeignKeyTest.hd08_…`; `migration.Migration9To10Test` | **B2.3** | Self-referencing FK, **no** deck-level cascade |
+| HD-09 | ~~The restore insert step stores self-parents and cycles; such decks are invisible everywhere~~ **Fixed in B2.3** (the restore repairs as the migration does and inserts parents first) | regression: `backup.RestoreHierarchyRepairTest.hd09_…` | **B2.3** | Restore validates/repairs before inserting |
 | HD-10 | ~~`restoreBackupJson` wipes all tables **before** its insert transaction: a failing backup leaves an empty database~~ **Fixed in B2.0.1** | regression: `backup.RestoreSafetyTest` | **B2.0.1** | Atomic restore; on failure existing data untouched — see `RESTORE_SAFETY.md` |
 | HD-11 | A valid selective bundle creates depth > 2 that the Decks screen cannot show | `hd11_…` | B2.4 | Imported decks visible |
 | HD-12 | ~~Card queries bind one SQL variable per deck id; large lists fail~~ **Fixed in B2.2b** (subtree queries use the recursive CTE; global exclusions are one text parameter) | regression: `SubtreeStudyScopeTest.hd12_…`, `thousandsOfExcludedDecks…` | **B2.2b** | Recursive-CTE subtree queries |
@@ -88,9 +89,13 @@ plan orders parents first and breaks cycles.
   cross-workspace parent, duplicate sibling name, cards with schedules, review logs, tags, links and soft reading
   references — is read correctly by today's code. B2.3 migrates the same fixture to v10 and compares
   `HierarchyIntegrityProbe` reports and every dependent table before and after.
-* **Not yet available:** exported schemas for versions 1–8 (export was configured after those versions shipped). They
-  can be regenerated from the repository history (the commits that introduced each version) for the full migration
-  chain test required in B2.3; which old versions are "supported" (ever shipped to users) needs to be confirmed.
+* **B2.3:** `10.json` is the current schema (checked by `SchemaBaselineTest`); `9.json` stays the build export the
+  migration tests start from. `V9Fixture.writeMigrated` writes the fixture as the migration leaves it (the backup tests
+  use it); `V9Fixture.write` still writes the legacy links, on a v10 database with enforcement suspended, for the
+  safeguard tests.
+* **Not yet available:** exported schemas for versions 1–8 (export was configured after those versions shipped).
+  B2.3's chain test starts from v1b reconstructed from the entity sources at `43fc869` (labelled as such); build
+  exports remain a follow-up (`V10_MIGRATION.md` §7).
 
 ## 6. Verification of the safeguards themselves
 
