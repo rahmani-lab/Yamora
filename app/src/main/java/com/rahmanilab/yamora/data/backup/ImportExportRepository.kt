@@ -12,6 +12,8 @@ import com.rahmanilab.yamora.data.local.relation.CardWithDetails
 import com.rahmanilab.yamora.data.preferences.SettingsRepository
 import com.rahmanilab.yamora.data.repository.CardRepository
 import com.rahmanilab.yamora.data.repository.DeckRepository
+import com.rahmanilab.yamora.data.repository.toDeckRecord
+import com.rahmanilab.yamora.domain.hierarchy.HierarchyRepair
 import com.rahmanilab.yamora.domain.model.CardType
 import com.rahmanilab.yamora.domain.model.Example
 import com.rahmanilab.yamora.domain.model.WorkspaceMode
@@ -509,7 +511,8 @@ class ImportExportRepository(
      *
      * 1. The file must be recognisable as a full backup ([checkFullBackup]: not `{}`, not unrelated JSON, not a card
      *    export or selective export, a supported format version) and consistent ([restoreProblems]). Otherwise nothing
-     *    is touched.
+     *    is touched. Malformed deck parent links (older data) are repaired as the v9 → v10 migration repairs them
+     *    ([repairedDecks]); the result says how many.
      * 2. A backup without learning data is only restored when [allowEmptyBackup] is set (after the user confirmed);
      *    otherwise the result asks for that confirmation and nothing is touched.
      * 3. The stored deck exclusions are marked invalid ([SettingsRepository.beginFullRestore]); if even that fails, the
@@ -561,9 +564,32 @@ class ImportExportRepository(
         if (safetyBackup == SafetyBackup.CREATE && recoveryBackups == null) {
             return ImportResult(0, 0, "The restore did not run: recovery backups are not available. Your current data was not changed.", success = false)
         }
+        val decks = repairedDecks(backup.decks)
         val caller = currentCoroutineContext()[Job]
-        return runToCompletion { replaceDatabase(backup, pairs, caller, safetyBackup, progress, operation) }
+        return runToCompletion { replaceDatabase(backup, pairs, decks, caller, safetyBackup, progress, operation) }
     }
+
+    /**
+     * The backup's decks as v10 stores them (B2.3): malformed parent links — missing, self, other-workspace, loops —
+     * repaired exactly as the v9 → v10 migration repairs a database ([HierarchyRepair]), every valid link kept at any
+     * depth, nothing else changed; ordered parents first, because the parent key (`NO ACTION`) is checked after every
+     * insert.
+     *
+     * The ids are distinct here ([restoreProblems] refused repeated ones). A deck id of 0 means "not set" (the insert
+     * gives such a deck a new id, `BACKUP_IDENTITY_VALIDATION.md` §2), so no stored deck will have the id 0: planning
+     * gives it a placeholder id that nothing refers to, and a link to 0 is a missing parent.
+     */
+    private fun repairedDecks(decks: List<DeckEntity>): RepairedDecks {
+        var placeholder = minOf(0L, decks.minOfOrNull { minOf(it.id, it.parentId ?: 0L) } ?: 0L)
+        val planningIds = LongArray(decks.size) { i -> if (decks[i].id == 0L) --placeholder else decks[i].id }
+        val plan = HierarchyRepair.plan(decks.mapIndexed { i, d -> d.toDeckRecord().copy(id = planningIds[i]) })
+        val indexByPlanningId = HashMap<Long, Int>(decks.size * 2).apply { planningIds.forEachIndexed { i, id -> put(id, i) } }
+        val ordered = plan.parentsFirst().map { id -> decks[indexByPlanningId.getValue(id)].copy(parentId = plan.repairedParentOf(id)) }
+        check(ordered.size == decks.size) { "the repaired decks are not the backup's decks" }
+        return RepairedDecks(ordered, plan.changes.size)
+    }
+
+    private class RepairedDecks(val rows: List<DeckEntity>, val repairedLinks: Int)
 
     /**
      * Steps 3–5 of [restoreBackupJson]; runs non-cancellably and checks [caller] only before the commit. With
@@ -573,6 +599,7 @@ class ImportExportRepository(
     private suspend fun replaceDatabase(
         backup: BackupData,
         pairs: List<LanguagePairEntity>,
+        decks: RepairedDecks,
         caller: Job?,
         safetyBackup: SafetyBackup,
         progress: (Phase) -> Unit,
@@ -607,7 +634,7 @@ class ImportExportRepository(
                 step(RestoreStage.CLEARED)
                 db.languagePairDao().insertAll(pairs)
                 step(RestoreStage.LANGUAGE_PAIRS)
-                db.deckDao().insertAll(backup.decks)
+                db.deckDao().insertAll(decks.rows) // parents first: the parent key holds after every insert
                 step(RestoreStage.DECKS)
                 db.cardDao().insertAll(backup.cards)
                 step(RestoreStage.CARDS)
@@ -654,8 +681,9 @@ class ImportExportRepository(
         runCatching { observe?.invoke(RestoreStage.COMMITTED) }
         progress(Phase.FINISHING)
         val preferencesDone = runCatching { settingsRepository.completeFullRestore(pairs.first().id) }.isSuccess
+        val repaired = if (decks.repairedLinks == 0) "" else " Repaired ${decks.repairedLinks} deck link(s) from older data: those decks are now top-level decks."
         val note = if (preferencesDone) "" else " Choose the restored workspace in Settings."
-        return ImportResult(backup.cards.size, 0, "Restored ${backup.cards.size} card(s) from backup.$note", recoveryBackup = recovery)
+        return ImportResult(backup.cards.size, 0, "Restored ${backup.cards.size} card(s) from backup.$repaired$note", recoveryBackup = recovery)
     }
 
     /**

@@ -34,8 +34,11 @@ import java.io.InputStream
  * log's / tag link's / card link's card, a tag link's tag, a chapter's book), so it rejects only backups that the
  * restore could never insert — every backup that restored before still restores — plus repeated deck ids (HD-16),
  * which the REPLACE insert would otherwise resolve silently. Soft references that the database does not enforce (a
- * deck's parent, a deck's workspace, a reading book's or chapter's deck) are deliberately not checked here. Messages
- * hold counts only, never names or card contents.
+ * deck's workspace, a reading book's or chapter's deck) are deliberately not checked here.
+ *
+ * A deck's **parent** is enforced since schema v10 (B2.3), but a malformed one is not a reason to refuse an older
+ * backup: the restore repairs it exactly as the v9 → v10 migration does (`HierarchyRepair`) and says so. Messages hold
+ * counts only, never names or card contents.
  */
 fun BackupData.restoreProblems(): List<String> {
     val deckIds = decks.mapTo(HashSet()) { it.id }
