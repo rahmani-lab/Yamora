@@ -9,6 +9,13 @@ Phase **B2.0** of the hierarchical deck system (decision record: `docs/design/HI
 3. **reproductions** of every known hierarchy defect, and **invariants** that must survive B2.1–B2.7;
 4. an **instrumented-test workflow** on API 26 (minSdk) and API 36.
 
+**Register status (2026-12-11):**
+* B2.2 is complete and device-accepted (`a044aa1`).
+* HD-02 to HD-07, HD-10, HD-12, HD-13, HD-16 and HD-17 are fixed. HD-14 is fixed for the tree helpers; the import
+  planner part remains for B2.6, as does HD-15.
+* HD-01 (two-level screen) and HD-11 (deep imported hierarchies not shown) stay open by design until B2.4.
+* HD-08 and HD-09 (no parent foreign key; malformed links stored by restore) are B2.3, now in progress.
+
 ## 1. What runs where
 
 | Suite | Location | Runs in | Purpose |
