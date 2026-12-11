@@ -179,7 +179,23 @@ toolchains, and replacing the source reconstruction with build exports, remains 
 
 ## 8. Results
 
-*(Filled in from CI on the PR's final commit.)*
+Required CI on code commit `2844a9f` (PR #58):
+
+| Job | Result |
+|---|---|
+| Unit tests, lint and debug build | **300 / 300** passed (289 before B2.3, plus `HierarchyRepairTest`'s 11); the Room-schema check passed |
+| Instrumented tests, API 26 (SQLite 3.18.2) | **185 / 185** passed (162 before, plus 23 new) |
+| Instrumented tests, API 36 (SQLite 3.44.3) | **185 / 185** passed |
+
+Every one of the 162 earlier instrumented tests runs on schema v10 and passes. The backup tests start from the migrated
+fixture. The safeguard tests use the legacy links, written past the key.
+
+The first CI round found two problems in the new tests, both fixed:
+* `10.json`'s placeholder identity hash. Room does not rewrite a schema file whose schema is unchanged, so the hash came
+  from Room's own error message.
+* A test-helper bug. On API 36 (WAL), Android runs `PRAGMA foreign_keys` outside a transaction on a read connection,
+  which reports 0 even though writes are enforced. The helper now reads inside a transaction, and the tests also check
+  the key behaviourally.
 
 ## 9. Performance
 
@@ -187,8 +203,9 @@ From the `YamoraTestMetrics` lines of the instrumented runs (CI emulators, so in
 
 | Run | Data | Migration | Whole open, incl. Room's validation |
 |---|---|---|---|
-| API 26 (SQLite 3.18.2) | 8,200 decks (2,000-level chain, 5,000 siblings, 900 malformed links), 20,000 cards + schedules + review logs | 92 ms | 124 ms |
-| API 36 | the same | *(see the final CI run)* | |
+| API 26 (SQLite 3.18.2) | 8,200 decks (2,000-level chain, 5,000 siblings, 900 malformed links), 20,000 cards + schedules + review logs | 92 / 126 ms (two runs) | 124 / 175 ms |
+| API 36 (SQLite 3.44.3) | the same | 80 ms | 95 ms |
+| API 26 / API 36 | the v9 fixture (18 decks, 4 repairs) | 7 ms / 2 ms | |
 
 Locally, on desktop SQLite, migrating 16,000 decks with 500 loops and 50,000 cards took about 110 ms. The cost is
 linear: a few full reads of `decks`, two `foreign_key_check` passes and the per-table row counts.
