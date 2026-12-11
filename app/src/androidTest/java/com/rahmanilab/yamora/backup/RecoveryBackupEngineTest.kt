@@ -74,7 +74,7 @@ class RecoveryBackupEngineTest {
         try {
             IsolatedSettings(ctx).use { prefs ->
                 HierarchyTestEnv(prefs.repository).use { env ->
-                    V9Fixture.write(env.db.openHelper.writableDatabase)
+                    V9Fixture.writeMigrated(env.db.openHelper.writableDatabase)
                     runBlocking {
                         env.settings.setActivePairId(1L)
                         env.settings.setDecksIncludedInGlobal(setOf(4L), included = false)
@@ -237,7 +237,7 @@ class RecoveryBackupEngineTest {
         val db = Room.databaseBuilder(ctx, YamoraDatabase::class.java, name).build()
         try {
             IsolatedSettings(ctx).use { prefs ->
-                V9Fixture.write(db.openHelper.writableDatabase)
+                V9Fixture.writeMigrated(db.openHelper.writableDatabase)
                 val store = RecoveryBackupStore(dir, FullBackupJson, AndroidFileSync::syncDirectory)
                 val repo = ImportExportRepository(db, DeckRepository(db.deckDao()), CardRepository(db), prefs.repository, store)
                 assertEquals("the test needs a WAL database", "wal", db.openHelper.readableDatabase.query("PRAGMA journal_mode").use { c -> c.moveToFirst(); c.getString(0) })

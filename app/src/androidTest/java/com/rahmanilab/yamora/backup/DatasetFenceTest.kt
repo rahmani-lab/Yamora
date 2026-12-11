@@ -89,7 +89,7 @@ class DatasetFenceTest {
         else Room.inMemoryDatabaseBuilder(ctx, YamoraDatabase::class.java).build()
         try {
             IsolatedSettings(ctx).use { prefs ->
-                V9Fixture.write(db.openHelper.writableDatabase)
+                V9Fixture.writeMigrated(db.openHelper.writableDatabase)
                 runBlocking { prefs.repository.setActivePairId(1L) }
                 Rig(db, prefs).block()
             }

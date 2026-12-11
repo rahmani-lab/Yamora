@@ -5,7 +5,6 @@ import com.rahmanilab.yamora.data.backup.BundleCard
 import com.rahmanilab.yamora.data.backup.BundleDeck
 import com.rahmanilab.yamora.data.backup.ImportSelection
 import com.rahmanilab.yamora.data.backup.SelectiveBundle
-import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,37 +40,8 @@ class KnownHierarchyDefectsTest {
     // HD-04, HD-05, HD-06 and HD-07 were fixed in B2.2c; their regression tests are in DeckOperationsTest (and the
     // Decks screen's safeguards in DecksDeletionSafeguardTest).
 
-    /** HD-08 (fix: B2.3). Target: `decks.parentId` has a self-referencing foreign key (no deck-level cascade). */
-    @Test
-    fun hd08_parentIdHasNoForeignKey() = env { e ->
-        val fks = e.db.openHelper.readableDatabase.query("PRAGMA foreign_key_list(`decks`)").use { it.count }
-        assertEquals(0, fks)
-    }
-
-    /**
-     * HD-09 (fix: B2.3). The full-backup restore inserts `decks` verbatim through `DeckDao.insertAll`; that step accepts
-     * a self-parent and a parent cycle, and such decks are invisible everywhere. (This reproduces the insert step only:
-     * the restore itself is covered by HD-10.) Target: restore validates and repairs before inserting.
-     */
-    @Test
-    fun hd09_restoreInsertStepAcceptsSelfParentsAndCycles() = env { e ->
-        runBlocking {
-            e.db.deckDao().insertAll(
-                listOf(
-                    DeckEntity(id = 101, name = "Self", createdAt = e.now, languagePairId = e.pair, parentId = 101),
-                    DeckEntity(id = 102, name = "A", createdAt = e.now, languagePairId = e.pair, parentId = 103),
-                    DeckEntity(id = 103, name = "B", createdAt = e.now, languagePairId = e.pair, parentId = 102),
-                    DeckEntity(id = 104, name = "BelowCycle", createdAt = e.now, languagePairId = e.pair, parentId = 103)
-                )
-            )
-        }
-        val r = e.integrity()
-        assertEquals(setOf(101L), r.selfParent)
-        assertEquals(setOf(102L, 103L), r.inCycle)
-        assertEquals(setOf(101L, 102L, 103L, 104L), r.unreachableFromRoot)
-        e.deck("Visible")
-        assertEquals(setOf("Visible"), e.visibleOnDecksScreen())
-    }
+    // HD-08 (no parent foreign key) and HD-09 (restore stored self-parents and loops) were fixed in B2.3; their regression
+    // tests are ParentForeignKeyTest.hd08_… and com.rahmanilab.yamora.backup.RestoreHierarchyRepairTest.hd09_….
 
     // HD-10 (failed restore left an empty database) was fixed in B2.0.1; its regression tests are in
     // com.rahmanilab.yamora.backup.RestoreSafetyTest.
