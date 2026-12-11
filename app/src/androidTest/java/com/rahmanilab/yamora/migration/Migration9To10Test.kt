@@ -40,6 +40,7 @@ import com.rahmanilab.yamora.migration.MigrationTestSupport.sequences
 import com.rahmanilab.yamora.migration.MigrationTestSupport.storedIdentityHash
 import com.rahmanilab.yamora.migration.MigrationTestSupport.withRepairs
 import com.rahmanilab.yamora.testsupport.IsolatedSettings
+import com.rahmanilab.yamora.testsupport.deckParentKeyRefusesAMissingParent
 import com.rahmanilab.yamora.testsupport.foreignKeysEnforced
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -104,6 +105,7 @@ class Migration9To10Test {
         assertEquals("$what: version", 10, db.version)
         assertEquals("$what: the parent key", EXPECTED_DECK_KEY, deckKeys(db))
         assertTrue("$what: keys enforced once Room has opened the database", db.foreignKeysEnforced())
+        assertTrue("$what: the parent key refuses a missing parent", db.deckParentKeyRefusesAMissingParent())
         assertEquals("$what: foreign_key_check", 0, foreignKeyViolations(db))
         assertEquals("$what: integrity_check", "ok", integrity(db))
         val forest = DeckForest.build(deckRecords(db))

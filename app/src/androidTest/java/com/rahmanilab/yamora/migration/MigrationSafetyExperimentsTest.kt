@@ -18,6 +18,7 @@ import com.rahmanilab.yamora.migration.MigrationTestSupport.metric
 import com.rahmanilab.yamora.migration.MigrationTestSupport.openAsTheApp
 import com.rahmanilab.yamora.migration.MigrationTestSupport.openUntouched
 import com.rahmanilab.yamora.migration.MigrationTestSupport.schemaOf
+import com.rahmanilab.yamora.testsupport.deckParentKeyRefusesAMissingParent
 import com.rahmanilab.yamora.testsupport.foreignKeysEnforced
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -83,6 +84,7 @@ class MigrationSafetyExperimentsTest {
             assertEquals("Room runs the migration inside its transaction", true, inTransaction)
             assertEquals("foreign keys are not enforced during the migration", false, enforcedDuringMigration)
             assertTrue("Room enforces them once the database is open", db.foreignKeysEnforced())
+            assertTrue("and the parent key refuses a missing parent", db.deckParentKeyRefusesAMissingParent())
             assertEquals(10, db.version)
             metric("migration experiment on API ${Build.VERSION.SDK_INT} (SQLite ${sqliteVersion(db)}): in transaction=$inTransaction, foreign_keys during migration=$enforcedDuringMigration, after open=${db.foreignKeysEnforced()}")
         } finally {

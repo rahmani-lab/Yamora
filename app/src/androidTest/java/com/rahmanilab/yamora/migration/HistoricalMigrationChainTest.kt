@@ -14,6 +14,7 @@ import com.rahmanilab.yamora.migration.MigrationTestSupport.integrity
 import com.rahmanilab.yamora.migration.MigrationTestSupport.openAsTheApp
 import com.rahmanilab.yamora.migration.MigrationTestSupport.sequences
 import com.rahmanilab.yamora.migration.MigrationTestSupport.storedIdentityHash
+import com.rahmanilab.yamora.testsupport.deckParentKeyRefusesAMissingParent
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -86,6 +87,7 @@ class HistoricalMigrationChainTest {
             assertEquals(10, db.version)
             assertEquals(committedIdentityHash(10), storedIdentityHash(db))
             assertEquals(EXPECTED_DECK_KEY, deckKeys(db))
+            assertTrue("the parent key refuses a missing parent", db.deckParentKeyRefusesAMissingParent())
             assertEquals(0, foreignKeyViolations(db))
             assertEquals("ok", integrity(db))
             for ((table, q) in queries) assertEquals("$table: every v1b row and column unchanged", before.getValue(table), rows(db, q))
