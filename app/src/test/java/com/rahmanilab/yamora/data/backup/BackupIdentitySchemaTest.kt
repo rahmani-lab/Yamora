@@ -13,8 +13,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The identities that [identityConflicts] checks are **exactly the keys of the committed v9 schema**
- * (`app/schemas/…/9.json`), read from the file itself:
+ * The identities that [identityConflicts] checks are **exactly the keys of the current committed schema** (the newest
+ * `app/schemas/…/N.json`; v10 since B2.3, whose parent foreign key adds no key), read from the file itself:
  * * every table a full backup holds;
  * * its primary key, and whether Room generates it (only generated ids treat 0 as "not set");
  * * its unique indices.
@@ -44,21 +44,23 @@ class BackupIdentitySchemaTest {
     /** Tables that are not part of a full backup (the dictionary cache is rebuilt from lookups). */
     private val notInAFullBackup = setOf("dictionary_cache")
 
-    private fun schemaV9(): JsonObject {
+    private fun currentSchema(): JsonObject {
         var dir: File? = File(System.getProperty("user.dir")).absoluteFile
         while (dir != null) {
             for (root in listOf("schemas", "app/schemas")) {
-                val file = File(dir, "$root/com.rahmanilab.yamora.data.local.YamoraDatabase/9.json")
-                if (file.isFile) return Json.parseToJsonElement(file.readText()).jsonObject
+                val newest = File(dir, "$root/com.rahmanilab.yamora.data.local.YamoraDatabase")
+                    .listFiles { f -> f.name.matches(Regex("[0-9]+\\.json")) }
+                    ?.maxByOrNull { it.nameWithoutExtension.toInt() }
+                if (newest != null) return Json.parseToJsonElement(newest.readText()).jsonObject
             }
             dir = dir.parentFile
         }
-        error("schema 9.json not found above ${System.getProperty("user.dir")}")
+        error("no schema file found above ${System.getProperty("user.dir")}")
     }
 
     @Test
-    fun theCheckedIdentitiesAreExactlyTheKeysOfSchemaV9() {
-        val entities = schemaV9()["database"]!!.jsonObject["entities"]!!.jsonArray.map { it.jsonObject }
+    fun theCheckedIdentitiesAreExactlyTheKeysOfTheCurrentSchema() {
+        val entities = currentSchema()["database"]!!.jsonObject["entities"]!!.jsonArray.map { it.jsonObject }
         val tables = entities.map { it["tableName"]!!.jsonPrimitive.content }.toSet()
         assertEquals("every table is either in a full backup or explicitly not", checked.keys + notInAFullBackup, tables)
         for (entity in entities) {
