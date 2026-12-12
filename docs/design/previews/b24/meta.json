@@ -65,6 +65,16 @@
   "note": "Learning states: due and new; partly learned; fully learned; excluded but unfinished (chip, counts unchanged); empty; mixed."
  },
  {
+  "scenario": "M",
+  "id": "M1-mixed",
+  "note": "Mixed decks, collapsed: M1 badges (recommended) and M2 meta line. Row counts stay subtree counts."
+ },
+ {
+  "scenario": "M",
+  "id": "M2-mixed",
+  "note": "M3: an extra line for mixed decks only (heavier; one more line per mixed deck)."
+ },
+ {
   "scenario": "F",
   "id": "F1-dark",
   "note": "Dark theme (Indigo Mist on the dark surface mode)."

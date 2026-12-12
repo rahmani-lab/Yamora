@@ -1,36 +1,36 @@
 {
  "A1": {
-  "contentHeight": 554,
+  "contentHeight": 641,
   "viewportHeight": 760,
   "scrolls": false
  },
  "A2-alt": {
-  "contentHeight": 433,
+  "contentHeight": 457,
   "viewportHeight": 760,
   "scrolls": false
  },
  "B1": {
-  "contentHeight": 1032,
+  "contentHeight": 1160,
   "viewportHeight": 760,
   "scrolls": true
  },
  "B2": {
-  "contentHeight": 602,
+  "contentHeight": 701,
   "viewportHeight": 760,
   "scrolls": false
  },
  "C1": {
-  "contentHeight": 761,
+  "contentHeight": 843,
   "viewportHeight": 760,
-  "scrolls": false
+  "scrolls": true
  },
  "C2": {
-  "contentHeight": 598,
+  "contentHeight": 603,
   "viewportHeight": 760,
   "scrolls": false
  },
  "C3": {
-  "contentHeight": 434,
+  "contentHeight": 447,
   "viewportHeight": 760,
   "scrolls": false
  },
@@ -40,7 +40,7 @@
   "scrolls": false
  },
  "D1": {
-  "contentHeight": 606,
+  "contentHeight": 705,
   "viewportHeight": 760,
   "scrolls": false
  },
@@ -60,44 +60,54 @@
   "scrolls": false
  },
  "E1": {
-  "contentHeight": 897,
+  "contentHeight": 1147,
   "viewportHeight": 760,
   "scrolls": true
  },
+ "M1-mixed": {
+  "contentHeight": 772,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "M2-mixed": {
+  "contentHeight": 441,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
  "F1-dark": {
-  "contentHeight": 1032,
+  "contentHeight": 1160,
   "viewportHeight": 760,
   "scrolls": true
  },
  "F2-fa": {
-  "contentHeight": 1014,
+  "contentHeight": 1204,
   "viewportHeight": 760,
   "scrolls": true
  },
  "F3-fa-focus": {
-  "contentHeight": 580,
+  "contentHeight": 603,
   "viewportHeight": 760,
   "scrolls": false
  },
  "F4-200": {
-  "contentHeight": 1216,
+  "contentHeight": 1536,
   "viewportHeight": 760,
   "scrolls": true
  },
  "F5-130": {
-  "contentHeight": 838,
+  "contentHeight": 1021,
   "viewportHeight": 760,
   "scrolls": true
  },
  "F6-360": {
-  "contentHeight": 1058,
+  "contentHeight": 1266,
   "viewportHeight": 500,
   "scrolls": true
  },
  "F7-general": {
-  "contentHeight": 750,
+  "contentHeight": 868,
   "viewportHeight": 760,
-  "scrolls": false
+  "scrolls": true
  },
  "G1": {
   "contentHeight": 438,

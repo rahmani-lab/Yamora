@@ -50,17 +50,19 @@ S = {
         no_results="No decks match “%s”", no_results_hint="Deck search covers deck names and paths. Card search is in Browse.",
         results="%d decks", empty_title="No decks yet", empty_body="A deck holds your cards. You can add sub-decks later.",
         create="Create a deck", created="created %s", ws_lang="Language learning", ws_gen="General learning",
-        expand_all="Expand all", mode_note=""),
+        expand_all="Expand all", mode_note="", study="Study", partly="Partly in daily review", today2="Today’s review",
+        here_short="%d in this deck", learned_of="learned"),
     "fa": dict(
         title="دسته‌ها", new_deck="دستهٔ جدید", search_hint="جستجوی دسته‌ها", decks="%d دسته", decks1="۱ دسته", top="%d دستهٔ اصلی",
         cards="%d کارت", learned="%d از %d آموخته", due="%d سررسید", new="%d جدید", today="مرور امروز",
-        today_line="%d سررسید · %d جدید", limit="سقف کارت جدید: %d در روز", excluded_n="%d دسته خارج از مرور روزانه", excluded_n1="۱ دسته خارج از مرور روزانه",
-        excluded="خارج از مرور روزانه", empty_deck="هنوز کارتی ندارد", nothing="فعلاً چیزی برای مطالعه نیست", all_learned="هر %d کارت آموخته",
+        today_line="%d سررسید · %d جدید", limit="سقف کارت جدید: %d در روز", excluded_n="%d دسته در مرور روزانه نیست", excluded_n1="۱ دسته در مرور روزانه نیست",
+        excluded="در مرور روزانه نیست", empty_deck="هنوز کارتی ندارد", nothing="فعلاً چیزی برای مطالعه نیست", all_learned="هر %d کارت آموخته",
         here="%d کارت در همین دسته", subdecks="%d زیردسته", subdecks1="۱ زیردسته", all_learned_short="همه آموخته", open_cards="کارت‌های همین دسته", sub_title="زیردسته‌ها",
         no_results="دسته‌ای با «%s» پیدا نشد", no_results_hint="جستجوی دسته‌ها نام و مسیر دسته‌ها را می‌گردد. برای جستجوی کارت‌ها از «مرور آزاد» استفاده کنید.",
         results="%d دسته", empty_title="هنوز دسته‌ای ندارید", empty_body="دسته کارت‌های شما را نگه می‌دارد. زیردسته‌ها را بعداً می‌توانید اضافه کنید.",
         create="ساخت دسته", created="ساخته‌شده در %s", ws_lang="یادگیری زبان", ws_gen="یادگیری عمومی",
-        expand_all="باز کردن همه", mode_note=""),
+        expand_all="باز کردن همه", mode_note="", study="مطالعه", partly="بخشی در مرور روزانه نیست", today2="مرور امروز",
+        here_short="%d در همین دسته", learned_of="آموخته"),
 }
 
 
@@ -69,6 +71,7 @@ class Ctx:
         self.t, self.lang, self.scale, self.s = t, lang, scale, S[lang]
         self.rtl = lang == "fa"
         self.st = dm.ST[lang]
+        self.narrow = False     # < 400 dp wide: icon-only Study everywhere
 
     def tx(self, role, color, extra=""):
         size, lh, w = TY[role]
@@ -137,13 +140,19 @@ def icon_btn(c, name, color, size=24, flip=False, disabled=False):
     return '<div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;%s%s">%s</div>' % (style, op, ic(c, name, color, size))
 
 
-def study_btn(c, disabled=False):
+def study_btn(c, disabled=False, labelled=False):
+    """Study: a tonal pill "▶ Study" on top-level rows and in the focus header; a tonal 40 dp circle in a 48 dp target
+    on sub-deck rows. Always labelled for accessibility ("Study <deck> and its sub-decks")."""
     t = c.t
     bg = t["accentContainer"] if not disabled else t["border"]
     fg = t["onAccentContainer"] if not disabled else t["textSecondary"]
+    op = "opacity:.6;" if disabled else ""
+    if labelled:
+        return ('<div style="height:48px;display:flex;align-items:center;flex:none;%s"><div style="height:40px;padding:0 14px 0 10px;border-radius:20px;background:%s;display:flex;align-items:center;gap:4px">%s<span style="%s">%s</span></div></div>') % (
+            op, bg, ic(c, "play", fg, 20), c.tx("labelLarge", fg), esc(c.s["study"]))
     return ('<div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;%s">'
-            '<div style="width:40px;height:40px;border-radius:20px;background:%s;display:flex;align-items:center;justify-content:center;%s">%s</div></div>') % (
-        "opacity:.6;" if disabled else "", bg, "", ic(c, "play", fg, 24))
+            '<div style="width:40px;height:40px;border-radius:20px;background:%s;display:flex;align-items:center;justify-content:center">%s</div></div>') % (
+        op, bg, ic(c, "play", fg, 24))
 
 
 def more_btn(c):
@@ -156,11 +165,11 @@ def chip(c, text):
             'box-shadow:inset 0 0 0 1px %s;%s;white-space:nowrap">%s</span>') % (t["textSecondary"], c.tx("labelMedium", t["textSecondary"]), esc(text))
 
 
-def progress(c, learned, total, h=4, mt=6):
+def progress(c, learned, total, h=4, mt=6, alpha=1.0):
     t = c.t
     pct = 0 if total == 0 else 100.0 * learned / total
-    return ('<div style="height:%dpx;border-radius:%dpx;background:%s;margin-top:%dpx;overflow:hidden"><div style="width:%.1f%%;height:100%%;background:%s;%s"></div></div>' % (
-        h, h // 2, t["border"], mt, pct, t["accent"], "margin-left:auto;" if c.rtl else ""))
+    return ('<div style="height:%dpx;border-radius:%dpx;background:%s;margin-top:%dpx;overflow:hidden"><div style="width:%.1f%%;height:100%%;background:%s;opacity:%.2f;%s"></div></div>' % (
+        h, max(1, h // 2), t["border"], mt, pct, t["accent"], alpha, "margin-left:auto;" if c.rtl else ""))
 
 
 def meta(c, s, extra=None):
@@ -193,22 +202,53 @@ def name_html(c, text, role, clamp=2, hl=None):
     return '<div dir="auto" style="%s%s">%s</div>' % (c.tx(role, t["textPrimary"]), cl, body)
 
 
-def sub_line(c, d, s):
-    """Thin learned-progress bar (and the excluded chip). The learned figure itself is in the focus header, the
-    overview and the row's accessible description, which keeps the row to two lines of text."""
-    chipline = '<div style="margin-top:6px">%s</div>' % chip(c, c.s["excluded"]) if d.excluded else ""
+def any_excluded_below(d):
+    stack = list(d.kids)
+    while stack:
+        k = stack.pop()
+        if k.excluded:
+            return True
+        stack.extend(k.kids)
+    return False
+
+
+def sub_line(c, d, s, level=0):
+    """Learned-progress bar (lighter below the top level) and the exclusion indicator. The learned figure itself is in
+    the focus header, the overview and the row's accessible description, which keeps rows to two lines of text."""
+    ind = ""
+    if d.excluded:
+        ind = chip(c, c.s["excluded"])
+    elif d.kids and any_excluded_below(d):
+        ind = chip(c, c.s["partly"])
+    chipline = '<div style="margin-top:6px">%s</div>' % ind if ind else ""
     if s["total"] == 0:
         return chipline
-    return progress(c, s["learned"], s["total"], 3, 6) + chipline
+    return progress(c, s["learned"], s["total"], 4 if level == 0 else 3, 6, 1.0 if level == 0 else 0.7) + chipline
 
 
 INDENT, MAX_INLINE, LEAD = 16, 3, 40
+MIXED = "badges"      # "badges" (recommended) | "inline" | "line": how a deck's direct cards and sub-decks are shown in the list
 
 
-def row(c, d, level, expanded=None, drill=False, first=False, collapsed_count=True):
-    """One deck row: lead slot (chevron / drill / blank, always LEAD dp) + name + one meta line + thin progress + Study + More."""
+def badges(c, d):
+    """Small icon + count markers on the name line: sub-decks (for any parent) and direct cards (only for mixed decks)."""
+    t = c.t
+    out = []
+    if d.own["total"] and d.kids:
+        out.append('<span style="display:inline-flex;align-items:center;gap:3px">%s<span>%s</span></span>' % (ic(c, "cards", t["textSecondary"], 16), esc(c.f("cards", d.own["total"]).split(" ")[0] if not c.rtl else c.f("cards", d.own["total"]).split(" ")[0])))
+    if d.kids:
+        out.append('<span style="display:inline-flex;align-items:center;gap:3px">%s<span>%s</span></span>' % (ic(c, "folder", t["textSecondary"], 16), esc((str(len(d.kids))).translate(FA_DIGITS) if c.rtl else str(len(d.kids)))))
+    if not out:
+        return ""
+    return '<span style="display:inline-flex;align-items:center;gap:10px;margin-%s:8px;vertical-align:middle;%s">%s</span>' % (
+        "right" if c.rtl else "left", c.tx("labelMedium", t["textSecondary"]), "".join(out))
+
+
+def row(c, d, level, expanded=None, drill=False, first=False, collapsed_count=True, mixed=None):
+    """One deck row: lead slot (chevron / drill / blank, always LEAD dp) + name (with badges) + one meta line + progress + Study + More."""
     t = c.t
     s = d.sub()
+    mixed = mixed or MIXED
     lv = min(level, 1 if c.large else MAX_INLINE)
     indent = 4 + lv * INDENT
     side, other = ("right", "left") if c.rtl else ("left", "right")
@@ -222,16 +262,29 @@ def row(c, d, level, expanded=None, drill=False, first=False, collapsed_count=Tr
         lead = slot("")
     else:
         lead = slot(ic(c, "collapse" if expanded else "expand", t["textSecondary"], 24))
-    extra = c.p("subdecks", len(d.kids)) if d.kids and not expanded else None
+    extra = None
+    second = ""
+    nm_badges = ""
+    if mixed == "badges":
+        nm_badges = badges(c, d)
+    elif mixed == "inline":
+        if d.kids:
+            extra = c.p("subdecks", len(d.kids))
+    elif mixed == "line" and d.kids and d.own["total"]:
+        second = '<div style="%s;margin-top:1px">%s · %s</div>' % (c.tx("labelMedium", t["textSecondary"]), esc(c.f("here", d.own["total"])), esc(c.p("subdecks", len(d.kids))))
+    meta_html = meta(c, s, extra)
+    if mixed == "inline" and d.kids and d.own["total"]:
+        meta_html += " · " + esc(c.f("here_short", d.own["total"]))
     sep = "" if first else '<div style="height:1px;background:%s;margin-%s:%dpx"></div>' % (t["border"], side, indent + LEAD)
     disabled = s["total"] == 0 or (s["due"] == 0 and s["new"] == 0)
-    body = ('<div style="position:relative;display:flex;align-items:flex-start;min-height:64px;padding-%s:%dpx;padding-%s:4px;padding-top:4px;padding-bottom:4px">%s%s'
-            '<div style="flex:1;min-width:0;padding:8px 0 6px">%s<div style="%s;margin-top:1px">%s</div>%s</div>'
-            '<div style="display:flex;flex:none">%s%s</div></div>') % (
-        side, indent, other, guides, lead,
-        name_html(c, d.label(c), "titleMedium" if level == 0 else "titleSmall"),
-        c.tx("bodySmall", t["textSecondary"]), meta(c, s, extra), sub_line(c, d, s),
-        study_btn(c, disabled), more_btn(c))
+    name_role = "titleMedium" if level == 0 else "titleSmall"
+    nm = '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:0">%s%s</div>' % (name_html(c, d.label(c), name_role), nm_badges)
+    act = study_btn(c, disabled, labelled=(level == 0 and not c.large and not c.narrow)) + more_btn(c)
+    body = ('<div style="position:relative;display:flex;align-items:flex-start;min-height:64px;padding-%s:%dpx;padding-%s:4px;padding-top:4px;padding-bottom:6px">%s%s'
+            '<div style="flex:1;min-width:0;padding:8px 0 4px">%s<div style="%s;margin-top:2px">%s</div>%s%s</div>'
+            '<div style="display:flex;flex:none;align-items:center">%s</div></div>') % (
+        side, indent, other, guides, lead, nm,
+        c.tx("bodyMedium", t["textSecondary"]), meta_html, second, sub_line(c, d, s, level), act)
     return sep + body
 
 
@@ -270,37 +323,41 @@ def top_bar(c, new_button=True):
 
 
 def overview(c, roots, ws, mode_key="ws_lang", daily=None, limit=20, variant="strip"):
-    """Workspace overview, three short lines.
-    1. the workspace and its aggregates: decks (and how many are top-level), unique cards;
-    2. actual learning progress (learned of all cards) with a bar;
-    3. today's daily review: what the global session offers now (due, new within the daily limit), the limit, and how
-       many decks are left out of it."""
+    """Workspace overview, three short blocks with a clear hierarchy:
+    1. identity: the workspace name (titleSmall) and its mode; underneath, the unique deck and card totals;
+    2. actual learning progress: a bar with "323 of 499 learned";
+    3. today's review: what the daily session offers now (exclusions and the remaining daily new-card limit applied),
+       as two accent figures, with the limit and the exclusions in one secondary line.
+    Nothing is hidden at large font sizes: the blocks wrap instead."""
     t, s = c.t, c.s
     tot = totals(roots)
     ndecks = sum(r.count_decks() for r in roots)
     nexcl = sum(1 for d, _ in walk(roots) if d.excluded)
     daily = daily or (sum(d.own["due"] for d, _ in walk(roots) if not d.excluded), min(sum(d.own["new"] for d, _ in walk(roots) if not d.excluded), limit))
     agg = "%s (%s) · %s" % (c.p("decks", ndecks), c.f("top", len(roots)), c.f("cards", tot["total"]))
-    if c.large and variant == "strip":   # >= 130 %: two lines only (workspace name and mode are on Home)
-        return ('<div style="margin:0 16px 4px;padding:12px 16px;border-radius:16px;background:%s;box-shadow:inset 0 0 0 1px %s">'
-                '<div style="%s">%s · %s</div>%s<div style="margin-top:8px;%s">%s: <span style="color:%s">%s</span></div></div>') % (
-            t["surface"], t["border"], c.tx("bodySmall", t["textSecondary"]), esc(c.f("cards", tot["total"])), esc(c.f("learned", tot["learned"], tot["total"])),
-            progress(c, tot["learned"], tot["total"], 4, 6), c.tx("labelLarge", t["textPrimary"]), esc(s["today"]), t["accent"], esc(c.f("today_line", daily[0], daily[1])))
     if variant == "line":   # alternative: one line only
         return ('<div style="margin:0 16px 4px;padding:10px 16px;border-radius:12px;background:%s;%s">%s · %s</div>' % (
             t["surface"], c.tx("labelMedium", t["textSecondary"]), esc(agg), esc(c.f("learned", tot["learned"], tot["total"]))))
-    l1 = ('<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap">'
-          '<span dir="auto" style="%s">%s</span><span style="%s">%s</span></div>') % (
-        c.tx("titleSmall", t["textPrimary"]), esc(ws), c.tx("labelMedium", t["accent"]), esc(s[mode_key]))
-    l2 = ('<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:2px"><span style="%s">%s</span><span style="%s">%s</span></div>%s') % (
-        c.tx("bodySmall", t["textSecondary"]), esc(agg), c.tx("bodySmall", t["textSecondary"]), esc(c.f("learned", tot["learned"], tot["total"])),
-        progress(c, tot["learned"], tot["total"], 4, 6))
-    l3 = ('<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:10px">'
-          '<span style="%s">%s:</span><span style="%s">%s</span></div><div style="%s">%s%s</div>') % (
-        c.tx("labelLarge", t["textPrimary"]), esc(s["today"]), c.tx("labelLarge", t["accent"]), esc(c.f("today_line", daily[0], daily[1])),
-        c.tx("labelMedium", t["textSecondary"]), esc(c.f("limit", limit)), (" · " + esc(c.p("excluded_n", nexcl))) if nexcl else "")
-    return '<div style="margin:0 16px 4px;padding:12px 16px;border-radius:16px;background:%s;box-shadow:inset 0 0 0 1px %s">%s%s%s</div>' % (
-        t["surface"], t["border"], l1, l2, l3)
+    ident = ('<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">%s<span dir="auto" style="%s">%s</span>'
+             '<span style="%s;padding:0 8px;border-radius:8px;background:%s">%s</span></div>'
+             '<div style="%s;margin-top:2px">%s</div>') % (
+        ic(c, "globe", t["accent"], 18), c.tx("titleSmall", t["textPrimary"]), esc(ws), c.tx("labelMedium", t["onAccentContainer"]), t["accentContainer"], esc(s[mode_key]),
+        c.tx("bodyMedium", t["textSecondary"]), esc(agg))
+    prog = ('%s<div style="%s;margin-top:6px">%s</div>') % (
+        progress(c, tot["learned"], tot["total"], 6, 12), c.tx("bodyMedium", t["textPrimary"]), esc(c.f("learned", tot["learned"], tot["total"])))
+    def fig(n, label):
+        return '<span style="display:inline-flex;align-items:baseline;gap:4px"><span style="%s">%s</span><span style="%s">%s</span></span>' % (
+            c.tx("titleMedium", t["accent"]), esc(str(n).translate(FA_DIGITS) if c.rtl else str(n)), c.tx("bodyMedium", t["textSecondary"]), esc(label))
+    lbl_due = c.f("due", 0).replace("0", "").replace("۰", "").strip()
+    lbl_new = c.f("new", 0).replace("0", "").replace("۰", "").strip()
+    today = ('<div style="height:1px;background:%s;margin:12px 0 10px"></div>'
+             '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap"><span style="%s">%s</span>'
+             '<span style="display:inline-flex;gap:16px">%s%s</span></div>'
+             '<div style="%s;margin-top:2px">%s%s</div>') % (
+        t["border"], c.tx("titleSmall", t["textPrimary"]), esc(s["today2"]), fig(daily[0], lbl_due), fig(daily[1], lbl_new),
+        c.tx("bodySmall", t["textSecondary"]), esc(c.f("limit", limit)), (" · " + esc(c.p("excluded_n", nexcl))) if nexcl else "")
+    return '<div style="margin:0 16px 4px;padding:14px 16px;border-radius:16px;background:%s;box-shadow:inset 0 0 0 1px %s">%s%s%s</div>' % (
+        t["surface"], t["border"], ident, prog, today)
 
 
 def crumbs(c, path, collapse=False):
@@ -330,7 +387,7 @@ def focus_header(c, d, path, collapse=False):
            '<div style="%s;margin-top:1px">%s</div><div style="%s;margin-top:1px">%s</div>%s</div>%s%s</div>') % (
         icon_btn(c, "back", t["textPrimary"], flip=True), name_html(c, d.label(c), "titleLarge" if "titleLarge" in TY else "titleMedium"),
         c.tx("bodySmall", t["textSecondary"]), meta(c, s), c.tx("labelMedium", t["textSecondary"]), esc(" · ".join(info + ([learned] if learned else []))),
-        sub_line(c, d, s), study_btn(c), more_btn(c))
+        sub_line(c, d, s), study_btn(c, labelled=not c.large), more_btn(c))
     return top + crumbs(c, path, collapse)
 
 
@@ -422,7 +479,7 @@ NESTED = [
         D("Unit 3", 0, 0, 0, 0, fa="واحد ۳")]),
     D("Everyday English", 90, 6, 3, 70, fa="انگلیسی روزمره"),
     D("IELTS Writing", 0, 0, 0, 0, fa="رایتینگ آیلتس", kids=[D("Task 1", 30, 2, 4, 18, fa="تسک ۱"), D("Task 2", 44, 5, 6, 20, fa="تسک ۲"),
-                                                             D("Vocabulary", 60, 4, 10, 35, fa="واژگان"), D("Linking words", 25, 0, 0, 25, fa="کلمات ربط")]),
+                                                             D("Vocabulary", 60, 4, 10, 35, fa="واژگان"), D("Linking words", 25, 0, 0, 25, excluded=True, fa="کلمات ربط")]),
     D("Phrasal verbs", 80, 9, 5, 40, excluded=True, fa="افعال عبارتی"),
 ]
 
@@ -455,6 +512,7 @@ LEARNING = [
     D("Excluded, not finished", 45, 7, 9, 18, excluded=True, fa="خارج از مرور، ناتمام"),
     D("Empty deck", 0, fa="دستهٔ خالی"),
     D("Cards and sub-decks", 14, 2, 1, 9, kids=[D("Part A", 20, 1, 2, 12), D("Part B", 16, 0, 3, 10)], fa="کارت و زیردسته"),
+    D("Partly excluded", 0, kids=[D("Included part", 20, 2, 2, 10), D("Excluded part", 18, 3, 1, 9, excluded=True)], fa="بخشی خارج"),
 ]
 
 GENERAL = [
@@ -519,6 +577,17 @@ def build():
     F.append(("E", frame(en, "411x914", top_bar(en) + overview(en, LEARNING, "Persian → English") + stack([group(en, tree(en, [r], {"Cards and sub-decks"})) for r in LEARNING]),
                          "E1", "Learning states: due and new; partly learned; fully learned; excluded but unfinished (chip, counts unchanged); empty; mixed.")))
 
+    # M. mixed decks: three treatments of the same collapsed decks (direct cards + sub-decks), for comparison
+    mix = [NESTED[0], D("Everyday English", 90, 6, 3, 70), NESTED[2]]
+    def mixed_group(mode, title):
+        lab = '<div style="%s;padding:12px 4px 4px">%s</div>' % (en.tx("labelLarge", en.t["textSecondary"]), esc(title))
+        return lab + group(en, "".join(row(en, d, 0, expanded=(False if d.kids else None), first=(i == 0), mixed=mode) for i, d in enumerate(mix)))
+    F.append(("M", frame(en, "411x914", top_bar(en) + stack([mixed_group("badges", "M1 (recommended): badges on the name line"),
+                                                             mixed_group("inline", "M2: in the meta line")], gap=4),
+                         "M1-mixed", "Mixed decks, collapsed: M1 badges (recommended) and M2 meta line. Row counts stay subtree counts.")))
+    F.append(("M", frame(en, "411x914", top_bar(en) + stack([mixed_group("line", "M3: an extra line, mixed decks only")], gap=4),
+                         "M2-mixed", "M3: an extra line for mixed decks only (heavier; one more line per mixed deck).")))
+
     # F. themes, RTL, large font, small screen, General Learning
     F.append(("F", frame(Ctx(dark, "en"), "411x914", top_bar(Ctx(dark, "en")) + overview(Ctx(dark, "en"), NESTED, "Persian → English") + stack([group(Ctx(dark, "en"), tree(Ctx(dark, "en"), [r], expB)) for r in NESTED]),
                          "F1-dark", "Dark theme (Indigo Mist on the dark surface mode).")))
@@ -534,7 +603,8 @@ def build():
     mid = Ctx(light, "en", 1.3)
     F.append(("F", frame(mid, "411x914", top_bar(mid) + overview(mid, NESTED, "Persian → English") + stack([group(mid, tree(mid, [r], expB)) for r in NESTED[:3]]),
                          "F5-130", "130 % font.")))
-    F.append(("F", frame(en, "360x640", top_bar(en) + overview(en, NESTED, "Persian → English") + stack([group(en, tree(en, [r], expB)) for r in NESTED]),
+    sm = Ctx(light, "en"); sm.narrow = True
+    F.append(("F", frame(sm, "360x640", top_bar(sm) + overview(sm, NESTED, "Persian → English") + stack([group(sm, tree(sm, [r], expB)) for r in NESTED]),
                          "F6-360", "Small screen 360 × 640 dp.")))
     F.append(("F", frame(en, "411x914", top_bar(en) + overview(en, GENERAL, "Biology 101", mode_key="ws_gen") + stack([group(en, tree(en, [r], {"Cell biology", "Exam questions 2026"})) for r in GENERAL]),
                          "F7-general", "General Learning workspace: the same model and rows.")))
