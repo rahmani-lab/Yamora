@@ -123,7 +123,8 @@ In particular, v9 restores stored them verbatim (HD-09), so a recovery backup ma
 |---|---|
 | **repairable** malformed links (missing, self, other-workspace parent, loops) | repaired exactly as in §4. The result says "Repaired N deck link(s) from older data: those decks are now top-level decks." |
 | **invalid or ambiguous identities** (a deck id repeated) | refused before anything is written, as since PR #48 / #51. Unchanged. |
-| deck id `0` ("not set", `BACKUP_IDENTITY_VALIDATION.md` §2) | inserted with a new id, as before; a link **to** 0 is a missing parent |
+| deck id `0` ("not set", `BACKUP_IDENTITY_VALIDATION.md` §2) | inserted with a new id, as before; a parent link **to** 0 is a missing parent, repaired |
+| any other reference to `0` (a card's deck, a schedule's / log's / link's card, a tag link's tag, a chapter's book) | refused before anything is written, by restore and merge alike: 0 identifies no record, so it can never attach learning data to the wrong record (`ZeroIdReferenceTest`) |
 | a **valid hierarchy** of any depth or width | restored exactly, whatever order the file lists the decks in: they are inserted parents first, because the key is checked after every insert |
 
 Everything else (atomic restore, recovery backup before the restore, cancellation reporting, dataset-generation fence,
@@ -160,6 +161,22 @@ Comparisons are of **every row and every column** (`DatabaseSnapshot`), not coun
 | `RestoreHierarchyRepairTest` | HD-09: repair on restore, legacy fixture → migrated fixture, deep valid hierarchy exact, repeated ids refused, id 0, rollback |
 | `ParentForeignKeyTest` | HD-08: the key's definition; a missing parent refused; **a violating deletion rolls back completely**; deletions at depth 120; loops and workspaces still refused by the repository |
 | `HierarchyRepairTest` (JVM) | the policy by example; 3,000 generated dirty hierarchies |
+
+### 6.1 Final safety checks (B2.3 review, 2026-12-12)
+
+| Requirement | How it holds | Evidence |
+|---|---|---|
+| Enforcement is checked on the actual migration connection | The guard reads `PRAGMA foreign_keys` through the migration's own `SupportSQLiteDatabase`, inside Room's migration transaction. Inside a transaction every statement runs on that transaction's connection, the one that writes. | `MigrationSafetyExperimentsTest.roomMigrates…` (a probe on the same connection reads `false` on API 26 and 36) |
+| Unexpected enforcement causes a safe rollback | The guard throws before any change; Room rolls back; the file stays v9, row for row and schema for schema | `…theMigrationRefusesWhenForeignKeysAreEnforcedAndChangesNothing` |
+| Enforcement is active for later production writes | Room switches it on in `onOpen`, on the connection that writes. Room's own DAOs are refused a missing parent, the deletion of a deck with sub-decks, and an invalid re-parenting, on the migrated WAL file database. | `Migration9To10Test.theAppsWritesAfterTheMigrationAreCheckedByTheKey`; the behavioural check in every migrated-database test |
+| No new foreign-key violations | `foreign_key_check` before and after, inside the migration; the transaction aborts on any new violation | the migration's step 7; every test's `foreign_key_check` = 0 |
+| Valid relationships and unrelated tables preserved | Column-by-column copy check, row counts after the drop and at the end, every row and column compared in the tests | §6 |
+| AUTOINCREMENT safe | The highest id ever handed out is kept as one row: with decks left, with no deck left, and above deleted ids. A NULL row (SQLite 3.18) counts as none. | `…aCleanRealisticDatabase…` (deleted id 60 → next id 61), `…theSequenceSurvivesWhenEveryDeckWasDeleted` (5 deleted → next 6), `…anEmptyDatabaseMigrates` (no row invented) |
+| Atomic, never destructive recreation | One Room migration transaction; `builder()` adds **no** `fallbackToDestructiveMigration`; Room's data-loss-on-recovery option is off | `…aFailureAtAnyStage…` (9 stages) |
+| Reopening does not repeat the repair | Room runs a migration only when the stored version is below 10 | `…reopeningAMigratedDatabaseDoesNotRepeatTheMigration` (neither stage nor report fires; every row and sequence unchanged) |
+| Parent-first restore stays compatible with older formats | Format 1 (Lexico, no workspaces or hierarchy) and format 2 (LingoDo, a sub-deck before its parent, a missing parent) restore | `RestoreHierarchyRepairTest.olderBackupFormatsRestoreParentsFirst`; `LexicoV1aDeviceTest` (genuine 1a files) |
+| Zero ids cannot attach learning data to the wrong record | A reference to 0 is refused by restore and merge (§5); records with id 0 stay accepted | `BackupValidationTest.aReferenceToIdZeroNeverResolves`, `ZeroIdReferenceTest` |
+| Duplicate-identity policies unchanged | `identityConflicts` and `repeatedDeckIds` untouched | `BackupIdentityTest`, `BackupIdentityRefusalTest`, `RepeatedDeckIdBackupTest` |
 
 ## 7. Historical compatibility
 
