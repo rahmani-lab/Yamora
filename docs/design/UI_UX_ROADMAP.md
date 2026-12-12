@@ -84,11 +84,11 @@ UI; no temporary two-level UI. Phases, each a separate reviewed PR with a verifi
 | B2.0.3 | Legacy `persianMeaning` import compatibility (full backup, JSON and CSV card exports) | **done** (PR #44; `docs/engineering/LEGACY_BACKUP_COMPATIBILITY.md`) |
 | B2.1 | Iterative, cycle-safe tree domain engine | **done** (PR #45; `docs/engineering/TREE_DOMAIN_ENGINE.md`; pure Kotlin, wired in by B2.2) |
 | B2.2 | Subtree-aware repository operations (study, delete, move, validation; recursive CTEs) | **done** — physical-device acceptance **passed** on a Samsung Galaxy A73 5G against `a044aa1` (owner, 2026-12-11). The two-level Decks UI is accepted as a temporary limitation; R1–R5 remain mandatory for B2.4/B2.5. Subphases: B2.2a (PR #46: one hierarchy semantics in SQL and the engine, helper replacement) **done**; B2.2b (PR #47: subtree study scope and counts) **done**; HD-16 duplicate-deck-id fix (PR #48: full-backup readers refuse repeated deck ids) **done**; B2.2c (PR #50: previewed, revalidated, atomic deck deletions and moves; truthful Decks dialogs) **done**; full-backup identity validation (PR #51, HD-17: every table's repeated identities refused before any write; `docs/engineering/BACKUP_IDENTITY_VALIDATION.md`) **done**; restore/merge cancellation reporting fix (PR #52: a committed operation is never reported as cancelled; `docs/engineering/RESTORE_SAFETY.md` §7) **done** (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md`) |
-| B2.3 prep | Historical schema reconstruction (v1a, v1b, v2–v8, with provenance), historical backup-format fixtures, `persianMeaning` adapter; FK/transaction rebuild experiments | `persianMeaning` adapter and v1a fixtures **done** (B2.0.3); FK/transaction experiments **done** in B2.3 (`MigrationSafetyExperimentsTest`); build-based export of v1a, v1b and v2–v8 **done** (v5 and v6 are disclosed patched builds; `app/src/test/resources/legacy/historical-schemas/PROVENANCE.md`) (`docs/engineering/V10_MIGRATION.md` §7, `HISTORICAL_DATABASE_VERSIONS.md`) |
-| B2.3 | v9 → v10 repair + self-FK migration (`NO ACTION`; never `CASCADE` or `SET NULL`, confirmed by R3); minimum import/restore validation | **implemented, under review** — authorised by the owner on 2026-12-11 after B2.2's device acceptance; PR #58 (`docs/engineering/V10_MIGRATION.md`), not merged until reviewed and approved; physical-device migration acceptance pending |
-| B2.4 | Recursive Modern Premium Decks UI (Calm List): every level visible; unified **Deck / Sub-deck** terminology (R4); workspace overview (decks, cards, progress) and deck search across every level with full paths (R5, `HIERARCHICAL_DECKS_CONSULTATION.md` §11.6) | planned |
-| B2.5 | Management actions, deep navigation, breadcrumbs, path pickers, deck search. **B2.5a** (repository, no schema change): an explicit destination for preserved descendants, previewed and stale-protected moves, a valid-destination listing, a sibling-name check. **B2.5b** (UI): Add sub-deck at every level in both workspace modes (R1), Move to… (top level included) with picker and preview (R2), a delete dialog requiring an explicit destination choice among four, with no silent or destructive preselection, plus a separate direct-card decision (R3) | planned; sequence approved 2026-12-09 (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md` §7.4). B2.5a may be developed alongside B2.4 after B2.3 is approved; no new schema columns for R1–R4 |
-| B2.6 | Hierarchy-aware import/export, previews, resource safeguards | planned |
+| B2.3 prep | Historical schema reconstruction (v1a, v1b, v2–v8, with provenance), historical backup-format fixtures, `persianMeaning` adapter; FK/transaction rebuild experiments | **done** (historical migration compatibility completed; the manual-only export workflow is kept for reproduction, `docs/engineering/HISTORICAL_SCHEMA_EXPORT.md`). `persianMeaning` adapter and v1a fixtures **done** (B2.0.3); FK/transaction experiments **done** in B2.3 (`MigrationSafetyExperimentsTest`); build-based export of v1a, v1b and v2–v8 **done** (v5 and v6 are disclosed patched builds; `app/src/test/resources/legacy/historical-schemas/PROVENANCE.md`) (`docs/engineering/V10_MIGRATION.md` §7, `HISTORICAL_DATABASE_VERSIONS.md`) |
+| B2.3 | v9 → v10 repair + self-FK migration (`NO ACTION`; never `CASCADE` or `SET NULL`, confirmed by R3); minimum import/restore validation | **done**: PR #58, merged 2026-12-12 (`57c346a`). Physical-device migration acceptance **passed** (Galaxy A73 5G, 2026-12-12), and combined acceptance with NAV-01 **passed, 26 / 26** (`docs/engineering/V10_MIGRATION.md` §11) |
+| B2.4 | Recursive Modern Premium Decks UI (Calm List): every level visible; unified **Deck / Sub-deck** terminology (R4); workspace overview (decks, cards, progress) and deck search across every level with full paths (R5, `HIERARCHICAL_DECKS_CONSULTATION.md` §11.6) | **design approved** 2026-12-12 (`B2.4_RECURSIVE_DECKS_PROPOSAL.md`, version 2). B2.4a is authorised; B2.4b–e need separate approval. A Home statistics correction (Appendix A of the proposal) is authorised as a separate PR. |
+| B2.5 | Management actions, deep navigation, breadcrumbs, path pickers, deck search. **B2.5a** (repository, no schema change): an explicit destination for preserved descendants, previewed and stale-protected moves, a valid-destination listing, a sibling-name check. **B2.5b** (UI): Add sub-deck at every level in both workspace modes (R1), Move to… (top level included) with picker and preview (R2), a delete dialog requiring an explicit destination choice among four, with no silent or destructive preselection, plus a separate direct-card decision (R3) | planned; sequence approved 2026-12-09 (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md` §7.4). The B2.5 management design must also decide whether a sub-deck created under an excluded parent inherits the exclusion (owner, 2026-12-12; today it does not). B2.5a may be developed alongside B2.4 after B2.3 is approved; no new schema columns for R1–R4 |
+| B2.6 | Hierarchy-aware import/export, previews, resource safeguards; **hierarchical full-backup merge** (mandatory, `HIERARCHICAL_DECKS_CONSULTATION.md` §11.7, HD-18) | planned |
 | B2.7 | Integration, migration, performance and device validation | planned |
 
 **Mandatory hierarchy requirements R1–R4** (owner, 2026-12-09, from B2.2 device testing) are recorded in
@@ -339,7 +339,10 @@ future work.
 
 ### 8.6 Defects and observations from the B2.3 device session (owner, 2026-12-12)
 
-**NAV-01: bottom navigation cannot return to a tab. High priority; fixed in PR #60, awaiting review.**
+**NAV-01: bottom navigation cannot return to a tab. High priority; fixed and physically accepted.**
+* PR #60 was merged on 2026-12-12 (`c0687c5`).
+* Combined device acceptance with the v10 database passed **26 / 26** (`docs/engineering/V10_MIGRATION.md` §11.2).
+* The record below is from the investigation.
 
 * **Reported:** Home → Settings, after which Home did not respond; Decks → Home, after which Decks did not respond.
   System Back still worked.
@@ -387,6 +390,41 @@ decks*.
 
 The hierarchy requirements R1–R5 (`HIERARCHICAL_DECKS_CONSULTATION.md` §11.6) remain mandatory for B2.4 and B2.5. The
 hierarchy is not complete until they are accepted on a device.
+
+### 8.7 Closure of B2.3 and NAV-01 (2026-12-12)
+
+| Item | Result |
+|---|---|
+| B2.3, database migration v9 → v10 | **completed**: PR #58, merge `57c346a` |
+| Historical migration compatibility | **completed**: build-exported v1a, v1b, v2–v8 with provenance. The manual-only export workflow is in PR #59 (merge `e1f262c`). Its reproduction on main is recorded below. |
+| Physical database migration acceptance | **completed**, 2026-12-12 (`V10_MIGRATION.md` §11.1) |
+| NAV-01 | **fixed and physically accepted**: PR #60, merge `c0687c5` |
+| Combined functional acceptance (B2.3 + NAV-01, build `4550247`) | **26 / 26 passed** (`V10_MIGRATION.md` §11.2) |
+| Final integrated main | ``e1f262c238dcb29c75f0b50c6798294af7b483e0` (after PR #59). Its code equals the accepted build `4550247`.` |
+| Final integrated CI | on `e1f262c`: **309 / 309** JVM tests; **202 / 202** instrumented tests on API 26 and **202 / 202** on API 36; lint and debug APK build passed; `10.json` regenerated from nothing was byte-identical (SHA-256 `a81bac5465ff…`). Android CI run 48984922312, instrumented run 48984922423. |
+| Historical workflow reproduction on main | `workflow_dispatch` on main, run 48984934790: **15 / 15 exports** match their committed provenance records. The check covered the schema SHA-256, commit, toolchain, wrapper checksum, the PATCHED or unmodified label and the resource patches. The v9 control equals `9.json`. The v9 job's first attempt failed because the Gradle Plugin Portal did not serve the KSP plugin, a download failure; it passed when re-run once. |
+
+**Production-code equivalence.** `git diff 4550247 e1f262c` lists only two files, both from PR #59:
+`.github/workflows/historical-schemas.yml` and `docs/engineering/HISTORICAL_SCHEMA_EXPORT.md`. Nothing differs under
+`app/`, in the Gradle files or in the Android CI workflows. After PR #58 merged, PR #60's tree was byte-identical to
+`4550247`. No file was deleted between `a70d545` and `e1f262c`. No new device build is needed.
+
+**Remaining limitations** (from §11.1 and §11.2 of `V10_MIGRATION.md`; distinct from the passed tests):
+* No field-by-field comparison of the before/after JSON backups.
+* No separate signing-certificate output was supplied.
+* The screen restored in check D4 was not recorded.
+* `before-nav01.json` was not found, so restoring the exact pre-NAV-01 dataset was not shown.
+* The logcat check covers only the buffer available at the time.
+
+**Carried forward:**
+* the hierarchical merge (B2.6, mandatory; HD-18);
+* B2.4/B2.5 with R1–R5;
+* the future requirements already recorded:
+  * restore-completion summary;
+  * migration repair summary (§8.5);
+  * global Settings search;
+  * offline translation management;
+  * standalone Dictionary.
 
 ## 9. Risks and open decisions
 

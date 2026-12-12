@@ -1,0 +1,122 @@
+{
+ "A1": {
+  "contentHeight": 641,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "A2-alt": {
+  "contentHeight": 457,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "B1": {
+  "contentHeight": 1160,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "B2": {
+  "contentHeight": 701,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "C1": {
+  "contentHeight": 843,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "C2": {
+  "contentHeight": 603,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "C3": {
+  "contentHeight": 447,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "C4": {
+  "contentHeight": 263,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "D1": {
+  "contentHeight": 705,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "D2": {
+  "contentHeight": 338,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "D3": {
+  "contentHeight": 413,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "D4": {
+  "contentHeight": 282,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "E1": {
+  "contentHeight": 1147,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "M1-mixed": {
+  "contentHeight": 772,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "M2-mixed": {
+  "contentHeight": 441,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "F1-dark": {
+  "contentHeight": 1160,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "F2-fa": {
+  "contentHeight": 1204,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "F3-fa-focus": {
+  "contentHeight": 603,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "F4-200": {
+  "contentHeight": 1536,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "F5-130": {
+  "contentHeight": 1021,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "F6-360": {
+  "contentHeight": 1266,
+  "viewportHeight": 500,
+  "scrolls": true
+ },
+ "F7-general": {
+  "contentHeight": 868,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "G1": {
+  "contentHeight": 438,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "G2-fa": {
+  "contentHeight": 438,
+  "viewportHeight": 760,
+  "scrolls": false
+ }
+}
