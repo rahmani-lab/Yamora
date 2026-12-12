@@ -127,7 +127,9 @@ jobs:
             echo "workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (attempt $GITHUB_RUN_ATTEMPT)"
           } > "$out/v$VERSION-$WHICH-${COMMIT:0:7}.provenance.txt"
           if [ "$PATCH_RESOURCE" = true ]; then cp "$RUNNER_TEMP/resource.patch" "$out/v$VERSION-$WHICH-${COMMIT:0:7}.resource.patch"; fi
-          cat "$out"/*.provenance.txt
+          # The same files, prefixed line by line in the log, so they can be read and checked against the recorded
+          # sha256 also where artifact storage cannot be reached.
+          for f in "$out"/*; do sed "s|^|FILE $(basename "$f")\| |" "$f"; done
           git status --porcelain
 
       - name: Upload the schema and its provenance
