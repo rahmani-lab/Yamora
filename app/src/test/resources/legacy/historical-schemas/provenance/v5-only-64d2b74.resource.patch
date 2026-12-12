@@ -1,0 +1,13 @@
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 7d2d1a7..0830bf6 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -175,7 +175,7 @@
+ 
+     <!-- Dictionary source -->
+     <string name="settings_dictionary">Dictionary</string>
+-    <string name="settings_dictionary_desc">Choose where definitions and pronunciation come from. Longman and Oxford data is licensed and cannot be bundled into an app, so LingoDo lets you enable a publisher's own API with your key instead. The keyless Free Dictionary is always available as a fallback.</string>
++    <string name="settings_dictionary_desc">Choose where definitions and pronunciation come from. Longman and Oxford data is licensed and cannot be bundled into an app, so LingoDo lets you enable a publisher\'s own API with your key instead. The keyless Free Dictionary is always available as a fallback.</string>
+     <string name="settings_dictionary_source">Dictionary source</string>
+     <string name="settings_dictionary_key">Dictionary API key</string>
+     <string name="settings_dictionary_needs_key">Add a key to use this dictionary — the free one is used until then.</string>
