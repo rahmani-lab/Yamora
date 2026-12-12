@@ -1,7 +1,10 @@
 # Schema v10: the deck hierarchy's foreign key (B2.3)
 
-**Status:** implemented in PR #58, **under review — not merged**. Authorised by the owner on 2026-12-11 after B2.2's
-physical-device acceptance. Approved design: `docs/design/HIERARCHICAL_DECKS_CONSULTATION.md` §11 (decision 1.4,
+**Status: completed.**
+* Merged with PR #58 (merge commit `57c346a`, 2026-12-12) after the owner's approval.
+* Physical-device migration acceptance: §11.1.
+* Combined acceptance with NAV-01: §11.2.
+* Authorised by the owner on 2026-12-11, after B2.2's physical-device acceptance. Approved design: `docs/design/HIERARCHICAL_DECKS_CONSULTATION.md` §11 (decision 1.4,
 §11.2), `HIERARCHY_REPOSITORY_OPERATIONS.md` §7.3, `HISTORICAL_DATABASE_VERSIONS.md` §5.
 
 B2.3 does two things and nothing else:
@@ -304,3 +307,33 @@ Observations made during the device session that are not migration defects:
   not in this PR.
 * A deck's **counts after it was left out of the global session** changed. Code analysis and a test (PR #60) show
   that the exclusion writes no learning data and changes no count. See PR #60 for the investigation.
+
+### 11.2 Combined acceptance with NAV-01: accepted on 2026-12-12
+
+The owner tested the v10 database together with the NAV-01 correction (PR #60) as an in-place update of the installed
+v10 Yamora Debug. The test used only synthetic data and followed the acceptance package's checklist.
+
+| Item | Recorded value |
+|---|---|
+| Device | Samsung Galaxy A73 5G (SM-A736B), Android 16 (API 36), `com.rahmanilab.yamora.debug` |
+| Updated from | `f09cfbf89f5e6857a1fbfca98ec77649d5c39a6f` (v10, the accepted migration build) |
+| Acceptance build | `455024713da454ac64942be15dfbb74cf1cd93ac`: branch `acceptance/b2.3-nav01`, which is PR #58 at `eebbb77` merged with PR #60 at `5b440b5`. Before merging, it was checked to contain exactly those two heads, with no other code change. |
+| Combined CI | 309 / 309 JVM tests; 202 / 202 instrumented tests on API 26 and 202 / 202 on API 36; lint and debug build passed; `10.json` regenerated from nothing was byte-identical (Android CI run 48964875952, instrumented run 48965375246) |
+| Functional checklist | **26 / 26 passed**:<br>• A, basic navigation: 7 / 7<br>• B, nested navigation: 7 / 7<br>• C, restore, merge and Undo: 6 / 6<br>• D, workspaces and lifecycle: 6 / 6 |
+| Logcat | `adb logcat -d -s AndroidRuntime:E YamoraMigration:I` returned **no output**. No matching error or migration entry was in the logcat buffer available at that time. This does not prove that the app was error-free over its whole lifetime. |
+
+**Limitations of this evidence.** These are distinct from the passed functional tests:
+* No independent field-by-field comparison of the JSON backups exported before and after the v9 → v10 upgrade (§11.1)
+  was performed.
+* The separate signing-certificate comparison output was not supplied with the report. The in-place update succeeded.
+* For check D4 (process ended in the background), which screen reopened was not recorded. The functional check
+  passed.
+* The backup `before-nav01.json` was not found afterwards; the original synthetic B2.3 backup was used instead. The
+  exact pre-NAV-01 dataset was therefore not shown to be restored.
+
+**Observed in check C5:** a full-backup **merge** turns the imported sub-decks into independent top-level decks.
+This is the documented behaviour of today's merge, not a regression. It is unacceptable for the finished hierarchy
+and is now a mandatory B2.6 requirement: `docs/design/HIERARCHICAL_DECKS_CONSULTATION.md` §11.7, defect HD-18.
+
+**Final integrated main and CI:** `docs/design/UI_UX_ROADMAP.md` §8.7.
+

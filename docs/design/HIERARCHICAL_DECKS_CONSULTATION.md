@@ -609,6 +609,36 @@ Conditions:
 * Persian text matching should tolerate the Arabic and Persian forms of *yeh* and *kaf* (ي/ی, ك/ک) and the
   zero-width non-joiner. This is to be confirmed with the localization review.
 
+### 11.7 Hierarchical full-backup merge (owner, 2026-12-12; mandatory B2.6 requirement and acceptance criterion)
+
+**Observed** during the combined B2.3 + NAV-01 device acceptance (check C5). Merging a full backup turns the imported
+sub-decks into independent top-level decks: the children of *Second Book* appeared at the root. Today's merge works
+this way by design:
+* it matches decks by name in the active workspace;
+* it creates missing decks at the top level.
+
+It is not a NAV-01 regression. It is **unacceptable for the completed hierarchy** and is registered as **HD-18**
+(`docs/engineering/HIERARCHY_BASELINE.md` §3).
+
+**Hierarchical merge must:**
+* preserve complete parent–child relationships at **arbitrary depth**;
+* preserve **empty decks**;
+* preserve **mixed** decks that hold both direct cards and child decks;
+* keep every card in its intended deck;
+* **remap imported identities and references safely**, so that nothing attaches to an unrelated existing deck that
+  happens to reuse an id;
+* never merge similarly or identically named decks unintentionally, with **explicit conflict-resolution behaviour**;
+* preserve the existing user data;
+* stay **atomic** and fully recoverable through **Undo**, through the existing recovery backup;
+* work in **Language Learning and General Learning** workspaces.
+
+**Rules:**
+* An imported hierarchy is never silently flattened.
+* The **destination-workspace policy** and the **name-conflict behaviour** must be reviewed explicitly with the owner
+  before B2.6 implementation starts. Today's merge puts everything into the active workspace and reuses decks with
+  the same name.
+* It is not implemented in B2.3 or the NAV-01 closure. Acceptance is on a physical device, like R1–R5.
+
 ## Appendix A — Diagnostic evidence
 
 Source: `HierarchyDiagnosticsTest` on branch `experiment/diag-hierarchy` (never merged; no app code changed),

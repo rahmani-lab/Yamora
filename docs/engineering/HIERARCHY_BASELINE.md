@@ -9,13 +9,16 @@ Phase **B2.0** of the hierarchical deck system (decision record: `docs/design/HI
 3. **reproductions** of every known hierarchy defect, and **invariants** that must survive B2.1–B2.7;
 4. an **instrumented-test workflow** on API 26 (minSdk) and API 36.
 
-**Register status (2026-12-11):**
-* B2.2 is complete and device-accepted (`a044aa1`).
+**Register status (2026-12-12):**
+* B2.2 is complete and device-accepted (`a044aa1`). B2.3 is complete and device-accepted: PR #58, merged `57c346a`.
 * HD-02 to HD-07, HD-10, HD-12, HD-13, HD-16 and HD-17 are fixed. HD-14 is fixed for the tree helpers; the import
   planner part remains for B2.6, as does HD-15.
 * HD-01 (two-level screen) and HD-11 (deep imported hierarchies not shown) stay open by design until B2.4.
-* HD-08 and HD-09 (no parent foreign key; malformed links stored by restore) are fixed by B2.3 (PR #58, under review;
+* HD-08 and HD-09 (no parent foreign key; malformed links stored by restore) are fixed by B2.3 (PR #58, merged;
   `V10_MIGRATION.md`).
+* HD-18 (full-backup merge flattens the hierarchy) is open for B2.6.
+* NAV-01, a navigation defect outside this register, is fixed and device-accepted (PR #60; `UI_UX_ROADMAP.md`
+  §8.6).
 
 ## 1. What runs where
 
@@ -64,6 +67,7 @@ silently. Main's required CI stays green throughout.
 | HD-15 | The import plan keeps a self-reference for a self-parented deck (resolved to root by the importer) | `hd15_…` | B2.6 | Plan emits no self-reference |
 | HD-16 | ~~A full **restore** of a backup naming one deck id twice passes the pre-check; the REPLACE insert keeps the last record silently~~ **Fixed before B2.2c** (both full-backup readers and the restore pre-check refuse repeated deck ids; selective import since B2.2a) | regression: `hd16_repeatedDeckIdsAreRefused`, `StreamingBackupReaderTest`, `backup.RepeatedDeckIdBackupTest` | **HD-16 fix PR** (#48) | Preview, restore, merge and recovery restore refuse the file before touching the database |
 | HD-17 | ~~A full backup repeating any other identity (workspace, card, schedule per card, tag id or name, tag link, card link, review log, book, chapter) is restored with silent replacement, dropping or an unexplained failure~~ **Fixed in the identity follow-up** (found in the HD-16 review; audit in `BACKUP_IDENTITY_VALIDATION.md`) | regression: `BackupIdentityTest`, `backup.BackupIdentityRefusalTest` | **identity follow-up PR** (#51) | Every repeated identity refused by both readers, before any write, with the table named |
+| HD-18 | A full-backup **merge** flattens the imported hierarchy. Decks are matched by name in the active workspace, missing ones are created at the top level, and sub-decks become independent top-level decks. Empty decks are not created. | observed on a device (combined acceptance C5, 2026-12-12); reproduction test to be added with B2.6 | B2.6 | Hierarchy preserved at any depth with safe identity remapping and explicit conflict rules (`HIERARCHICAL_DECKS_CONSULTATION.md` §11.7) |
 
 Also noted (not separately reproduced): `deleteDeckAndChildren` and `deleteDeckPromotingChildren` are several DAO calls
 without a transaction (fix with B2.2's atomic operations); the Browse deck filter is exact-deck only and the
