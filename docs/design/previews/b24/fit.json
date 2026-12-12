@@ -1,0 +1,112 @@
+{
+ "A1": {
+  "contentHeight": 554,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "A2-alt": {
+  "contentHeight": 433,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "B1": {
+  "contentHeight": 1032,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "B2": {
+  "contentHeight": 602,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "C1": {
+  "contentHeight": 761,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "C2": {
+  "contentHeight": 598,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "C3": {
+  "contentHeight": 434,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "C4": {
+  "contentHeight": 263,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "D1": {
+  "contentHeight": 606,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "D2": {
+  "contentHeight": 338,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "D3": {
+  "contentHeight": 413,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "D4": {
+  "contentHeight": 282,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "E1": {
+  "contentHeight": 897,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "F1-dark": {
+  "contentHeight": 1032,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "F2-fa": {
+  "contentHeight": 1014,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "F3-fa-focus": {
+  "contentHeight": 580,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "F4-200": {
+  "contentHeight": 1216,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "F5-130": {
+  "contentHeight": 838,
+  "viewportHeight": 760,
+  "scrolls": true
+ },
+ "F6-360": {
+  "contentHeight": 1058,
+  "viewportHeight": 500,
+  "scrolls": true
+ },
+ "F7-general": {
+  "contentHeight": 750,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "G1": {
+  "contentHeight": 438,
+  "viewportHeight": 760,
+  "scrolls": false
+ },
+ "G2-fa": {
+  "contentHeight": 438,
+  "viewportHeight": 760,
+  "scrolls": false
+ }
+}

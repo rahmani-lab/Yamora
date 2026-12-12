@@ -335,5 +335,11 @@ v10 Yamora Debug. The test used only synthetic data and followed the acceptance 
 This is the documented behaviour of today's merge, not a regression. It is unacceptable for the finished hierarchy
 and is now a mandatory B2.6 requirement: `docs/design/HIERARCHICAL_DECKS_CONSULTATION.md` §11.7, defect HD-18.
 
+**Preserving the accepted build.** The owner approved an annotated tag, `acceptance/b2.3-nav01-4550247`, on
+`455024713da454ac64942be15dfbb74cf1cd93ac`.
+* It was created locally on 2026-12-12, but pushing it from the analysis environment was refused (HTTP 403). It is
+  not on GitHub yet, so the owner needs to push it.
+* Until it is pushed, the branch `acceptance/b2.3-nav01` is kept, and it keeps the commit reachable.
+
 **Final integrated main and CI:** `docs/design/UI_UX_ROADMAP.md` §8.7.
 
