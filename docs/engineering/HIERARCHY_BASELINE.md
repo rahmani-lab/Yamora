@@ -93,9 +93,9 @@ plan orders parents first and breaks cycles.
   migration tests start from. `V9Fixture.writeMigrated` writes the fixture as the migration leaves it (the backup tests
   use it); `V9Fixture.write` still writes the legacy links, on a v10 database with enforcement suspended, for the
   safeguard tests.
-* **Not yet available:** exported schemas for versions 1–8 (export was configured after those versions shipped).
-  B2.3's chain test starts from v1b reconstructed from the entity sources at `43fc869` (labelled as such); build
-  exports remain a follow-up (`V10_MIGRATION.md` §7).
+* **Historical schemas 1–8:** build-exported from their original commits in the B2.3 review
+  (`app/src/test/resources/legacy/historical-schemas/PROVENANCE.md`; v5 and v6 are disclosed patched builds); every
+  version's chain to v10 is tested (`V10_MIGRATION.md` §7).
 
 ## 6. Verification of the safeguards themselves
 

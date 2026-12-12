@@ -184,15 +184,25 @@ Comparisons are of **every row and every column** (`DatabaseSnapshot`), not coun
 |---|---|---|
 | Yamora **v9 → v10** (mandatory) | from the build-exported `9.json` | `Migration9To10Test`, `MigrationSafetyExperimentsTest` |
 | fresh **v10** install | Room creates the key | `SchemaBaselineTest`, every in-memory test |
-| Lexico **v1b → v2 → … → v10** (supported chain) | the schema is **reconstructed from the entity sources at `43fc869`** using Room's `createSql` rules. It is not a build export; see below. | `HistoricalMigrationChainTest` |
+| Lexico **v1b → v2 → … → v10** (supported chain) | from the **build-exported** v1b schema (`43fc869`), with realistic data | `HistoricalMigrationChainTest.aLexicoV1b…` |
+| **each** of v1b, v2 … v8 → v10 | each from its **build-exported** schema (tables, indices and Room's own identity hash), one row in every table; every row and column survives | `HistoricalMigrationChainTest.everyBuildExportedHistoricalVersion…` |
 | Lexico **v1a** | not a database migration path (a different application id). It is a backup source only. | `LexicoV1aDeviceTest`, `LexicoV1aCompatibilityTest` (unchanged; the genuine fixtures and their provenance check are untouched) |
 | full-backup formats 1–3, selective bundle v1, CSV / JSON exports | unchanged readers; restore adds only the repair of §5 | existing suites plus `RestoreHierarchyRepairTest` |
 
-**Provenance.** `HISTORICAL_DATABASE_VERSIONS.md` §5 asks for v1a, v1b and v2–v8 schemas reconstructed **by building
-their commits**. That is not possible in this environment, which cannot reach Google's Maven repository. The v1b
-schema used here is therefore reconstructed **from source**, and is labelled so in the test. Its tables shared with v9
-are character for character the committed `9.json`. Building v1b, v2–v8 (and v1a for reference) with their own
-toolchains, and replacing the source reconstruction with build exports, remains an open follow-up (§10).
+**Provenance (build-based, B2.3 review).** The isolated workflow `.github/workflows/historical-schemas.yml` (draft PR
+#59, not merged) builds each historical version's first and last commit with that commit's own toolchain: Gradle 8.9,
+AGP 8.6.1, Kotlin 2.0.21, KSP 2.0.21-1.0.28, Room 2.6.1, JDK 17. Room's exports, with one provenance record per build,
+are committed in `app/src/test/resources/legacy/historical-schemas/` (`PROVENANCE.md`) and verified by
+`HistoricalSchemaProvenanceTest`. Findings:
+* every version's first and last commit export byte-identical schemas;
+* the v9 control (`85ba23a`) reproduces the committed `9.json` byte for byte;
+* B2.3's first-round source reconstruction of v1b is statement for statement identical to the build export.
+
+**One honest exception: v5 and v6 come from patched builds.** No commit at v5 or v6 builds as committed: their
+`strings.xml` has an unescaped apostrophe, which `73a3159` later fixed with one character. Those builds apply exactly
+that fix to the job's working copy. The fix is recorded, and the entity sources are untouched. The two exports are
+labelled *patched build*. Where a version also has an unmodified commit (v4, v7), the patched export is byte-identical
+to it.
 
 ## 8. Results
 
@@ -237,8 +247,9 @@ linear: a few full reads of `decks`, two `foreign_key_check` passes and the per-
 * **The restore message is English-only**, like every operation message today (roadmap §8.4).
 * **Older foreign-key violations outside `decks`** (impossible through the app) are left exactly as they are and
   counted in the log. The migration never changes other tables.
-* **Historical schemas**: v1b is reconstructed from source, not from a build (§7). v2–v8 are not reconstructed. The
-  chain test still runs every migration from v1b.
+* **Historical schemas**: all build-exported (§7). v5 and v6 come from patched builds, a one-character resource fix,
+  disclosed and cross-checked. v1a is kept for reference only. The export workflow lives in PR #59, which is not
+  merged; the committed files and their provenance records do not depend on it.
 * **Loops and other-workspace links** can still be written by raw SQL. The repository refuses them, and repair and
   deletion stay safe on them (tests write such data with enforcement suspended, `testsupport.withForeignKeysSuspended`).
 * **Downgrade** is not supported, as before. A v9 build cannot open a v10 database.

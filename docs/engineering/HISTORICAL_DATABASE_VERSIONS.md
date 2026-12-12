@@ -91,15 +91,22 @@ built from the real 1a format. Recommended as a small, separate compatibility PR
 with the historical backup-format fixtures), not inside the restore hotfix. The silent empty-meaning import of 1a
 JSON/CSV exports is the most important of the three to fix.
 
-## 7. B2.3 status (2026-12-11)
+## 7. B2.3 status (2026-12-11; provenance updated 2026-12-12)
 
 * **v9 → v10** is implemented and tested from the build-exported `9.json` (`V10_MIGRATION.md`); a fresh v10 install
   is covered by every in-memory test and by `SchemaBaselineTest`.
-* **v1b → v10** runs in `HistoricalMigrationChainTest` through the real app configuration (every migration, Room's
-  validation). Its v1b schema is **reconstructed from the entity sources at `43fc869`** by Room's `createSql` rules and
-  labelled so in the test: building that commit's toolchain is not possible in the environment B2.3 was developed in
-  (no access to Google's Maven repository). This deviates from §5's "by building their commits" and is disclosed.
-* **Open:** build-based reconstruction of v1a, v1b and v2–v8 with their own toolchains, each labelled with its source
-  commit and build provenance, replacing the source reconstruction for v1b. Lexico is not modified.
+* **v1b → v10**, and **each of v1b, v2 … v8 → v10**, run in `HistoricalMigrationChainTest` through the real app
+  configuration (every migration, Room's validation).
+* **Build-based reconstruction done (B2.3 review, 2026-12-12).** The isolated workflow
+  `.github/workflows/historical-schemas.yml` (draft PR #59) built v1a, v1b and v2–v8 from their original commits with
+  their own toolchains, and v9 as a control. The exports and a provenance record per build are committed in
+  `app/src/test/resources/legacy/historical-schemas/`; see its `PROVENANCE.md`.
+  * First and last commits of each version agree byte for byte.
+  * The v9 control reproduces `9.json` exactly.
+  * The earlier source reconstruction of v1b was identical to the build export; it is no longer used.
+* **v5 and v6 are patched builds.** Every commit at those versions fails to compile one string resource (an unescaped
+  apostrophe, fixed later by `73a3159`). Their exports apply exactly that one-character fix to the job's working
+  copy and are labelled as patched; v4 and v7 show that the fix leaves a schema unchanged.
+* Lexico and the historical commits are not modified.
 * **v1a** stays off every database migration path; its genuine backup fixtures and their provenance check are
   unchanged (`LEGACY_BACKUP_COMPATIBILITY.md`).
