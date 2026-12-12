@@ -1,0 +1,97 @@
+B2.4a small, 40 decks in 8 groups: model build (forest + roll-up): 0.19 ms
+B2.4a small, 40 decks in 8 groups: rows, all expanded: 0.18 ms
+B2.4a small, 40 decks in 8 groups: visible rows: 40
+B2.4a small, 40 decks in 8 groups: rows after collapsing the first deck: 0.17 ms
+B2.4a small, 40 decks in 8 groups: rows, collapsed: 0.05 ms
+B2.4a small, 40 decks in 8 groups: 10 expand/collapse toggles: 0.61 ms
+B2.4a small, 40 decks in 8 groups: search index retained heap: 8 KB
+B2.4a small, 40 decks in 8 groups: search index build: 0.54 ms
+B2.4a small, 40 decks in 8 groups: search "vocab": 0.09 ms (5 matches)
+B2.4a small, 40 decks in 8 groups: search "deck 1": 0.14 ms (26 matches)
+B2.4a small, 40 decks in 8 groups: search "zzx": 0.10 ms (0 matches)
+B2.4a small, 40 decks in 8 groups: 200 display paths + highlights: 0.02 ms
+B2.4a small, 40 decks in 8 groups: page beyond 200 (all pages): 0.01 ms
+B2.4a small, 40 decks in 8 groups: full path of the deepest deck: 0.00 ms (depth 1, 12 chars)
+B2.4a flat, 5,000 top-level decks: model build (forest + roll-up): 14.00 ms
+B2.4a flat, 5,000 top-level decks: rows, all expanded: 10.47 ms
+B2.4a flat, 5,000 top-level decks: visible rows: 5000
+B2.4a flat, 5,000 top-level decks: rows after collapsing the first deck: 3.97 ms
+B2.4a flat, 5,000 top-level decks: rows, collapsed: 3.56 ms
+B2.4a flat, 5,000 top-level decks: 10 expand/collapse toggles: 41.36 ms
+B2.4a flat, 5,000 top-level decks: search index retained heap: 976 KB
+B2.4a flat, 5,000 top-level decks: search index build: 15.27 ms
+B2.4a flat, 5,000 top-level decks: search "vocab": 3.13 ms (100 matches)
+B2.4a flat, 5,000 top-level decks: search "deck 49": 1.15 ms (199 matches)
+B2.4a flat, 5,000 top-level decks: search "zzx": 0.45 ms (0 matches)
+B2.4a flat, 5,000 top-level decks: 200 display paths + highlights: 0.38 ms
+B2.4a flat, 5,000 top-level decks: page beyond 200 (all pages): 0.08 ms
+B2.4a flat, 5,000 top-level decks: full path of the deepest deck: 0.00 ms (depth 0, 6 chars)
+B2.4a chain, 10,000 levels: model build (forest + roll-up): 16.89 ms
+B2.4a chain, 10,000 levels: rows, all expanded: 0.00 ms
+B2.4a chain, 10,000 levels: visible rows: 4
+B2.4a chain, 10,000 levels: rows after collapsing the first deck: 0.00 ms
+B2.4a chain, 10,000 levels: rows, collapsed: 0.00 ms
+B2.4a chain, 10,000 levels: 10 expand/collapse toggles: 0.03 ms
+B2.4a chain, 10,000 levels: search index retained heap: 2040 KB
+B2.4a chain, 10,000 levels: search index build: 34.04 ms
+B2.4a chain, 10,000 levels: search "vocabulary": 0.68 ms (100 matches)
+B2.4a chain, 10,000 levels: search "level 1 level 9999 vocabulary": 3.15 ms (2 matches)
+B2.4a chain, 10,000 levels: search "zzx": 0.95 ms (0 matches)
+B2.4a chain, 10,000 levels: 200 display paths + highlights: 0.53 ms
+B2.4a chain, 10,000 levels: page beyond 200 (all pages): 0.10 ms
+B2.4a chain, 10,000 levels: full path of the deepest deck: 1.46 ms (depth 9999, 99994 chars)
+B2.4a wide, 50,000 sub-decks of one deck: model build (forest + roll-up): 53.56 ms
+B2.4a wide, 50,000 sub-decks of one deck: rows, all expanded: 34.66 ms
+B2.4a wide, 50,000 sub-decks of one deck: visible rows: 50001
+B2.4a wide, 50,000 sub-decks of one deck: rows after collapsing the first deck: 2.03 ms
+B2.4a wide, 50,000 sub-decks of one deck: rows, collapsed: 2.98 ms
+B2.4a wide, 50,000 sub-decks of one deck: 10 expand/collapse toggles: 207.75 ms
+B2.4a wide, 50,000 sub-decks of one deck: search index retained heap: 10024 KB
+B2.4a wide, 50,000 sub-decks of one deck: search index build: 157.14 ms
+B2.4a wide, 50,000 sub-decks of one deck: search "vocab": 4.49 ms (515 matches)
+B2.4a wide, 50,000 sub-decks of one deck: search "root vocab": 8.09 ms (515 matches)
+B2.4a wide, 50,000 sub-decks of one deck: search "deck 4": 9.05 ms (23756 matches)
+B2.4a wide, 50,000 sub-decks of one deck: 200 display paths + highlights: 0.47 ms
+B2.4a wide, 50,000 sub-decks of one deck: page beyond 200 (all pages): 0.39 ms
+B2.4a wide, 50,000 sub-decks of one deck: full path of the deepest deck: 0.00 ms (depth 1, 10 chars)
+B2.4a mixed, 20,000 (branching 5): model build (forest + roll-up): 19.77 ms
+B2.4a mixed, 20,000 (branching 5): rows, all expanded: 0.11 ms
+B2.4a mixed, 20,000 (branching 5): visible rows: 156
+B2.4a mixed, 20,000 (branching 5): rows after collapsing the first deck: 0.00 ms
+B2.4a mixed, 20,000 (branching 5): rows, collapsed: 0.00 ms
+B2.4a mixed, 20,000 (branching 5): 10 expand/collapse toggles: 0.04 ms
+B2.4a mixed, 20,000 (branching 5): search index retained heap: 4032 KB
+B2.4a mixed, 20,000 (branching 5): search index build: 65.22 ms
+B2.4a mixed, 20,000 (branching 5): search "vocab": 2.92 ms (500 matches)
+B2.4a mixed, 20,000 (branching 5): search "unit 1 vocab": 4.72 ms (1661 matches)
+B2.4a mixed, 20,000 (branching 5): search "unit": 2.05 ms (20000 matches)
+B2.4a mixed, 20,000 (branching 5): 200 display paths + highlights: 0.52 ms
+B2.4a mixed, 20,000 (branching 5): page beyond 200 (all pages): 0.53 ms
+B2.4a mixed, 20,000 (branching 5): full path of the deepest deck: 0.00 ms (depth 7, 60 chars)
+B2.4a duplicates, 2,000 identical siblings: model build (forest + roll-up): 2.17 ms
+B2.4a duplicates, 2,000 identical siblings: rows, all expanded: 1.66 ms
+B2.4a duplicates, 2,000 identical siblings: visible rows: 2001
+B2.4a duplicates, 2,000 identical siblings: rows after collapsing the first deck: 0.07 ms
+B2.4a duplicates, 2,000 identical siblings: rows, collapsed: 0.07 ms
+B2.4a duplicates, 2,000 identical siblings: 10 expand/collapse toggles: 7.00 ms
+B2.4a duplicates, 2,000 identical siblings: search index retained heap: 396 KB
+B2.4a duplicates, 2,000 identical siblings: search index build: 6.58 ms
+B2.4a duplicates, 2,000 identical siblings: search "vocabulary": 0.46 ms (2000 matches)
+B2.4a duplicates, 2,000 identical siblings: search "unit 2 vocabulary": 0.76 ms (2000 matches)
+B2.4a duplicates, 2,000 identical siblings: 200 display paths + highlights: 0.47 ms
+B2.4a duplicates, 2,000 identical siblings: page beyond 200 (all pages): 0.57 ms
+B2.4a duplicates, 2,000 identical siblings: full path of the deepest deck: 0.00 ms (depth 1, 16 chars)
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): model build (forest + roll-up): 4.92 ms
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): rows, all expanded: 3.31 ms
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): visible rows: 5000
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): rows after collapsing the first deck: 3.39 ms
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): rows, collapsed: 0.29 ms
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): 10 expand/collapse toggles: 2.94 ms
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): search index retained heap: 1248 KB
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): search index build: 31.31 ms
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): search "Persian kaf form": 0.72 ms (5000 matches)
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): search "two terms, Arabic kaf": 1.27 ms (5000 matches)
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): search "Persian yeh vs Arabic yeh": 0.67 ms (2500 matches)
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): 200 display paths + highlights: 0.31 ms
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): page beyond 200 (all pages): 0.68 ms
+B2.4a Persian, 5,000 (Arabic and Persian letter forms): full path of the deepest deck: 0.00 ms (depth 1, 31 chars)
