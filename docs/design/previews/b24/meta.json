@@ -1,0 +1,122 @@
+[
+ {
+  "scenario": "A",
+  "id": "A1",
+  "note": "Simple collection: one card per deck, no chevrons, no indentation."
+ },
+ {
+  "scenario": "A",
+  "id": "A2-alt",
+  "note": "Alternative: one grouped surface and a one-line overview (denser; less separation between decks)."
+ },
+ {
+  "scenario": "B",
+  "id": "B1",
+  "note": "Nested collection: one card per top-level deck; sub-decks as light rows; mixed deck shows its own cards."
+ },
+ {
+  "scenario": "B",
+  "id": "B2",
+  "note": "The same collection collapsed: roots only, each with its sub-deck count."
+ },
+ {
+  "scenario": "C",
+  "id": "C1",
+  "note": "Deep hierarchy: indentation stops at the third level; deeper decks open (accent chevron)."
+ },
+ {
+  "scenario": "C",
+  "id": "C2",
+  "note": "Focused deck (level 4): header with Study for the whole subtree, full breadcrumb, its own cards, its sub-decks."
+ },
+ {
+  "scenario": "C",
+  "id": "C3",
+  "note": "Focused deck (level 7): long path collapsed in the middle (tap … to show it all); each segment goes back to that level."
+ },
+ {
+  "scenario": "C",
+  "id": "C4",
+  "note": "Deep search: a match at level 7 and at level 2, each with its full path."
+ },
+ {
+  "scenario": "D",
+  "id": "D1",
+  "note": "Search entry: the field replaces the title; the list stays until typing starts."
+ },
+ {
+  "scenario": "D",
+  "id": "D2",
+  "note": "Several matches, including identically named decks told apart by their paths."
+ },
+ {
+  "scenario": "D",
+  "id": "D3",
+  "note": "Legacy identical paths (decision 1.7): a secondary detail (creation date) tells them apart; nothing is renamed."
+ },
+ {
+  "scenario": "D",
+  "id": "D4",
+  "note": "No results: says what was searched and where card search is."
+ },
+ {
+  "scenario": "E",
+  "id": "E1",
+  "note": "Learning states: due and new; partly learned; fully learned; excluded but unfinished (chip, counts unchanged); empty; mixed."
+ },
+ {
+  "scenario": "M",
+  "id": "M1-mixed",
+  "note": "Mixed decks, collapsed: M1 badges (recommended) and M2 meta line. Row counts stay subtree counts."
+ },
+ {
+  "scenario": "M",
+  "id": "M2-mixed",
+  "note": "M3: an extra line for mixed decks only (heavier; one more line per mixed deck)."
+ },
+ {
+  "scenario": "F",
+  "id": "F1-dark",
+  "note": "Dark theme (Indigo Mist on the dark surface mode)."
+ },
+ {
+  "scenario": "F",
+  "id": "F2-fa",
+  "note": "Persian RTL: mirrored indentation, guides, chevrons and breadcrumb separators; Persian digits."
+ },
+ {
+  "scenario": "F",
+  "id": "F3-fa-focus",
+  "note": "Persian RTL focused deck with breadcrumb."
+ },
+ {
+  "scenario": "F",
+  "id": "F4-200",
+  "note": "200 % font: rows wrap, indentation collapses to one level, deeper decks open."
+ },
+ {
+  "scenario": "F",
+  "id": "F5-130",
+  "note": "130 % font."
+ },
+ {
+  "scenario": "F",
+  "id": "F6-360",
+  "note": "Small screen 360 × 640 dp."
+ },
+ {
+  "scenario": "F",
+  "id": "F7-general",
+  "note": "General Learning workspace: the same model and rows."
+ },
+ {
+  "scenario": "G",
+  "id": "G1",
+  "note": "Empty workspace: one primary action."
+ },
+ {
+  "scenario": "G",
+  "id": "G2-fa",
+  "note": "Empty workspace, Persian."
+ }
+]
