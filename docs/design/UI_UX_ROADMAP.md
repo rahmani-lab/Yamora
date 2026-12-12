@@ -337,6 +337,57 @@ together with the restore-completion summary (item 2 of §8.4). The migration wo
 summary persistently, for example in a small file written after the migration committed; that is part of the same
 future work.
 
+### 8.6 Defects and observations from the B2.3 device session (owner, 2026-12-12)
+
+**NAV-01: bottom navigation cannot return to a tab. High priority; fixed in PR #60, awaiting review.**
+
+* **Reported:** Home → Settings, after which Home did not respond; Decks → Home, after which Decks did not respond.
+  System Back still worked.
+* **Introduction point:** it predates B2.3. No file under `ui/` differs between `a044aa1`, PR #58's `f09cfbf` and main
+  `a70d545`. The Home part arrived with B2.0.2 (`fb315b0`, 2026-12-07), which made a full restore or its undo call
+  `clearBackStack` for Decks, Browse and Stats. The highlight part dates from the first commit.
+* **Causes (reproduced on CI, API 26 and 36):**
+  1. `clearBackStack` was called for every one of those tabs, saved or not. For a tab with no saved stack (never
+     visited, on screen, or left with Back), the call corrupts Navigation 2.8.3's saved-state bookkeeping. A later Home
+     tap then restores an older tab instead of showing Home, while Back still returns to Home. Without a restore or
+     undo the bar works, which is why the first reproduction tests passed.
+  2. The highlighted item followed the shown route's prefix. A deck opened from Decks (`browse?deckId=N`) therefore
+     highlighted **Browse**, and tapping Decks after Home brought back that screen, still under the Browse highlight.
+* **Fix:** the app records which tab stacks are saved, kept across process death, and clears only those. The
+  dataset-generation invalidation is unchanged for every saved stack. The highlight follows the tab that owns the back
+  stack. Per-tab state is still kept: a deck opened from Decks is still there on return, unless a restore replaced the
+  data.
+* **Tests:**
+  * `TopLevelNavigationTest`: the real Navigation library, the app's routes, empty screens, no app data. It covers the
+    reported and shortest failing sequences, plus 250 seeded random walks over tabs, nested screens, Back and dataset
+    replacements, checking the owning tab and the highlight after every tap.
+  * `TopLevelNavigationRulesTest` (JVM).
+  * `BottomNavigationTest`, on the real app: all 20 directed transitions, repetition, reselection, Back, a nested
+    Settings screen, a dataset replacement and recreation. Like `MainActivitySmokeTest`, it runs on an emulator.
+
+**Deck counts after leaving a deck out of the global session (observation; no defect found).** The owner saw a deck
+go from 5 / 2 due / 2 new / 3 of 5 learned to 5 / 0 due / 0 new / 5 of 5 learned after excluding it under *Study
+decks*.
+* The exclusion writes only the settings preference. No card, schedule or review log changes.
+* The Decks counts do not consider exclusion at all. `StudyExclusionInvarianceTest` pins both.
+* The second set of counts reflects the cards' stored schedules at that moment: all reviewed, none due.
+* The owner confirmed on 2026-12-12 that the deck had been studied in between. This is consistent with normal review
+  activity, and the immediate data-integrity concern is resolved.
+* The exact causal link was not independently proven by comparing schedules and review logs.
+* No further work is needed unless new evidence of unintended learning-state changes appears. The invariance test
+  stays.
+* **B2.4 requirement (deck overview):** keep five things visually and semantically distinct:
+  * actual learning progress;
+  * current study eligibility;
+  * due counts;
+  * new counts;
+  * excluded status.
+
+  Excluding a deck must never imply that its unlearned cards have been learned.
+
+The hierarchy requirements R1–R5 (`HIERARCHICAL_DECKS_CONSULTATION.md` §11.6) remain mandatory for B2.4 and B2.5. The
+hierarchy is not complete until they are accepted on a device.
+
 ## 9. Risks and open decisions
 
 | Risk | Mitigation |
