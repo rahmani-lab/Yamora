@@ -92,7 +92,7 @@ jobs:
           else
             ./gradlew --no-daemon --no-build-cache --stacktrace :app:kspDebugKotlin
           fi
-          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then echo "::error::tracked sources changed"; exit 1; fi
+          if [ -n "$(git -c core.fileMode=false status --porcelain --untracked-files=no)" ]; then echo "::error::tracked sources changed"; exit 1; fi
           files=$(find app/schemas -name '*.json' | sort)
           test "$(echo "$files" | grep -c .)" = 1
           out="$RUNNER_TEMP/out"; mkdir -p "$out"
