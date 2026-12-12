@@ -1,0 +1,142 @@
+name: Historical Room schema export
+
+# B2.3 follow-up (docs/engineering/HISTORICAL_DATABASE_VERSIONS.md §5): rebuild the Room schema of every historical
+# database version from its original commit, with that commit's own toolchain (its Gradle wrapper, AGP, Kotlin, KSP and
+# Room versions, its compileSdk), and keep each exported file with its provenance.
+#
+# * Manual only: it runs solely by manual dispatch (workflow_dispatch). It never runs on pushes or pull requests, is not
+#   a required check, and is independent of the ordinary CI. How to run it and verify its output:
+#   docs/engineering/HISTORICAL_SCHEMA_EXPORT.md.
+# * Read-only: contents: read; the checkout keeps no credentials; no secrets; no caching of any kind.
+# * Nothing historical is modified: each job checks out one commit of this repository's history, detached, and only
+#   runs `kspDebugKotlin` there (KSP runs Room, which writes the schema it was configured to export).
+# * No new third-party action: only the actions the required workflows already use.
+#
+# The first and the last commit of each version are both built: equal schemas prove that the version had one schema.
+# Version 9 (85ba23a) is a control: its export must equal the committed, build-exported app/schemas/…/9.json.
+#
+# patch_resource: four commits (9a97aa0, 64d2b74, 697a24d, 546b106) never built as committed. Their own
+# app/src/main/res/values/strings.xml has an unescaped apostrophe in settings_dictionary_desc ("publisher's"), which
+# resource compilation rejects; KSP needs the generated R classes, so resources cannot simply be skipped. Commit 73a3159
+# ("Fix build errors: escape apostrophe, …") fixed it with one character ("publisher\'s"). For exactly those commits,
+# that same one-character fix is applied to the job's working copy (never committed anywhere), checked to be the only
+# change, and recorded in the provenance as a PATCHED build. The entity and database sources are untouched. v4 and v7
+# each also have a commit that builds unmodified, so the patched exports cross-check against them.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  export:
+    name: v${{ matrix.version }} at ${{ matrix.which }} commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: '1a', which: only, commit: 469b3880dc028be460acf7bbf5b7211644da8591 }
+          - { version: '1b', which: only, commit: 43fc869656893de4c5ea427cec83eec5019cc2e1 }
+          - { version: '2', which: first, commit: c3eefdcf064f531d75cc519e3bbb4461797f832a }
+          - { version: '2', which: last, commit: 7c730c42ee3cc9e6f414af4df8fb8eb55b04d880 }
+          - { version: '3', which: first, commit: 6d6a4f7d7ecc5fc67c3301dc89f40eb546e35296 }
+          - { version: '3', which: last, commit: 6dce8f8544aa1c0a5dbfc89e061279db1f30e86f }
+          - { version: '4', which: first, commit: 738911c4d67854bdd022a841b2e1f8b9e6c662c0 }
+          - { version: '4', which: last, commit: 9a97aa0b8ad38f721a5937df15e39734172502ae, patch_resource: true }
+          - { version: '5', which: only, commit: 64d2b74607f6b921561c7078f7bcb296295f00fa, patch_resource: true }
+          - { version: '6', which: only, commit: 697a24d5b04a1fe418a8ae2a4c1fdd6b28cf71c1, patch_resource: true }
+          - { version: '7', which: first, commit: 546b106f3d13addbb19a2be64bdc677ddcb84571, patch_resource: true }
+          - { version: '7', which: last, commit: 73a3159846998aa92c3421000211a406c774c4c1 }
+          - { version: '8', which: first, commit: 7e2dd6a161b52c24b2d71e29cafc3fb67928b820 }
+          - { version: '8', which: last, commit: faae38a2163f73c55e081b3e7d32ef95fb1f5365 }
+          - { version: '9', which: control, commit: 85ba23af2cfbfa86453054269b314c2774124fb6 }
+    steps:
+      - name: Check out the historical commit (detached, no credentials kept)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.commit }}
+          persist-credentials: false
+
+      # Every historical commit targets Java 17 (sourceCompatibility / jvmTarget) with AGP 8.6.1.
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Used only to validate the commit's Gradle wrapper JAR against Gradle's published checksums. Nothing is cached.
+      - name: Validate the Gradle wrapper (no caching)
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          validate-wrappers: true
+          cache-disabled: true
+
+      - name: Export the schema with the commit's own toolchain
+        env:
+          COMMIT: ${{ matrix.commit }}
+          VERSION: ${{ matrix.version }}
+          WHICH: ${{ matrix.which }}
+          PATCH_RESOURCE: ${{ matrix.patch_resource && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$COMMIT"
+          if [ -e app/schemas ]; then echo "::error::the commit already has app/schemas"; exit 1; fi
+          chmod +x ./gradlew
+          strings=app/src/main/res/values/strings.xml
+          if [ "$PATCH_RESOURCE" = true ]; then
+            sed -i "s/a publisher's own API/a publisher\\\\'s own API/" "$strings"
+            git -c core.fileMode=false diff --stat
+            test "$(git -c core.fileMode=false diff --numstat | tr '\t' ' ')" = "1 1 $strings"
+            git -c core.fileMode=false diff -- "$strings" > "$RUNNER_TEMP/resource.patch"
+          fi
+          ./gradlew --no-daemon --no-build-cache --stacktrace :app:kspDebugKotlin
+          changed=$(git -c core.fileMode=false diff --name-only)
+          if [ "$PATCH_RESOURCE" = true ]; then test "$changed" = "$strings"; else test -z "$changed"; fi
+          files=$(find app/schemas -name '*.json' | sort)
+          test "$(echo "$files" | grep -c .)" = 1
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          cp "$files" "$out/v$VERSION-$WHICH-${COMMIT:0:7}.json"
+          dist=$(ls "$HOME"/.gradle/wrapper/dists/*/*/*.zip 2>/dev/null | head -1 || true)
+          {
+            echo "version: $VERSION ($WHICH commit)"
+            echo "commit: $COMMIT"
+            echo "commit date: $(git log -1 --format=%cI)"
+            echo "commit subject: $(git log -1 --format=%s)"
+            echo "schema file: $files"
+            echo "schema sha256: $(sha256sum "$files" | cut -d' ' -f1)"
+            echo "gradle wrapper: $(grep distributionUrl gradle/wrapper/gradle-wrapper.properties | cut -d= -f2-)"
+            echo "gradle-wrapper.jar sha256: $(sha256sum gradle/wrapper/gradle-wrapper.jar | cut -d' ' -f1)"
+            if [ -n "$dist" ]; then echo "gradle distribution sha256: $(sha256sum "$dist" | cut -d' ' -f1) ($(basename "$dist"))"; fi
+            echo "toolchain (gradle/libs.versions.toml): $(grep -E '^(agp|kotlin|ksp|room) *=' gradle/libs.versions.toml | tr -d ' ' | tr '\n' ' ')"
+            echo "compileSdk: $(grep -oE 'compileSdk *= *[0-9]+' app/build.gradle.kts)"
+            echo "jdk: $(java -version 2>&1 | head -1)"
+            if [ "$PATCH_RESOURCE" = true ]; then
+              echo "build: PATCHED: :app:kspDebugKotlin after escaping one apostrophe in $strings (the fix of 73a3159); no other file changed"
+              echo "resource patch sha256: $(sha256sum "$RUNNER_TEMP/resource.patch" | cut -d' ' -f1)"
+            else
+              echo "build: :app:kspDebugKotlin (unmodified commit, full task graph)"
+            fi
+            echo "runner image: ${ImageOS:-?} ${ImageVersion:-?}"
+            echo "workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (attempt $GITHUB_RUN_ATTEMPT)"
+          } > "$out/v$VERSION-$WHICH-${COMMIT:0:7}.provenance.txt"
+          if [ "$PATCH_RESOURCE" = true ]; then cp "$RUNNER_TEMP/resource.patch" "$out/v$VERSION-$WHICH-${COMMIT:0:7}.resource.patch"; fi
+          # The same files, prefixed line by line in the log, so they can be read and checked against the recorded
+          # sha256 also where artifact storage cannot be reached.
+          # Room's files have no final newline: each printed file ends with its own line break, and its exact bytes are
+          # given by the recorded sha256 (with or without that final newline).
+          for f in "$out"/*; do sed "s|^|FILE $(basename "$f")\| |" "$f"; echo; done
+          git status --porcelain
+
+      - name: Upload the schema and its provenance
+        uses: actions/upload-artifact@v7
+        with:
+          name: schema-v${{ matrix.version }}-${{ matrix.which }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+          retention-days: 30
