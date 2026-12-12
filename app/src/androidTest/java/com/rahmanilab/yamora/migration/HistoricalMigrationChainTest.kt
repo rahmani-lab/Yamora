@@ -23,18 +23,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * **The supported historical chain v1b → v10** (`HISTORICAL_DATABASE_VERSIONS.md` §5): a Lexico v1b database is opened
- * through the real app configuration, so every migration 1 → 2 → … → 9 → 10 runs in order and Room validates the result
- * against the v10 schema. All v1b data must arrive unchanged (plus the defaults the migrations add).
+ * **The supported historical chain v1b → v10** (`HISTORICAL_DATABASE_VERSIONS.md` §5), from the **build-exported** schemas
+ * of every historical version ([HistoricalSchemas]: exported by Room from the original commits with their own toolchain;
+ * provenance in `app/src/test/resources/legacy/historical-schemas/PROVENANCE.md`).
  *
- * **Provenance of the v1b schema.** No v1 schema was ever exported (`HISTORICAL_DATABASE_VERSIONS.md` §1), and the v1
- * toolchain cannot be built in this environment, so [V1B_SCHEMA] is **reconstructed from the entity sources at commit
- * `43fc869`** ("Make the meaning field language-neutral"; `DeckEntity`, `CardEntity`, `CardScheduleEntity`,
- * `ReviewLogEntity`, `TagEntity`, `CardTagCrossRef`, `LexicoDatabase` version 1) by Room's own rules for `createSql`
- * (field order, affinities, NOT NULL for non-null Kotlin types, AUTOINCREMENT for generated keys, foreign keys,
- * indices) — the tables shared with v9 are character for character the committed `9.json`. It is **not** a build
- * export; replacing it with one from a v1b build is a recorded follow-up. Lexico **v1a** (`persianMeaning`) is not on
- * any database migration path (a different application id); it is supported as a backup source (`LexicoV1aDeviceTest`).
+ * * A Lexico v1b database with realistic data goes through every migration 1 → 2 → … → 10 on the real app
+ *   configuration, and every v1b row and column arrives unchanged (plus the defaults the migrations add).
+ * * A database of **each** version v1b, v2 … v8, created exactly as Room created it then (its tables, indices and its
+ *   own identity hash), with a row in every table, migrates to v10; Room validates the result, and every row of every
+ *   older table keeps every one of its columns.
+ *
+ * Lexico **v1a** (`persianMeaning`) is kept as a historical reference only: it is not on any database migration path (a
+ * different application id). It is supported as a backup source (`LexicoV1aDeviceTest`).
  */
 @RunWith(AndroidJUnit4::class)
 class HistoricalMigrationChainTest {
@@ -72,7 +72,9 @@ class HistoricalMigrationChainTest {
             "card_tag_cross_ref" to "SELECT * FROM card_tag_cross_ref ORDER BY cardId, tagId"
         )
         val (before, sequenceBefore) = SQLiteDatabase.openOrCreateDatabase(file, null).use { v1 ->
-            V1B_SCHEMA.forEach { v1.execSQL(it) }
+            val schema = HistoricalSchemas.load("1b")
+            check(schema.version == 1)
+            schema.createStatements().forEach { v1.execSQL(it) }
             writeV1bData(v1)
             v1.version = 1
             queries.mapValues { (_, q) -> rows(v1, q) } to
@@ -136,35 +138,42 @@ class HistoricalMigrationChainTest {
         db.execSQL("INSERT INTO card_tag_cross_ref (cardId, tagId) VALUES (1, 1), (3, 2)")
     }
 
-    private companion object {
-        /** Lexico v1b (`43fc869`), reconstructed from the entity sources — see the class documentation. */
-        val V1B_SCHEMA = listOf(
-            "CREATE TABLE IF NOT EXISTS `decks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)",
-            "CREATE TABLE IF NOT EXISTS `cards` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `deckId` INTEGER NOT NULL, `word` TEXT NOT NULL, `partOfSpeech` TEXT NOT NULL, " +
-                "`phonetic` TEXT NOT NULL, `pronunciationHint` TEXT NOT NULL, `meaning` TEXT NOT NULL, `englishDefinition` TEXT NOT NULL, `examples` TEXT NOT NULL, " +
-                "`synonyms` TEXT NOT NULL, `antonyms` TEXT NOT NULL, `collocations` TEXT NOT NULL, `notes` TEXT NOT NULL, `source` TEXT NOT NULL, `imageUri` TEXT, " +
-                "`languageCode` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
-                "FOREIGN KEY(`deckId`) REFERENCES `decks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
-            "CREATE INDEX IF NOT EXISTS `index_cards_deckId` ON `cards` (`deckId`)",
-            "CREATE INDEX IF NOT EXISTS `index_cards_word` ON `cards` (`word`)",
-            "CREATE TABLE IF NOT EXISTS `card_schedule` (`cardId` INTEGER NOT NULL, `state` TEXT NOT NULL, `dueAt` INTEGER NOT NULL, `repetitions` INTEGER NOT NULL, " +
-                "`lapses` INTEGER NOT NULL, `intervalDays` INTEGER NOT NULL, `easeFactor` REAL NOT NULL, `learningStepIndex` INTEGER NOT NULL, `lastReviewedAt` INTEGER, " +
-                "`difficulty` REAL, `stability` REAL, PRIMARY KEY(`cardId`), FOREIGN KEY(`cardId`) REFERENCES `cards`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
-            "CREATE INDEX IF NOT EXISTS `index_card_schedule_dueAt` ON `card_schedule` (`dueAt`)",
-            "CREATE INDEX IF NOT EXISTS `index_card_schedule_state` ON `card_schedule` (`state`)",
-            "CREATE TABLE IF NOT EXISTS `review_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `cardId` INTEGER NOT NULL, `rating` INTEGER NOT NULL, " +
-                "`reviewedAt` INTEGER NOT NULL, `previousIntervalDays` INTEGER NOT NULL, `nextIntervalDays` INTEGER NOT NULL, `responseTimeMillis` INTEGER, " +
-                "FOREIGN KEY(`cardId`) REFERENCES `cards`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
-            "CREATE INDEX IF NOT EXISTS `index_review_logs_cardId` ON `review_logs` (`cardId`)",
-            "CREATE INDEX IF NOT EXISTS `index_review_logs_reviewedAt` ON `review_logs` (`reviewedAt`)",
-            "CREATE TABLE IF NOT EXISTS `tags` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL)",
-            "CREATE UNIQUE INDEX IF NOT EXISTS `index_tags_name` ON `tags` (`name`)",
-            "CREATE TABLE IF NOT EXISTS `card_tag_cross_ref` (`cardId` INTEGER NOT NULL, `tagId` INTEGER NOT NULL, PRIMARY KEY(`cardId`, `tagId`), " +
-                "FOREIGN KEY(`cardId`) REFERENCES `cards`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`tagId`) REFERENCES `tags`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
-            "CREATE INDEX IF NOT EXISTS `index_card_tag_cross_ref_tagId` ON `card_tag_cross_ref` (`tagId`)",
-            // Room's own bookkeeping table, as every Room database has it (the v1 hash is unknown; Room replaces it).
-            "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-            "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'v1b-reconstructed')"
-        )
+    /** Every historical version from its build-exported schema, through every later migration, to v10. */
+    @Test
+    fun everyBuildExportedHistoricalVersionMigratesToV10KeepingEveryRow() {
+        for (label in listOf("1b", "2", "3", "4", "5", "6", "7", "8")) {
+            val schema = HistoricalSchemas.load(label)
+            val dbName = "b23-chain-v$label.db"
+            check(dbName != YamoraDatabase.DATABASE_NAME)
+            val file = ctx.getDatabasePath(dbName).apply { parentFile?.mkdirs(); delete() }
+            try {
+                val queries = schema.tablesParentsFirst().associateWith { t ->
+                    "SELECT ${schema.columns(t).joinToString { "`$it`" }} FROM `$t` ORDER BY rowid"
+                }
+                val before = SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+                    schema.createStatements().forEach { old.execSQL(it) }
+                    schema.writeOneRowPerTable(old)
+                    old.version = schema.version
+                    queries.mapValues { (_, q) -> rows(old, q) }
+                }
+                val room = openAsTheApp(dbName)
+                try {
+                    val db = room.openHelper.writableDatabase
+                    assertEquals("v$label: migrated", 10, db.version)
+                    assertEquals("v$label", committedIdentityHash(10), storedIdentityHash(db))
+                    assertEquals("v$label", EXPECTED_DECK_KEY, deckKeys(db))
+                    assertEquals("v$label", 0, foreignKeyViolations(db))
+                    assertEquals("v$label", "ok", integrity(db))
+                    for ((table, q) in queries) {
+                        assertEquals("v$label: $table keeps every row and column", before.getValue(table), rows(db, q))
+                        assertEquals("v$label: $table has one row", 1, before.getValue(table).size)
+                    }
+                } finally {
+                    room.close()
+                }
+            } finally {
+                ctx.deleteDatabase(dbName)
+            }
+        }
     }
 }
