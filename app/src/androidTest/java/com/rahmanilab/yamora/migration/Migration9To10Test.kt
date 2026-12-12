@@ -1,5 +1,6 @@
 package com.rahmanilab.yamora.migration
 
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -11,6 +12,7 @@ import com.rahmanilab.yamora.data.backup.ImportExportRepository.SafetyBackup
 import com.rahmanilab.yamora.data.local.Migration9To10
 import com.rahmanilab.yamora.data.local.Migration9To10.Stage
 import com.rahmanilab.yamora.data.local.YamoraDatabase
+import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.data.repository.CardRepository
 import com.rahmanilab.yamora.data.repository.DeckOperations
 import com.rahmanilab.yamora.data.repository.DeckRepository
@@ -47,6 +49,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -412,4 +415,69 @@ class Migration9To10Test {
             room.close()
         }
     }
+
+    // ---------------------------------------------------------------- final safety checks (B2.3 review)
+
+    /** Reopening a migrated database runs no migration again: nothing is repaired twice, nothing changes. */
+    @Test
+    fun reopeningAMigratedDatabaseDoesNotRepeatTheMigration() {
+        val v9 = v9("reopen") { V9Fixture.write(it) }
+        val (room, _) = migrate(v9)
+        val migrated = DatabaseSnapshot.take(room.openHelper.readableDatabase)
+        val sequences = sequences(room.openHelper.readableDatabase)
+        room.close()
+        var calls = 0
+        val again = openAsTheApp(v9.name, Migration9To10(observer = { calls++ }, report = { calls++ }))
+        try {
+            val db = again.openHelper.writableDatabase
+            assertEquals("the migration did not run again", 0, calls)
+            assertEquals(10, db.version)
+            assertEquals(migrated, DatabaseSnapshot.take(db))
+            assertEquals(sequences, sequences(db))
+            assertV10(db, "reopened")
+        } finally {
+            again.close()
+        }
+    }
+
+    /** After the migration, the app's own writes (Room DAOs, WAL file database) are checked by the key, and refused atomically. */
+    @Test
+    fun theAppsWritesAfterTheMigrationAreCheckedByTheKey() {
+        val v9 = v9("writes") { V9Fixture.write(it) }
+        val (room, _) = migrate(v9)
+        try {
+            val db = room.openHelper.writableDatabase
+            val before = DatabaseSnapshot.take(db)
+            assertThrows(SQLiteConstraintException::class.java) {
+                runBlocking { room.deckDao().insert(DeckEntity(name = "Orphan", createdAt = 1, languagePairId = 1, parentId = 999_999)) }
+            }
+            assertThrows("deck 1 still has sub-decks", SQLiteConstraintException::class.java) { runBlocking { room.deckDao().deleteById(1) } }
+            assertThrows(SQLiteConstraintException::class.java) { runBlocking { room.deckDao().setParent(2, 999_999) } }
+            assertEquals("every refused write changed nothing", before, DatabaseSnapshot.take(db))
+        } finally {
+            room.close()
+        }
+    }
+
+    /** No deck left but ids handed out before: the high-water mark survives, so the next deck never reuses an old id. */
+    @Test
+    fun theSequenceSurvivesWhenEveryDeckWasDeleted() {
+        val v9 = v9("all-deleted") { raw ->
+            raw.execSQL("INSERT INTO language_pairs (id, sourceCode, targetCode, createdAt, name, mode) VALUES (1, 'fa', 'en', 0, '', 'LANGUAGE')")
+            for (id in 1..5) raw.execSQL("INSERT INTO decks (id, name, description, createdAt, languagePairId, parentId) VALUES ($id, 'D', '', 0, 1, NULL)")
+            raw.execSQL("DELETE FROM decks")
+        }
+        assertEquals(5L, v9.sequencesBefore["decks"])
+        val (room, report) = migrate(v9)
+        try {
+            val db = room.openHelper.writableDatabase
+            assertV10(db, "all deleted")
+            assertEquals(0, report.decks)
+            assertEquals(5L, sequences(db)["decks"])
+            assertEquals(6L, runBlocking { DeckRepository(room.deckDao(), room).createDeck("New", "", 1L) })
+        } finally {
+            room.close()
+        }
+    }
 }
+

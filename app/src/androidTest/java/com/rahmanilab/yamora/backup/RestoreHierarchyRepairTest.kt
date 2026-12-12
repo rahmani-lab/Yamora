@@ -169,4 +169,32 @@ class RestoreHierarchyRepairTest {
         assertTrue(result.message, "Your current data was not changed." in result.message)
         assertEquals(before, snapshot())
     }
+
+    /**
+     * Older full-backup formats restore parents first too: format 2 (LingoDo: workspaces, and parents from schema v3 on)
+     * listing a sub-deck before its parent and naming a missing parent, and format 1 (Lexico: no workspaces, no
+     * hierarchy).
+     */
+    @Test
+    fun olderBackupFormatsRestoreParentsFirst() = rig {
+        val format2 = """{"version":2,"exportedAt":1,"languagePairs":[{"id":1,"sourceCode":"fa","targetCode":"en","createdAt":1}],""" +
+            """"decks":[{"id":3,"name":"Lesson","description":"","createdAt":3,"languagePairId":1,"parentId":2},""" +
+            """{"id":2,"name":"Book","description":"","createdAt":2,"languagePairId":1,"parentId":null},""" +
+            """{"id":4,"name":"Lost","description":"","createdAt":4,"languagePairId":1,"parentId":77}],""" +
+            """"cards":[{"id":30,"deckId":3,"word":"w","meaning":"m","createdAt":1,"updatedAt":1}],""" +
+            """"schedules":[],"tags":[],"cardTags":[],"reviewLogs":[]}"""
+        val r2 = runBlocking { repo.restoreBackupJson(format2, SafetyBackup.SKIP) }
+        assertTrue(r2.message, r2.success)
+        assertTrue(r2.message, "Repaired 1 deck link(s)" in r2.message)
+        assertEquals(mapOf(2L to null, 3L to 2L, 4L to null), parents())
+        assertEquals(0, violations())
+
+        val format1 = """{"version":1,"exportedAt":5,"decks":[{"id":1,"name":"D","description":"","createdAt":1}],""" +
+            """"cards":[{"id":7,"deckId":1,"word":"a","meaning":"m","createdAt":1,"updatedAt":1}],"schedules":[],"tags":[],"cardTags":[],"reviewLogs":[]}"""
+        val r1 = runBlocking { repo.restoreBackupJson(format1, SafetyBackup.SKIP) }
+        assertTrue(r1.message, r1.success)
+        assertFalse(r1.message, "Repaired" in r1.message)
+        assertEquals(mapOf(1L to null), parents())
+        assertEquals(0, violations())
+    }
 }
