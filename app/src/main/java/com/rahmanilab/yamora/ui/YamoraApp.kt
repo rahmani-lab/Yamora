@@ -21,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -39,6 +38,8 @@ import com.rahmanilab.yamora.ui.editcard.EditCardScreen
 import com.rahmanilab.yamora.ui.help.HelpScreen
 import com.rahmanilab.yamora.ui.home.HomeScreen
 import com.rahmanilab.yamora.ui.navigation.Routes
+import com.rahmanilab.yamora.ui.navigation.forgetTabsAfterDatasetReplacement
+import com.rahmanilab.yamora.ui.navigation.navigateToTopLevel
 import com.rahmanilab.yamora.ui.navigation.topLevelDestinations
 import com.rahmanilab.yamora.ui.navigation.topLevelFor
 import com.rahmanilab.yamora.ui.practice.SmartPracticeScreen
@@ -73,7 +74,7 @@ private fun YamoraAppContent() {
     LaunchedEffect(generation) {
         if (generation != shownGeneration) {
             shownGeneration = generation
-            listOf(Routes.DECKS, Routes.BROWSE, Routes.STATS).forEach { navController.clearBackStack(it) }
+            navController.forgetTabsAfterDatasetReplacement()
         }
     }
     val context = LocalContext.current
@@ -94,15 +95,7 @@ private fun YamoraAppContent() {
                     topLevelDestinations.forEach { destination ->
                         NavigationBarItem(
                             selected = currentTopLevel.routePrefix == destination.routePrefix,
-                            onClick = {
-                                navController.navigate(destination.navRoute) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { navController.navigateToTopLevel(destination) },
                             icon = {
                                 Icon(destination.icon, contentDescription = stringResource(destination.labelRes))
                             },
