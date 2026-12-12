@@ -171,18 +171,7 @@ interface CardDao {
      * decks works, also on API 26 where SQLite allows 999 variables (B2.2b).
      */
     @Transaction
-    @Query(
-        """
-        SELECT c.* FROM cards c
-        INNER JOIN card_schedule s ON s.cardId = c.id
-        INNER JOIN decks d ON d.id = c.deckId
-        WHERE instr(:excludedDeckIdList, ',' || c.deckId || ',') = 0
-          AND (:pairId IS NULL OR d.languagePairId = :pairId)
-          AND s.state != 'NEW'
-          AND s.dueAt <= :now
-        ORDER BY s.dueAt ASC
-        """
-    )
+    @Query("SELECT c.* $GLOBAL_REVIEW_FROM $GLOBAL_REVIEW_DUE ORDER BY s.dueAt ASC")
     suspend fun getDueCardsExcluding(
         now: Long,
         excludedDeckIdList: String,
@@ -191,23 +180,23 @@ interface CardDao {
 
     /** New cards across every deck except those the user excluded from global review (see [getDueCardsExcluding]). */
     @Transaction
-    @Query(
-        """
-        SELECT c.* FROM cards c
-        INNER JOIN card_schedule s ON s.cardId = c.id
-        INNER JOIN decks d ON d.id = c.deckId
-        WHERE instr(:excludedDeckIdList, ',' || c.deckId || ',') = 0
-          AND (:pairId IS NULL OR d.languagePairId = :pairId)
-          AND s.state = 'NEW'
-        ORDER BY c.createdAt ASC
-        LIMIT :limit
-        """
-    )
+    @Query("SELECT c.* $GLOBAL_REVIEW_FROM $GLOBAL_REVIEW_NEW ORDER BY c.createdAt ASC LIMIT :limit")
     suspend fun getNewCardsExcluding(
         excludedDeckIdList: String,
         limit: Int,
         pairId: Long?
     ): List<CardWithDetails>
+
+    /**
+     * How many cards [getDueCardsExcluding] selects, observed (Home statistics correction): the same selection, so Home's
+     * "Due" is what the global session offers. Re-runs when cards, schedules or decks change; [now] is the caller's clock.
+     */
+    @Query("SELECT COUNT(*) $GLOBAL_REVIEW_FROM $GLOBAL_REVIEW_DUE")
+    fun observeGlobalDueCount(now: Long, excludedDeckIdList: String, pairId: Long?): Flow<Int>
+
+    /** How many new cards [getNewCardsExcluding] could select before the daily cap, observed (see [observeGlobalDueCount]). */
+    @Query("SELECT COUNT(*) $GLOBAL_REVIEW_FROM $GLOBAL_REVIEW_NEW")
+    fun observeGlobalNewCount(excludedDeckIdList: String, pairId: Long?): Flow<Int>
 
     // --- Adaptive practice (troublesome / mastered words in the active pair) ---
 

@@ -80,7 +80,8 @@ class ReviewRepository(
             !includeNew -> 0
             respectDailyLimit -> {
                 val studied = settingsRepository.newCardsStudiedToday(DateUtils.todayEpochDay())
-                (settings.dailyNewLimit - studied).coerceAtLeast(0)
+                // the same allowance Home shows (DailyReviewEligibility)
+                DailyReviewEligibility.remainingNewAllowance(settings.dailyNewLimit, studied)
             }
             else -> Int.MAX_VALUE
         }
