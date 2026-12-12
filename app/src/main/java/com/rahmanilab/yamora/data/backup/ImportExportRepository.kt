@@ -348,6 +348,14 @@ class ImportExportRepository(
             is FullBackupCheck.Invalid -> return ImportResult(0, 0, "${check.reason} Your current data was not changed.", success = false)
             is FullBackupCheck.Valid -> check.backup
         }
+        val zeroReferences = backup.zeroIdReferenceProblems()
+        if (zeroReferences.isNotEmpty()) {
+            return ImportResult(
+                0, 0,
+                "This backup can't be merged: ${zeroReferences.joinToString("; ")}, and an id of 0 identifies no record. Your current data was not changed.",
+                success = false
+            )
+        }
         if (safetyBackup == SafetyBackup.CREATE && recoveryBackups == null) {
             return ImportResult(0, 0, "The merge did not run: recovery backups are not available. Your current data was not changed.", success = false)
         }

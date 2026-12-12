@@ -39,13 +39,19 @@ import java.io.InputStream
  * A deck's **parent** is enforced since schema v10 (B2.3), but a malformed one is not a reason to refuse an older
  * backup: the restore repairs it exactly as the v9 → v10 migration does (`HierarchyRepair`) and says so. Messages hold
  * counts only, never names or card contents.
+ *
+ * **The id 0** (B2.3, `BACKUP_IDENTITY_VALIDATION.md` §2): a deck, card, tag or reading book whose generated id is 0 has
+ * no identity yet (the insert gives it a new one), so nothing can refer to it. A reference to 0 is therefore a reference
+ * to a record that is not in the backup: refused here like any other, before anything is written. (Before B2.3 such a
+ * backup also failed, only later and less clearly, at the foreign key.) A deck's parent 0 is a missing parent, repaired.
  */
 fun BackupData.restoreProblems(): List<String> {
-    val deckIds = decks.mapTo(HashSet()) { it.id }
+    fun Iterable<Long>.identities(): Set<Long> = filterTo(HashSet()) { it != 0L }
+    val deckIds = decks.map { it.id }.identities()
     val repeatedDecks = repeatedDeckIds()
-    val cardIds = cards.mapTo(HashSet()) { it.id }
-    val tagIds = tags.mapTo(HashSet()) { it.id }
-    val bookIds = readingBooks.mapTo(HashSet()) { it.id }
+    val cardIds = cards.map { it.id }.identities()
+    val tagIds = tags.map { it.id }.identities()
+    val bookIds = readingBooks.map { it.id }.identities()
     val problems = ArrayList<String>()
     fun check(count: Int, what: String) { if (count > 0) problems += "$count $what" }
     check(repeatedDecks.size, "deck id(s) appear more than once")
@@ -55,6 +61,26 @@ fun BackupData.restoreProblems(): List<String> {
     check(cardTags.count { it.cardId !in cardIds || it.tagId !in tagIds }, "tag link(s) refer to a card or tag that is not in the backup")
     check(cardLinks.count { it.cardId !in cardIds || it.linkedCardId !in cardIds }, "card link(s) refer to a card that is not in the backup")
     check(readingChapters.count { it.bookId !in bookIds }, "reading chapter(s) refer to a book that is not in the backup")
+    return problems
+}
+
+/**
+ * References to the id 0, which identifies no record (B2.3): a card's deck, a schedule's, review log's, tag link's or card
+ * link's card, a tag link's tag, a chapter's book. A **merge** resolves references by id inside the file, and a generated
+ * id of 0 means "not set" and may repeat, so such a reference would attach the card, its schedule or its tags to every
+ * record without an id (or to whichever came last). The merge refuses the file instead. Genuine exports never hold these
+ * references. Non-zero references to records missing from the file keep their established merge handling (cards go to
+ * an "Imported" deck; a schedule or tag link for a card not in the file is not used). Counts only.
+ */
+fun BackupData.zeroIdReferenceProblems(): List<String> {
+    val problems = ArrayList<String>()
+    fun check(count: Int, what: String) { if (count > 0) problems += "$count $what" }
+    check(cards.count { it.deckId == 0L }, "card(s) refer to deck id 0")
+    check(schedules.count { it.cardId == 0L }, "schedule(s) refer to card id 0")
+    check(reviewLogs.count { it.cardId == 0L }, "review log(s) refer to card id 0")
+    check(cardTags.count { it.cardId == 0L || it.tagId == 0L }, "tag link(s) refer to card or tag id 0")
+    check(cardLinks.count { it.cardId == 0L || it.linkedCardId == 0L }, "card link(s) refer to card id 0")
+    check(readingChapters.count { it.bookId == 0L }, "reading chapter(s) refer to book id 0")
     return problems
 }
 
