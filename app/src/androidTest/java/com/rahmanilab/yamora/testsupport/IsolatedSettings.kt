@@ -18,7 +18,7 @@ import java.util.UUID
  * A [SettingsRepository] backed by its own preference file (never the app's settings), whose writes can be made to
  * fail on demand with the same exception a real failed DataStore write throws ([IOException]).
  */
-class IsolatedSettings(context: Context) : AutoCloseable {
+class IsolatedSettings(private val context: Context) : AutoCloseable {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val file = File(context.cacheDir, "isolated-settings-${UUID.randomUUID()}.preferences_pb")
@@ -42,6 +42,12 @@ class IsolatedSettings(context: Context) : AutoCloseable {
     }
 
     val repository = SettingsRepository(context, faulty)
+
+    /**
+     * A new [SettingsRepository] over the same stored preferences, as a restarted process would create (B2.4a): no state
+     * is shared with [repository] except what was persisted.
+     */
+    fun reopened(): SettingsRepository = SettingsRepository(context, faulty)
 
     override fun close() {
         scope.cancel()

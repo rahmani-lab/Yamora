@@ -212,8 +212,15 @@ class SettingsRepository(
 
     // --- Full database restore (ImportExportRepository.restoreBackupJson) ---
 
-    /** Before the restore transaction: from now on the stored deck exclusions are ignored. */
-    suspend fun beginFullRestore() = edit { it[Keys.FULL_RESTORE_PENDING] = true }
+    /**
+     * Before the restore transaction: from now on the stored deck exclusions are ignored. In the same atomic write the
+     * [datasetEpoch] advances (B2.4a): state remembered for the previous dataset (the Decks screen's expanded decks,
+     * focused-deck routes) no longer applies, whether or not this restore then commits. It never goes back.
+     */
+    suspend fun beginFullRestore() = edit {
+        it[Keys.FULL_RESTORE_PENDING] = true
+        it[Keys.DATASET_EPOCH] = (it[Keys.DATASET_EPOCH] ?: 0L) + 1
+    }
 
     /** The restore did not commit (failure or cancellation): the old database and its exclusions stay valid. */
     suspend fun abortFullRestore() = edit { it.remove(Keys.FULL_RESTORE_PENDING) }
@@ -225,6 +232,7 @@ class SettingsRepository(
      */
     suspend fun completeFullRestore(activePairId: Long) = edit {
         it.remove(Keys.EXCLUDED_DECKS)
+        it.remove(Keys.DECK_EXPANSION)
         it.remove(Keys.LAST_DECK)
         it.remove(Keys.LAST_VOCAB_DECK)
         it[Keys.ACTIVE_PAIR] = activePairId
@@ -240,6 +248,7 @@ class SettingsRepository(
         if (store.data.first()[Keys.FULL_RESTORE_PENDING] != true) return false
         edit {
             it.remove(Keys.EXCLUDED_DECKS)
+            it.remove(Keys.DECK_EXPANSION)
             it.remove(Keys.LAST_DECK)
             it.remove(Keys.LAST_VOCAB_DECK)
             it.remove(Keys.FULL_RESTORE_PENDING)
@@ -248,6 +257,61 @@ class SettingsRepository(
     }
 
     suspend fun isFullRestorePending(): Boolean = store.data.first()[Keys.FULL_RESTORE_PENDING] == true
+
+    // --- Dataset epoch and the Decks screen's expanded decks (B2.4a, B2.4_RECURSIVE_DECKS_PROPOSAL.md §6) ---
+    //
+    // Deck ids, and even deck ids with their creation times, can be identical in two datasets (a full backup restores
+    // both exactly). The epoch, advanced by beginFullRestore before every replacement (restore, undo, recovery
+    // restore), is what tells datasets apart across process restarts. In-process writes stay fenced by
+    // DatasetGeneration, unchanged.
+
+    /** The current dataset epoch (0 until the first restore). */
+    val datasetEpoch: Flow<Long> = store.data.map { it[Keys.DATASET_EPOCH] ?: 0L }
+
+    suspend fun currentDatasetEpoch(): Long = store.data.first()[Keys.DATASET_EPOCH] ?: 0L
+
+    /** Whether remembered state of [epoch] may be used now: same dataset and no restore in progress or interrupted. */
+    suspend fun isCurrentDataset(epoch: Long): Boolean = store.data.first().let {
+        it[Keys.FULL_RESTORE_PENDING] != true && (it[Keys.DATASET_EPOCH] ?: 0L) == epoch
+    }
+
+    /**
+     * The expanded decks of [workspaceId] for the **current** dataset, with the epoch they belong to. Empty while a
+     * restore is pending, and when the stored state belongs to an earlier dataset — like [excludedDeckIds].
+     */
+    fun deckExpansion(workspaceId: Long): Flow<DeckExpansion> = store.data.map { it.validDeckExpansion().let { s -> DeckExpansion(s.epoch, s.ids(workspaceId)) } }
+
+    /**
+     * Remembers [ids] as the expanded decks of [workspaceId], **only** if [epoch] is still the current dataset's and no
+     * restore is pending. The check and the write are one atomic DataStore transaction, so a delayed (debounced) write
+     * prepared for an earlier dataset can never bring its state back. Returns whether it was written.
+     */
+    suspend fun saveDeckExpansion(workspaceId: Long, epoch: Long, ids: Collection<Long>): Boolean {
+        var written = false
+        edit { prefs ->
+            if (prefs[Keys.FULL_RESTORE_PENDING] == true) return@edit
+            val current = prefs[Keys.DATASET_EPOCH] ?: 0L
+            if (current != epoch) return@edit
+            val state = prefs.validDeckExpansion()
+            prefs[Keys.DECK_EXPANSION] = state.with(workspaceId, ids).encode()
+            written = true
+        }
+        return written
+    }
+
+    /** Drops the remembered expansion of workspaces that no longer exist. */
+    suspend fun pruneDeckExpansionWorkspaces(existing: Set<Long>) = edit { prefs ->
+        val state = DeckExpansionState.decode(prefs[Keys.DECK_EXPANSION]) ?: return@edit
+        val kept = state.onlyWorkspaces(existing)
+        if (kept != state) prefs[Keys.DECK_EXPANSION] = kept.encode()
+    }
+
+    private fun Preferences.validDeckExpansion(): DeckExpansionState {
+        val epoch = this[Keys.DATASET_EPOCH] ?: 0L
+        if (this[Keys.FULL_RESTORE_PENDING] == true) return DeckExpansionState.empty(epoch)
+        val stored = DeckExpansionState.decode(this[Keys.DECK_EXPANSION])
+        return if (stored != null && stored.epoch == epoch) stored else DeckExpansionState.empty(epoch)
+    }
 
     // --- one-time database seeding flag ---
 
@@ -322,6 +386,8 @@ class SettingsRepository(
         val PRACTICE_STYLES = stringPreferencesKey("practice_styles")
         val ACTIVE_PRACTICE_STYLE = stringPreferencesKey("active_practice_style")
         val SEEDED = booleanPreferencesKey("seeded")
+        val DATASET_EPOCH = longPreferencesKey("dataset_epoch")
+        val DECK_EXPANSION = stringPreferencesKey("deck_expansion_v2")
         val NEW_STUDIED_DAY = longPreferencesKey("new_studied_day")
         val NEW_STUDIED_COUNT = intPreferencesKey("new_studied_count")
         val AI_ENABLED = booleanPreferencesKey("ai_enabled")
@@ -336,3 +402,6 @@ class SettingsRepository(
         val DICTIONARY_SOURCE = stringPreferencesKey("dictionary_source")
     }
 }
+
+/** The expanded decks of one workspace and the dataset [epoch] they belong to (see [SettingsRepository.deckExpansion]). */
+data class DeckExpansion(val epoch: Long, val ids: List<Long>)
