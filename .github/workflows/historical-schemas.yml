@@ -129,7 +129,9 @@ jobs:
           if [ "$PATCH_RESOURCE" = true ]; then cp "$RUNNER_TEMP/resource.patch" "$out/v$VERSION-$WHICH-${COMMIT:0:7}.resource.patch"; fi
           # The same files, prefixed line by line in the log, so they can be read and checked against the recorded
           # sha256 also where artifact storage cannot be reached.
-          for f in "$out"/*; do sed "s|^|FILE $(basename "$f")\| |" "$f"; done
+          # Room's files have no final newline: each printed file ends with its own line break, and its exact bytes are
+          # given by the recorded sha256 (with or without that final newline).
+          for f in "$out"/*; do sed "s|^|FILE $(basename "$f")\| |" "$f"; echo; done
           git status --porcelain
 
       - name: Upload the schema and its provenance
