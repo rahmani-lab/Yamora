@@ -56,7 +56,7 @@ class AtomicMergeTest {
         try {
             IsolatedSettings(ctx).use { prefs ->
                 HierarchyTestEnv(prefs.repository).use { env ->
-                    V9Fixture.write(env.db.openHelper.writableDatabase)
+                    V9Fixture.writeMigrated(env.db.openHelper.writableDatabase)
                     runBlocking { env.settings.setActivePairId(1L) }
                     Rig(env, dir).block()
                 }

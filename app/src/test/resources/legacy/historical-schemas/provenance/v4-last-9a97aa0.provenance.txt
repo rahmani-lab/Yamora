@@ -1,0 +1,15 @@
+version: 4 (last commit)
+commit: 9a97aa0b8ad38f721a5937df15e39734172502ae
+commit date: 2026-08-11T22:50:20+02:00
+commit subject: Add AI Writing & Grammar coach and a flip-card viewer in Browse
+schema file: app/schemas/com.rahmanilab.lingodo.data.local.LingoDoDatabase/4.json
+schema sha256: 1f3aa90157ea23d95ba544ca2624c28a99296798d18ebd4fe8ee312b4a63d7b9
+gradle wrapper: https\://services.gradle.org/distributions/gradle-8.9-bin.zip
+gradle-wrapper.jar sha256: 7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172
+toolchain (gradle/libs.versions.toml): agp="8.6.1" kotlin="2.0.21" ksp="2.0.21-1.0.28" room="2.6.1" ksp={id="com.google.devtools.ksp",version.ref="ksp"} 
+compileSdk: compileSdk = 34
+jdk: openjdk version "17.0.21.1" 2026-11-17
+build: PATCHED: :app:kspDebugKotlin after escaping one apostrophe in app/src/main/res/values/strings.xml (the fix of 73a3159); no other file changed
+resource patch sha256: af3ee9f4d713657e1c129ed8293d96ab3014a3cd0451bfef3daebf47ef872ad4
+runner image: ubuntu26 20261129.15.1
+workflow run: https://github.com/rahmani-lab/Yamora/actions/runs/48947632585 (attempt 1)

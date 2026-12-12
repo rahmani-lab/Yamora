@@ -44,8 +44,8 @@ import org.junit.runner.RunWith
  * was (compared row by row, column by column), and the study-deck exclusions follow the database: dropped only after a
  * committed restore, kept otherwise.
  *
- * The original database is the v9 fixture (decks incl. legacy-dirty ones, cards, schedules, review history, tags, card
- * links, reading books/chapters with deck links). Failures and cancellations are injected through the repository's test
+ * The original database is the v9 fixture as the v10 migration leaves it (decks incl. the repaired legacy ones, cards,
+ * schedules, review history, tags, card links, reading books/chapters with deck links). Failures and cancellations are injected through the repository's test
  * seam; preference-write failures through an isolated preference store. Nothing here reads or writes the app's own
  * database or settings.
  */
@@ -78,7 +78,7 @@ class RestoreSafetyTest {
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         IsolatedSettings(ctx).use { prefs ->
             HierarchyTestEnv(prefs.repository).use { env ->
-                V9Fixture.write(env.db.openHelper.writableDatabase)
+                V9Fixture.writeMigrated(env.db.openHelper.writableDatabase)
                 runBlocking {
                     env.settings.setActivePairId(1L)
                     env.settings.setDecksIncludedInGlobal(oldExclusions, included = false)

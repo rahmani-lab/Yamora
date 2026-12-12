@@ -1,0 +1,14 @@
+version: 3 (last commit)
+commit: 6dce8f8544aa1c0a5dbfc89e061279db1f30e86f
+commit date: 2026-08-07T19:44:20+02:00
+commit subject: Sprint fixes: POS-aware auto-fill, strict practice language, deck controls
+schema file: app/schemas/com.rahmanilab.lingodo.data.local.LingoDoDatabase/3.json
+schema sha256: 2be8e1cb56adb2ae99fd8345fd268c6fa9d2e1813f92214349e81d4dc5aa6107
+gradle wrapper: https\://services.gradle.org/distributions/gradle-8.9-bin.zip
+gradle-wrapper.jar sha256: 7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172
+toolchain (gradle/libs.versions.toml): agp="8.6.1" kotlin="2.0.21" ksp="2.0.21-1.0.28" room="2.6.1" ksp={id="com.google.devtools.ksp",version.ref="ksp"} 
+compileSdk: compileSdk = 34
+jdk: openjdk version "17.0.21.1" 2026-11-17
+build: :app:kspDebugKotlin (unmodified commit, full task graph)
+runner image: ubuntu26 20261129.15.1
+workflow run: https://github.com/rahmani-lab/Yamora/actions/runs/48947632585 (attempt 1)

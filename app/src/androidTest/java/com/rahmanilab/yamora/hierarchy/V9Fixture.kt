@@ -1,6 +1,8 @@
 package com.rahmanilab.yamora.hierarchy
 
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.rahmanilab.yamora.testsupport.hasDeckParentKey
+import com.rahmanilab.yamora.testsupport.withForeignKeysSuspended
 
 /**
  * A representative **schema-v9** dataset written with raw SQL, so it can be loaded into a database that
@@ -15,6 +17,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * * workspace 2: root 30;
  * * two cards per deck (one reviewed with a review log, one new), a tag on the first card of each deck, a card link,
  *   and reading books/chapters with soft deck references (one dangling).
+ *
+ * Since schema v10 (B2.3) the migration repairs the four malformed links ([REPAIRS]); [writeMigrated] writes the
+ * dataset as the migration leaves it — what an upgraded user's database holds — and [write] still writes the legacy
+ * links, on a v10 database with foreign-key enforcement suspended, for the tests that prove the repository stays safe on
+ * data that bypassed the key.
  */
 object V9Fixture {
 
@@ -31,9 +38,26 @@ object V9Fixture {
 
     const val CARDS_PER_DECK = 2
 
+    /** The links the v9 → v10 repair removes: deck id → its stored (malformed) parent. */
+    val REPAIRS: Map<Long, Long> = linkedMapOf(20L to 999L, 21L to 21L, 22L to 23L, 25L to 1L)
+
+    /** [DECKS] as the v9 → v10 migration leaves them: the [REPAIRS] links removed, everything else as it was. */
+    val MIGRATED: Map<Long, Pair<Long?, Long>> = DECKS.mapValues { (id, v) -> if (id in REPAIRS) null to v.second else v }
+
+    /**
+     * Writes the legacy v9 dataset, malformed links included. On a v10 database (which forbids the missing parent) the
+     * write runs with foreign-key enforcement suspended: the result is a database the app could not have written.
+     */
     fun write(db: SupportSQLiteDatabase) {
+        if (db.hasDeckParentKey()) db.withForeignKeysSuspended { writeRows(db, DECKS) } else writeRows(db, DECKS)
+    }
+
+    /** Writes the dataset as the v9 → v10 migration leaves it (a v10 user's data); enforcement stays on. */
+    fun writeMigrated(db: SupportSQLiteDatabase) = writeRows(db, MIGRATED)
+
+    private fun writeRows(db: SupportSQLiteDatabase, decks: Map<Long, Pair<Long?, Long>>) {
         db.execSQL("INSERT INTO language_pairs (id, sourceCode, targetCode, createdAt, name, mode) VALUES (1, 'fa', 'en', $NOW, 'Persian → English', 'LANGUAGE'), (2, 'de', 'en', $NOW, '', 'GENERAL')")
-        for ((id, v) in DECKS) {
+        for ((id, v) in decks) { // in MIGRATED every parent comes before its children: the v10 key holds row by row
             val (parent, ws) = v
             val name = if (id == 26L) "D2" else "D$id"
             db.execSQL(
@@ -77,16 +101,21 @@ object V9Fixture {
     }
 
     /** What [HierarchyIntegrityProbe] must report for this fixture under schema v9 (before any repair). */
-    fun expected(report: HierarchyIntegrityProbe.Report): List<String> {
+    fun expected(report: HierarchyIntegrityProbe.Report): List<String> = expected(report, migrated = false)
+
+    /** What [HierarchyIntegrityProbe] must report once the v9 → v10 migration has repaired this fixture. */
+    fun expectedAfterMigration(report: HierarchyIntegrityProbe.Report): List<String> = expected(report, migrated = true)
+
+    private fun expected(report: HierarchyIntegrityProbe.Report, migrated: Boolean): List<String> {
         val problems = ArrayList<String>()
         fun check(what: String, actual: Any?, want: Any?) { if (actual != want) problems += "$what: expected $want, got $actual" }
         check("decks", report.decks, DECKS.size)
-        check("roots", report.roots, 3)
-        check("danglingParent", report.danglingParent, setOf(20L))
-        check("selfParent", report.selfParent, setOf(21L))
-        check("inCycle", report.inCycle, setOf(22L, 23L))
-        check("crossWorkspaceParent", report.crossWorkspaceParent, setOf(25L))
-        check("unreachableFromRoot", report.unreachableFromRoot, setOf(21L, 22L, 23L, 24L))
+        check("roots", report.roots, if (migrated) 3 + REPAIRS.size else 3)
+        check("danglingParent", report.danglingParent, if (migrated) emptySet() else setOf(20L))
+        check("selfParent", report.selfParent, if (migrated) emptySet() else setOf(21L))
+        check("inCycle", report.inCycle, if (migrated) emptySet() else setOf(22L, 23L))
+        check("crossWorkspaceParent", report.crossWorkspaceParent, if (migrated) emptySet() else setOf(25L))
+        check("unreachableFromRoot", report.unreachableFromRoot, if (migrated) emptySet() else setOf(21L, 22L, 23L, 24L))
         check("maxDepth", report.maxDepth, 5)
         check("cards", report.rows["cards"], DECKS.size * CARDS_PER_DECK)
         check("card_schedule", report.rows["card_schedule"], DECKS.size * CARDS_PER_DECK)

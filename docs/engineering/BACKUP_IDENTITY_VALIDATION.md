@@ -8,7 +8,7 @@ format and the schema are unchanged.
 
 ## 1. Audit
 
-The identity of each table is its primary key or unique index in the v9 schema (`app/schemas/…/9.json`). Every key
+The identity of each table is its primary key or unique index in the current schema (`app/schemas/…/10.json` since B2.3; v10's parent foreign key adds no key, so the identities are those of v9). Every key
 column is NOT NULL and compared exactly (no COLLATE). `BackupIdentitySchemaTest` reads the schema file and fails if a key
 or a table is added without this check following it. The table also shows what a restore's insert did with a repeated
 identity before this change.
@@ -49,6 +49,23 @@ settings are not part of a full backup.
   * The unique keys apply whatever the id: two tags with id 0 and one name are refused, and so are two workspaces with
     id 0 and the same languages and name.
   * A negative id is stored as given, so it is an identity.
+  * **A reference to 0 never resolves** (B2.3). A generated id of 0 identifies no record: it may repeat, and the
+    insert gives each such record a new id. So a card's deck 0, a schedule's, review log's, tag link's or card link's
+    card 0, a tag link's tag 0, or a chapter's book 0 refers to nothing.
+    * A **restore** treats such a reference like any reference to a record that is not in the backup, and refuses the
+      file before writing anything. Before B2.3 it also failed, only later and less clearly, at the foreign key.
+    * A **merge**, which resolves references by id inside the file, refuses the file too (`zeroIdReferenceProblems`).
+      Otherwise one schedule or tag "for card 0" would attach to every card without an id.
+    * A deck's **parent** 0 is a missing parent: the hierarchy repair makes the deck top-level
+      (`V10_MIGRATION.md` §5).
+    * Records with id 0 that nothing refers to stay accepted, as before.
+    * Remaining, intentional legacy exceptions:
+      * **soft** references to 0 (a reading book's or chapter's deck, a deck's or book's workspace) are kept as
+        dangling references that the app already tolerates. They never resolve to a record, since no record keeps
+        the id 0;
+      * **non-zero** references to records missing from the file keep their established merge handling: cards go to
+        an "Imported" deck, and a schedule or tag link for a card that is not in the file is not used;
+      * a restore still refuses two **decks** with id 0 (HD-16's `repeatedDeckIds`), as it did before.
 * **Historical identity semantics**, all accepted as before:
 
   | Semantics | Since | Identity check |
@@ -127,7 +144,7 @@ The streaming reader's memory is unchanged. On an 11.6 MB backup the heap grew b
   * both readers in both file formats giving the same verdict and reason;
   * the cost on a backup with 200,000 cards and 1,000,000 review logs.
 * **`BackupIdentitySchemaTest`** (JVM): the checked identities are exactly the primary keys, generated-id flags and
-  unique indices of `9.json`, all NOT NULL and without COLLATE; every table is either in a full backup or explicitly not.
+  unique indices of the newest schema file (`10.json` since B2.3), all NOT NULL and without COLLATE; every table is either in a full backup or explicitly not.
 * **`BackupIdentityRefusalTest`** (instrumented):
   * For every identity type, the preview, the restore and the merge (with a safety backup requested) refuse the file,
     and so does a recovery restore. After each refusal:
