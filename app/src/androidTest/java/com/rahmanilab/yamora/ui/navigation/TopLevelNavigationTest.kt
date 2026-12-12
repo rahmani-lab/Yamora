@@ -118,7 +118,7 @@ class TopLevelNavigationTest {
         if (a !is Action.Tab) return null
         val s = stack()
         val owner = if (s.size == 1) tabName(s[0]) else tabName(s[1])
-        val selected = shownTab(s)?.routePrefix ?: "none"
+        val selected = compose.runOnIdle { nav.shownTab() }?.routePrefix ?: "none"
         val roots = s.filter { r -> topLevelDestinations.any { it.navRoute.substringBefore('?') == r.substringBefore('?') } }
         val problems = buildList {
             if (owner != a.d.routePrefix) add("shows the $owner tab")

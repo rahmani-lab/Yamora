@@ -3,7 +3,6 @@ package com.rahmanilab.yamora.ui.navigation
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.navigation.NavController
-import androidx.navigation.NavGraph
 import androidx.navigation.NavGraph.Companion.findStartDestination
 
 /*
@@ -18,23 +17,28 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
  *   highlighted Browse. It now follows the tab that owns the shown back stack ([shownTab]).
  */
 
-/** The tab a back stack belongs to: its first screen above Home, or Home itself. Null for a non-tab screen above Home. */
-fun tabOwning(routes: List<String>): TopLevelDestination? {
-    val root = routes.getOrNull(1) ?: routes.firstOrNull() ?: return null
+/**
+ * The tab that owns a back stack, given which routes it [holds]. Every tab tap pops back to Home, so above Home there
+ * is at most one tab's root. Browse screens also open inside the Decks tab (a deck opened from Decks), so a Decks root
+ * wins over a Browse screen. With no tab root above Home, Home owns the stack.
+ */
+fun tabOwning(holds: (String) -> Boolean): TopLevelDestination {
+    val root = listOf(Routes.DECKS, Routes.STATS, Routes.SETTINGS, Routes.BROWSE).firstOrNull(holds) ?: Routes.HOME
     val path = root.substringBefore('?')
-    return topLevelDestinations.firstOrNull { it.navRoute.substringBefore('?') == path }
+    return topLevelDestinations.first { it.navRoute.substringBefore('?') == path }
 }
 
-/** The routes of the current back stack, Home first (graph entries left out). */
-fun NavController.backStackRoutes(): List<String> =
-    currentBackStack.value.filter { it.destination !is NavGraph }.mapNotNull { it.destination.route }
-
 /**
- * The item the bottom bar highlights for [routes]: the tab that owns the stack. Null hides the bar, as before, on
- * full-screen routes.
+ * The item the bottom bar highlights: the tab that owns the stack. Null hides the bar, as before, on full-screen
+ * routes ([currentRoute] is not a tab's screen).
  */
-fun shownTab(routes: List<String>): TopLevelDestination? =
-    if (topLevelFor(routes.lastOrNull()) == null) null else tabOwning(routes) ?: topLevelFor(routes.lastOrNull())
+fun shownTab(currentRoute: String?, holds: (String) -> Boolean): TopLevelDestination? =
+    if (topLevelFor(currentRoute) == null) null else tabOwning(holds)
+
+private fun NavController.holds(route: String): Boolean = runCatching { getBackStackEntry(route) }.isSuccess
+
+/** [shownTab] for this controller's current back stack. */
+fun NavController.shownTab(): TopLevelDestination? = shownTab(currentBackStackEntry?.destination?.route, ::holds)
 
 /**
  * The tabs whose back stack the navigation library holds saved: left with a tab tap and not yet restored. A tab with no
@@ -60,7 +64,7 @@ class SavedTabStacks(initial: Collection<String> = emptyList()) {
  * in [saved] which tab's stack the library now holds.
  */
 fun NavController.navigateToTopLevel(destination: TopLevelDestination, saved: SavedTabStacks) {
-    val leaving = tabOwning(backStackRoutes())
+    val leaving = tabOwning(::holds)
     navigate(destination.navRoute) {
         popUpTo(graph.findStartDestination().id) {
             saveState = true
@@ -69,7 +73,7 @@ fun NavController.navigateToTopLevel(destination: TopLevelDestination, saved: Sa
         restoreState = true
     }
     // Home is the start destination: it is never popped, so never saved. A reselected tab is saved and restored at once.
-    if (leaving != null && leaving != destination && leaving.navRoute != Routes.HOME) saved.left(leaving)
+    if (leaving != destination && leaving.navRoute != Routes.HOME) saved.left(leaving)
     saved.entered(destination)
 }
 

@@ -22,10 +22,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavGraph
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.rahmanilab.yamora.R
@@ -87,8 +87,9 @@ private fun YamoraAppContent() {
         }
     }
 
-    val backStack by navController.currentBackStack.collectAsStateWithLifecycle()
-    val currentTopLevel = shownTab(backStack.filter { it.destination !is NavGraph }.mapNotNull { it.destination.route })
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    // Read on every change of the shown entry; the highlighted item is the tab that owns the stack (NAV-01).
+    val currentTopLevel = backStackEntry?.let { navController.shownTab() }
 
     Scaffold(
         bottomBar = {

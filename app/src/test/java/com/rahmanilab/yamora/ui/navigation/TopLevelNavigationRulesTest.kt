@@ -7,6 +7,8 @@ import org.junit.Test
 /** NAV-01: which tab a back stack belongs to and which item the bar highlights. */
 class TopLevelNavigationRulesTest {
 
+    private fun shownTab(stack: List<String>) = shownTab(stack.last()) { it in stack }
+
     private fun tab(prefix: String) = topLevelDestinations.first { it.routePrefix == prefix }
 
     @Test
