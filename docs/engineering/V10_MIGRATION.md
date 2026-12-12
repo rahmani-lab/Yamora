@@ -263,3 +263,44 @@ The package (`B2.3_DEVICE_ACCEPTANCE.md` and a synthetic malformed backup) upgra
 * the malformed decks are repaired and become visible;
 * recovery backups and settings survive;
 * the logcat summary is as expected.
+
+### 11.1 Result: accepted on 2026-12-12
+
+The owner carried out the package's checklist on a physical phone and accepted the migration.
+
+| Item | Recorded value |
+|---|---|
+| Device | Samsung Galaxy A73 5G, model SM-A736B, Android 16 (API 36) |
+| Application | `com.rahmanilab.yamora.debug` (Yamora Debug) |
+| Baseline build (v9) | `a044aa1b76c05f489dc747772d893206672a1a40` |
+| Target build (v10) | `f09cfbf89f5e6857a1fbfca98ec77649d5c39a6f` (PR #58's head at the time) |
+| Upgrade method | in place, over the installed baseline: no uninstall, no "clear data" |
+| `firstInstallTime` | 2026-12-07 23:47:53, unchanged by the upgrade, so the data was not reset |
+| `lastUpdateTime` | 2026-12-12 10:25:22 |
+| Data | synthetic only: the package's malformed v9 backup (9 decks, 45 cards) |
+
+The migration's logcat line, verbatim:
+
+```
+12-12 10:25:52.066 26908 26938 I YamoraMigration: v9 → v10: 4 of 9 deck links repaired (MISSING_PARENT=1, CROSS_WORKSPACE_PARENT=1, SELF_PARENT=1, CYCLE=1); repaired deck ids [20, 21, 30, 41]; rows unchanged in 11 tables; 0 older foreign-key violation(s) outside decks; 23 ms
+```
+
+This matches the expected summary for the synthetic backup:
+* one repair of each kind, on decks 20, 21, 30 and 41;
+* row counts unchanged in all 11 tables;
+* no older violation outside `decks`.
+
+The owner reports that every checklist step passed and that the repairs were confirmed on screen.
+
+**Not performed:** an independent field-by-field comparison of the JSON backups exported before and after the
+upgrade. The evidence for preservation on the device is:
+* the migration's own row counts (above);
+* the checklist's on-screen checks.
+
+The field-level preservation evidence is the instrumented tests of §6, not the device run.
+
+Observations made during the device session that are not migration defects:
+* **NAV-01** (bottom navigation) exists unchanged on the baseline build. It is tracked and fixed separately (PR #60),
+  not in this PR.
+* A deck's **counts after it was left out of the global session** changed. Code analysis and a test (PR #60) show
+  that the exclusion writes no learning data and changes no count. See PR #60 for the investigation.
