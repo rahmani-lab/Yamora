@@ -26,7 +26,7 @@ import kotlin.random.Random
  * studying, the workspace and recovery screens, editing a card). Each screen is empty, so no app data or database is
  * involved. After every tab tap the test checks:
  * * the tab that owns the shown back stack is the tapped tab;
- * * the item the bar highlights (`topLevelFor` of the shown route, as in `YamoraApp`) is the tapped tab;
+ * * the item the bar highlights ([shownTab], as in `YamoraApp`) is the tapped tab;
  * * the back stack holds each tab once and stays bounded.
  */
 @RunWith(AndroidJUnit4::class)
@@ -37,6 +37,7 @@ class TopLevelNavigationTest {
 
     private lateinit var nav: NavHostController
     private var generation by mutableIntStateOf(0)
+    private var saved = SavedTabStacks()
 
     private fun start() {
         compose.setContent {
@@ -62,7 +63,7 @@ class TopLevelNavigationTest {
     }
 
     private fun restart() {
-        compose.runOnIdle { generation++ }
+        compose.runOnIdle { generation++; saved = SavedTabStacks() }
         compose.waitForIdle()
     }
 
@@ -107,17 +108,17 @@ class TopLevelNavigationTest {
     private fun perform(a: Action): String? {
         compose.runOnIdle {
             when (a) {
-                is Action.Tab -> nav.navigateToTopLevel(a.d)
+                is Action.Tab -> nav.navigateToTopLevel(a.d, saved)
                 is Action.Go -> nav.navigate(a.to)
                 Action.Back -> nav.popBackStack()
-                Action.Replace -> nav.forgetTabsAfterDatasetReplacement()
+                Action.Replace -> nav.forgetTabsAfterDatasetReplacement(saved)
             }
         }
         compose.waitForIdle()
         if (a !is Action.Tab) return null
         val s = stack()
         val owner = if (s.size == 1) tabName(s[0]) else tabName(s[1])
-        val selected = tabName(s.last())
+        val selected = shownTab(s)?.routePrefix ?: "none"
         val roots = s.filter { r -> topLevelDestinations.any { it.navRoute.substringBefore('?') == r.substringBefore('?') } }
         val problems = buildList {
             if (owner != a.d.routePrefix) add("shows the $owner tab")
@@ -156,6 +157,29 @@ class TopLevelNavigationTest {
         failures += run(listOf(tab("decks"), deck, tab("browse")))
         restart()
         failures += run(listOf(tab("decks"), deck, tab("settings"), tab("home")))
+        // The shortest failing walks found before the fix (CI, 2026-12-12), one per kind of failure.
+        val replaced = Action.Replace
+        val recovery = nested[5]
+        restart()
+        failures += run(listOf(replaced, tab("settings"), recovery, replaced, Action.Back, tab("stats"), Action.Back, tab("decks"), tab("home")))
+        restart()
+        failures += run(listOf(tab("browse"), tab("stats"), tab("stats"), replaced, tab("decks"), tab("home")))
+        restart()
+        failures += run(listOf(tab("decks"), replaced, deck, tab("home")))
+        restart()
+        failures += run(listOf(tab("decks"), deck, replaced, tab("decks")))
+        restart()
+        failures += run(listOf(tab("decks"), replaced, replaced, tab("home")))
+        restart()
+        failures += run(listOf(tab("browse"), tab("home"), tab("home"), tab("stats"), tab("browse"), replaced, tab("browse"), tab("browse"), replaced, tab("home")))
+        // A replacement forgets the saved Decks stack: Decks opens at its root again.
+        restart()
+        failures += run(listOf(tab("decks"), deck, tab("settings"), replaced, tab("decks")))
+        if (stack() != listOf(Routes.HOME, Routes.DECKS)) failures += "a replaced Decks stack was restored: ${stack()}"
+        // Without a replacement, each tab keeps its own stack.
+        restart()
+        failures += run(listOf(tab("decks"), deck, tab("settings"), tab("decks")))
+        if (stack() != listOf(Routes.HOME, Routes.DECKS, Routes.BROWSE)) failures += "the Decks stack was not kept: ${stack()}"
         failures.forEach { Log.i("YamoraNav", it) }
         assertEquals("navigation failures: " + failures.joinToString(" || "), emptyList<String>(), failures)
     }
@@ -166,10 +190,10 @@ class TopLevelNavigationTest {
         start()
         val random = Random(20261212)
         val byKind = LinkedHashMap<String, Pair<Int, String>>()
-        repeat(150) {
+        repeat(250) {
             restart()
             val history = ArrayList<String>()
-            repeat(12) {
+            repeat(16) {
                 val options = available()
                 val a = options[random.nextInt(options.size)]
                 perform(a)?.let { problem ->

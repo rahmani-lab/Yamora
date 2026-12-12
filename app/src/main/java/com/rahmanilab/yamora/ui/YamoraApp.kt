@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,10 +22,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.rahmanilab.yamora.R
@@ -38,10 +39,11 @@ import com.rahmanilab.yamora.ui.editcard.EditCardScreen
 import com.rahmanilab.yamora.ui.help.HelpScreen
 import com.rahmanilab.yamora.ui.home.HomeScreen
 import com.rahmanilab.yamora.ui.navigation.Routes
+import com.rahmanilab.yamora.ui.navigation.SavedTabStacks
+import com.rahmanilab.yamora.ui.navigation.shownTab
 import com.rahmanilab.yamora.ui.navigation.forgetTabsAfterDatasetReplacement
 import com.rahmanilab.yamora.ui.navigation.navigateToTopLevel
 import com.rahmanilab.yamora.ui.navigation.topLevelDestinations
-import com.rahmanilab.yamora.ui.navigation.topLevelFor
 import com.rahmanilab.yamora.ui.practice.SmartPracticeScreen
 import com.rahmanilab.yamora.ui.practice.WritingPracticeScreen
 import com.rahmanilab.yamora.ui.reading.ChapterEditorScreen
@@ -66,6 +68,7 @@ fun YamoraApp() {
 @Composable
 private fun YamoraAppContent() {
     val navController = rememberNavController()
+    val savedTabs = rememberSaveable(saver = SavedTabStacks.Saver) { SavedTabStacks() }
 
     // After a full restore (or undo) the screens kept in the other tabs were loaded from the replaced data: forget them,
     // so they load afresh when visited (and their writes are no longer refused as stale; see DatasetGeneration).
@@ -74,7 +77,7 @@ private fun YamoraAppContent() {
     LaunchedEffect(generation) {
         if (generation != shownGeneration) {
             shownGeneration = generation
-            navController.forgetTabsAfterDatasetReplacement()
+            navController.forgetTabsAfterDatasetReplacement(savedTabs)
         }
     }
     val context = LocalContext.current
@@ -84,9 +87,8 @@ private fun YamoraAppContent() {
         }
     }
 
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route
-    val currentTopLevel = topLevelFor(currentRoute)
+    val backStack by navController.currentBackStack.collectAsStateWithLifecycle()
+    val currentTopLevel = shownTab(backStack.filter { it.destination !is NavGraph }.mapNotNull { it.destination.route })
 
     Scaffold(
         bottomBar = {
@@ -95,7 +97,7 @@ private fun YamoraAppContent() {
                     topLevelDestinations.forEach { destination ->
                         NavigationBarItem(
                             selected = currentTopLevel.routePrefix == destination.routePrefix,
-                            onClick = { navController.navigateToTopLevel(destination) },
+                            onClick = { navController.navigateToTopLevel(destination, savedTabs) },
                             icon = {
                                 Icon(destination.icon, contentDescription = stringResource(destination.labelRes))
                             },
