@@ -1,0 +1,14 @@
+version: 1b (only commit)
+commit: 43fc869656893de4c5ea427cec83eec5019cc2e1
+commit date: 2026-07-23T07:44:40Z
+commit subject: Make the meaning field language-neutral
+schema file: app/schemas/com.rahmanilab.lexico.data.local.LexicoDatabase/1.json
+schema sha256: 6509f4aac388c6a9ed1fffa07eff5d4521a025e9dfe924b80559ff3d7e4bd597
+gradle wrapper: https\://services.gradle.org/distributions/gradle-8.9-bin.zip
+gradle-wrapper.jar sha256: 7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172
+toolchain (gradle/libs.versions.toml): agp="8.6.1" kotlin="2.0.21" ksp="2.0.21-1.0.28" room="2.6.1" ksp={id="com.google.devtools.ksp",version.ref="ksp"} 
+compileSdk: compileSdk = 34
+jdk: openjdk version "17.0.21.1" 2026-11-17
+build: :app:kspDebugKotlin (unmodified commit, full task graph)
+runner image: ubuntu26 20261129.15.1
+workflow run: https://github.com/rahmani-lab/Yamora/actions/runs/48947632585 (attempt 1)

@@ -203,10 +203,10 @@ class ProcessKillTest {
         }
     }
 
-    /** The database before the restore: the v9 fixture, workspace 1 active, deck 2 excluded from review. */
+    /** The database before the restore: the v9 fixture as migrated to v10, workspace 1 active, deck 2 excluded from review. */
     private fun prepare(case: Case): DatabaseSnapshot {
         val before = openDatabase(case).use { db ->
-            V9Fixture.write(db.openHelper.writableDatabase)
+            V9Fixture.writeMigrated(db.openHelper.writableDatabase)
             DatabaseSnapshot.take(db.openHelper.readableDatabase)
         }
         Prefs(ctx, case.preferences).use { prefs ->

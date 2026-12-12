@@ -430,6 +430,12 @@ safety checks.
 B2.3's restore and import validation must enforce the same invariants as create and move: the parent exists, is in the
 same workspace, and forms no loop. Those invariants are also what makes R1's any-depth creation safe to expose.
 
+**Implemented in B2.3 (PR #58, under review; `V10_MIGRATION.md`):** the `NO ACTION` key, the migration's repair, the
+restore's repair with parents-first insertion, and the test that a violating deletion rolls back
+(`ParentForeignKeyTest`). One repository change: a subtree deletion whose root is the cut point of a loop (malformed
+data only) clears that stored link first, so every delete satisfies the key. The B2.2c refusals ("older data") stay as
+safety checks: after the migration they no longer occur on repaired data, but the key cannot see loops or workspaces.
+
 ### 7.4 Sequence (approved by the owner on 2026-12-09)
 
 | Step | Content | Notes |

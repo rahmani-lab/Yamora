@@ -138,6 +138,9 @@ returns another workspace's decks. If such a link would close a loop, the move i
 conservative: it never makes the stored data worse.
 
 **Kept separate, as instructed.** Repair (rewriting stored links) and constraints (the foreign key) belong to B2.3.
+B2.3 implements the repair as `HierarchyRepair` (same package, pure Kotlin): it writes this view back, so the stored
+links after the v9 → v10 migration, or after a restore, are exactly what the engine already showed
+(`V10_MIGRATION.md`).
 The soft depth warning is `DepthAdvisory`. The engine works at any depth and never refuses or truncates a deep
 hierarchy.
 

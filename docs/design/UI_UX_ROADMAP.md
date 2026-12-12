@@ -62,9 +62,9 @@ P0 = foundation or release-critical issue; P1 = important improvement scheduled 
 | Wave | Screens / flows | Key acceptance checks |
 |---|---|---|
 | A — Daily learning | **Home (Phase B1: complete, device-approved, see `HOME_SCREEN_PROPOSAL.md` §12.4)**; Review/flashcards; rating controls | Clear next action; reveal and ratings work; scheduling and history behavior unchanged; fast, accessible input. |
-| B — Vocabulary management | **Decks (Phase B2: hierarchical deck system — approved 2026-12-07, Option C, phases B2.0–B2.7, see `HIERARCHICAL_DECKS_CONSULTATION.md` §11; B2.0 to B2.0.3 done (data-safety work complete); B2.1 tree domain engine done; B2.2 repository operations done and device-accepted; B2.3 migration in progress)**; Browse; Add/Edit Card; lookup and card viewer | Capture, search, hierarchy, editing, pronunciation and destructive confirmations remain usable. |
+| B — Vocabulary management | **Decks (Phase B2: hierarchical deck system — approved 2026-12-07, Option C, phases B2.0–B2.7, see `HIERARCHICAL_DECKS_CONSULTATION.md` §11; B2.0 to B2.0.3 done (data-safety work complete); B2.1 tree domain engine done; B2.2 repository operations done and device-accepted; B2.3 migration implemented, under review)**; Browse; Add/Edit Card; lookup and card viewer | Capture, search, hierarchy, editing, pronunciation and destructive confirmations remain usable. |
 | C — Applied learning | Smart Practice; Writing Practice; Reader; reading library/books | Clear tasks and feedback; correct/incorrect states; comfortable long reading; offline/AI failure recovery; no lost edits. |
-| D — Progress and trust | Statistics; Settings (with the mandatory **Settings search** and **offline translation management**, §8.4); workspace; backup/export/import (with the **restore-completion summary**, §8.4); Help | Clear metric definitions; settings persist; selective backup/restore verified; full localization and clear confirmations. |
+| D — Progress and trust | Statistics; Settings (with the mandatory **Settings search** and **offline translation management**, §8.4); workspace; backup/export/import (with the **restore-completion summary**, §8.4, and the **migration repair summary**, §8.5); Help | Clear metric definitions; settings persist; selective backup/restore verified; full localization and clear confirmations. |
 
 This is not a complete route inventory; reconcile with the actual application before finalizing scope. For each screen specification, record purpose, primary/secondary actions, current feature parity, navigation, component use, states, accessibility, theme examples and acceptance tests. Changes to feature behavior or navigation require explicit product review.
 
@@ -84,8 +84,8 @@ UI; no temporary two-level UI. Phases, each a separate reviewed PR with a verifi
 | B2.0.3 | Legacy `persianMeaning` import compatibility (full backup, JSON and CSV card exports) | **done** (PR #44; `docs/engineering/LEGACY_BACKUP_COMPATIBILITY.md`) |
 | B2.1 | Iterative, cycle-safe tree domain engine | **done** (PR #45; `docs/engineering/TREE_DOMAIN_ENGINE.md`; pure Kotlin, wired in by B2.2) |
 | B2.2 | Subtree-aware repository operations (study, delete, move, validation; recursive CTEs) | **done** — physical-device acceptance **passed** on a Samsung Galaxy A73 5G against `a044aa1` (owner, 2026-12-11). The two-level Decks UI is accepted as a temporary limitation; R1–R5 remain mandatory for B2.4/B2.5. Subphases: B2.2a (PR #46: one hierarchy semantics in SQL and the engine, helper replacement) **done**; B2.2b (PR #47: subtree study scope and counts) **done**; HD-16 duplicate-deck-id fix (PR #48: full-backup readers refuse repeated deck ids) **done**; B2.2c (PR #50: previewed, revalidated, atomic deck deletions and moves; truthful Decks dialogs) **done**; full-backup identity validation (PR #51, HD-17: every table's repeated identities refused before any write; `docs/engineering/BACKUP_IDENTITY_VALIDATION.md`) **done**; restore/merge cancellation reporting fix (PR #52: a committed operation is never reported as cancelled; `docs/engineering/RESTORE_SAFETY.md` §7) **done** (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md`) |
-| B2.3 prep | Historical schema reconstruction (v1a, v1b, v2–v8, with provenance), historical backup-format fixtures, `persianMeaning` adapter; FK/transaction rebuild experiments | planned (`docs/engineering/HISTORICAL_DATABASE_VERSIONS.md`) |
-| B2.3 | v9 → v10 repair + self-FK migration (`NO ACTION`; never `CASCADE` or `SET NULL`, confirmed by R3); minimum import/restore validation | **in progress** — authorised by the owner on 2026-12-11 after B2.2's device acceptance |
+| B2.3 prep | Historical schema reconstruction (v1a, v1b, v2–v8, with provenance), historical backup-format fixtures, `persianMeaning` adapter; FK/transaction rebuild experiments | `persianMeaning` adapter and v1a fixtures **done** (B2.0.3); FK/transaction experiments **done** in B2.3 (`MigrationSafetyExperimentsTest`); build-based export of v1a, v1b and v2–v8 **done** (v5 and v6 are disclosed patched builds; `app/src/test/resources/legacy/historical-schemas/PROVENANCE.md`) (`docs/engineering/V10_MIGRATION.md` §7, `HISTORICAL_DATABASE_VERSIONS.md`) |
+| B2.3 | v9 → v10 repair + self-FK migration (`NO ACTION`; never `CASCADE` or `SET NULL`, confirmed by R3); minimum import/restore validation | **implemented, under review** — authorised by the owner on 2026-12-11 after B2.2's device acceptance; PR #58 (`docs/engineering/V10_MIGRATION.md`), not merged until reviewed and approved; physical-device migration acceptance pending |
 | B2.4 | Recursive Modern Premium Decks UI (Calm List): every level visible; unified **Deck / Sub-deck** terminology (R4); workspace overview (decks, cards, progress) and deck search across every level with full paths (R5, `HIERARCHICAL_DECKS_CONSULTATION.md` §11.6) | planned |
 | B2.5 | Management actions, deep navigation, breadcrumbs, path pickers, deck search. **B2.5a** (repository, no schema change): an explicit destination for preserved descendants, previewed and stale-protected moves, a valid-destination listing, a sibling-name check. **B2.5b** (UI): Add sub-deck at every level in both workspace modes (R1), Move to… (top level included) with picker and preview (R2), a delete dialog requiring an explicit destination choice among four, with no silent or destructive preselection, plus a separate direct-card decision (R3) | planned; sequence approved 2026-12-09 (`docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md` §7.4). B2.5a may be developed alongside B2.4 after B2.3 is approved; no new schema columns for R1–R4 |
 | B2.6 | Hierarchy-aware import/export, previews, resource safeguards | planned |
@@ -310,6 +310,83 @@ migration plan, the learning algorithms, the branding or the licence.
      size.
    * Support every state: a download that fails shows the failure and offers **Retry**; a downloaded model can be
      removed; an interrupted download is not shown as downloaded.
+
+### 8.5 Mandatory future UX requirement from the B2.3 review (owner, 2026-12-12)
+
+**Migration repair summary.** When the v9 → v10 migration (`docs/engineering/V10_MIGRATION.md`), or a later one,
+repairs invalid deck relationships, the user is told once, after the update, in the app's language. The summary
+states:
+* **what was repaired**: for example "a deck pointed to a deck that no longer exists", "a deck was its own parent",
+  "decks pointed at each other in a loop", "a deck was linked to a deck in another workspace";
+* **whether any deck changed position**, and which ones. Repaired decks move to the top level of their own workspace;
+  decks the old screen could not show become visible;
+* that **learning data was preserved** (cards, schedules, review history, tags, links), stated only when it was
+  verified, as the migration verifies it before committing;
+* **the number of repaired relationships**.
+
+Rules:
+* It is shown only when something was repaired.
+* It never shows names or contents in logs. On screen it may name the user's own decks.
+* It is dismissible, and it stays available later (for example under Settings → Data) until dismissed.
+* It follows the localization rules of item 2 (string resources, plurals, RTL).
+* It is accessible.
+
+Not implemented in B2.3. Today the migration logs a non-sensitive summary (counts and deck ids) and stores nothing,
+and a restore's result message states the count. The UI belongs to the Backup & Restore / Settings redesign (wave D),
+together with the restore-completion summary (item 2 of §8.4). The migration would then also need to record its
+summary persistently, for example in a small file written after the migration committed; that is part of the same
+future work.
+
+### 8.6 Defects and observations from the B2.3 device session (owner, 2026-12-12)
+
+**NAV-01: bottom navigation cannot return to a tab. High priority; fixed in PR #60, awaiting review.**
+
+* **Reported:** Home → Settings, after which Home did not respond; Decks → Home, after which Decks did not respond.
+  System Back still worked.
+* **Introduction point:** it predates B2.3. No file under `ui/` differs between `a044aa1`, PR #58's `f09cfbf` and main
+  `a70d545`. The Home part arrived with B2.0.2 (`fb315b0`, 2026-12-07), which made a full restore or its undo call
+  `clearBackStack` for Decks, Browse and Stats. The highlight part dates from the first commit.
+* **Causes (reproduced on CI, API 26 and 36):**
+  1. `clearBackStack` was called for every one of those tabs, saved or not. For a tab with no saved stack (never
+     visited, on screen, or left with Back), the call corrupts Navigation 2.8.3's saved-state bookkeeping. A later Home
+     tap then restores an older tab instead of showing Home, while Back still returns to Home. Without a restore or
+     undo the bar works, which is why the first reproduction tests passed.
+  2. The highlighted item followed the shown route's prefix. A deck opened from Decks (`browse?deckId=N`) therefore
+     highlighted **Browse**, and tapping Decks after Home brought back that screen, still under the Browse highlight.
+* **Fix:** the app records which tab stacks are saved, kept across process death, and clears only those. The
+  dataset-generation invalidation is unchanged for every saved stack. The highlight follows the tab that owns the back
+  stack. Per-tab state is still kept: a deck opened from Decks is still there on return, unless a restore replaced the
+  data.
+* **Tests:**
+  * `TopLevelNavigationTest`: the real Navigation library, the app's routes, empty screens, no app data. It covers the
+    reported and shortest failing sequences, plus 250 seeded random walks over tabs, nested screens, Back and dataset
+    replacements, checking the owning tab and the highlight after every tap.
+  * `TopLevelNavigationRulesTest` (JVM).
+  * `BottomNavigationTest`, on the real app: all 20 directed transitions, repetition, reselection, Back, a nested
+    Settings screen, a dataset replacement and recreation. Like `MainActivitySmokeTest`, it runs on an emulator.
+
+**Deck counts after leaving a deck out of the global session (observation; no defect found).** The owner saw a deck
+go from 5 / 2 due / 2 new / 3 of 5 learned to 5 / 0 due / 0 new / 5 of 5 learned after excluding it under *Study
+decks*.
+* The exclusion writes only the settings preference. No card, schedule or review log changes.
+* The Decks counts do not consider exclusion at all. `StudyExclusionInvarianceTest` pins both.
+* The second set of counts reflects the cards' stored schedules at that moment: all reviewed, none due.
+* The owner confirmed on 2026-12-12 that the deck had been studied in between. This is consistent with normal review
+  activity, and the immediate data-integrity concern is resolved.
+* The exact causal link was not independently proven by comparing schedules and review logs.
+* No further work is needed unless new evidence of unintended learning-state changes appears. The invariance test
+  stays.
+* **B2.4 requirement (deck overview):** keep five things visually and semantically distinct:
+  * actual learning progress;
+  * current study eligibility;
+  * due counts;
+  * new counts;
+  * excluded status.
+
+  Excluding a deck must never imply that its unlearned cards have been learned.
+
+The hierarchy requirements R1–R5 (`HIERARCHICAL_DECKS_CONSULTATION.md` §11.6) remain mandatory for B2.4 and B2.5. The
+hierarchy is not complete until they are accepted on a device.
 
 ## 9. Risks and open decisions
 

@@ -79,6 +79,27 @@ jobs:
             exit 1
           fi
 
+      # Room keeps an existing schema file whose schema is unchanged without rewriting it, so the check above cannot
+      # catch a hand-edited field such as the identity hash (B2.3). Here the current version's file is removed and
+      # generated from nothing by a fresh KSP run; it must be byte-for-byte the committed file. Every other schema file
+      # (the historical 9.json) must stay untouched.
+      - name: Room schema regenerated from nothing equals the committed file
+        run: |
+          set -euo pipefail
+          dir=app/schemas/com.rahmanilab.yamora.data.local.YamoraDatabase
+          version=$(ls "$dir" | sed -n 's/^\([0-9][0-9]*\)\.json$/\1/p' | sort -n | tail -1)
+          committed="$RUNNER_TEMP/committed-$version.json"
+          cp "$dir/$version.json" "$committed"
+          rm "$dir/$version.json"
+          ./gradlew :app:kspDebugKotlin --rerun-tasks --no-build-cache --stacktrace
+          test -f "$dir/$version.json" || { echo "::error::Room did not generate $version.json"; exit 1; }
+          sha256sum "$committed" "$dir/$version.json"
+          if ! diff -u "$committed" "$dir/$version.json"; then
+            echo "::error::the committed $version.json differs from the schema Room generates from nothing"
+            exit 1
+          fi
+          git diff --exit-code --stat -- app/schemas
+
       - name: Upload lint and test reports
         if: failure()
         uses: actions/upload-artifact@v7
