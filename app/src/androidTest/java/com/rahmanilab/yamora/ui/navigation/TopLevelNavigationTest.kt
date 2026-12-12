@@ -157,7 +157,7 @@ class TopLevelNavigationTest {
         restart()
         failures += run(listOf(tab("decks"), deck, tab("settings"), tab("home")))
         failures.forEach { Log.i("YamoraNav", it) }
-        assertEquals("navigation failures:\n" + failures.joinToString("\n"), emptyList<String>(), failures)
+        assertEquals("navigation failures: " + failures.joinToString(" || "), emptyList<String>(), failures)
     }
 
     /** Seeded random walks over everything the user can do; reports each distinct kind of failure with its shortest walk. */
@@ -181,8 +181,8 @@ class TopLevelNavigationTest {
                 history += a.label
             }
         }
-        val report = byKind.map { (k, v) -> "${v.first}× $k\n    e.g. ${v.second}" }
+        val report = byKind.map { (k, v) -> "${v.first}× $k; shortest: ${v.second}" }
         report.forEach { Log.i("YamoraNav", it) }
-        assertEquals("navigation failures by kind:\n" + report.joinToString("\n"), emptyList<String>(), report)
+        assertEquals("navigation failures by kind: " + report.joinToString(" || "), emptyList<String>(), report)
     }
 }
