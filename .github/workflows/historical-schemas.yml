@@ -4,7 +4,9 @@ name: Historical Room schema export
 # database version from its original commit, with that commit's own toolchain (its Gradle wrapper, AGP, Kotlin, KSP and
 # Room versions, its compileSdk), and keep each exported file with its provenance.
 #
-# * Isolated: it never runs on pushes or on other pull requests, only when this file changes or by manual dispatch.
+# * Manual only: it runs solely by manual dispatch (workflow_dispatch). It never runs on pushes or pull requests, is not
+#   a required check, and is independent of the ordinary CI. How to run it and verify its output:
+#   docs/engineering/HISTORICAL_SCHEMA_EXPORT.md.
 # * Read-only: contents: read; the checkout keeps no credentials; no secrets; no caching of any kind.
 # * Nothing historical is modified: each job checks out one commit of this repository's history, detached, and only
 #   runs `kspDebugKotlin` there (KSP runs Room, which writes the schema it was configured to export).
@@ -21,9 +23,6 @@ name: Historical Room schema export
 # change, and recorded in the provenance as a PATCHED build. The entity and database sources are untouched. v4 and v7
 # each also have a commit that builds unmodified, so the patched exports cross-check against them.
 on:
-  pull_request:
-    branches: [main]
-    paths: ['.github/workflows/historical-schemas.yml']
   workflow_dispatch:
 
 permissions:
