@@ -9,6 +9,7 @@ import com.rahmanilab.yamora.data.backup.SelectiveBundle
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.domain.hierarchy.DeckForest
 import com.rahmanilab.yamora.domain.hierarchy.HierarchyIssue
+import com.rahmanilab.yamora.testsupport.withForeignKeysSuspended
 import com.rahmanilab.yamora.ui.settings.DeckLite
 import com.rahmanilab.yamora.ui.settings.buildStudyDecksTree
 import kotlinx.coroutines.flow.first
@@ -40,9 +41,11 @@ class SubtreeQueryConsistencyTest {
         return ids.toSet()
     }
 
+    /** Replaces every deck with [rows], malformed links included (written past the v10 parent key, test only). */
     private fun HierarchyTestEnv.load(rows: List<DeckEntity>) {
-        db.openHelper.writableDatabase.execSQL("DELETE FROM decks")
-        runBlocking { db.deckDao().insertAll(rows) }
+        val raw = db.openHelper.writableDatabase
+        raw.execSQL("DELETE FROM decks")
+        raw.withForeignKeysSuspended { runBlocking { db.deckDao().insertAll(rows) } }
     }
 
     /** For every deck, and for unknown ids: SQL subtree == engine subtree. */

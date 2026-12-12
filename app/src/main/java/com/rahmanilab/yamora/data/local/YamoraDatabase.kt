@@ -42,7 +42,7 @@ import com.rahmanilab.yamora.data.local.entity.TagEntity
         ReadingChapterEntity::class,
         DictionaryCacheEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -232,13 +232,21 @@ abstract class YamoraDatabase : RoomDatabase() {
             }
         }
 
-        fun build(context: Context): YamoraDatabase =
-            Room.databaseBuilder(
-                context.applicationContext,
-                YamoraDatabase::class.java,
-                DATABASE_NAME
-            )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
-                .build()
+        // v9 → v10 (B2.3): repair the stored deck hierarchy and add the `decks.parentId` foreign key — see Migration9To10.
+
+        /** v1 → v9, unchanged since they shipped. */
+        internal val HISTORICAL_MIGRATIONS: List<Migration> =
+            listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+
+        fun build(context: Context): YamoraDatabase = builder(context, DATABASE_NAME).build()
+
+        /**
+         * The app's database configuration for the file [name]: every migration, **no** destructive fallback (a migration
+         * that cannot complete fails and leaves the database as it was). Tests pass their own file name and may observe
+         * or wrap the v9 → v10 step through [migration9To10]; the app always uses [build] (a plain [Migration9To10]).
+         */
+        internal fun builder(context: Context, name: String, migration9To10: Migration = Migration9To10()): RoomDatabase.Builder<YamoraDatabase> =
+            Room.databaseBuilder(context.applicationContext, YamoraDatabase::class.java, name)
+                .addMigrations(*HISTORICAL_MIGRATIONS.toTypedArray(), migration9To10)
     }
 }

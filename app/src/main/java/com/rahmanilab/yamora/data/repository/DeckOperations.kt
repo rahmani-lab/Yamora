@@ -114,7 +114,9 @@ class DeckOperations(private val db: YamoraDatabase) {
      * Carries out exactly [preview], atomically, or nothing. Inside the write transaction: the dataset check, then the
      * same plan recomputed from fresh rows must equal [preview] (decks, cards, links, destination — not just counts);
      * otherwise [DeletionOutcome.Stale] and nothing is written. Afterwards no more decks may point at a missing parent
-     * than before (checked before the commit; a violation rolls back).
+     * than before (checked before the commit; a violation rolls back). Since schema v10 the parent key (`NO ACTION`)
+     * also refuses, statement by statement, any delete that would leave a deck pointing at a deleted one; that failure
+     * rolls the whole deletion back too.
      */
     suspend fun delete(preview: DeckDeletionPreview): DeletionOutcome = writeTransaction { beforeChanges ->
         val fresh = planNow(preview.deckId, preview.kind, preview.directCards, DatasetGeneration.inTransaction())
@@ -124,6 +126,14 @@ class DeckOperations(private val db: YamoraDatabase) {
         beforeChanges() // the last point at which cancellation is honoured: nothing has been changed yet
         when (preview.kind) {
             DeletionKind.SUBTREE -> {
+                // A loop cut at this deck (malformed older data only): its stored parent lies below it and is deleted
+                // first. That one link is cleared first, so every delete satisfies the parent key (B2.3). No other deck
+                // of the subtree can point at a deck deleted before it: their stored parents are their parents in the view.
+                val root = preview.deletedDecks.first()
+                val storedParent = root.storedParentId
+                if (storedParent != null && storedParent != root.id && preview.deletedDecks.any { it.id == storedParent }) {
+                    check(deckDao.setParent(root.id, null) == 1) { "deck ${root.id} vanished inside the transaction" }
+                }
                 // Children before parents, each row once; cards, schedules, history and links cascade.
                 for (deck in preview.deletedDecks.asReversed()) {
                     check(deckDao.deleteById(deck.id) == 1) { "deck ${deck.id} vanished inside the transaction" }

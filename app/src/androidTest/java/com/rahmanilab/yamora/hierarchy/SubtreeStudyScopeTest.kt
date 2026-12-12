@@ -10,6 +10,7 @@ import com.rahmanilab.yamora.data.repository.directCounts
 import com.rahmanilab.yamora.data.repository.subtreeCounts
 import com.rahmanilab.yamora.domain.hierarchy.DeckScope
 import com.rahmanilab.yamora.testsupport.IsolatedSettings
+import com.rahmanilab.yamora.testsupport.withForeignKeysSuspended
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -145,7 +146,7 @@ class SubtreeStudyScopeTest {
             val rnd = Random(seed)
             val n = 1 + rnd.nextInt(25)
             val ids = (1L..(3L * n)).shuffled(rnd).take(n)
-            runBlocking {
+            raw.withForeignKeysSuspended { runBlocking { // malformed links are written past the v10 parent key (test only)
                 dao.insertAll(ids.map { id ->
                     val parent = when (rnd.nextInt(100)) {
                         in 0 until 25 -> null
@@ -165,7 +166,7 @@ class SubtreeStudyScopeTest {
                         else -> e.db.cardScheduleDao().upsert(CardScheduleEntity(cardId = card, state = "REVIEW", dueAt = e.now + 86_400_000L, repetitions = 2, intervalDays = 3))
                     }
                 }
-            }
+            } }
             e.assertCountsMatchSessions("seed $seed")
         }
     }

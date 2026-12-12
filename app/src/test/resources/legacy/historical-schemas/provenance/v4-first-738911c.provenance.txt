@@ -1,0 +1,14 @@
+version: 4 (first commit)
+commit: 738911c4d67854bdd022a841b2e1f8b9e6c662c0
+commit date: 2026-08-07T19:44:21+02:00
+commit subject: Add free-form cards and concept clusters (linked cards)
+schema file: app/schemas/com.rahmanilab.lingodo.data.local.LingoDoDatabase/4.json
+schema sha256: 1f3aa90157ea23d95ba544ca2624c28a99296798d18ebd4fe8ee312b4a63d7b9
+gradle wrapper: https\://services.gradle.org/distributions/gradle-8.9-bin.zip
+gradle-wrapper.jar sha256: 7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172
+toolchain (gradle/libs.versions.toml): agp="8.6.1" kotlin="2.0.21" ksp="2.0.21-1.0.28" room="2.6.1" ksp={id="com.google.devtools.ksp",version.ref="ksp"} 
+compileSdk: compileSdk = 34
+jdk: openjdk version "17.0.21.1" 2026-11-17
+build: :app:kspDebugKotlin (unmodified commit, full task graph)
+runner image: ubuntu26 20261129.15.1
+workflow run: https://github.com/rahmani-lab/Yamora/actions/runs/48947632585 (attempt 2)

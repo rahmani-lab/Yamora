@@ -125,4 +125,54 @@ class BackupValidationTest {
         val damaged = """{"version":3,"decks":[{"id":"x"}],"cards":[],"schedules":[],"tags":[],"cardTags":[],"reviewLogs":[]}"""
         assertTrue(reason(damaged).contains("damaged"))
     }
+
+    /**
+     * B2.3: a generated id of 0 means "not set" and identifies no record, so a reference to 0 never resolves — in a restore
+     * it is a reference to a record that is not in the backup (refused before anything is written), and a merge refuses
+     * any reference to 0. Records without an id that nothing refers to stay accepted.
+     */
+    @Test
+    fun aReferenceToIdZeroNeverResolves() {
+        val withZeros = valid.copy(
+            decks = valid.decks + DeckEntity(id = 0, name = "no id", createdAt = 1),
+            cards = valid.cards + card(0, 1) + card(0, 2),
+            tags = valid.tags + TagEntity(id = 0, name = "no id")
+        )
+        assertEquals("records with id 0 and no references to them are fine", emptyList<String>(), withZeros.restoreProblems())
+        assertEquals(emptyList<String>(), withZeros.zeroIdReferenceProblems())
+
+        val toZero = withZeros.copy(
+            cards = withZeros.cards + card(20, 0),
+            schedules = valid.schedules + CardScheduleEntity(cardId = 0, dueAt = 1),
+            reviewLogs = valid.reviewLogs + ReviewLogEntity(cardId = 0, rating = 3, reviewedAt = 1, previousIntervalDays = 0, nextIntervalDays = 1),
+            cardTags = valid.cardTags + CardTagCrossRef(cardId = 10, tagId = 0) + CardTagCrossRef(cardId = 0, tagId = 5),
+            cardLinks = valid.cardLinks + CardLinkCrossRef(cardId = 0, linkedCardId = 10),
+            readingBooks = valid.readingBooks + ReadingBookEntity(id = 0, title = "no id", createdAt = 1, updatedAt = 1),
+            readingChapters = valid.readingChapters + ReadingChapterEntity(bookId = 0, title = "c", orderIndex = 1, content = "x", createdAt = 1, updatedAt = 1)
+        )
+        assertEquals(
+            listOf(
+                "1 card(s) refer to a deck that is not in the backup",
+                "1 schedule(s) refer to a card that is not in the backup",
+                "1 review log(s) refer to a card that is not in the backup",
+                "2 tag link(s) refer to a card or tag that is not in the backup",
+                "1 card link(s) refer to a card that is not in the backup",
+                "1 reading chapter(s) refer to a book that is not in the backup"
+            ),
+            toZero.restoreProblems()
+        )
+        assertEquals(
+            listOf(
+                "1 card(s) refer to deck id 0",
+                "1 schedule(s) refer to card id 0",
+                "1 review log(s) refer to card id 0",
+                "2 tag link(s) refer to card or tag id 0",
+                "1 card link(s) refer to card id 0",
+                "1 reading chapter(s) refer to book id 0"
+            ),
+            toZero.zeroIdReferenceProblems()
+        )
+        // A deck's parent 0 is a missing parent: repaired by the restore, not refused.
+        assertEquals(emptyList<String>(), withZeros.copy(decks = withZeros.decks + DeckEntity(id = 3, name = "C", createdAt = 1, parentId = 0)).restoreProblems())
+    }
 }

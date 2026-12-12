@@ -71,6 +71,12 @@ being deleted anyway, and no order can violate a constraint. **For B2.3:** a `NO
 statement end), but a `RESTRICT` key, or a `NO ACTION` key from another table to `decks`, needs child-first ordering
 or `PRAGMA defer_foreign_keys = ON` inside the transaction. The v10 migration PR must re-verify this restore path.
 
+**Re-verified in B2.3 (v10).** The parent key is `NO ACTION` and no other table's key to `decks` is `NO ACTION`/`RESTRICT`
+(cards cascade), so the clear step is unchanged: `DELETE FROM decks` removes every row in one statement and satisfies
+the key. The insert step now inserts the backup's decks **parents first**, with malformed links repaired as the
+v9 → v10 migration repairs them, because the key is checked after every insert (`V10_MIGRATION.md` §5;
+`RestoreHierarchyRepairTest`, and every restore test of this file now runs on v10).
+
 ## 5. State outside the database
 
 | State | Touched by restore? | In the transaction? | Note |
