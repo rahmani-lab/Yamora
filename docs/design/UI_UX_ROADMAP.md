@@ -370,11 +370,20 @@ go from 5 / 2 due / 2 new / 3 of 5 learned to 5 / 0 due / 0 new / 5 of 5 learned
 decks*.
 * The exclusion writes only the settings preference. No card, schedule or review log changes.
 * The Decks counts do not consider exclusion at all. `StudyExclusionInvarianceTest` pins both.
-* The second set of counts therefore reflects the cards' stored schedules at that moment: all reviewed, none due.
-  Most likely they had been studied in between. The owner has not yet confirmed this. It was not caused by the
-  exclusion.
-* For B2.4 (deck overview), keep these four things distinct on screen: progress, eligibility for the global session,
-  due and new counts, and excluded status. An excluded deck should say that it is excluded, not look finished.
+* The second set of counts reflects the cards' stored schedules at that moment: all reviewed, none due.
+* The owner confirmed on 2026-12-12 that the deck had been studied in between. This is consistent with normal review
+  activity, and the immediate data-integrity concern is resolved.
+* The exact causal link was not independently proven by comparing schedules and review logs.
+* No further work is needed unless new evidence of unintended learning-state changes appears. The invariance test
+  stays.
+* **B2.4 requirement (deck overview):** keep five things visually and semantically distinct:
+  * actual learning progress;
+  * current study eligibility;
+  * due counts;
+  * new counts;
+  * excluded status.
+
+  Excluding a deck must never imply that its unlearned cards have been learned.
 
 The hierarchy requirements R1–R5 (`HIERARCHICAL_DECKS_CONSULTATION.md` §11.6) remain mandatory for B2.4 and B2.5. The
 hierarchy is not complete until they are accepted on a device.
