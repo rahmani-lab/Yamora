@@ -35,9 +35,15 @@ class DeckExpansionWriter(
         }
     }
 
-    /** Writes what is pending now (also on screen exit). Returns whether a write was stored (false: dropped or nothing). */
-    suspend fun flush(): Boolean {
-        val p = lock.withLock { pending.also { pending = null } } ?: return false
-        return settings.saveDeckExpansion(p.workspaceId, p.epoch, p.ids)
+    /**
+     * Writes what is pending now (also on screen exit). Returns whether a write was stored (false: dropped or nothing).
+     * The write happens under the lock, so a flush returns only once every earlier write of this writer has been stored:
+     * a flush racing the debounced write waits for it instead of returning while it is still in flight, and writes are
+     * stored in the order they were requested.
+     */
+    suspend fun flush(): Boolean = lock.withLock {
+        val p = pending ?: return@withLock false
+        pending = null
+        settings.saveDeckExpansion(p.workspaceId, p.epoch, p.ids)
     }
 }
