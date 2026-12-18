@@ -198,7 +198,8 @@ class DecksScreenUiTest {
         // is announced as opening the deck's own cards.
         row(c, "Unit 1").assert(hasStateDescription("Has deeper sub-decks, not shown yet"))
         row(c, "Unit 1").assert(androidx.compose.ui.test.SemanticsMatcher("click label is Open cards") {
-            it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label == "Open cards"
+            androidx.compose.ui.semantics.SemanticsActions.OnClick in it.config &&
+                it.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].label == "Open cards"
         })
         compose.onAllNodesWithText("Deeper sub-decks aren’t shown here yet", useUnmergedTree = true).fetchSemanticsNodes().let {
             assertTrue("the visible note is shown", it.isNotEmpty())
