@@ -127,3 +127,55 @@ awaiting native-speaker review; they use each locale's existing terms for "deck"
 | `deck_delete_blocked_hidden` | “%1$s” contains sub-decks that this screen can’t show yet. To keep them safe, it can’t be deleted here for now. | «%1$s» زیردسته‌هایی دارد که این صفحه هنوز نمی‌تواند نشان دهد. برای حفظ آن‌ها، فعلاً از اینجا حذف نمی‌شود. |
 | `deck_delete_blocked_links` | “%1$s” is still linked to other decks by data from an older version. It can’t be deleted until that is repaired. Nothing was changed. | «%1$s» هنوز با داده‌هایی از نسخه‌ای قدیمی‌تر به دسته‌های دیگر پیوند دارد. تا وقتی این مشکل ترمیم نشود، حذف نمی‌شود. چیزی تغییر نکرد. |
 | `deck_delete_keep_unavailable_cards` | Keeping the lessons isn’t available here: “%1$s” has %2$d card(s) of its own, and this screen can’t yet ask where they should go. Move them to another deck first. | نگه داشتن درس‌ها اینجا ممکن نیست: «%1$s» %2$d کارت مخصوص خودش دارد و این صفحه هنوز نمی‌تواند بپرسد این کارت‌ها به کجا بروند. ابتدا آن‌ها را به دستهٔ دیگری منتقل کنید. |
+
+## 8. B2.4b recursive Decks screen strings (drafts in every locale except `en`) — Persian for review
+
+B2.4b (PR #66) replaces the book / lesson wording with **Deck / Sub-deck** (R4) and adds the overview, indicator and
+accessibility texts of `B2.4_RECURSIVE_DECKS_PROPOSAL.md`. The two indicator texts were approved by the owner
+(2026-12-12): «در مرور روزانه نیست» and «بخشی در مرور روزانه است». Everything else is a draft in every locale except
+`en`, using each locale's existing word for "deck" (fa دسته / زیردسته, de Stapel / Unterstapel, es mazo / submazo,
+fr paquet / sous-paquet, tr deste / alt deste, ja デッキ / サブデッキ, ko 덱 / 하위 덱, zh 卡组 / 子卡组, ar مجموعة /
+مجموعة فرعية). `deck_number` (`%d`) is not translatable: it only localizes digits.
+
+**Removed** (book / lesson wording): `deck_add_lesson`, `deck_new_lesson`, `deck_lessons_count`, `deck_study_all`,
+`deck_delete_book_title`, `deck_delete_book_message`, `deck_delete_keep`, `deck_delete_keep_unavailable_cards`.
+`deck_delete_blocked_hidden` is reworded (the screen now shows sub-decks; deep deletion is what is not available yet).
+
+| Key | en | fa (draft unless noted) |
+|---|---|---|
+| `deck_delete_blocked_hidden` | “%1$s” has sub-decks further down. Deleting a tree that deep isn’t available yet, so to keep them safe it can’t be deleted here for now. | «%1$s» در سطح‌های پایین‌تر هم زیردسته دارد. حذف چنین درختی هنوز ممکن نیست؛ برای حفظ آن‌ها، فعلاً از اینجا حذف نمی‌شود. |
+| `deck_add_sub_deck` | Add sub-deck | افزودن زیردسته |
+| `deck_new_sub_deck` | New sub-deck | زیردستهٔ جدید |
+| `deck_delete_with_sub_decks_title` | Delete deck and sub-decks? | دسته و زیردسته‌ها حذف شوند؟ |
+| `deck_delete_with_sub_decks_message` | “%1$s” has %2$d sub-deck(s). Delete them and their cards too, or keep the sub-decks as separate decks? | «%1$s» %2$d زیردسته دارد. آن‌ها و کارت‌هایشان هم حذف شوند، یا زیردسته‌ها به‌صورت دسته‌های جداگانه نگه داشته شوند؟ |
+| `deck_delete_keep_sub_decks` | Keep sub-decks | نگه داشتن زیردسته‌ها |
+| `deck_delete_keep_sub_decks_unavailable_cards` | Keeping the sub-decks isn’t available here: “%1$s” has %2$d card(s) of its own, and this screen can’t yet ask where they should go. Move them to another deck first. | نگه داشتن زیردسته‌ها اینجا ممکن نیست: «%1$s» %2$d کارت مخصوص خودش دارد و این صفحه هنوز نمی‌تواند بپرسد آن‌ها به کجا بروند. ابتدا آن‌ها را به دستهٔ دیگری منتقل کنید. |
+| `decks_expand_all` | Expand all | باز کردن همه |
+| `decks_collapse_all` | Collapse all | بستن همه |
+| `decks_overview_totals` | %1$s (%2$s) · %3$s | %1$s (%2$s) · %3$s |
+| `decks_today_review` | Today’s review | مرور امروز |
+| `decks_new_card_limit` | New-card limit %d a day | سقف کارت جدید: %d در روز |
+| `decks_secondary_line` | %1$s · %2$s | %1$s · %2$s |
+| `deck_not_in_daily_review` | Not in daily review | در مرور روزانه نیست |
+| `deck_partly_in_daily_review` | Partly in daily review | بخشی در مرور روزانه است |
+| `deck_no_cards_yet` | No cards yet | هنوز کارتی ندارد |
+| `deck_all_learned` | all learned | همه آموخته |
+| `deck_a11y_level` | level %d | سطح %d |
+| `deck_study_a11y` | Study %1$s | مطالعهٔ %1$s |
+| `deck_study_a11y_unavailable` | %1$s: nothing to study now | %1$s: فعلاً چیزی برای مطالعه نیست |
+| `deck_more_a11y` | More options for %1$s | گزینه‌های بیشتر برای %1$s |
+| `deck_action_expand` | Expand | باز کردن |
+| `deck_action_collapse` | Collapse | بستن |
+| `deck_action_open_cards` | Open cards | نمایش کارت‌ها |
+| `deck_state_expanded` | Expanded | باز |
+| `deck_state_collapsed` | Collapsed | بسته |
+| `deck_state_deeper` | Has deeper sub-decks | زیردسته‌های عمیق‌تر دارد |
+| `deck_open_own_cards` | Cards in this deck | کارت‌های همین دسته |
+| `decks_count` | one: %d deck / other: %d decks | %d دسته |
+| `decks_top_level_count` | %d top-level | %d دستهٔ اصلی |
+| `deck_cards_count` | one: %d card / other: %d cards | %d کارت |
+| `decks_not_in_daily_review_count` | one: %d deck not in daily review / other: %d decks not in daily review | %d دسته در مرور روزانه نیست |
+| `deck_a11y_cards_in_this_deck` | one: %d card in this deck / other: %d cards in this deck | %d کارت در همین دسته |
+| `deck_a11y_sub_decks` | one: %d sub-deck / other: %d sub-decks | %d زیردسته |
+| `deck_a11y_cards_in_total` | one: %d card in total / other: %d cards in total | در مجموع %d کارت |
+| `deck_study_a11y_subtree` | one: Study %1$s and its %2$d sub-deck / other: Study %1$s and its %2$d sub-decks | مطالعهٔ %1$s و %2$d زیردستهٔ آن |

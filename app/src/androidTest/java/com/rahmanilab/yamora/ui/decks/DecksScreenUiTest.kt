@@ -13,8 +13,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertTouchHeightIsAtLeast
-import androidx.compose.ui.test.assertTouchWidthIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
@@ -119,15 +118,15 @@ class DecksScreenUiTest {
         compose.onNodeWithTag("deck-study-$parent")
             .assert(hasContentDescription("Study Cards and sub-decks and its 2 sub-decks"))
             .assertIsEnabled()
-            .assertTouchHeightIsAtLeast(48.dp)
-            .assertTouchWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
             .performClick()
         assertEquals(listOf(parent), studied)
         assertTrue(opened.isEmpty())
 
         compose.onNodeWithTag("deck-study-${c.id("Empty deck")}").assertIsNotEnabled()
         compose.onNodeWithTag("deck-study-${c.id("Fully learned")}").assertIsNotEnabled()
-        compose.onNodeWithTag("deck-more-$parent").assertTouchHeightIsAtLeast(48.dp).assertHasClickAction()
+        compose.onNodeWithTag("deck-more-$parent").assertHeightIsAtLeast(48.dp).assertHasClickAction()
         row(c, "Part A").assertHeightIsAtLeast(48.dp)
     }
 
@@ -175,7 +174,7 @@ class DecksScreenUiTest {
         show(c, expanded = setOf("Go for it! B1"), fontScale = 2f)
         compose.onNodeWithTag("decks-new").assertHasClickAction()
         compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Unit 2"))
-        compose.onNodeWithTag("deck-study-${c.id("Unit 2")}").assertTouchHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag("deck-study-${c.id("Unit 2")}").assertHeightIsAtLeast(48.dp)
         // One inline level at ≥ 130 %: Unit 1 (level 1, with sub-decks) carries the drill-in mark.
         row(c, "Unit 1").assert(hasStateDescription("Has deeper sub-decks"))
         // No "Study" label anywhere at this size: every Study button is the icon in its 48 dp target.
