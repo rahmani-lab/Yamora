@@ -141,6 +141,10 @@ fr paquet / sous-paquet, tr deste / alt deste, ja デッキ / サブデッキ, k
 `deck_delete_book_title`, `deck_delete_book_message`, `deck_delete_keep`, `deck_delete_keep_unavailable_cards`.
 `deck_delete_blocked_hidden` is reworded (the screen now shows sub-decks; deep deletion is what is not available yet).
 
+**Separator:** `deck_meta_separator` joins the parts of the row meta line and the overview lines. It is " · " everywhere
+except Persian and Arabic, which use the comma "، ". On the API 36 screenshots a middle dot beside Persian digits read as
+a zero: «در روز ۲ · دسته» looked like «۲۰».
+
 | Key | en | fa (draft unless noted) |
 |---|---|---|
 | `deck_delete_blocked_hidden` | “%1$s” has sub-decks further down. Deleting a tree that deep isn’t available yet, so to keep them safe it can’t be deleted here for now. | «%1$s» در سطح‌های پایین‌تر هم زیردسته دارد. حذف چنین درختی هنوز ممکن نیست؛ برای حفظ آن‌ها، فعلاً از اینجا حذف نمی‌شود. |
@@ -152,10 +156,10 @@ fr paquet / sous-paquet, tr deste / alt deste, ja デッキ / サブデッキ, k
 | `deck_delete_keep_sub_decks_unavailable_cards` | Keeping the sub-decks isn’t available here: “%1$s” has %2$d card(s) of its own, and this screen can’t yet ask where they should go. Move them to another deck first. | نگه داشتن زیردسته‌ها اینجا ممکن نیست: «%1$s» %2$d کارت مخصوص خودش دارد و این صفحه هنوز نمی‌تواند بپرسد آن‌ها به کجا بروند. ابتدا آن‌ها را به دستهٔ دیگری منتقل کنید. |
 | `decks_expand_all` | Expand all | باز کردن همه |
 | `decks_collapse_all` | Collapse all | بستن همه |
-| `decks_overview_totals` | %1$s (%2$s) · %3$s | %1$s (%2$s) · %3$s |
+| `decks_overview_totals` | %1$s (%2$s) · %3$s | %1$s (%2$s)، %3$s |
 | `decks_today_review` | Today’s review | مرور امروز |
 | `decks_new_card_limit` | New-card limit %d a day | سقف کارت جدید: %d در روز |
-| `decks_secondary_line` | %1$s · %2$s | %1$s · %2$s |
+| `decks_secondary_line` | %1$s · %2$s | %1$s، %2$s |
 | `deck_not_in_daily_review` | Not in daily review | در مرور روزانه نیست |
 | `deck_partly_in_daily_review` | Partly in daily review | بخشی در مرور روزانه است |
 | `deck_no_cards_yet` | No cards yet | هنوز کارتی ندارد |

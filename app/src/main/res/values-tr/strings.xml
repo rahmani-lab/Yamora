@@ -519,6 +519,8 @@
     <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
     <string name="decks_today_review">Bugünkü tekrar</string>
     <string name="decks_new_card_limit">Yeni kart sınırı: günde %d</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">" · "</string>
     <string name="decks_secondary_line">%1$s · %2$s</string>
     <string name="deck_not_in_daily_review">Günlük tekrarda değil</string>
     <string name="deck_partly_in_daily_review">Kısmen günlük tekrarda</string>

@@ -677,27 +677,31 @@ private fun Marker(icon: ImageVector, text: String, color: Color) {
     }
 }
 
-/** "170 cards · **21 due** · 11 new" (subtree, raw): zero due and new are left out; "all learned" when it is. */
+/**
+ * "170 cards · **21 due** · 11 new" (subtree, raw): zero due and new are left out; "all learned" when it is. The separator is
+ * localized (a comma in Persian and Arabic, where a middle dot beside digits reads as a zero).
+ */
 @Composable
 private fun deckMeta(row: DeckRowUi) = buildAnnotatedString {
     val s = row.subtree
+    val sep = stringResource(R.string.deck_meta_separator)
     if (s.total == 0) {
         append(stringResource(R.string.deck_no_cards_yet))
         return@buildAnnotatedString
     }
     append(pluralStringResource(R.plurals.deck_cards_count, s.total, s.total))
     if (s.dueCount > 0) {
-        append(" · ")
+        append(sep)
         withStyle(SpanStyle(color = MaterialTheme.yamora.accentText, fontWeight = FontWeight.SemiBold)) {
             append(stringResource(R.string.deck_count_due, s.dueCount))
         }
     }
     if (s.newCount > 0) {
-        append(" · ")
+        append(sep)
         append(stringResource(R.string.deck_count_new, s.newCount))
     }
     if (s.learnedCount == s.total) {
-        append(" · ")
+        append(sep)
         append(stringResource(R.string.deck_all_learned))
     }
 }

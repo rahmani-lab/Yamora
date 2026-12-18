@@ -520,10 +520,12 @@
     <string name="deck_delete_keep_sub_decks_unavailable_cards">لا يمكن الاحتفاظ بالمجموعات الفرعية هنا: لدى «%1$s» %2$d بطاقة خاصة بها، ولا تستطيع هذه الشاشة بعد أن تسأل إلى أين تُنقل. انقلها أولًا إلى مجموعة أخرى.</string>
     <string name="decks_expand_all">توسيع الكل</string>
     <string name="decks_collapse_all">طي الكل</string>
-    <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
+    <string name="decks_overview_totals">%1$s (%2$s)، %3$s</string>
     <string name="decks_today_review">مراجعة اليوم</string>
     <string name="decks_new_card_limit">حدّ البطاقات الجديدة: %d يوميًا</string>
-    <string name="decks_secondary_line">%1$s‏ · %2$s</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">"، "</string>
+    <string name="decks_secondary_line">%1$s، %2$s</string>
     <string name="deck_not_in_daily_review">ليست في المراجعة اليومية</string>
     <string name="deck_partly_in_daily_review">جزء منها في المراجعة اليومية</string>
     <string name="deck_no_cards_yet">لا توجد بطاقات بعد</string>

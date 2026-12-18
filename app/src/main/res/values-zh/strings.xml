@@ -518,6 +518,8 @@
     <string name="decks_overview_totals">%1$s（%2$s）· %3$s</string>
     <string name="decks_today_review">今日复习</string>
     <string name="decks_new_card_limit">新卡上限：每天 %d 张</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">" · "</string>
     <string name="decks_secondary_line">%1$s · %2$s</string>
     <string name="deck_not_in_daily_review">不在每日复习中</string>
     <string name="deck_partly_in_daily_review">部分在每日复习中</string>

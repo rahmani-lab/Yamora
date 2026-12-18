@@ -516,10 +516,12 @@
     <string name="deck_delete_keep_sub_decks_unavailable_cards">نگه داشتن زیردسته‌ها اینجا ممکن نیست: «%1$s» %2$d کارت مخصوص خودش دارد و این صفحه هنوز نمی‌تواند بپرسد آن‌ها به کجا بروند. ابتدا آن‌ها را به دستهٔ دیگری منتقل کنید.</string>
     <string name="decks_expand_all">باز کردن همه</string>
     <string name="decks_collapse_all">بستن همه</string>
-    <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
+    <string name="decks_overview_totals">%1$s (%2$s)، %3$s</string>
     <string name="decks_today_review">مرور امروز</string>
     <string name="decks_new_card_limit">سقف کارت جدید: %d در روز</string>
-    <string name="decks_secondary_line">%1$s‏ · %2$s</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">"، "</string>
+    <string name="decks_secondary_line">%1$s، %2$s</string>
     <string name="deck_not_in_daily_review">در مرور روزانه نیست</string>
     <string name="deck_partly_in_daily_review">بخشی در مرور روزانه است</string>
     <string name="deck_no_cards_yet">هنوز کارتی ندارد</string>
