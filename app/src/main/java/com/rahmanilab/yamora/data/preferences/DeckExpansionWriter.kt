@@ -6,6 +6,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Debounced persistence of the Decks screen's expanded decks (B2.4a). Expanding never waits on storage: [update] keeps
@@ -18,18 +19,22 @@ class DeckExpansionWriter(
     private val scope: CoroutineScope,
     private val debounceMillis: Long = 500L
 ) {
-    private val lock = Mutex()
-    private var pending: Pending? = null
+    /** The latest wanted state, recorded **synchronously** by [update], so a [flush] right after it always sees it. */
+    private val pending = AtomicReference<Pending?>(null)
+
+    /** Serializes the writes: a flush returns only once every earlier write is stored, in request order. */
+    private val writeLock = Mutex()
+
+    @Volatile
     private var job: Job? = null
 
     private data class Pending(val workspaceId: Long, val epoch: Long, val ids: List<Long>)
 
     /** Schedules writing [ids] as [workspaceId]'s expanded decks, for the dataset of [epoch]. */
     fun update(workspaceId: Long, epoch: Long, ids: Collection<Long>) {
-        val next = Pending(workspaceId, epoch, ids.toList())
+        pending.set(Pending(workspaceId, epoch, ids.toList()))
         job?.cancel()
         job = scope.launch {
-            lock.withLock { pending = next }
             delay(debounceMillis)
             flush()
         }
@@ -37,13 +42,10 @@ class DeckExpansionWriter(
 
     /**
      * Writes what is pending now (also on screen exit). Returns whether a write was stored (false: dropped or nothing).
-     * The write happens under the lock, so a flush returns only once every earlier write of this writer has been stored:
-     * a flush racing the debounced write waits for it instead of returning while it is still in flight, and writes are
-     * stored in the order they were requested.
+     * It sees every [update] made before it, and waits for a write already in flight.
      */
-    suspend fun flush(): Boolean = lock.withLock {
-        val p = pending ?: return@withLock false
-        pending = null
+    suspend fun flush(): Boolean = writeLock.withLock {
+        val p = pending.getAndSet(null) ?: return@withLock false
         settings.saveDeckExpansion(p.workspaceId, p.epoch, p.ids)
     }
 }
