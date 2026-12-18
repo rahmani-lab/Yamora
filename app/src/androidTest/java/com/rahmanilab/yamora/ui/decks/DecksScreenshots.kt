@@ -4,7 +4,12 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -24,7 +29,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -128,12 +135,15 @@ class DecksScreenshots {
                     LocalWorkspaceMode provides scene.mode
                 ) {
                     YamoraTheme(themeMode = variant.theme, palette = BrandPalette.INDIGO_MIST) {
+                        // As in the app, whose shell pads the system bars (the test activity is edge-to-edge).
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.systemBars)) {
                         Window(variant.window) {
                             DecksContent(
                                 state = scene.state(FontClass.of(fontScale)),
                                 actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}),
                                 onNewDeck = {}, onExpandAll = {}, onCollapseAll = {}
                             )
+                        }
                         }
                     }
                 }
@@ -149,11 +159,17 @@ class DecksScreenshots {
                 scene.open?.invoke()
                 compose.waitForIdle()
                 Thread.sleep(if (i == 0) 2_000 else 400)
+                if (dismissSystemNotRespondingDialog()) {
+                    Log.i("YamoraTestMetrics", "decks UI screenshots: dismissed a system 'isn't responding' dialog before ${variant.label}-${scene.name}")
+                    Thread.sleep(800)
+                }
                 var bitmap: Bitmap = instrumentation.uiAutomation.takeScreenshot() ?: error("no screenshot")
                 variant.window?.let { (w, h) ->
-                    // The window sits at the top start of the content area, below the status bar.
-                    val root = compose.activity.window.decorView
-                    val loc = IntArray(2).also { root.findViewById<android.view.View>(android.R.id.content).getLocationOnScreen(it) }
+                    // The window's own position on screen: its bounds in the compose root plus the root's position.
+                    val bounds = compose.onNodeWithTag("shot-window").getUnclippedBoundsInRoot()
+                    val loc = IntArray(2).also { compose.activity.findViewById<android.view.View>(android.R.id.content).getLocationOnScreen(it) }
+                    loc[0] += (bounds.left.value * dpi).toInt()
+                    loc[1] += (bounds.top.value * dpi).toInt()
                     val pw = (w * dpi).toInt().coerceAtMost(bitmap.width - loc[0])
                     val ph = (h * dpi).toInt().coerceAtMost(bitmap.height - loc[1])
                     bitmap = Bitmap.createBitmap(bitmap, loc[0], loc[1], pw, ph)
@@ -168,6 +184,28 @@ class DecksScreenshots {
         Log.i("YamoraTestMetrics", "decks UI screenshots: ${out.list()?.count { it.startsWith("decks-") }} files in ${out.absolutePath}")
     }
 
+    /**
+     * The CI emulator's own System UI sometimes stalls and Android shows "System UI isn't responding" over every window,
+     * which would hide the screen being captured. Chooses "Wait" on such a dialog through the framework's UiAutomation
+     * (no extra test dependency). Returns whether one was found. The app itself is never the subject of that dialog here.
+     */
+    private fun dismissSystemNotRespondingDialog(): Boolean {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.serviceInfo = automation.serviceInfo.apply {
+            flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        }
+        for (window in automation.windows) {
+            val root = window.root ?: continue
+            if (root.findAccessibilityNodeInfosByText("isn't responding").isEmpty()) continue
+            val wait = root.findAccessibilityNodeInfosByText("Wait").firstOrNull() ?: continue
+            var target: android.view.accessibility.AccessibilityNodeInfo? = wait
+            while (target != null && !target.isClickable) target = target.parent
+            (target ?: wait).performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
+            return true
+        }
+        return false
+    }
+
     /** A fixed-size window (for 360 × 640 dp), with the configuration's width the layout reads; else the full screen. */
     @Composable
     private fun Window(size: Pair<Int, Int>?, content: @Composable () -> Unit) {
@@ -177,7 +215,7 @@ class DecksScreenshots {
             Configuration(base).apply { screenWidthDp = size.first; screenHeightDp = size.second }
         }
         CompositionLocalProvider(LocalConfiguration provides configuration) {
-            Box(Modifier.size(size.first.dp, size.second.dp)) { content() }
+            Box(Modifier.size(size.first.dp, size.second.dp).testTag("shot-window")) { content() }
         }
     }
 

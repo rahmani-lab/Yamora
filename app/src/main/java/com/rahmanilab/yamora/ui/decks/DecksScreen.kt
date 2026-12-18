@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -775,25 +776,31 @@ private fun StudyButton(row: DeckRowUi, labelled: Boolean, enabled: Boolean, onC
     val description = if (enabled) scope else stringResource(R.string.deck_study_a11y_unavailable, scope)
     val container = if (enabled) c.accentContainer else c.disabledContainer
     val content = if (enabled) c.onAccentContainer else c.disabledContent
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = if (labelled) RoundedCornerShape(20.dp) else CircleShape,
-        color = container,
-        contentColor = content,
+    // The 48 dp target is the clickable box; the tonal pill (40 dp high) or circle (40 dp) is drawn inside it.
+    Box(
         modifier = Modifier
-            .padding(horizontal = 4.dp)
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
-            .testTag("deck-study-${row.deckId}")
+            .testTag("deck-study-${row.deckId}"),
+        contentAlignment = Alignment.Center
     ) {
-        if (labelled) {
-            Row(Modifier.height(40.dp).padding(start = 10.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(stringResource(R.string.deck_study), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
-            }
-        } else {
-            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(24.dp))
+        Surface(
+            shape = if (labelled) RoundedCornerShape(20.dp) else CircleShape,
+            color = container,
+            contentColor = content,
+            modifier = Modifier.padding(horizontal = if (labelled) 4.dp else 0.dp)
+        ) {
+            if (labelled) {
+                Row(Modifier.height(40.dp).padding(start = 10.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text(stringResource(R.string.deck_study), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
+                }
+            } else {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(24.dp))
+                }
             }
         }
     }

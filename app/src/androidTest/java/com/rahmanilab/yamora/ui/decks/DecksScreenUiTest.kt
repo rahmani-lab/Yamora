@@ -115,6 +115,7 @@ class DecksScreenUiTest {
         val c = DecksSamples.eligibility
         show(c, expanded = setOf("Cards and sub-decks"))
         val parent = c.id("Cards and sub-decks")
+        compose.onNodeWithTag("decks-list").performScrollToKey(parent)
         compose.onNodeWithTag("deck-study-$parent")
             .assert(hasContentDescription("Study Cards and sub-decks and its 2 sub-decks"))
             .assertIsEnabled()
@@ -124,10 +125,13 @@ class DecksScreenUiTest {
         assertEquals(listOf(parent), studied)
         assertTrue(opened.isEmpty())
 
-        compose.onNodeWithTag("deck-study-${c.id("Empty deck")}").assertIsNotEnabled()
-        compose.onNodeWithTag("deck-study-${c.id("Fully learned")}").assertIsNotEnabled()
         compose.onNodeWithTag("deck-more-$parent").assertHeightIsAtLeast(48.dp).assertHasClickAction()
+        compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Part A"))
         row(c, "Part A").assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Empty deck"))
+        compose.onNodeWithTag("deck-study-${c.id("Empty deck")}").assertIsNotEnabled()
+        compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Fully learned"))
+        compose.onNodeWithTag("deck-study-${c.id("Fully learned")}").assertIsNotEnabled()
     }
 
     @Test
@@ -142,13 +146,20 @@ class DecksScreenUiTest {
     fun rowsSpellOutMarkersCountsAndIndicators() {
         val c = DecksSamples.eligibility
         show(c, expanded = setOf("Partly excluded"))
+        // Rows below the fold are composed only once scrolled to.
+        fun scrollTo(name: String) = compose.onNodeWithTag("decks-list").performScrollToKey(c.id(name))
+        scrollTo("Cards and sub-decks")
         row(c, "Cards and sub-decks").assert(
             hasContentDescription("Cards and sub-decks; level 1; 14 cards in this deck, 2 sub-decks; 50 cards in total", substring = true)
         )
+        scrollTo("Out of daily review")
         row(c, "Out of daily review").assert(hasContentDescription("Not in daily review", substring = true))
+        scrollTo("Partly excluded")
         row(c, "Partly excluded").assert(hasContentDescription("Partly in daily review", substring = true))
+        scrollTo("Included part")
         row(c, "Included part").assert(hasContentDescription("level 2", substring = true))
-        compose.onAllNodesWithText("Not in daily review", useUnmergedTree = true).assertCountEquals(2)
+        scrollTo("Excluded part")
+        compose.onNodeWithTag("deck-open-${c.id("Excluded part")}").assert(hasContentDescription("Not in daily review", substring = true))
     }
 
     @Test
