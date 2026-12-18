@@ -1,7 +1,9 @@
 # Home statistics correction: daily-review eligibility
 
-**Status:** implemented in its own PR, awaiting review. Authorised by the owner on 2026-12-12
-(`docs/design/B2.4_RECURSIVE_DECKS_PROPOSAL.md`, Appendix A).
+**Status: completed.**
+* Merged with PR #63 (merge commit `93c90d0`, 2026-12-18) after physical-device acceptance and the owner's approval.
+* Authorised by the owner on 2026-12-12 (`docs/design/B2.4_RECURSIVE_DECKS_PROPOSAL.md`, Appendix A).
+* Acceptance record: see the end of this document.
 
 ## Defect
 
@@ -77,3 +79,19 @@ are unchanged.
 8. With Home open just before midnight, wait until after midnight.
    * **Expected:** within about a minute, New uses the new day's full allowance.
    * This step is optional.
+
+## Physical-device acceptance: passed (owner, 2026-12-18)
+
+| Item | Recorded value |
+|---|---|
+| Accepted commit | `16beeb98ab8ae27cfb63e6e55f739795def977e8`: PR #63 merged with main after B2.4a (PR #62). Merged into main unchanged, as `93c90d0`. |
+| Device | Samsung Galaxy A73 5G (SM-A736B), Android 16 (API 36), `com.rahmanilab.yamora.debug` |
+| Update | in place over the accepted B2.3 + NAV-01 build, with `adb install -r`. The signing certificates of the installed and the new APK matched. The original first-install timestamp was unchanged. Database v10, no migration. |
+| Scenarios | **all 8 passed**: A baseline; B excluded deck; C partial subtree exclusion; D daily new-card limit; E workspace switching; F restore and Undo; G review progress; H visual regression (Light, Dark, Persian RTL, bottom navigation) |
+| Local checks | the Gradle unit-test suite, lint and the debug APK build passed on the owner's Windows machine |
+| CI at the accepted commit | JVM 329 / 329; instrumented 219 / 219 on API 26 and on API 36; lint, debug build, `10.json` from-scratch check |
+
+**Finding during the local checks.** On Windows, Git's `core.autocrlf=true` converted byte-exact historical files to
+CRLF, so six provenance tests failed until a fresh LF worktree was used. This is not a defect of this change. It is
+addressed separately by the maintenance PR #64 (`.gitattributes`; `docs/maintenance/WINDOWS_CHECKOUT.md`).
+
