@@ -159,8 +159,8 @@ class DecksScreenshots {
                 scene.open?.invoke()
                 compose.waitForIdle()
                 Thread.sleep(if (i == 0) 2_000 else 400)
-                if (dismissSystemNotRespondingDialog()) {
-                    Log.i("YamoraTestMetrics", "decks UI screenshots: dismissed a system 'isn't responding' dialog before ${variant.label}-${scene.name}")
+                if (dismissSystemUiNotRespondingDialog()) {
+                    Log.i("YamoraTestMetrics", "decks UI screenshots: dismissed \"System UI isn't responding\" (the emulator's System UI, not Yamora) before ${variant.label}-${scene.name}")
                     Thread.sleep(800)
                 }
                 var bitmap: Bitmap = instrumentation.uiAutomation.takeScreenshot() ?: error("no screenshot")
@@ -185,25 +185,46 @@ class DecksScreenshots {
     }
 
     /**
-     * The CI emulator's own System UI sometimes stalls and Android shows "System UI isn't responding" over every window,
-     * which would hide the screen being captured. Chooses "Wait" on such a dialog through the framework's UiAutomation
-     * (no extra test dependency). Returns whether one was found. The app itself is never the subject of that dialog here.
+     * The CI emulator's own System UI sometimes stalls, and Android then shows "System UI isn't responding" over every
+     * window, which would hide the screen being captured. This chooses "Wait" on **that one dialog only**, identified by
+     * its exact title, through the framework's UiAutomation (no extra test dependency), and returns whether it did.
+     *
+     * It never dismisses anything else: any other "isn't responding", "keeps stopping" or "has stopped" dialog — Yamora's
+     * own ANR or crash dialog included — **fails the test** with the dialog's text. (A crash of Yamora's process also
+     * ends the instrumentation run by itself.) No other test uses this function.
      */
-    private fun dismissSystemNotRespondingDialog(): Boolean {
+    private fun dismissSystemUiNotRespondingDialog(): Boolean {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         automation.serviceInfo = automation.serviceInfo.apply {
             flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
         }
         for (window in automation.windows) {
             val root = window.root ?: continue
-            if (root.findAccessibilityNodeInfosByText("isn't responding").isEmpty()) continue
-            val wait = root.findAccessibilityNodeInfosByText("Wait").firstOrNull() ?: continue
+            val texts = ArrayList<String>()
+            val stack = ArrayDeque<android.view.accessibility.AccessibilityNodeInfo>().apply { add(root) }
+            while (stack.isNotEmpty()) {
+                val n = stack.removeLast()
+                n.text?.toString()?.let { texts += it.trim() }
+                for (k in 0 until n.childCount) n.getChild(k)?.let { stack.add(it) }
+            }
+            val alarm = texts.firstOrNull { t -> ALARMS.any { t.contains(it, ignoreCase = true) } } ?: continue
+            if (alarm != SYSTEM_UI_NOT_RESPONDING) {
+                throw AssertionError("A system dialog is showing and is not dismissed by this test: \"$alarm\" (${texts.joinToString(" | ")})")
+            }
+            val wait = root.findAccessibilityNodeInfosByText("Wait").firstOrNull { it.text?.toString()?.trim() == "Wait" }
+                ?: throw AssertionError("\"$SYSTEM_UI_NOT_RESPONDING\" without a Wait button: ${texts.joinToString(" | ")}")
             var target: android.view.accessibility.AccessibilityNodeInfo? = wait
             while (target != null && !target.isClickable) target = target.parent
             (target ?: wait).performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
             return true
         }
         return false
+    }
+
+    private companion object {
+        const val SYSTEM_UI_NOT_RESPONDING = "System UI isn't responding"
+        /** Titles of Android's ANR and crash dialogs (English emulator). */
+        val ALARMS = listOf("isn't responding", "keeps stopping", "has stopped", "isn’t responding")
     }
 
     /** A fixed-size window (for 360 × 640 dp), with the configuration's width the layout reads; else the full screen. */

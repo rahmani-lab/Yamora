@@ -535,7 +535,8 @@
     <string name="deck_action_open_cards">Abrir tarjetas</string>
     <string name="deck_state_expanded">Expandido</string>
     <string name="deck_state_collapsed">Contraído</string>
-    <string name="deck_state_deeper">Tiene submazos más profundos</string>
+    <string name="deck_state_deeper">Tiene submazos más profundos, aún no se muestran</string>
+    <string name="deck_deeper_not_shown">Los submazos más profundos aún no se muestran aquí</string>
     <string name="deck_open_own_cards">Tarjetas de este mazo</string>
     <plurals name="decks_count">
         <item quantity="one">%d mazo</item>

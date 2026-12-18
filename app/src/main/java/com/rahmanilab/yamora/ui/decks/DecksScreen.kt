@@ -33,7 +33,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -545,7 +545,8 @@ private val GroupRadius = 16.dp
  * **subtree** counts, the learned bar, the daily-review indicator, then Study and More (48 dp targets).
  *
  * Tapping the row: a deck with sub-decks expands or collapses; a deck without sub-decks opens its cards (D3). A deck
- * beyond the inline limit opens its cards too until its focused view arrives (B2.4c). Study never navigates by name.
+ * beyond the inline limit opens its own cards too, and says that its deeper sub-decks are not shown yet: their focused view
+ * arrives with B2.4c, so nothing here suggests a navigation that does not exist. Study never navigates by name.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -610,7 +611,8 @@ private fun DeckRow(
                 when (row.lead) {
                     RowLead.EXPAND -> Icon(Icons.Filled.ExpandMore, null, tint = c.textSecondary)
                     RowLead.COLLAPSE -> Icon(Icons.Filled.ExpandLess, null, tint = c.textSecondary)
-                    RowLead.DRILL -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = c.accentText)
+                    // Neutral, not a chevron: the deeper levels are not reachable from here until B2.4c's focused view.
+                    RowLead.DRILL -> Icon(Icons.Filled.MoreHoriz, null, tint = c.textSecondary)
                     RowLead.NONE -> Unit
                 }
             }
@@ -639,6 +641,15 @@ private fun DeckRow(
                         height = if (topLevelDeck) 4.dp else 3.dp,
                         alpha = if (topLevelDeck) 1f else 0.7f,
                         modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+                if (row.lead == RowLead.DRILL) {
+                    // Staging honesty (§5.3): say plainly that the levels below are not on this screen yet.
+                    Text(
+                        stringResource(R.string.deck_deeper_not_shown),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.textSecondary,
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
                 when (row.mark) {

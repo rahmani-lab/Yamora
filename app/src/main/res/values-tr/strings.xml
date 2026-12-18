@@ -535,7 +535,8 @@
     <string name="deck_action_open_cards">Kartları aç</string>
     <string name="deck_state_expanded">Genişletildi</string>
     <string name="deck_state_collapsed">Daraltıldı</string>
-    <string name="deck_state_deeper">Daha derin alt desteleri var</string>
+    <string name="deck_state_deeper">Daha derin alt desteleri var, henüz gösterilmiyor</string>
+    <string name="deck_deeper_not_shown">Daha derin alt desteler burada henüz gösterilmiyor</string>
     <string name="deck_open_own_cards">Bu destedeki kartlar</string>
     <plurals name="decks_count">
         <item quantity="one">%d deste</item>

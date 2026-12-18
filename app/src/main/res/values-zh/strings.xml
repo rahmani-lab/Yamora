@@ -534,7 +534,8 @@
     <string name="deck_action_open_cards">打开卡片</string>
     <string name="deck_state_expanded">已展开</string>
     <string name="deck_state_collapsed">已收起</string>
-    <string name="deck_state_deeper">含有更深的子卡组</string>
+    <string name="deck_state_deeper">含有更深的子卡组（尚未显示）</string>
+    <string name="deck_deeper_not_shown">更深的子卡组暂不在此显示</string>
     <string name="deck_open_own_cards">此卡组的卡片</string>
     <plurals name="decks_count">
         <item quantity="other">%d 个卡组</item>

@@ -194,7 +194,15 @@ class DecksScreenUiTest {
         compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Unit 2"))
         compose.onNodeWithTag("deck-study-${c.id("Unit 2")}").assertHeightIsAtLeast(48.dp)
         // One inline level at ≥ 130 %: Unit 1 (level 1, with sub-decks) carries the drill-in mark.
-        row(c, "Unit 1").assert(hasStateDescription("Has deeper sub-decks"))
+        // Not presented as a navigation: the state and a visible line say the deeper levels are not shown yet, and a tap
+        // is announced as opening the deck's own cards.
+        row(c, "Unit 1").assert(hasStateDescription("Has deeper sub-decks, not shown yet"))
+        row(c, "Unit 1").assert(androidx.compose.ui.test.SemanticsMatcher("click label is Open cards") {
+            it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label == "Open cards"
+        })
+        compose.onAllNodesWithText("Deeper sub-decks aren’t shown here yet", useUnmergedTree = true).fetchSemanticsNodes().let {
+            assertTrue("the visible note is shown", it.isNotEmpty())
+        }
         // No "Study" label anywhere at this size: every Study button is the icon in its 48 dp target.
         compose.onAllNodesWithText("Study", useUnmergedTree = true).assertCountEquals(0)
     }

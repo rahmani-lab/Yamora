@@ -534,7 +534,8 @@
     <string name="deck_action_open_cards">カードを開く</string>
     <string name="deck_state_expanded">展開中</string>
     <string name="deck_state_collapsed">折りたたみ中</string>
-    <string name="deck_state_deeper">さらに深いサブデッキがあります</string>
+    <string name="deck_state_deeper">さらに深いサブデッキがあります（まだ表示されません）</string>
+    <string name="deck_deeper_not_shown">さらに深いサブデッキはここにはまだ表示されません</string>
     <string name="deck_open_own_cards">このデッキのカード</string>
     <plurals name="decks_count">
         <item quantity="other">%d デッキ</item>

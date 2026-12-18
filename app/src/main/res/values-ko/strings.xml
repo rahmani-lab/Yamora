@@ -534,7 +534,8 @@
     <string name="deck_action_open_cards">카드 열기</string>
     <string name="deck_state_expanded">펼쳐짐</string>
     <string name="deck_state_collapsed">접힘</string>
-    <string name="deck_state_deeper">더 깊은 하위 덱이 있음</string>
+    <string name="deck_state_deeper">더 깊은 하위 덱이 있음(아직 표시되지 않음)</string>
+    <string name="deck_deeper_not_shown">더 깊은 하위 덱은 아직 여기에 표시되지 않습니다</string>
     <string name="deck_open_own_cards">이 덱의 카드</string>
     <plurals name="decks_count">
         <item quantity="other">덱 %d개</item>

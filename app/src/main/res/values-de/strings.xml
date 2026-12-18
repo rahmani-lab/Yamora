@@ -535,7 +535,8 @@
     <string name="deck_action_open_cards">Karten öffnen</string>
     <string name="deck_state_expanded">Aufgeklappt</string>
     <string name="deck_state_collapsed">Zugeklappt</string>
-    <string name="deck_state_deeper">Hat tiefere Unterstapel</string>
+    <string name="deck_state_deeper">Hat tiefere Unterstapel, noch nicht angezeigt</string>
+    <string name="deck_deeper_not_shown">Tiefere Unterstapel werden hier noch nicht angezeigt</string>
     <string name="deck_open_own_cards">Karten in diesem Stapel</string>
     <plurals name="decks_count">
         <item quantity="one">%d Stapel</item>

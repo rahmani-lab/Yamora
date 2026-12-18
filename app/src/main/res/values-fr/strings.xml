@@ -535,7 +535,8 @@
     <string name="deck_action_open_cards">Ouvrir les cartes</string>
     <string name="deck_state_expanded">Développé</string>
     <string name="deck_state_collapsed">Réduit</string>
-    <string name="deck_state_deeper">Contient des sous-paquets plus profonds</string>
+    <string name="deck_state_deeper">Contient des sous-paquets plus profonds, pas encore affichés</string>
+    <string name="deck_deeper_not_shown">Les sous-paquets plus profonds ne sont pas encore affichés ici</string>
     <string name="deck_open_own_cards">Cartes de ce paquet</string>
     <plurals name="decks_count">
         <item quantity="one">%d paquet</item>

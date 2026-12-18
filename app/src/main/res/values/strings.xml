@@ -539,7 +539,8 @@
     <string name="deck_action_open_cards">Open cards</string>
     <string name="deck_state_expanded">Expanded</string>
     <string name="deck_state_collapsed">Collapsed</string>
-    <string name="deck_state_deeper">Has deeper sub-decks</string>
+    <string name="deck_state_deeper">Has deeper sub-decks, not shown yet</string>
+    <string name="deck_deeper_not_shown">Deeper sub-decks aren’t shown here yet</string>
     <string name="deck_open_own_cards">Cards in this deck</string>
     <plurals name="decks_count">
         <item quantity="one">%d deck</item>

@@ -535,7 +535,8 @@
     <string name="deck_action_open_cards">نمایش کارت‌ها</string>
     <string name="deck_state_expanded">باز</string>
     <string name="deck_state_collapsed">بسته</string>
-    <string name="deck_state_deeper">زیردسته‌های عمیق‌تر دارد</string>
+    <string name="deck_state_deeper">زیردسته‌های عمیق‌تری دارد که هنوز نمایش داده نمی‌شوند</string>
+    <string name="deck_deeper_not_shown">زیردسته‌های عمیق‌تر هنوز اینجا نمایش داده نمی‌شوند</string>
     <string name="deck_open_own_cards">کارت‌های همین دسته</string>
     <plurals name="decks_count">
         <item quantity="one">%d دسته</item>

@@ -539,7 +539,8 @@
     <string name="deck_action_open_cards">فتح البطاقات</string>
     <string name="deck_state_expanded">موسّعة</string>
     <string name="deck_state_collapsed">مطويّة</string>
-    <string name="deck_state_deeper">تحتوي على مجموعات فرعية أعمق</string>
+    <string name="deck_state_deeper">تحتوي على مجموعات فرعية أعمق لا تُعرض بعد</string>
+    <string name="deck_deeper_not_shown">لا تُعرض المجموعات الفرعية الأعمق هنا بعد</string>
     <string name="deck_open_own_cards">بطاقات هذه المجموعة</string>
     <plurals name="decks_count">
         <item quantity="zero">%d مجموعة</item>
