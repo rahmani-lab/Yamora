@@ -318,6 +318,8 @@ fun DecksContent(
         topBar = {
             DecksTopBar(
                 large = large,
+                // An empty workspace has one primary action, the empty state's (mockup G).
+                showNewDeck = ready?.isEmpty == false,
                 hasParents = ready?.hasParents == true,
                 onNewDeck = onNewDeck,
                 onExpandAll = onExpandAll,
@@ -371,6 +373,7 @@ fun DecksContent(
 @Composable
 private fun DecksTopBar(
     large: Boolean,
+    showNewDeck: Boolean,
     hasParents: Boolean,
     onNewDeck: () -> Unit,
     onExpandAll: () -> Unit,
@@ -404,7 +407,7 @@ private fun DecksTopBar(
                 )
             },
             actions = {
-                if (!large) newDeck(Modifier)
+                if (showNewDeck && !large) newDeck(Modifier)
                 if (hasParents) DecksMoreMenu(onExpandAll, onCollapseAll)
             },
             // Insets: see DecksContent.
@@ -412,7 +415,7 @@ private fun DecksTopBar(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
         )
         // At ≥ 130 % the button goes below the title, at full width (§3.1).
-        if (large) newDeck(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        if (showNewDeck && large) newDeck(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
     }
 }
 

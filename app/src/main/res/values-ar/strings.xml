@@ -523,7 +523,7 @@
     <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
     <string name="decks_today_review">مراجعة اليوم</string>
     <string name="decks_new_card_limit">حدّ البطاقات الجديدة: %d يوميًا</string>
-    <string name="decks_secondary_line">%1$s · %2$s</string>
+    <string name="decks_secondary_line">%1$s‏ · %2$s</string>
     <string name="deck_not_in_daily_review">ليست في المراجعة اليومية</string>
     <string name="deck_partly_in_daily_review">جزء منها في المراجعة اليومية</string>
     <string name="deck_no_cards_yet">لا توجد بطاقات بعد</string>

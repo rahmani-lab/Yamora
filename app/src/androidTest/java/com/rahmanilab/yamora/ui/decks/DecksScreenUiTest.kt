@@ -170,6 +170,13 @@ class DecksScreenUiTest {
     }
 
     @Test
+    fun anEmptyWorkspaceHasOneNewDeckAction() {
+        show(DecksSamples.empty)
+        compose.onNodeWithTag("decks-new").assertDoesNotExist()
+        compose.onAllNodesWithText("New deck", useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
     fun theOverviewShowsTodaysFiguresFromTheSession() {
         val c = DecksSamples.eligibility
         show(c)
