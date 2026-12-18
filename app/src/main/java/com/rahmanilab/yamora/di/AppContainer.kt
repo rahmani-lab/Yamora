@@ -30,6 +30,7 @@ import com.rahmanilab.yamora.data.repository.DeckRepository
 import com.rahmanilab.yamora.data.repository.LanguagePairRepository
 import com.rahmanilab.yamora.data.repository.ReadingRepository
 import com.rahmanilab.yamora.data.repository.ReviewRepository
+import com.rahmanilab.yamora.data.repository.DailyReviewEligibility
 import com.rahmanilab.yamora.data.repository.StatsRepository
 import com.rahmanilab.yamora.data.security.SecureKeyStore
 import com.rahmanilab.yamora.domain.autofill.AutoFillEngine
@@ -85,6 +86,9 @@ class AppContainer(context: Context) {
     }
 
     val statsRepository: StatsRepository by lazy { StatsRepository(database) }
+
+    /** What "Start review" offers now: Home's counts (and, from B2.4b, the Decks overview's). */
+    val dailyReviewEligibility: DailyReviewEligibility by lazy { DailyReviewEligibility(database, settingsRepository) }
 
     /**
      * Recovery (safety) backups: app-private, persistent, never cleared by the system and outside Android Auto Backup

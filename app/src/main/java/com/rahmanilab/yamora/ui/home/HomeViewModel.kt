@@ -6,10 +6,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.rahmanilab.yamora.data.preferences.SettingsRepository
 import com.rahmanilab.yamora.data.repository.LanguagePairRepository
+import com.rahmanilab.yamora.data.repository.DailyReviewEligibility
 import com.rahmanilab.yamora.data.repository.StatsRepository
 import com.rahmanilab.yamora.data.repository.displayTitle
 import com.rahmanilab.yamora.ui.appContainer
-import com.rahmanilab.yamora.util.DateUtils
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -62,26 +62,24 @@ fun selectHomeContent(counts: HomeCounts?, activePairId: Long?, remainingNewToda
 class HomeViewModel(
     private val stats: StatsRepository,
     private val settings: SettingsRepository,
-    private val languagePairRepository: LanguagePairRepository
+    private val languagePairRepository: LanguagePairRepository,
+    private val eligibility: DailyReviewEligibility
 ) : ViewModel() {
-
-    private val today = DateUtils.todayEpochDay()
 
     // Counts follow the active workspace. Each emission is tagged with the workspace it belongs to, so
     // after a switch the previous workspace's numbers can be recognised as stale (see selectHomeContent).
+    // Due and new are what "Start review" offers (DailyReviewEligibility: the global session's own selection, Study
+    // decks exclusions included); the total only tells an empty workspace apart (raw, every card).
     @OptIn(ExperimentalCoroutinesApi::class)
     private val countsFlow = settings.activePairId.flatMapLatest { pairId ->
         combine(
-            stats.observeDueCountForPair(pairId),
-            stats.observeNewCountForPair(pairId),
+            eligibility.observe(pairId),
             stats.observeTotalCardsForPair(pairId)
-        ) { due, newAvailable, total -> HomeCounts(pairId, due, newAvailable, total) }
+        ) { eligible, total -> HomeCounts(pairId, eligible.due, eligible.newAvailable, total) }
     }
 
-    private val remainingNewFlow = combine(
-        settings.settings,
-        settings.newCardsStudiedTodayFlow(today)
-    ) { appSettings, studied -> (appSettings.dailyNewLimit - studied).coerceAtLeast(0) }
+    /** The daily new-card allowance left; follows the day, so it resets at midnight while Home stays open. */
+    private val remainingNewFlow = eligibility.observeRemainingNewToday()
 
     private val workspaceTitleFlow = combine(
         languagePairRepository.observePairs(),
@@ -113,7 +111,8 @@ class HomeViewModel(
                 HomeViewModel(
                     appContainer.statsRepository,
                     appContainer.settingsRepository,
-                    appContainer.languagePairRepository
+                    appContainer.languagePairRepository,
+                    appContainer.dailyReviewEligibility
                 )
             }
         }
