@@ -811,12 +811,18 @@ private fun DeckMoreMenu(row: DeckRowUi, topLevelDeck: Boolean, actions: DeckRow
     var expanded by remember { mutableStateOf(false) }
     val id = row.deckId
     Box {
-        IconButton(onClick = { expanded = true }, modifier = Modifier.testTag("deck-more-$id")) {
-            Icon(
-                Icons.Filled.MoreVert,
-                contentDescription = stringResource(R.string.deck_more_a11y, row.name),
-                tint = MaterialTheme.yamora.textSecondary
-            )
+        val description = stringResource(R.string.deck_more_a11y, row.name)
+        // An explicit 48 dp target (the Material icon button lays out at 40 dp).
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button) { expanded = true }
+                .semantics { contentDescription = description }
+                .testTag("deck-more-$id"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.MoreVert, contentDescription = null, tint = MaterialTheme.yamora.textSecondary)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (row.hasChildren) {
