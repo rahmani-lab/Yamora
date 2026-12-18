@@ -40,6 +40,15 @@ class DeckTreeModel private constructor(
 
     operator fun contains(deckId: Long): Boolean = deckId in forest
 
+    /** Decks of this workspace that are excluded from the daily review (as stored: per deck, not inherited). */
+    val excludedCount: Int get() = excluded.size
+
+    /** Every deck of this workspace that has sub-decks (what "Expand all" expands), in pre-order. */
+    fun parentIds(): List<Long> = forest.preOrder(workspaceId).filter { forest.childrenOf(it).isNotEmpty() }
+
+    /** Whether [deckId] is a top-level deck of this workspace. */
+    fun isTopLevel(deckId: Long): Boolean = forest.isRoot(deckId) && forest.record(deckId)?.workspaceId == workspaceId
+
     /** The forest of this snapshot (for search and paths). */
     fun forest(): DeckForest = forest
 

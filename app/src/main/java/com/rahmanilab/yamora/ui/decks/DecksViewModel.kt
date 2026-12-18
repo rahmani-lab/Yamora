@@ -37,9 +37,28 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.rahmanilab.yamora.data.preferences.DeckExpansion
+import com.rahmanilab.yamora.data.preferences.DeckExpansionWriter
+import com.rahmanilab.yamora.data.repository.DailyReviewEligibility
+import com.rahmanilab.yamora.data.repository.LanguagePairRepository
+import com.rahmanilab.yamora.data.repository.displayTitle
+import com.rahmanilab.yamora.data.repository.workspaceMode
+import com.rahmanilab.yamora.domain.model.WorkspaceMode
+import com.rahmanilab.yamora.ui.decks.tree.DeckTreeModel
+import com.rahmanilab.yamora.ui.decks.tree.FontClass
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onStart
 
 /**
- * A top-level deck ("book") together with its lessons (sub-decks). A [DeckStats] holds a deck's **own** cards only;
+ * A top-level deck together with its direct sub-decks (the B2.2 grouping, kept for the deletion safeguards). A [DeckStats] holds a deck's **own** cards only;
  * [subtreeCounts] holds every deck's **subtree** counts — the deck and every deck below it, at any depth (B2.2b) — which
  * is what each row shows and what its Study button covers.
  */
@@ -100,7 +119,17 @@ class DecksViewModel(
     private val deckRepository: DeckRepository,
     private val settings: SettingsRepository,
     private val bundleRepository: BundleRepository,
-    private val operations: DeckOperations
+    private val operations: DeckOperations,
+    private val workspaces: LanguagePairRepository,
+    private val eligibility: DailyReviewEligibility,
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** How often "due now" is re-evaluated while the screen is shown (the same tick as [DailyReviewEligibility]). */
+    private val tickMillis: Long = 60_000L,
+    /**
+     * Where the debounced expansion writes run. Not the ViewModel's scope, so the last toggle is still written when the
+     * screen is closed; every write is fenced by its dataset epoch either way (B2.4a).
+     */
+    writerScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 ) : ViewModel() {
 
     /**
@@ -128,16 +157,181 @@ class DecksViewModel(
         }
     }
 
+    // ------------------------------------------------------------------------------------------------ the snapshot
+
+    /** One `observeDeckStats` emission of one workspace: every deck's own counts (B2.2b). */
+    private data class Snapshot(val workspaceId: Long, val stats: List<DeckStats>)
+
+    private val ticks: Flow<Long> = flow {
+        while (true) {
+            emit(clock())
+            delay(tickMillis)
+        }
+    }
+
+    /**
+     * The active workspace's decks. Re-queried on every [ticks] tick as well as on every data change, so cards that
+     * fall due while the screen stays open are counted as due (the same clock as Home's daily-review figures).
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
+    private val snapshot: StateFlow<Snapshot?> =
+        settings.activePairId.flatMapLatest { pairId ->
+            ticks.flatMapLatest { now -> deckRepository.observeDeckStats(pairId, now) }
+                .distinctUntilChanged()
+                .map { Snapshot(pairId, it) }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * The B2.2 grouping (a top-level deck and its direct sub-decks), kept for the deletion safeguards, which are
+     * unchanged in B2.4b (deep deletion stays blocked until B2.5b, O-1). The screen itself shows [state].
+     */
     val groups: StateFlow<List<DeckGroup>> =
-        settings.activePairId.flatMapLatest { pairId -> deckRepository.observeDeckStats(pairId) }
-            .map { flat -> buildGroups(flat) }
+        snapshot.filterNotNull()
+            .map { buildGroups(it.stats) }
             .flowOn(Dispatchers.Default) // the hierarchy is built off the main thread
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** The presentation model of one snapshot (B2.4a): forest, subtree counts and exclusion marks, built once. */
+    private val model: Flow<DeckTreeModel> =
+        combine(snapshot.filterNotNull(), settings.excludedDeckIds) { s, excluded ->
+            DeckTreeModel.build(s.stats, s.workspaceId, excluded)
+        }.flowOn(Dispatchers.Default)
+
+    // ----------------------------------------------------------------------------------------------- expansion (O-2)
+
+    private val writer = DeckExpansionWriter(settings, writerScope)
+
+    /** What this screen toggled, for the workspace and dataset epoch it was toggled in (shown before it is stored). */
+    private data class LocalExpansion(val workspaceId: Long, val epoch: Long, val ids: Set<Long>)
+
+    private val localExpansion = MutableStateFlow<LocalExpansion?>(null)
+
+    /** The stored expansion of the active workspace: empty for an earlier dataset or while a restore is pending. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val storedExpansion: Flow<Pair<Long, DeckExpansion>> =
+        settings.activePairId.flatMapLatest { ws -> settings.deckExpansion(ws).map { ws to it } }
+
+    /** The expansion to show: this screen's own toggles while they belong to the same workspace and dataset. */
+    private val expansion: Flow<Triple<Long, Long, Set<Long>>> =
+        combine(storedExpansion, localExpansion) { (ws, stored), local ->
+            val ids = if (local != null && local.workspaceId == ws && local.epoch == stored.epoch) local.ids else stored.ids.toSet()
+            Triple(ws, stored.epoch, ids)
+        }
+
+    private val _fontClass = MutableStateFlow(FontClass.NORMAL)
+
+    /** The screen's font class (inline indentation levels: 3, or 1 at ≥ 130 %), from the composition's font scale. */
+    fun setFontClass(fontClass: FontClass) {
+        _fontClass.value = fontClass
+    }
+
+    // ------------------------------------------------------------------------------------------------- the overview
+
+    private data class Workspace(val id: Long, val name: String, val mode: WorkspaceMode)
+
+    private val workspace: Flow<Workspace> =
+        combine(workspaces.observePairs(), settings.activePairId) { pairs, id ->
+            val pair = pairs.firstOrNull { it.id == id }
+            Workspace(id, pair?.displayTitle.orEmpty(), pair?.workspaceMode ?: WorkspaceMode.LANGUAGE)
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val eligible: Flow<DailyReviewEligibility.Eligible> =
+        settings.activePairId.flatMapLatest { eligibility.observe(it) }
+
+    private data class Daily(val eligible: DailyReviewEligibility.Eligible?, val remainingNew: Int?, val limit: Int)
+
+    private val daily: Flow<Daily> =
+        combine(eligible, eligibility.observeRemainingNewToday(), settings.settings.map { it.dailyNewLimit }) { e, r, l -> Daily(e, r, l) }
+
+    // ------------------------------------------------------------------------------------------------- screen state
+
+    private var workspacesPruned = false
+
     /**
-     * The screen's rows are unchanged (top-level decks and their direct sub-decks; deeper levels arrive with B2.4), but
-     * every count is now the deck's whole subtree, computed from the same query's rows (one snapshot).
+     * The screen (B2.4b). [DecksUiState.Loading] until the snapshot, the expansion state and the workspace all belong to
+     * the active workspace, so nothing of a previous workspace is ever shown with another's.
+     */
+    val state: StateFlow<DecksUiState> =
+        combine(model, expansion, _fontClass, workspace, daily) { m, (ws, epoch, ids), font, w, d ->
+            if (m.workspaceId != ws || w.id != ws) DecksUiState.Loading
+            else decksReadyState(
+                model = m, epoch = epoch, expanded = ids, fontClass = font,
+                workspaceName = w.name, mode = w.mode,
+                today = todayReview(d.eligible, ws, d.remainingNew),
+                dailyNewLimit = d.limit, remainingNewToday = d.remainingNew
+            ).also { ready ->
+                // Pruned on load (§6): decks deleted since, or without sub-decks now, drop out of the stored state.
+                if (ready.expanded.size != ids.size) writer.update(ws, epoch, ready.expanded)
+            }
+        }.flowOn(Dispatchers.Default)
+            .onStart { pruneWorkspacesOnce() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DecksUiState.Loading)
+
+    /**
+     * Drops the remembered expansion of workspaces that no longer exist (§6, bounded state), once, when the screen first
+     * shows. Not at construction: only a shown screen writes its preferences.
+     */
+    private fun pruneWorkspacesOnce() {
+        if (workspacesPruned) return
+        workspacesPruned = true
+        viewModelScope.launch {
+            val existing = workspaces.observePairs().first().map { it.id }.toSet()
+            if (existing.isNotEmpty()) settings.pruneDeckExpansionWorkspaces(existing)
+        }
+    }
+
+    /** Expands or collapses [deckId] (a deck with sub-decks), remembered per workspace for this dataset. */
+    fun toggleExpanded(deckId: Long) {
+        val s = state.value as? DecksUiState.Ready ?: return
+        setExpanded(s, if (deckId in s.expanded) s.expanded - deckId else s.expanded + deckId)
+    }
+
+    /** Expands every deck that has sub-decks (rows beyond the inline limit stay behind their drill-in mark). */
+    fun expandAll() {
+        val s = state.value as? DecksUiState.Ready ?: return
+        viewModelScope.launch(Dispatchers.Default) {
+            val m = model.first()
+            if (m.workspaceId == s.workspaceId) setExpanded(s, m.parentIds().toSet())
+        }
+    }
+
+    fun collapseAll() {
+        val s = state.value as? DecksUiState.Ready ?: return
+        setExpanded(s, emptySet())
+    }
+
+    private fun setExpanded(s: DecksUiState.Ready, ids: Set<Long>) {
+        localExpansion.value = LocalExpansion(s.workspaceId, s.epoch, ids)
+        writer.update(s.workspaceId, s.epoch, ids)
+    }
+
+    /** Writes a pending expansion change now (the screen calls it when it stops, before a possible process death). */
+    fun flushExpansion() {
+        viewModelScope.launch { flushPendingExpansion() }
+    }
+
+    /** Writes a pending expansion change and returns whether one was stored (false: none, or dropped by its epoch). */
+    suspend fun flushPendingExpansion(): Boolean = writer.flush()
+
+    /**
+     * Delete tapped on a row. Top-level decks with sub-decks get the B2.2c book dialog (a deeper subtree blocks "delete
+     * everything"), every other deck the single-deck dialog (a deck with sub-decks is blocked) — the B2.2c safeguards,
+     * unchanged; deep deletion arrives with B2.5b (O-1).
+     */
+    fun requestDelete(deckId: Long) {
+        val stats = snapshot.value?.stats ?: return
+        val deck = stats.firstOrNull { it.id == deckId } ?: return
+        val children = stats.filter { it.parentId == deckId }
+        if (deck.parentId == null && children.isNotEmpty()) requestDeleteBook(DeckGroup(deck, children))
+        else requestDeleteDeck(deck)
+    }
+
+    /** The deck of [deckId] in the current snapshot (for the edit, export and sub-deck dialogs). */
+    fun deck(deckId: Long): DeckStats? = snapshot.value?.stats?.firstOrNull { it.id == deckId }
+
+    /**
+     * Every count is the deck's whole subtree, computed from the same query's rows (one snapshot).
      */
     private fun buildGroups(flat: List<DeckStats>): List<DeckGroup> {
         val subtree = subtreeCounts(flat)
@@ -249,7 +443,10 @@ class DecksViewModel(
                     appContainer.deckRepository,
                     appContainer.settingsRepository,
                     appContainer.bundleRepository,
-                    appContainer.deckOperations
+                    appContainer.deckOperations,
+                    appContainer.languagePairRepository,
+                    appContainer.dailyReviewEligibility,
+                    writerScope = appContainer.applicationScope
                 )
             }
         }

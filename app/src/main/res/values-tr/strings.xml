@@ -46,20 +46,11 @@
     <string name="deck_count_new">%d yeni</string>
     <string name="deck_learned_progress">%2$d karttan %1$d tanesi öğrenildi</string>
     <string name="deck_study">Çalış</string>
-    <string name="deck_study_all">Tümünü çalış</string>
-    <string name="deck_add_lesson">Ders ekle</string>
-    <string name="deck_new_lesson">Yeni ders</string>
-    <string name="deck_lessons_count">%d ders</string>
-    <string name="deck_delete_book_title">Kitap silinsin mi?</string>
-    <string name="deck_delete_book_message">“%1$s” %2$d ders içeriyor. Kartlarıyla birlikte silinsin mi, yoksa dersler ayrı desteler olarak mı kalsın?</string>
     <string name="deck_delete_all">Tümünü sil</string>
-    <string name="deck_delete_keep">Dersleri koru</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">Desteler bu arada değişti, bu yüzden hiçbir şey yapılmadı. Kontrol edip yeniden deneyin.</string>
     <string name="deck_delete_blocked_title">Burada henüz silinemiyor</string>
-    <string name="deck_delete_blocked_hidden">“%1$s”, bu ekranın henüz gösteremediği alt desteler içeriyor. Onları korumak için şimdilik buradan silinemez.</string>
     <string name="deck_delete_blocked_links">“%1$s”, eski bir sürümden kalan verilerle hâlâ başka destelere bağlı. Bu onarılana kadar silinemez. Hiçbir şey değiştirilmedi.</string>
-    <string name="deck_delete_keep_unavailable_cards">Dersleri korumak burada mümkün değil: “%1$s” destesinin kendine ait %2$d kartı var ve bu ekran henüz kartların nereye gideceğini soramıyor. Önce kartları başka bir desteye taşıyın.</string>
 
     <!-- Statistics -->
     <string name="stats_title">İstatistikler</string>
@@ -514,4 +505,66 @@
     <string name="recovery_hide_details">Ayrıntıları gizle</string>
     <string name="recovery_more_options">%1$s tarihli kurtarma yedeği için diğer seçenekler</string>
     <string name="recovery_replaces_all">O zamandan beri değişen tüm öğrenme verileri değiştirilecek: eklenen, düzenlenen veya silinen kartlar ve desteler, öğrenme ilerlemesi, tekrar geçmişi ve okuma kitaplığı.</string>
+
+    <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
+    <string name="deck_delete_blocked_hidden">“%1$s”, daha alt seviyelerde de alt desteler içeriyor. Bu kadar derin bir ağacı silmek henüz mümkün değil; onları korumak için şimdilik buradan silinemez.</string>
+    <string name="deck_add_sub_deck">Alt deste ekle</string>
+    <string name="deck_new_sub_deck">Yeni alt deste</string>
+    <string name="deck_delete_with_sub_decks_title">Deste ve alt desteler silinsin mi?</string>
+    <string name="deck_delete_with_sub_decks_message">“%1$s” içinde %2$d alt deste var. Onlar da kartlarıyla birlikte silinsin mi, yoksa alt desteler ayrı desteler olarak korunsun mu?</string>
+    <string name="deck_delete_keep_sub_decks">Alt desteleri koru</string>
+    <string name="deck_delete_keep_sub_decks_unavailable_cards">Alt desteleri korumak burada mümkün değil: “%1$s” destesinin kendine ait %2$d kartı var ve bu ekran henüz kartların nereye gideceğini soramıyor. Önce onları başka bir desteye taşıyın.</string>
+    <string name="decks_expand_all">Tümünü genişlet</string>
+    <string name="decks_collapse_all">Tümünü daralt</string>
+    <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
+    <string name="decks_today_review">Bugünkü tekrar</string>
+    <string name="decks_new_card_limit">Yeni kart sınırı: günde %d</string>
+    <string name="decks_secondary_line">%1$s · %2$s</string>
+    <string name="deck_not_in_daily_review">Günlük tekrarda değil</string>
+    <string name="deck_partly_in_daily_review">Kısmen günlük tekrarda</string>
+    <string name="deck_no_cards_yet">Henüz kart yok</string>
+    <string name="deck_all_learned">tümü öğrenildi</string>
+    <string name="deck_a11y_level">seviye %d</string>
+    <string name="deck_study_a11y">%1$s destesini çalış</string>
+    <string name="deck_study_a11y_unavailable">%1$s: şu anda çalışılacak bir şey yok</string>
+    <string name="deck_more_a11y">%1$s için diğer seçenekler</string>
+    <string name="deck_action_expand">Genişlet</string>
+    <string name="deck_action_collapse">Daralt</string>
+    <string name="deck_action_open_cards">Kartları aç</string>
+    <string name="deck_state_expanded">Genişletildi</string>
+    <string name="deck_state_collapsed">Daraltıldı</string>
+    <string name="deck_state_deeper">Daha derin alt desteleri var</string>
+    <string name="deck_open_own_cards">Bu destedeki kartlar</string>
+    <plurals name="decks_count">
+        <item quantity="one">%d deste</item>
+        <item quantity="other">%d deste</item>
+    </plurals>
+    <plurals name="decks_top_level_count">
+        <item quantity="one">%d ana deste</item>
+        <item quantity="other">%d ana deste</item>
+    </plurals>
+    <plurals name="deck_cards_count">
+        <item quantity="one">%d kart</item>
+        <item quantity="other">%d kart</item>
+    </plurals>
+    <plurals name="decks_not_in_daily_review_count">
+        <item quantity="one">%d deste günlük tekrarda değil</item>
+        <item quantity="other">%d deste günlük tekrarda değil</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_this_deck">
+        <item quantity="one">bu destede %d kart</item>
+        <item quantity="other">bu destede %d kart</item>
+    </plurals>
+    <plurals name="deck_a11y_sub_decks">
+        <item quantity="one">%d alt deste</item>
+        <item quantity="other">%d alt deste</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_total">
+        <item quantity="one">toplam %d kart</item>
+        <item quantity="other">toplam %d kart</item>
+    </plurals>
+    <plurals name="deck_study_a11y_subtree">
+        <item quantity="one">%1$s destesini ve %2$d alt destesini çalış</item>
+        <item quantity="other">%1$s destesini ve %2$d alt destesini çalış</item>
+    </plurals>
 </resources>

@@ -1,91 +1,156 @@
 package com.rahmanilab.yamora.ui.decks
 
-import androidx.compose.foundation.clickable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.filled.IosShare
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
-import com.rahmanilab.yamora.ui.backup.ExportOptionsDialog
-import com.rahmanilab.yamora.ui.backup.exportFileName
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.local.projection.DeckStats
-import com.rahmanilab.yamora.data.repository.DeckCounts
 import com.rahmanilab.yamora.domain.model.WorkspaceMode
 import com.rahmanilab.yamora.ui.LocalWorkspaceMode
+import com.rahmanilab.yamora.ui.backup.ExportOptionsDialog
+import com.rahmanilab.yamora.ui.backup.exportFileName
 import com.rahmanilab.yamora.ui.components.EmptyState
-import com.rahmanilab.yamora.ui.components.Pill
+import com.rahmanilab.yamora.ui.decks.tree.DeckRowUi
+import com.rahmanilab.yamora.ui.decks.tree.EligibilityMark
+import com.rahmanilab.yamora.ui.decks.tree.FontClass
+import com.rahmanilab.yamora.ui.decks.tree.RowLead
+import com.rahmanilab.yamora.ui.theme.yamora
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** What a row's actions do; one instance for the whole list. */
+class DeckRowActions(
+    /** Expand or collapse a deck with sub-decks. */
+    val onToggle: (Long) -> Unit,
+    /** Open a deck's own cards (Browse, filtered to it): how a deck without sub-decks opens (D3). */
+    val onOpenCards: (Long) -> Unit,
+    /** Study a deck and everything below it. */
+    val onStudy: (Long) -> Unit,
+    val onEdit: (Long) -> Unit,
+    /** Add a sub-deck: offered on top-level decks only (O-4, today's creation scope). */
+    val onAddSubDeck: (Long) -> Unit,
+    val onExport: (Long) -> Unit,
+    val onDelete: (Long) -> Unit
+)
+
 @Composable
 fun DecksScreen(
     onStudyDeck: (Long) -> Unit,
     onOpenDeck: (Long) -> Unit,
     viewModel: DecksViewModel = viewModel(factory = DecksViewModel.Factory)
 ) {
-    val groups by viewModel.groups.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val deletion by viewModel.deletion.collectAsStateWithLifecycle()
+
+    // Inline indentation follows the font size: three levels, one at ≥ 130 % (§3.3).
+    val fontScale = LocalDensity.current.fontScale
+    LaunchedEffect(fontScale) { viewModel.setFontClass(FontClass.of(fontScale)) }
+    // A pending expansion change is written when the screen stops (before a possible process death).
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.flushExpansion() }
 
     var editing by remember { mutableStateOf<DeckStats?>(null) }
     var creating by remember { mutableStateOf(false) }
-    var addingLessonTo by remember { mutableStateOf<DeckStats?>(null) }
-    val deletion by viewModel.deletion.collectAsStateWithLifecycle()
-    var expandedIds by remember { mutableStateOf(setOf<Long>()) }
+    var addingSubDeckTo by remember { mutableStateOf<DeckStats?>(null) }
 
     // Quick export: pick options -> pick a file -> write the deck (+ sub-decks) there.
     val context = LocalContext.current
@@ -105,75 +170,26 @@ fun DecksScreen(
         viewModel.messages.collect { snackbarHostState.showSnackbar(it.resolve(context)) }
     }
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_decks)) }) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { creating = true }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.decks_new))
-            }
-        }
-    ) { padding ->
-        if (groups.isEmpty()) {
-            EmptyState(
-                icon = Icons.Filled.Style,
-                title = stringResource(R.string.decks_empty_title),
-                message = stringResource(
-                    if (LocalWorkspaceMode.current == WorkspaceMode.GENERAL) R.string.decks_empty_message_general
-                    else R.string.decks_empty_message
-                ),
-                actionLabel = stringResource(R.string.decks_new),
-                onAction = { creating = true },
-                modifier = Modifier.padding(padding)
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(groups, key = { it.parent.id }) { group ->
-                    if (group.hasChildren) {
-                        BookCard(
-                            group = group,
-                            expanded = group.parent.id in expandedIds,
-                            onToggleExpand = {
-                                expandedIds = if (group.parent.id in expandedIds) {
-                                    expandedIds - group.parent.id
-                                } else {
-                                    expandedIds + group.parent.id
-                                }
-                            },
-                            onOpenBook = { onOpenDeck(group.parent.id) },
-                            onStudyAll = { onStudyDeck(group.parent.id) },
-                            onEditBook = { editing = group.parent },
-                            onDeleteBook = { viewModel.requestDeleteBook(group) },
-                            onAddLesson = { addingLessonTo = group.parent },
-                            onExportBook = { exportOptionsFor = group.parent },
-                            onStudyLesson = onStudyDeck,
-                            onOpenLesson = onOpenDeck,
-                            onEditLesson = { editing = it },
-                            onDeleteLesson = { viewModel.requestDeleteDeck(it) },
-                            onExportLesson = { exportOptionsFor = it }
-                        )
-                    } else {
-                        DeckCard(
-                            deck = group.parent,
-                            counts = group.counts(group.parent),
-                            onOpen = { onOpenDeck(group.parent.id) },
-                            onStudy = { onStudyDeck(group.parent.id) },
-                            onEdit = { editing = group.parent },
-                            onDelete = { viewModel.requestDeleteDeck(group.parent) },
-                            onAddLesson = { addingLessonTo = group.parent },
-                            onExport = { exportOptionsFor = group.parent }
-                        )
-                    }
-                }
-            }
-        }
+    val actions = remember(viewModel, onStudyDeck, onOpenDeck) {
+        DeckRowActions(
+            onToggle = viewModel::toggleExpanded,
+            onOpenCards = onOpenDeck,
+            onStudy = onStudyDeck,
+            onEdit = { id -> editing = viewModel.deck(id) },
+            onAddSubDeck = { id -> addingSubDeckTo = viewModel.deck(id) },
+            onExport = { id -> exportOptionsFor = viewModel.deck(id) },
+            onDelete = viewModel::requestDelete
+        )
     }
+
+    DecksContent(
+        state = state,
+        actions = actions,
+        onNewDeck = { creating = true },
+        onExpandAll = viewModel::expandAll,
+        onCollapseAll = viewModel::collapseAll,
+        snackbarHostState = snackbarHostState
+    )
 
     exportOptionsFor?.let { deck ->
         ExportOptionsDialog(
@@ -201,16 +217,16 @@ fun DecksScreen(
         )
     }
 
-    addingLessonTo?.let { book ->
+    addingSubDeckTo?.let { parent ->
         DeckDialog(
-            title = stringResource(R.string.deck_new_lesson),
+            title = stringResource(R.string.deck_new_sub_deck),
             initialName = "",
             initialDescription = "",
             onConfirm = { name, description ->
-                viewModel.createDeck(name, description, parentId = book.id)
-                addingLessonTo = null
+                viewModel.createDeck(name, description, parentId = parent.id)
+                addingSubDeckTo = null
             },
-            onDismiss = { addingLessonTo = null }
+            onDismiss = { addingSubDeckTo = null }
         )
     }
 
@@ -244,10 +260,10 @@ fun DecksScreen(
         )
         is DeckDeletionUi.ConfirmBook -> AlertDialog(
             onDismissRequest = viewModel::dismissDeletion,
-            title = { Text(stringResource(R.string.deck_delete_book_title)) },
+            title = { Text(stringResource(R.string.deck_delete_with_sub_decks_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.deck_delete_book_message, d.name, d.lessons))
+                    Text(stringResource(R.string.deck_delete_with_sub_decks_message, d.name, d.lessons))
                     listOfNotNull(d.deleteAllBlock, d.keepLessonsBlock).forEach { Text(deletionBlockText(d.name, it)) }
                 }
             },
@@ -255,7 +271,7 @@ fun DecksScreen(
                 Row {
                     TextButton(onClick = viewModel::dismissDeletion) { Text(stringResource(R.string.action_cancel)) }
                     d.keepLessons?.let { keep ->
-                        TextButton(onClick = { viewModel.confirmDeletion(keep) }) { Text(stringResource(R.string.deck_delete_keep)) }
+                        TextButton(onClick = { viewModel.confirmDeletion(keep) }) { Text(stringResource(R.string.deck_delete_keep_sub_decks)) }
                     }
                     d.deleteAll?.let { all ->
                         TextButton(onClick = { viewModel.confirmDeletion(all) }) { Text(stringResource(R.string.deck_delete_all)) }
@@ -274,246 +290,593 @@ fun DecksScreen(
     }
 }
 
-/** A plain, childless deck (also used for a book's lessons when studied on their own). */
+
+/**
+ * The recursive Decks list (B2.4b), stateless: the top bar (New deck, More: Expand all / Collapse all; **no floating
+ * action button**), the workspace overview as the list's first item, then one tonal group per top-level deck with its
+ * visible descendants as light rows (`B2.4_RECURSIVE_DECKS_PROPOSAL.md` §3). Every level is shown inline up to the
+ * indentation limit; deeper decks carry a drill-in mark (their focused view arrives with B2.4c, §5.3).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DeckCard(
-    deck: DeckStats,
-    /** The deck's whole subtree (B2.2b): what its Study button covers. */
-    counts: DeckCounts,
-    onOpen: () -> Unit,
-    onStudy: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-    onExport: () -> Unit,
-    onAddLesson: (() -> Unit)? = null
+fun DecksContent(
+    state: DecksUiState,
+    actions: DeckRowActions,
+    onNewDeck: () -> Unit,
+    onExpandAll: () -> Unit,
+    onCollapseAll: () -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    listState: LazyListState = rememberLazyListState()
 ) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = deck.name,
-                        style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    if (deck.description.isNotBlank()) {
-                        Text(
-                            text = deck.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                DeckOverflowMenu(onEdit = onEdit, onDelete = onDelete, onAddLesson = onAddLesson, onExport = onExport)
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(stringResource(R.string.deck_count_total, counts.total))
-                Pill(stringResource(R.string.deck_count_due, counts.dueCount))
-                Pill(stringResource(R.string.deck_count_new, counts.newCount))
-            }
-
-            val progress = counts.learnedFraction
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth()
+    val large = FontClass.of(LocalDensity.current.fontScale) == FontClass.LARGE
+    val narrow = LocalConfiguration.current.screenWidthDp < 400
+    val ready = state as? DecksUiState.Ready
+    Scaffold(
+        // The app shell already applies the system bars (KNOWN_ISSUE_SYSTEM_INSETS.md): not a second time here.
+        contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
+        topBar = {
+            DecksTopBar(
+                large = large,
+                hasParents = ready?.hasParents == true,
+                onNewDeck = onNewDeck,
+                onExpandAll = onExpandAll,
+                onCollapseAll = onCollapseAll
             )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        val content = Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+        when {
+            ready == null -> Box(content) // loading: nothing rather than another workspace's numbers
+            ready.isEmpty -> EmptyState(
+                icon = Icons.Filled.Style,
+                title = stringResource(R.string.decks_empty_title),
+                message = stringResource(
+                    if (LocalWorkspaceMode.current == WorkspaceMode.GENERAL) R.string.decks_empty_message_general
+                    else R.string.decks_empty_message
+                ),
+                actionLabel = stringResource(R.string.decks_new),
+                onAction = onNewDeck,
+                modifier = content
+            )
+            else -> LazyColumn(
+                state = listState,
+                modifier = content.testTag("decks-list"),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp)
+            ) {
+                item(key = "overview", contentType = "overview") {
+                    DecksOverview(ready.overview, Modifier.padding(bottom = 12.dp))
+                }
+                items(ready.rows, key = { it.deckId }, contentType = { if (it.level == 0) "top" else "sub" }) { row ->
+                    DeckRow(
+                        row = row,
+                        topLevelDeck = row.level == 0,
+                        compactStudy = large || narrow,
+                        large = large,
+                        studyEnabled = studyAvailable(row, ready.remainingNewToday),
+                        actions = actions,
+                        modifier = if (row.firstInGroup && row !== ready.rows.first()) Modifier.padding(top = 12.dp) else Modifier
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DecksTopBar(
+    large: Boolean,
+    hasParents: Boolean,
+    onNewDeck: () -> Unit,
+    onExpandAll: () -> Unit,
+    onCollapseAll: () -> Unit
+) {
+    val newDeck: @Composable (Modifier) -> Unit = { modifier ->
+        OutlinedButton(
+            onClick = onNewDeck,
+            modifier = modifier.heightIn(min = 40.dp).testTag("decks-new"),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, MaterialTheme.yamora.border),
+            contentPadding = PaddingValues(horizontal = 14.dp)
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.yamora.accentText, modifier = Modifier.size(20.dp))
             Text(
-                text = stringResource(R.string.deck_learned_progress, counts.learnedCount, counts.total),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                stringResource(R.string.decks_new),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.yamora.accentText,
+                modifier = Modifier.padding(start = 6.dp)
             )
-
-            OutlinedButton(onClick = onStudy, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                Text(stringResource(R.string.deck_study), modifier = Modifier.padding(start = 8.dp))
-            }
         }
     }
-}
-
-/** A "book": a top-level deck with lessons, collapsible, with combined counts and a Study all CTA. */
-@Composable
-private fun BookCard(
-    group: DeckGroup,
-    expanded: Boolean,
-    onToggleExpand: () -> Unit,
-    onOpenBook: () -> Unit,
-    onStudyAll: () -> Unit,
-    onEditBook: () -> Unit,
-    onDeleteBook: () -> Unit,
-    onAddLesson: () -> Unit,
-    onStudyLesson: (Long) -> Unit,
-    onOpenLesson: (Long) -> Unit,
-    onEditLesson: (DeckStats) -> Unit,
-    onDeleteLesson: (DeckStats) -> Unit,
-    onExportBook: () -> Unit,
-    onExportLesson: (DeckStats) -> Unit
-) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onToggleExpand) {
-                    Icon(
-                        imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                        contentDescription = null
-                    )
-                }
-                Column(modifier = Modifier.weight(1f).clickable(onClick = onOpenBook)) {
-                    Text(
-                        text = group.parent.name,
-                        style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = stringResource(R.string.deck_lessons_count, group.children.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                DeckOverflowMenu(onEdit = onEditBook, onDelete = onDeleteBook, onAddLesson = onAddLesson, onExport = onExportBook)
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(stringResource(R.string.deck_count_total, group.totalCards))
-                Pill(stringResource(R.string.deck_count_due, group.dueCount))
-                Pill(stringResource(R.string.deck_count_new, group.newCount))
-            }
-
-            val progress = group.counts(group.parent).learnedFraction
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-
-            Button(onClick = onStudyAll, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                Text(stringResource(R.string.deck_study_all), modifier = Modifier.padding(start = 8.dp))
-            }
-
-            if (expanded) {
-                // Sub-decks are indented under the book with a subtle connector on the start side.
-                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-                val connector = MaterialTheme.colorScheme.outlineVariant
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .drawBehind {
-                            val x = if (rtl) size.width - 6.dp.toPx() else 6.dp.toPx()
-                            drawLine(connector, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
-                        }
-                        .padding(start = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    group.children.forEach { lesson ->
-                        LessonRow(
-                            lesson = lesson,
-                            counts = group.counts(lesson),
-                            onStudy = { onStudyLesson(lesson.id) },
-                            onOpen = { onOpenLesson(lesson.id) },
-                            onEdit = { onEditLesson(lesson) },
-                            onDelete = { onDeleteLesson(lesson) },
-                            onExport = { onExportLesson(lesson) }
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** A single lesson under a book, shown when the book is expanded. */
-@Composable
-private fun LessonRow(
-    lesson: DeckStats,
-    /** The lesson's whole subtree (B2.2b): what its Study button covers. */
-    counts: DeckCounts,
-    onStudy: () -> Unit,
-    onOpen: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-    onExport: () -> Unit
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    Column {
+        TopAppBar(
+            title = {
                 Text(
-                    text = lesson.name,
-                    style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Content),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    stringResource(R.string.nav_decks),
+                    style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.semantics { heading() }
                 )
-                DeckOverflowMenu(onEdit = onEdit, onDelete = onDelete, onExport = onExport)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Pill(stringResource(R.string.deck_count_due, counts.dueCount))
-                Pill(stringResource(R.string.deck_count_new, counts.newCount))
-            }
-            LinearProgressIndicator(
-                progress = { counts.learnedFraction },
-                modifier = Modifier.fillMaxWidth(),
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            },
+            actions = {
+                if (!large) newDeck(Modifier)
+                if (hasParents) DecksMoreMenu(onExpandAll, onCollapseAll)
+            },
+            // Insets: see DecksContent.
+            windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+        )
+        // At ≥ 130 % the button goes below the title, at full width (§3.1).
+        if (large) newDeck(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+    }
+}
+
+@Composable
+private fun DecksMoreMenu(onExpandAll: () -> Unit, onCollapseAll: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("decks-more")) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.decks_expand_all)) },
+                leadingIcon = { Icon(Icons.Filled.ExpandMore, contentDescription = null) },
+                onClick = { open = false; onExpandAll() }
             )
-            OutlinedButton(onClick = onStudy, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                Text(stringResource(R.string.deck_study), modifier = Modifier.padding(start = 8.dp))
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.decks_collapse_all)) },
+                leadingIcon = { Icon(Icons.Filled.ExpandLess, contentDescription = null) },
+                onClick = { open = false; onCollapseAll() }
+            )
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------------------- overview
+
+/**
+ * The workspace overview (§3.2): identity, learning progress (raw counts), today's review (the global session's
+ * figures, the same as Home's). It scrolls with the list; at large font sizes its lines wrap, nothing is hidden.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DecksOverview(o: DecksOverviewUi, modifier: Modifier = Modifier) {
+    val c = MaterialTheme.yamora
+    Surface(
+        modifier = modifier.fillMaxWidth().testTag("decks-overview"),
+        shape = RoundedCornerShape(16.dp),
+        color = c.surfaceSoft,
+        border = BorderStroke(1.dp, c.border)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // 1. identity
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterVertically)) {
+                    Icon(Icons.Outlined.Language, contentDescription = null, tint = c.textSecondary, modifier = Modifier.size(20.dp))
+                    Text(
+                        o.workspaceName,
+                        style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Content),
+                        color = c.textPrimary,
+                        modifier = Modifier.padding(start = 6.dp)
+                    )
+                }
+                Surface(shape = RoundedCornerShape(8.dp), color = c.accentContainer, modifier = Modifier.align(Alignment.CenterVertically)) {
+                    Text(
+                        stringResource(if (o.mode == WorkspaceMode.GENERAL) R.string.workspace_mode_general else R.string.workspace_mode_language),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = c.onAccentContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+            Text(
+                stringResource(
+                    R.string.decks_overview_totals,
+                    pluralStringResource(R.plurals.decks_count, o.deckCount, o.deckCount),
+                    pluralStringResource(R.plurals.decks_top_level_count, o.topLevelCount, o.topLevelCount),
+                    pluralStringResource(R.plurals.deck_cards_count, o.cards, o.cards)
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.textSecondary
+            )
+            // 2. learning progress (raw: independent of exclusions and the daily limit)
+            ProgressBar(fraction = if (o.cards > 0) o.learned.toFloat() / o.cards else 0f, height = 6.dp, modifier = Modifier.padding(top = 8.dp))
+            Text(
+                stringResource(R.string.deck_learned_progress, o.learned, o.cards),
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.textPrimary
+            )
+            // 3. today's review (the global session's selection: exclusions and the remaining daily limit applied)
+            Text(
+                stringResource(R.string.decks_today_review),
+                style = MaterialTheme.typography.labelLarge,
+                color = c.textSecondary,
+                modifier = Modifier.padding(top = 10.dp)
+            )
+            val today = o.today
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.testTag("decks-today").semantics(mergeDescendants = true) {}
+            ) {
+                val figure = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (today == null) "…" else stringResource(R.string.deck_count_due, today.due),
+                    style = figure,
+                    color = c.accentText
+                )
+                Text(
+                    if (today == null) "…" else stringResource(R.string.deck_count_new, today.new),
+                    style = figure,
+                    color = c.accentText
+                )
+            }
+            val limit = stringResource(R.string.decks_new_card_limit, o.dailyNewLimit)
+            Text(
+                if (o.decksNotInDailyReview == 0) limit
+                else stringResource(
+                    R.string.decks_secondary_line,
+                    limit,
+                    pluralStringResource(R.plurals.decks_not_in_daily_review_count, o.decksNotInDailyReview, o.decksNotInDailyReview)
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textSecondary
+            )
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------------------------------------- rows
+
+private val Indent = 16.dp
+private val LeadSlot = 40.dp
+private val GroupRadius = 16.dp
+
+/**
+ * One deck row (§3.3): lead slot (expand / collapse / drill-in / none), the name with the D2 markers, one meta line of
+ * **subtree** counts, the learned bar, the daily-review indicator, then Study and More (48 dp targets).
+ *
+ * Tapping the row: a deck with sub-decks expands or collapses; a deck without sub-decks opens its cards (D3). A deck
+ * beyond the inline limit opens its cards too until its focused view arrives (B2.4c). Study never navigates by name.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DeckRow(
+    row: DeckRowUi,
+    topLevelDeck: Boolean,
+    compactStudy: Boolean,
+    large: Boolean,
+    studyEnabled: Boolean,
+    actions: DeckRowActions,
+    modifier: Modifier = Modifier
+) {
+    val c = MaterialTheme.yamora
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val start = 4.dp + Indent * row.indent
+    val a11y = deckRowDescription(row)
+    val toggles = row.lead == RowLead.EXPAND || row.lead == RowLead.COLLAPSE
+    val clickLabel = stringResource(
+        when (row.lead) {
+            RowLead.EXPAND -> R.string.deck_action_expand
+            RowLead.COLLAPSE -> R.string.deck_action_collapse
+            else -> R.string.deck_action_open_cards
+        }
+    )
+    val stateText = when (row.lead) {
+        RowLead.EXPAND -> stringResource(R.string.deck_state_collapsed)
+        RowLead.COLLAPSE -> stringResource(R.string.deck_state_expanded)
+        RowLead.DRILL -> stringResource(R.string.deck_state_deeper)
+        RowLead.NONE -> null
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .groupSurface(
+                first = row.firstInGroup,
+                last = row.lastInGroup,
+                fill = c.surfaceSoft,
+                line = c.border,
+                separatorStart = start + LeadSlot,
+                guides = (1..row.indent).map { k -> 4.dp + Indent * (k - 1) + LeadSlot / 2 },
+                rtl = rtl
+            )
+            .testTag("deck-row-${row.deckId}"),
+        verticalAlignment = Alignment.Top
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 64.dp)
+                .clickable(onClickLabel = clickLabel, role = Role.Button) {
+                    if (toggles) actions.onToggle(row.deckId) else actions.onOpenCards(row.deckId)
+                }
+                .semantics(mergeDescendants = true) {
+                    contentDescription = a11y
+                    if (stateText != null) stateDescription = stateText
+                }
+                .padding(start = start, top = 4.dp, bottom = 6.dp)
+                .testTag("deck-open-${row.deckId}"),
+            verticalAlignment = Alignment.Top
+        ) {
+            Box(Modifier.width(LeadSlot).height(48.dp), contentAlignment = Alignment.Center) {
+                when (row.lead) {
+                    RowLead.EXPAND -> Icon(Icons.Filled.ExpandMore, null, tint = c.textSecondary)
+                    RowLead.COLLAPSE -> Icon(Icons.Filled.ExpandLess, null, tint = c.textSecondary)
+                    RowLead.DRILL -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = c.accentText)
+                    RowLead.NONE -> Unit
+                }
+            }
+            Column(Modifier.weight(1f).padding(top = 8.dp, bottom = 4.dp)) {
+                // The name keeps priority: the markers wrap after it when space is short and never truncate it.
+                FlowRow {
+                    Text(
+                        row.name,
+                        style = (if (topLevelDeck) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall)
+                            .copy(textDirection = TextDirection.Content),
+                        color = c.textPrimary,
+                        fontWeight = if (topLevelDeck) FontWeight.SemiBold else FontWeight.Medium,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    )
+                    DeckMarkers(row, Modifier.align(Alignment.CenterVertically))
+                }
+                Text(
+                    deckMeta(row),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.textSecondary,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                if (!row.isEmpty) {
+                    ProgressBar(
+                        fraction = row.subtree.learnedFraction,
+                        height = if (topLevelDeck) 4.dp else 3.dp,
+                        alpha = if (topLevelDeck) 1f else 0.7f,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+                when (row.mark) {
+                    EligibilityMark.NOT_IN_DAILY_REVIEW -> IndicatorChip(stringResource(R.string.deck_not_in_daily_review))
+                    EligibilityMark.PARTLY_IN_DAILY_REVIEW -> IndicatorChip(stringResource(R.string.deck_partly_in_daily_review))
+                    EligibilityMark.NONE -> Unit
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.heightIn(min = 64.dp).padding(top = 4.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StudyButton(row, labelled = topLevelDeck && !compactStudy, enabled = studyEnabled, onClick = { actions.onStudy(row.deckId) })
+            DeckMoreMenu(row, topLevelDeck, actions)
+        }
+    }
+}
+
+/** The D2 markers (M1): direct cards (mixed decks only) and the number of sub-decks (any deck with sub-decks). */
+@Composable
+private fun DeckMarkers(row: DeckRowUi, modifier: Modifier = Modifier) {
+    if (!row.isMixed && !row.hasChildren) return
+    val c = MaterialTheme.yamora
+    Row(modifier.padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (row.isMixed) Marker(Icons.Outlined.Style, stringResource(R.string.deck_number, row.direct.total), c.textSecondary)
+        if (row.hasChildren) Marker(Icons.Outlined.Folder, stringResource(R.string.deck_number, row.childCount), c.textSecondary)
+    }
+}
+
+@Composable
+private fun Marker(icon: ImageVector, text: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = color, modifier = Modifier.padding(start = 3.dp))
+    }
+}
+
+/** "170 cards · **21 due** · 11 new" (subtree, raw): zero due and new are left out; "all learned" when it is. */
+@Composable
+private fun deckMeta(row: DeckRowUi) = buildAnnotatedString {
+    val s = row.subtree
+    if (s.total == 0) {
+        append(stringResource(R.string.deck_no_cards_yet))
+        return@buildAnnotatedString
+    }
+    append(pluralStringResource(R.plurals.deck_cards_count, s.total, s.total))
+    if (s.dueCount > 0) {
+        append(" · ")
+        withStyle(SpanStyle(color = MaterialTheme.yamora.accentText, fontWeight = FontWeight.SemiBold)) {
+            append(stringResource(R.string.deck_count_due, s.dueCount))
+        }
+    }
+    if (s.newCount > 0) {
+        append(" · ")
+        append(stringResource(R.string.deck_count_new, s.newCount))
+    }
+    if (s.learnedCount == s.total) {
+        append(" · ")
+        append(stringResource(R.string.deck_all_learned))
+    }
+}
+
+/**
+ * What TalkBack reads for a row: the name, its level, the markers spelled out ("12 cards in this deck, 3 sub-decks;
+ * 170 cards in total"), due and new, learned, and the daily-review indicator.
+ */
+@Composable
+private fun deckRowDescription(row: DeckRowUi): String {
+    val parts = ArrayList<String>()
+    val s = row.subtree
+    val head = buildList {
+        if (row.isMixed) add(pluralStringResource(R.plurals.deck_a11y_cards_in_this_deck, row.direct.total, row.direct.total))
+        if (row.hasChildren) add(pluralStringResource(R.plurals.deck_a11y_sub_decks, row.childCount, row.childCount))
+    }
+    parts += row.name
+    parts += stringResource(R.string.deck_a11y_level, row.level + 1)
+    if (head.isNotEmpty()) parts += head.joinToString(", ")
+    parts += if (s.total == 0) stringResource(R.string.deck_no_cards_yet) else pluralStringResource(R.plurals.deck_a11y_cards_in_total, s.total, s.total)
+    if (s.total > 0) {
+        parts += stringResource(R.string.deck_count_due, s.dueCount)
+        parts += stringResource(R.string.deck_count_new, s.newCount)
+        parts += stringResource(R.string.deck_learned_progress, s.learnedCount, s.total)
+    }
+    when (row.mark) {
+        EligibilityMark.NOT_IN_DAILY_REVIEW -> parts += stringResource(R.string.deck_not_in_daily_review)
+        EligibilityMark.PARTLY_IN_DAILY_REVIEW -> parts += stringResource(R.string.deck_partly_in_daily_review)
+        EligibilityMark.NONE -> Unit
+    }
+    return parts.joinToString("; ")
+}
+
+@Composable
+private fun IndicatorChip(text: String) {
+    val c = MaterialTheme.yamora
+    // Neutral and outlined: not "done" (no check mark, no success colour) and not "disabled" (normal contrast) — D1.
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, c.textSecondary),
+        modifier = Modifier.padding(top = 6.dp).heightIn(min = 24.dp)
+    ) {
+        Box(Modifier.heightIn(min = 24.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+            Text(text, style = MaterialTheme.typography.labelMedium, color = c.textSecondary)
+        }
+    }
+}
+
+/** A plain bar: [fraction] of the track filled from the start side (mirrored in RTL). */
+@Composable
+private fun ProgressBar(fraction: Float, height: Dp, modifier: Modifier = Modifier, alpha: Float = 1f) {
+    val c = MaterialTheme.yamora
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(height / 2))
+            .background(c.border)
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .fillMaxHeight()
+                .background(c.accent.copy(alpha = alpha))
+        )
+    }
+}
+
+/**
+ * Study: a tonal "▶ Study" pill on top-level rows; a tonal 40 dp circle in a 48 dp target on sub-deck rows, below
+ * 400 dp width and at ≥ 130 %. Always labelled with its scope; disabled only when the deck's queue would be empty.
+ */
+@Composable
+private fun StudyButton(row: DeckRowUi, labelled: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val c = MaterialTheme.yamora
+    val scope = if (row.hasChildren) pluralStringResource(R.plurals.deck_study_a11y_subtree, row.childCount, row.name, row.childCount)
+    else stringResource(R.string.deck_study_a11y, row.name)
+    val description = if (enabled) scope else stringResource(R.string.deck_study_a11y_unavailable, scope)
+    val container = if (enabled) c.accentContainer else c.disabledContainer
+    val content = if (enabled) c.onAccentContainer else c.disabledContent
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = if (labelled) RoundedCornerShape(20.dp) else CircleShape,
+        color = container,
+        contentColor = content,
+        modifier = Modifier
+            .padding(horizontal = 4.dp)
+            .semantics { contentDescription = description }
+            .testTag("deck-study-${row.deckId}")
+    ) {
+        if (labelled) {
+            Row(Modifier.height(40.dp).padding(start = 10.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(stringResource(R.string.deck_study), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
+            }
+        } else {
+            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(24.dp))
             }
         }
     }
 }
 
 @Composable
-private fun DeckOverflowMenu(
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-    onExport: () -> Unit,
-    onAddLesson: (() -> Unit)? = null
-) {
+private fun DeckMoreMenu(row: DeckRowUi, topLevelDeck: Boolean, actions: DeckRowActions) {
     var expanded by remember { mutableStateOf(false) }
-    IconButton(onClick = { expanded = true }) {
-        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
-    }
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_edit)) },
-            leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
-            onClick = { expanded = false; onEdit() }
-        )
-        if (onAddLesson != null) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.deck_add_lesson)) },
-                leadingIcon = { Icon(Icons.Filled.LibraryAdd, contentDescription = null) },
-                onClick = { expanded = false; onAddLesson() }
+    val id = row.deckId
+    Box {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.testTag("deck-more-$id")) {
+            Icon(
+                Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.deck_more_a11y, row.name),
+                tint = MaterialTheme.yamora.textSecondary
             )
         }
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_export)) },
-            leadingIcon = { Icon(Icons.Filled.IosShare, contentDescription = null) },
-            onClick = { expanded = false; onExport() }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_delete)) },
-            leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
-            onClick = { expanded = false; onDelete() }
-        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (row.hasChildren) {
+                // A deck with sub-decks expands when tapped; its own cards are here (its focused view: B2.4c).
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.deck_open_own_cards)) },
+                    leadingIcon = { Icon(Icons.Outlined.Style, contentDescription = null) },
+                    onClick = { expanded = false; actions.onOpenCards(id) }
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_edit)) },
+                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                onClick = { expanded = false; actions.onEdit(id) }
+            )
+            if (topLevelDeck) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.deck_add_sub_deck)) },
+                    leadingIcon = { Icon(Icons.Filled.LibraryAdd, contentDescription = null) },
+                    onClick = { expanded = false; actions.onAddSubDeck(id) }
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_export)) },
+                leadingIcon = { Icon(Icons.Filled.IosShare, contentDescription = null) },
+                onClick = { expanded = false; actions.onExport(id) }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_delete)) },
+                leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                onClick = { expanded = false; actions.onDelete(id) }
+            )
+        }
     }
+}
+
+/**
+ * The row's part of its group's tonal surface: rounded at the group's first and last rows, side borders throughout,
+ * a hairline separator above every row but the first (starting at the row's name), and the indentation guides at the
+ * centre of each ancestor's lead slot. Mirrored in RTL. There is never a card inside a card.
+ */
+private fun Modifier.groupSurface(
+    first: Boolean,
+    last: Boolean,
+    fill: Color,
+    line: Color,
+    separatorStart: Dp,
+    guides: List<Dp>,
+    rtl: Boolean
+): Modifier = drawBehind {
+    val w = size.width
+    val h = size.height
+    val sw = 1.dp.toPx()
+    val r = GroupRadius.toPx()
+    val top = CornerRadius(if (first) r else 0f)
+    val bottom = CornerRadius(if (last) r else 0f)
+    drawPath(Path().apply { addRoundRect(RoundRect(0f, 0f, w, h, top, top, bottom, bottom)) }, fill)
+    // The outline: open at the top and bottom where the group continues (the path runs past the clip there).
+    val ext = 2 * sw
+    val outline = RoundRect(
+        sw / 2, if (first) sw / 2 else -ext, w - sw / 2, if (last) h - sw / 2 else h + ext,
+        top, top, bottom, bottom
+    )
+    clipRect(0f, 0f, w, h) { drawPath(Path().apply { addRoundRect(outline) }, line, style = Stroke(sw)) }
+    fun x(d: Dp): Float = if (rtl) w - d.toPx() else d.toPx()
+    if (!first) drawLine(line, Offset(x(separatorStart), sw / 2), Offset(if (rtl) sw else w - sw, sw / 2), sw)
+    for (g in guides) drawLine(line, Offset(x(g), 0f), Offset(x(g), h), sw)
 }
 
 @Composable
@@ -564,5 +927,5 @@ private fun DeckDialog(
 private fun deletionBlockText(name: String, block: DeletionBlock): String = when (block) {
     DeletionBlock.HiddenSubDecks -> stringResource(R.string.deck_delete_blocked_hidden, name)
     DeletionBlock.OldLinks -> stringResource(R.string.deck_delete_blocked_links, name)
-    is DeletionBlock.OwnCards -> stringResource(R.string.deck_delete_keep_unavailable_cards, name, block.count)
+    is DeletionBlock.OwnCards -> stringResource(R.string.deck_delete_keep_sub_decks_unavailable_cards, name, block.count)
 }
