@@ -7,8 +7,8 @@ import androidx.navigation.NavController
  * navigation tests, so both run the same calls.
  *
  * * A focused view replaces any focused view (popUpTo the Decks root): the back stack holds at most one focus entry,
- *   so it is never longer than Home › Decks › focus › card list (4), **whatever the depth of the hierarchy**. Depth is
- *   walked by replacing the focus entry, not by stacking it.
+ *   so it is never longer than Home › Decks › focus › card list › card editor (5), **whatever the depth of the
+ *   hierarchy**. Depth is walked by replacing the focus entry, not by stacking it.
  * * A leaf deck's card list is pushed above the current entry (list or focus), as before.
  * * Back from a focused view goes **one level up**: the parent's focused view, or the list for a top-level deck. With
  *   the breadcrumb, every level stays reachable in both directions.

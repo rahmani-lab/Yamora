@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -95,7 +96,8 @@ fun DeckFocusContent(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = onUp, modifier = Modifier.testTag("focus-up")) {
+                    // An explicit 48 dp target (the Material icon button lays out at 40 dp).
+                    IconButton(onClick = onUp, modifier = Modifier.size(48.dp).testTag("focus-up")) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.deck_focus_up))
                     }
                 },
@@ -179,7 +181,7 @@ fun DeckFocusContent(
 
 /**
  * Decks › top-level deck › … › parent › deck. The first item returns to the list; each ancestor opens its focused view;
- * "…" lists the hidden ancestors in order. 48 dp targets; scrolls horizontally; mirrored in RTL.
+ * "…" lists the hidden ancestors in order. 48 dp targets; scrolls horizontally, opening at its end; mirrored in RTL.
  */
 @Composable
 private fun Breadcrumb(
@@ -189,8 +191,12 @@ private fun Breadcrumb(
     modifier: Modifier = Modifier
 ) {
     val c = MaterialTheme.yamora
+    // Opens scrolled to its end, so the deck itself and its parent are always visible (at 200 % or on a narrow screen
+    // the row is wider than the screen); the earlier levels are a scroll away, and all of them are in "…".
+    val scroll = rememberScrollState()
+    LaunchedEffect(path, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
     Row(
-        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("focus-breadcrumb"),
+        modifier = modifier.fillMaxWidth().horizontalScroll(scroll).testTag("focus-breadcrumb"),
         verticalAlignment = Alignment.CenterVertically
     ) {
         CrumbTarget(stringResource(R.string.nav_decks), stringResource(R.string.deck_breadcrumb_list), onList, "crumb-list")

@@ -35,8 +35,8 @@ import kotlin.random.Random
  * B2.4c adds the Decks tab's own navigation (`DeckNavigation.kt`, the same calls the app makes): a deck's focused view,
  * a deeper or shallower one, one level up (the top bar's arrow and Back), a deck's cards from the list or a focused
  * view, studying from a focused view, a rejected route (back to the list) and a workspace switch. After **every** action
- * the stack is at most Home › Decks › focus › one screen above it (4), with at most one focused view, **whatever the
- * depth** walked; a shown focused view highlights Decks.
+ * the stack is at most Home › Decks › focus › card list › card editor (5; 4 without a focused view, as before), with at
+ * most one focused view, **whatever the depth** walked; Decks is highlighted whenever its list is in the stack.
  */
 @RunWith(AndroidJUnit4::class)
 class TopLevelNavigationTest {
@@ -177,16 +177,24 @@ class TopLevelNavigationTest {
             if (owner != a.d.routePrefix) add("shows the $owner tab")
             if (selected != a.d.routePrefix) add("highlights $selected")
             if (roots.size != roots.toSet().size) add("repeats a tab")
-            if (s.size > 4) add("stack of ${s.size}")
+            if (tooLong(s)) add("stack of ${s.size}")
         }
         return if (problems.isEmpty()) null else "${a.label} → ${problems.joinToString()} (stack ${s.joinToString(" › ")})"
     }
 
-    /** After any action: the bounded stack (≤ 4, at most one focused view), and Decks highlighted on a focused view. */
+    /**
+     * The longest stack the app can build: Home › Decks › a focused view › a card list › the card editor (5). Without a
+     * focused view the limit stays 4, as in NAV-01. Neither depends on the hierarchy's depth (one focused view at most).
+     */
+    private val longest = listOf(Routes.HOME, Routes.DECKS, Routes.DECK_FOCUS, Routes.BROWSE, Routes.EDIT_CARD)
+
+    private fun tooLong(s: List<String>) = s.size > 5 || (s.size == 5 && s != longest)
+
+    /** After any action: the bounded stack (see [longest], at most one focused view), and Decks highlighted. */
     private fun deckTabProblems(a: Action): String? {
         val s = stack()
         val problems = buildList {
-            if (s.size > 4) add("stack of ${s.size}")
+            if (tooLong(s)) add("stack of ${s.size}")
             if (s.count { it == Routes.DECK_FOCUS } > 1) add("${s.count { it == Routes.DECK_FOCUS }} focused views")
             // Decks stays highlighted on its list, a focused view and a card list opened from either.
             val selected = compose.runOnIdle { nav.shownTab() }?.routePrefix ?: "none"

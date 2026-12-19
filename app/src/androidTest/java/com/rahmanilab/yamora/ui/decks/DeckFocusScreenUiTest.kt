@@ -13,12 +13,17 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -88,9 +93,9 @@ class DeckFocusScreenUiTest {
     fun aShortPathShowsEveryLevelAndEachOpensItsLevel() {
         val c = DecksSamples.nested
         show(c, "Unit 1")
-        compose.onNodeWithTag("crumb-list").assert(hasContentDescription("Back to all decks")).assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithTag("crumb-list").performScrollTo().assert(hasContentDescription("Back to all decks")).assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(1, toList)
-        compose.onNodeWithTag("crumb-${c.id("Go for it! B1")}")
+        compose.onNodeWithTag("crumb-${c.id("Go for it! B1")}").performScrollTo()
             .assert(hasContentDescription("Go to Go for it! B1, level 1")).assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(listOf(c.id("Go for it! B1")), focused)
         compose.onNodeWithTag("crumb-hidden").assertDoesNotExist()
@@ -102,10 +107,10 @@ class DeckFocusScreenUiTest {
     fun aDeepPathCollapsesItsMiddleAndTheMenuListsEveryHiddenLevelInOrder() {
         val c = DecksSamples.deep
         show(c, "Proofs") // University › Artificial intelligence › Mathematics › Linear algebra › Spectral theory › Eigenvalues › Proofs
-        compose.onNodeWithTag("crumb-${c.id("University")}").assertIsDisplayed()
-        compose.onNodeWithTag("crumb-${c.id("Eigenvalues")}").assertIsDisplayed()
+        compose.onNodeWithTag("crumb-${c.id("University")}").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("crumb-${c.id("Eigenvalues")}").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("crumb-${c.id("Mathematics")}").assertDoesNotExist()
-        compose.onNodeWithTag("crumb-hidden").assert(hasContentDescription("Show 4 hidden levels"))
+        compose.onNodeWithTag("crumb-hidden").performScrollTo().assert(hasContentDescription("Show 4 hidden levels"))
             .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).performClick()
         val hidden = listOf("Artificial intelligence", "Mathematics", "Linear algebra", "Spectral theory")
         val tops = hidden.map { compose.onNodeWithTag("crumb-${c.id(it)}").assertIsDisplayed().getUnclippedBoundsInRoot().top }
@@ -172,9 +177,11 @@ class DeckFocusScreenUiTest {
         // A sub-deck's row: "Cards in this deck" (P-4) but not "Add sub-deck" — it is not a top-level deck.
         compose.onNodeWithTag("focus-list").performScrollToKey(c.id("Unit 1"))
         compose.onNodeWithTag("deck-more-${c.id("Unit 1")}").performClick()
-        compose.onNodeWithText("Cards in this deck").assertIsDisplayed()
+        // In the menu (the deck's own-cards row above carries the same words).
+        val menuItem = compose.onNode(hasText("Cards in this deck") and hasAnyAncestor(isPopup()))
+        menuItem.assertIsDisplayed()
         compose.onNodeWithText("Add sub-deck").assertDoesNotExist()
-        compose.onNodeWithText("Cards in this deck").performClick()
+        menuItem.performClick()
         assertEquals(listOf(c.id("Unit 1")), opened)
     }
 
@@ -203,8 +210,10 @@ class DeckFocusScreenUiTest {
     fun at200PercentEveryTargetStaysReachable() {
         val c = DecksSamples.deep
         show(c, "Proofs", fontScale = 2f)
+        // The breadcrumb opens at its end: the deck itself is on screen even though the row is wider than the screen.
+        compose.onNode(hasText("Proofs") and hasAnyAncestor(hasTestTag("focus-breadcrumb"))).assertIsDisplayed()
         compose.onNodeWithTag("focus-up").assertHeightIsAtLeast(48.dp)
-        compose.onNodeWithTag("crumb-hidden").assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithTag("crumb-hidden").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         compose.onNodeWithContentDescription("Mathematics (3)").performClick()
         assertEquals(listOf(c.id("Mathematics")), focused)
         compose.onNodeWithTag("focus-list").performScrollToKey(c.id("Exercises"))
