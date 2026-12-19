@@ -46,20 +46,11 @@
     <string name="deck_count_new">新規 %d</string>
     <string name="deck_learned_progress">%1$d / %2$d 習得</string>
     <string name="deck_study">学習</string>
-    <string name="deck_study_all">すべて学習</string>
-    <string name="deck_add_lesson">レッスンを追加</string>
-    <string name="deck_new_lesson">新しいレッスン</string>
-    <string name="deck_lessons_count">%d レッスン</string>
-    <string name="deck_delete_book_title">ブックを削除しますか？</string>
-    <string name="deck_delete_book_message">「%1$s」には %2$d 個のレッスンがあります。カードごと削除しますか、それともレッスンを個別のデッキとして残しますか？</string>
     <string name="deck_delete_all">すべて削除</string>
-    <string name="deck_delete_keep">レッスンを残す</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">その間にデッキが変更されたため、何も実行されませんでした。確認してからもう一度お試しください。</string>
     <string name="deck_delete_blocked_title">ここではまだ削除できません</string>
-    <string name="deck_delete_blocked_hidden">「%1$s」には、この画面ではまだ表示できないサブデッキがあります。それらを守るため、ここでは今のところ削除できません。</string>
     <string name="deck_delete_blocked_links">「%1$s」は、古いバージョンのデータによってまだ他のデッキとつながっています。修復されるまで削除できません。何も変更されていません。</string>
-    <string name="deck_delete_keep_unavailable_cards">ここではレッスンを残せません：「%1$s」には独自のカードが %2$d 枚あり、この画面ではまだその移動先を選べません。先に別のデッキへ移動してください。</string>
 
     <!-- Statistics -->
     <string name="stats_title">統計</string>
@@ -513,4 +504,61 @@
     <string name="recovery_hide_details">詳細を隠す</string>
     <string name="recovery_more_options">%1$s の復旧用バックアップのその他のオプション</string>
     <string name="recovery_replaces_all">それ以降に変更された学習データはすべて置き換えられます：追加・編集・削除したカードとデッキ、学習の進み具合、復習履歴、読書ライブラリ。</string>
+
+    <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
+    <string name="deck_delete_blocked_hidden">「%1$s」には、さらに下の階層にもサブデッキがあります。そこまで深いツリーの削除にはまだ対応していないため、それらを守るために、ここでは今のところ削除できません。</string>
+    <string name="deck_add_sub_deck">サブデッキを追加</string>
+    <string name="deck_new_sub_deck">新しいサブデッキ</string>
+    <string name="deck_delete_with_sub_decks_title">デッキとサブデッキを削除しますか？</string>
+    <string name="deck_delete_with_sub_decks_message">「%1$s」には %2$d 個のサブデッキがあります。それらもカードごと削除しますか？それともサブデッキを別のデッキとして残しますか？</string>
+    <string name="deck_delete_keep_sub_decks">サブデッキを残す</string>
+    <string name="deck_delete_keep_sub_decks_unavailable_cards">ここではサブデッキを残せません：「%1$s」には独自のカードが %2$d 枚あり、この画面ではまだ移動先を選べません。先に別のデッキへ移動してください。</string>
+    <string name="decks_expand_all">すべて展開</string>
+    <string name="decks_collapse_all">すべて折りたたむ</string>
+    <string name="decks_overview_totals">%1$s（%2$s）· %3$s</string>
+    <string name="decks_today_review">今日の復習</string>
+    <string name="decks_new_card_limit">新規カードの上限：1 日 %d 枚</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">" · "</string>
+    <string name="decks_secondary_line">%1$s · %2$s</string>
+    <string name="deck_not_in_daily_review">毎日の復習の対象外</string>
+    <string name="deck_partly_in_daily_review">一部が毎日の復習の対象</string>
+    <string name="deck_no_cards_yet">カードはまだありません</string>
+    <string name="deck_all_learned">すべて習得</string>
+    <string name="deck_a11y_level">レベル %d</string>
+    <string name="deck_study_a11y">%1$s を学習</string>
+    <string name="deck_study_a11y_unavailable">%1$s：今は学習するものがありません</string>
+    <string name="deck_more_a11y">%1$s のその他のオプション</string>
+    <string name="deck_action_expand">展開</string>
+    <string name="deck_action_collapse">折りたたむ</string>
+    <string name="deck_action_open_cards">カードを開く</string>
+    <string name="deck_state_expanded">展開中</string>
+    <string name="deck_state_collapsed">折りたたみ中</string>
+    <string name="deck_state_deeper">さらに深いサブデッキがあります（まだ表示されません）</string>
+    <string name="deck_deeper_not_shown">さらに深いサブデッキはここにはまだ表示されません</string>
+    <string name="deck_open_own_cards">このデッキのカード</string>
+    <plurals name="decks_count">
+        <item quantity="other">%d デッキ</item>
+    </plurals>
+    <plurals name="decks_top_level_count">
+        <item quantity="other">トップレベル %d</item>
+    </plurals>
+    <plurals name="deck_cards_count">
+        <item quantity="other">%d 枚</item>
+    </plurals>
+    <plurals name="decks_not_in_daily_review_count">
+        <item quantity="other">毎日の復習の対象外のデッキ %d 個</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_this_deck">
+        <item quantity="other">このデッキのカード %d 枚</item>
+    </plurals>
+    <plurals name="deck_a11y_sub_decks">
+        <item quantity="other">サブデッキ %d 個</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_total">
+        <item quantity="other">合計 %d 枚</item>
+    </plurals>
+    <plurals name="deck_study_a11y_subtree">
+        <item quantity="other">%1$s と %2$d 個のサブデッキを学習</item>
+    </plurals>
 </resources>

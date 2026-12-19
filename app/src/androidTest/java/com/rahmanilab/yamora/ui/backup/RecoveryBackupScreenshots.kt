@@ -156,7 +156,11 @@ class RecoveryBackupScreenshots {
     @Test
     fun captureEveryScene() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val out = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots").apply { deleteRecursively(); mkdirs() }
+        // Shared with other screenshot tests (e.g. decks-*.png): only this test's own earlier files are removed.
+        val out = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots").apply {
+            mkdirs()
+            listFiles()?.filterNot { it.name.startsWith("decks-") }?.forEach { it.deleteRecursively() }
+        }
         var current by mutableStateOf(Variant.LIGHT to scenes.first())
         val defaultLocale = Locale.getDefault()
         compose.setContent {

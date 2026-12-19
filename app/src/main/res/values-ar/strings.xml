@@ -46,20 +46,11 @@
     <string name="deck_count_new">%d جديدة</string>
     <string name="deck_learned_progress">تعلّمت %1$d من %2$d</string>
     <string name="deck_study">دراسة</string>
-    <string name="deck_study_all">دراسة الكل</string>
-    <string name="deck_add_lesson">إضافة درس</string>
-    <string name="deck_new_lesson">درس جديد</string>
-    <string name="deck_lessons_count">%d دروس</string>
-    <string name="deck_delete_book_title">حذف الكتاب؟</string>
-    <string name="deck_delete_book_message">يحتوي «%1$s» على %2$d درس. هل تحذفها مع بطاقاتها، أم تحتفظ بالدروس كمجموعات منفصلة؟</string>
     <string name="deck_delete_all">حذف الكل</string>
-    <string name="deck_delete_keep">الاحتفاظ بالدروس</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">تغيّرت المجموعات في هذه الأثناء، لذلك لم يُنفَّذ شيء. تحقّق منها وحاول مرة أخرى.</string>
     <string name="deck_delete_blocked_title">لا يمكن الحذف من هنا بعد</string>
-    <string name="deck_delete_blocked_hidden">تحتوي «%1$s» على مجموعات فرعية لا تستطيع هذه الشاشة عرضها بعد. حفاظًا عليها، لا يمكن حذفها من هنا حاليًا.</string>
     <string name="deck_delete_blocked_links">لا تزال «%1$s» مرتبطة بمجموعات أخرى ببيانات من إصدار أقدم. لا يمكن حذفها حتى يتم إصلاح ذلك. لم يتغيّر شيء.</string>
-    <string name="deck_delete_keep_unavailable_cards">الاحتفاظ بالدروس غير متاح هنا: في «%1$s» %2$d بطاقة خاصة بها، ولا تستطيع هذه الشاشة بعد أن تسأل أين توضع. انقلها إلى مجموعة أخرى أولًا.</string>
 
     <!-- Statistics -->
     <string name="stats_title">الإحصاءات</string>
@@ -518,4 +509,101 @@
     <string name="recovery_hide_details">إخفاء التفاصيل</string>
     <string name="recovery_more_options">خيارات أخرى لنسخة الاسترداد من %1$s</string>
     <string name="recovery_replaces_all">ستُستبدل كل بيانات التعلّم التي تغيّرت منذ ذلك الحين: البطاقات والمجموعات المضافة أو المعدّلة أو المحذوفة، وتقدّم التعلّم، وسجل المراجعة، ومكتبة القراءة.</string>
+
+    <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
+    <string name="deck_delete_blocked_hidden">تحتوي «%1$s» على مجموعات فرعية في مستويات أعمق. حذف شجرة بهذا العمق غير متاح بعد؛ حفاظًا عليها، لا يمكن حذفها من هنا حاليًا.</string>
+    <string name="deck_add_sub_deck">إضافة مجموعة فرعية</string>
+    <string name="deck_new_sub_deck">مجموعة فرعية جديدة</string>
+    <string name="deck_delete_with_sub_decks_title">حذف المجموعة ومجموعاتها الفرعية؟</string>
+    <string name="deck_delete_with_sub_decks_message">تحتوي «%1$s» على %2$d مجموعة فرعية. هل تريد حذفها مع بطاقاتها أيضًا، أم الاحتفاظ بالمجموعات الفرعية كمجموعات مستقلة؟</string>
+    <string name="deck_delete_keep_sub_decks">الاحتفاظ بالمجموعات الفرعية</string>
+    <string name="deck_delete_keep_sub_decks_unavailable_cards">لا يمكن الاحتفاظ بالمجموعات الفرعية هنا: لدى «%1$s» %2$d بطاقة خاصة بها، ولا تستطيع هذه الشاشة بعد أن تسأل إلى أين تُنقل. انقلها أولًا إلى مجموعة أخرى.</string>
+    <string name="decks_expand_all">توسيع الكل</string>
+    <string name="decks_collapse_all">طي الكل</string>
+    <string name="decks_overview_totals">%1$s (%2$s)، %3$s</string>
+    <string name="decks_today_review">مراجعة اليوم</string>
+    <string name="decks_new_card_limit">حدّ البطاقات الجديدة: %d يوميًا</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">"، "</string>
+    <string name="decks_secondary_line">%1$s، %2$s</string>
+    <string name="deck_not_in_daily_review">ليست في المراجعة اليومية</string>
+    <string name="deck_partly_in_daily_review">جزء منها في المراجعة اليومية</string>
+    <string name="deck_no_cards_yet">لا توجد بطاقات بعد</string>
+    <string name="deck_all_learned">تعلّمت الكل</string>
+    <string name="deck_a11y_level">المستوى %d</string>
+    <string name="deck_study_a11y">دراسة %1$s</string>
+    <string name="deck_study_a11y_unavailable">%1$s: لا شيء للدراسة الآن</string>
+    <string name="deck_more_a11y">خيارات إضافية لـ %1$s</string>
+    <string name="deck_action_expand">توسيع</string>
+    <string name="deck_action_collapse">طي</string>
+    <string name="deck_action_open_cards">فتح البطاقات</string>
+    <string name="deck_state_expanded">موسّعة</string>
+    <string name="deck_state_collapsed">مطويّة</string>
+    <string name="deck_state_deeper">تحتوي على مجموعات فرعية أعمق لا تُعرض بعد</string>
+    <string name="deck_deeper_not_shown">لا تُعرض المجموعات الفرعية الأعمق هنا بعد</string>
+    <string name="deck_open_own_cards">بطاقات هذه المجموعة</string>
+    <plurals name="decks_count">
+        <item quantity="zero">%d مجموعة</item>
+        <item quantity="one">%d مجموعة</item>
+        <item quantity="two">%d مجموعة</item>
+        <item quantity="few">%d مجموعة</item>
+        <item quantity="many">%d مجموعة</item>
+        <item quantity="other">%d مجموعة</item>
+    </plurals>
+    <plurals name="decks_top_level_count">
+        <item quantity="zero">%d رئيسية</item>
+        <item quantity="one">%d رئيسية</item>
+        <item quantity="two">%d رئيسية</item>
+        <item quantity="few">%d رئيسية</item>
+        <item quantity="many">%d رئيسية</item>
+        <item quantity="other">%d رئيسية</item>
+    </plurals>
+    <plurals name="deck_cards_count">
+        <item quantity="zero">%d بطاقة</item>
+        <item quantity="one">%d بطاقة</item>
+        <item quantity="two">%d بطاقة</item>
+        <item quantity="few">%d بطاقة</item>
+        <item quantity="many">%d بطاقة</item>
+        <item quantity="other">%d بطاقة</item>
+    </plurals>
+    <plurals name="decks_not_in_daily_review_count">
+        <item quantity="zero">%d مجموعة ليست في المراجعة اليومية</item>
+        <item quantity="one">%d مجموعة ليست في المراجعة اليومية</item>
+        <item quantity="two">%d مجموعة ليست في المراجعة اليومية</item>
+        <item quantity="few">%d مجموعة ليست في المراجعة اليومية</item>
+        <item quantity="many">%d مجموعة ليست في المراجعة اليومية</item>
+        <item quantity="other">%d مجموعة ليست في المراجعة اليومية</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_this_deck">
+        <item quantity="zero">%d بطاقة في هذه المجموعة</item>
+        <item quantity="one">%d بطاقة في هذه المجموعة</item>
+        <item quantity="two">%d بطاقة في هذه المجموعة</item>
+        <item quantity="few">%d بطاقة في هذه المجموعة</item>
+        <item quantity="many">%d بطاقة في هذه المجموعة</item>
+        <item quantity="other">%d بطاقة في هذه المجموعة</item>
+    </plurals>
+    <plurals name="deck_a11y_sub_decks">
+        <item quantity="zero">%d مجموعة فرعية</item>
+        <item quantity="one">%d مجموعة فرعية</item>
+        <item quantity="two">%d مجموعة فرعية</item>
+        <item quantity="few">%d مجموعة فرعية</item>
+        <item quantity="many">%d مجموعة فرعية</item>
+        <item quantity="other">%d مجموعة فرعية</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_total">
+        <item quantity="zero">%d بطاقة إجمالًا</item>
+        <item quantity="one">%d بطاقة إجمالًا</item>
+        <item quantity="two">%d بطاقة إجمالًا</item>
+        <item quantity="few">%d بطاقة إجمالًا</item>
+        <item quantity="many">%d بطاقة إجمالًا</item>
+        <item quantity="other">%d بطاقة إجمالًا</item>
+    </plurals>
+    <plurals name="deck_study_a11y_subtree">
+        <item quantity="zero">دراسة %1$s و%2$d من مجموعاتها الفرعية</item>
+        <item quantity="one">دراسة %1$s و%2$d من مجموعاتها الفرعية</item>
+        <item quantity="two">دراسة %1$s و%2$d من مجموعاتها الفرعية</item>
+        <item quantity="few">دراسة %1$s و%2$d من مجموعاتها الفرعية</item>
+        <item quantity="many">دراسة %1$s و%2$d من مجموعاتها الفرعية</item>
+        <item quantity="other">دراسة %1$s و%2$d من مجموعاتها الفرعية</item>
+    </plurals>
 </resources>

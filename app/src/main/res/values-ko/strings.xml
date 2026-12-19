@@ -46,20 +46,11 @@
     <string name="deck_count_new">신규 %d</string>
     <string name="deck_learned_progress">%2$d장 중 %1$d장 학습</string>
     <string name="deck_study">학습</string>
-    <string name="deck_study_all">모두 학습</string>
-    <string name="deck_add_lesson">레슨 추가</string>
-    <string name="deck_new_lesson">새 레슨</string>
-    <string name="deck_lessons_count">레슨 %d개</string>
-    <string name="deck_delete_book_title">책을 삭제할까요?</string>
-    <string name="deck_delete_book_message">“%1$s”에 %2$d개의 레슨이 있습니다. 카드와 함께 삭제할까요, 아니면 레슨을 개별 덱으로 남길까요?</string>
     <string name="deck_delete_all">모두 삭제</string>
-    <string name="deck_delete_keep">레슨 유지</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">그사이 덱이 변경되어 아무 작업도 하지 않았습니다. 확인한 뒤 다시 시도하세요.</string>
     <string name="deck_delete_blocked_title">아직 여기에서는 삭제할 수 없습니다</string>
-    <string name="deck_delete_blocked_hidden">“%1$s”에는 이 화면에서 아직 표시할 수 없는 하위 덱이 있습니다. 이를 보호하기 위해 지금은 여기에서 삭제할 수 없습니다.</string>
     <string name="deck_delete_blocked_links">“%1$s”은(는) 이전 버전의 데이터로 아직 다른 덱과 연결되어 있습니다. 이 문제가 복구될 때까지 삭제할 수 없습니다. 아무것도 변경되지 않았습니다.</string>
-    <string name="deck_delete_keep_unavailable_cards">여기에서는 레슨을 유지할 수 없습니다. “%1$s”에 자체 카드 %2$d장이 있는데, 이 화면에서는 아직 카드를 어디로 옮길지 물을 수 없습니다. 먼저 다른 덱으로 옮기세요.</string>
 
     <!-- Statistics -->
     <string name="stats_title">통계</string>
@@ -513,4 +504,61 @@
     <string name="recovery_hide_details">간단히 보기</string>
     <string name="recovery_more_options">%1$s 복구용 백업의 옵션 더보기</string>
     <string name="recovery_replaces_all">그 이후 변경된 모든 학습 데이터가 바뀝니다: 추가·수정·삭제한 카드와 덱, 학습 진행 상황, 복습 기록, 읽기 라이브러리.</string>
+
+    <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
+    <string name="deck_delete_blocked_hidden">“%1$s”에는 더 아래 단계에도 하위 덱이 있습니다. 그렇게 깊은 트리는 아직 삭제할 수 없으므로, 이를 보호하기 위해 지금은 여기에서 삭제할 수 없습니다.</string>
+    <string name="deck_add_sub_deck">하위 덱 추가</string>
+    <string name="deck_new_sub_deck">새 하위 덱</string>
+    <string name="deck_delete_with_sub_decks_title">덱과 하위 덱을 삭제할까요?</string>
+    <string name="deck_delete_with_sub_decks_message">“%1$s”에는 하위 덱이 %2$d개 있습니다. 하위 덱과 그 카드도 삭제할까요, 아니면 하위 덱을 별도의 덱으로 유지할까요?</string>
+    <string name="deck_delete_keep_sub_decks">하위 덱 유지</string>
+    <string name="deck_delete_keep_sub_decks_unavailable_cards">여기서는 하위 덱을 유지할 수 없습니다. “%1$s”에 자체 카드가 %2$d장 있으며, 이 화면에서는 아직 카드를 옮길 곳을 물어볼 수 없습니다. 먼저 다른 덱으로 옮기세요.</string>
+    <string name="decks_expand_all">모두 펼치기</string>
+    <string name="decks_collapse_all">모두 접기</string>
+    <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
+    <string name="decks_today_review">오늘의 복습</string>
+    <string name="decks_new_card_limit">새 카드 한도: 하루 %d장</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">" · "</string>
+    <string name="decks_secondary_line">%1$s · %2$s</string>
+    <string name="deck_not_in_daily_review">일일 복습에서 제외됨</string>
+    <string name="deck_partly_in_daily_review">일부만 일일 복습에 포함됨</string>
+    <string name="deck_no_cards_yet">아직 카드가 없습니다</string>
+    <string name="deck_all_learned">모두 학습함</string>
+    <string name="deck_a11y_level">%d단계</string>
+    <string name="deck_study_a11y">%1$s 학습</string>
+    <string name="deck_study_a11y_unavailable">%1$s: 지금은 학습할 카드가 없습니다</string>
+    <string name="deck_more_a11y">%1$s 추가 옵션</string>
+    <string name="deck_action_expand">펼치기</string>
+    <string name="deck_action_collapse">접기</string>
+    <string name="deck_action_open_cards">카드 열기</string>
+    <string name="deck_state_expanded">펼쳐짐</string>
+    <string name="deck_state_collapsed">접힘</string>
+    <string name="deck_state_deeper">더 깊은 하위 덱이 있음(아직 표시되지 않음)</string>
+    <string name="deck_deeper_not_shown">더 깊은 하위 덱은 아직 여기에 표시되지 않습니다</string>
+    <string name="deck_open_own_cards">이 덱의 카드</string>
+    <plurals name="decks_count">
+        <item quantity="other">덱 %d개</item>
+    </plurals>
+    <plurals name="decks_top_level_count">
+        <item quantity="other">최상위 %d개</item>
+    </plurals>
+    <plurals name="deck_cards_count">
+        <item quantity="other">카드 %d장</item>
+    </plurals>
+    <plurals name="decks_not_in_daily_review_count">
+        <item quantity="other">일일 복습에서 제외된 덱 %d개</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_this_deck">
+        <item quantity="other">이 덱의 카드 %d장</item>
+    </plurals>
+    <plurals name="deck_a11y_sub_decks">
+        <item quantity="other">하위 덱 %d개</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_total">
+        <item quantity="other">총 %d장</item>
+    </plurals>
+    <plurals name="deck_study_a11y_subtree">
+        <item quantity="other">%1$s 및 하위 덱 %2$d개 학습</item>
+    </plurals>
 </resources>

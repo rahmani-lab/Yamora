@@ -1,0 +1,152 @@
+package com.rahmanilab.yamora.ui.decks
+
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rahmanilab.yamora.data.local.entity.CardEntity
+import com.rahmanilab.yamora.data.local.entity.CardScheduleEntity
+import com.rahmanilab.yamora.data.local.entity.DeckEntity
+import com.rahmanilab.yamora.data.preferences.model.BrandPalette
+import com.rahmanilab.yamora.data.preferences.model.ThemeMode
+import com.rahmanilab.yamora.hierarchy.HierarchyTestEnv
+import com.rahmanilab.yamora.hierarchy.stopAndWait
+import com.rahmanilab.yamora.testsupport.IsolatedSettings
+import com.rahmanilab.yamora.ui.decks.tree.DeckTreeModel
+import com.rahmanilab.yamora.ui.decks.tree.FontClass
+import com.rahmanilab.yamora.ui.theme.YamoraTheme
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * B2.4b: the §8 target "**screen ready from the first data emission, 5,000 decks: ≤ 300 ms on API 26**"
+ * (`B2.4_RECURSIVE_DECKS_PROPOSAL.md`), measured on the emulators and logged as `YamoraTestMetrics`.
+ *
+ * Data: 250 top-level decks with 19 sub-decks each (5,000 decks) and 2 cards per deck (10,000 cards with schedules), in
+ * an in-memory database; isolated settings.
+ *
+ * "Screen ready from the first data emission" = the presentation the ViewModel builds from one emission (forest,
+ * roll-up, rows, overview: [DeckTreeModel.build] + [decksReadyState], off the main thread) **plus** the time from handing
+ * that state to the screen until its frame is composed and idle. Measured collapsed (250 rows) and with every deck
+ * expanded (5,000 rows; the lazy list composes only what is on screen). The first run (cold) and the median of 5 warm runs
+ * are reported. Reported separately, for context: the deck-stats query itself, and the real ViewModel from subscription
+ * to its first ready state (query, model, eligibility flows).
+ *
+ * Gate: as for the B2.4a timings (`DeckPresentationOnDeviceTest`), the test fails only beyond **twice** the target, so
+ * that a slow shared emulator does not hide the figures; the figures are reported against the target itself.
+ */
+@RunWith(AndroidJUnit4::class)
+class DecksScreenReadyBenchmark {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun metric(label: String, value: String) = Log.i("YamoraTestMetrics", "B2.4b screen ready, 5,000 decks: $label: $value")
+
+    private fun ms(nanos: Long) = nanos / 1_000_000.0
+    private fun fmt(v: Double) = "%.1f ms".format(v)
+    private fun median(xs: List<Double>) = xs.sorted()[xs.size / 2]
+
+    @Test
+    fun fiveThousandDecks() = IsolatedSettings(ApplicationProvider.getApplicationContext()).use { s ->
+        HierarchyTestEnv(s.repository).use { e ->
+            val now = System.currentTimeMillis()
+            runBlocking {
+                val decks = ArrayList<DeckEntity>(5_000)
+                var id = 1L
+                repeat(250) { t ->
+                    val top = id++
+                    decks += DeckEntity(id = top, name = "Book $t", createdAt = now - top, languagePairId = e.pair)
+                    repeat(19) { k -> decks += DeckEntity(id = id, name = "Unit $t.$k", createdAt = now - id, languagePairId = e.pair, parentId = top); id++ }
+                }
+                e.db.deckDao().insertAll(decks)
+                val cards = decks.flatMapIndexed { i, d ->
+                    listOf(CardEntity(id = 2L * i + 1, deckId = d.id, word = "w${d.id}a", meaning = "m", createdAt = now, updatedAt = now),
+                        CardEntity(id = 2L * i + 2, deckId = d.id, word = "w${d.id}b", meaning = "m", createdAt = now, updatedAt = now))
+                }
+                e.db.cardDao().insertAll(cards)
+                e.db.cardScheduleDao().insertAll(cards.mapIndexed { i, c ->
+                    if (i % 2 == 0) CardScheduleEntity(cardId = c.id, state = "NEW", dueAt = now)
+                    else CardScheduleEntity(cardId = c.id, state = "REVIEW", dueAt = now - 3_600_000, repetitions = 2, intervalDays = 3)
+                })
+            }
+
+            // Context: the deck-stats query (one emission), cold then warm.
+            val queryCold = runBlocking { val t = System.nanoTime(); e.decks.observeDeckStats(e.pair).first(); ms(System.nanoTime() - t) }
+            val stats = runBlocking { e.decks.observeDeckStats(e.pair).first() }
+            assertEquals(5_000, stats.size)
+            val queryWarm = median((1..5).map { runBlocking { val t = System.nanoTime(); e.decks.observeDeckStats(e.pair).first(); ms(System.nanoTime() - t) } })
+
+            // The presentation built from that emission (what the ViewModel runs off the main thread).
+            fun present(expandAll: Boolean): DecksUiState.Ready {
+                val m = DeckTreeModel.build(stats, e.pair, emptySet())
+                val ids = if (expandAll) m.parentIds().toSet() else emptySet()
+                return decksReadyState(m, 0, ids, FontClass.NORMAL, "Persian → English", com.rahmanilab.yamora.domain.model.WorkspaceMode.LANGUAGE, TodayReview(5_000, 20), 20, 20)
+            }
+            fun timePresent(expandAll: Boolean): Pair<Double, DecksUiState.Ready> {
+                val t = System.nanoTime(); val r = present(expandAll); return ms(System.nanoTime() - t) to r
+            }
+
+            // The screen: from handing it the state to its composed, idle frame.
+            var shown by mutableStateOf<DecksUiState>(DecksUiState.Loading)
+            compose.setContent {
+                YamoraTheme(themeMode = ThemeMode.LIGHT, palette = BrandPalette.INDIGO_MIST) {
+                    DecksContent(state = shown, actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}), onNewDeck = {}, onExpandAll = {}, onCollapseAll = {})
+                }
+            }
+            compose.waitForIdle()
+            fun timeFrame(state: DecksUiState): Double {
+                compose.runOnIdle { shown = DecksUiState.Loading }
+                compose.waitForIdle()
+                val t = System.nanoTime()
+                compose.runOnIdle { shown = state }
+                compose.waitForIdle()
+                compose.onNodeWithTag("decks-overview").assertExists()
+                return ms(System.nanoTime() - t)
+            }
+
+            val results = LinkedHashMap<String, Double>()
+            for ((label, expand) in listOf("collapsed, 250 rows" to false, "all expanded, 5,000 rows" to true)) {
+                val (coldBuild, coldState) = timePresent(expand)
+                val coldFrame = timeFrame(coldState)
+                val warm = (1..5).map { val (b, st) = timePresent(expand); b + timeFrame(st) }
+                val rows = coldState.rows.size
+                metric("$label ($rows rows): presentation, first run", fmt(coldBuild))
+                metric("$label: frame composed, first run", fmt(coldFrame))
+                metric("$label: screen ready from the emission, first run (target ≤ 300 ms on API 26)", fmt(coldBuild + coldFrame))
+                metric("$label: screen ready from the emission, median of 5 (target ≤ 300 ms on API 26)", fmt(median(warm)))
+                results["$label first run"] = coldBuild + coldFrame
+                results["$label median"] = median(warm)
+            }
+            metric("deck-stats query, first run", fmt(queryCold))
+            metric("deck-stats query, median of 5", fmt(queryWarm))
+
+            // Context: the real ViewModel, from subscription to its first ready state (includes the query).
+            val vm = e.decksViewModel()
+            try {
+                val t = System.nanoTime()
+                val ready = runBlocking { withTimeout(30_000) { vm.state.filterIsInstance<DecksUiState.Ready>().first() } }
+                metric("real ViewModel, subscription to first ready state (query included)", fmt(ms(System.nanoTime() - t)))
+                assertEquals(250, ready.rows.size)
+                assertEquals(5_000, ready.overview.deckCount)
+            } finally {
+                vm.stopAndWait()
+            }
+
+            val failures = results.filterValues { it > 600.0 }.map { (k, v) -> "$k: ${fmt(v)} (target ≤ 300 ms)" }
+            assertTrue("screen-ready timings beyond twice the target:\n" + failures.joinToString("\n"), failures.isEmpty())
+        }
+    }
+}

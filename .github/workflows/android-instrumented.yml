@@ -147,6 +147,18 @@ jobs:
             timeout 120 "$ADB" pull /sdcard/Android/data/com.rahmanilab.yamora.debug/files/screenshots ui-screenshots/ || true
           fi
 
+      # The Decks screenshots (B2.4b) are also printed to the log as base64, API 36 only, so they can be reviewed
+      # where artifacts cannot be downloaded. Reconstruct with: sed -n '/^BEGIN-SCREENSHOT/,/^END-SCREENSHOT/p'.
+      - name: Print the Decks screenshots
+        if: always() && matrix.api == 36
+        run: |
+          for f in ui-screenshots/screenshots/decks-*.png; do
+            [ -f "$f" ] || continue
+            echo "BEGIN-SCREENSHOT $(basename "$f")"
+            base64 -w 60000 "$f"
+            echo "END-SCREENSHOT"
+          done
+
       - name: Upload the UI screenshots
         if: always()
         uses: actions/upload-artifact@v7

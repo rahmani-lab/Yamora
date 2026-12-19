@@ -46,20 +46,11 @@
     <string name="deck_count_new">%d neu</string>
     <string name="deck_learned_progress">%1$d von %2$d gelernt</string>
     <string name="deck_study">Lernen</string>
-    <string name="deck_study_all">Alle lernen</string>
-    <string name="deck_add_lesson">Lektion hinzufügen</string>
-    <string name="deck_new_lesson">Neue Lektion</string>
-    <string name="deck_lessons_count">%d Lektionen</string>
-    <string name="deck_delete_book_title">Buch löschen?</string>
-    <string name="deck_delete_book_message">„%1$s“ hat %2$d Lektion(en). Sie samt ihren Karten löschen oder die Lektionen als eigene Stapel behalten?</string>
     <string name="deck_delete_all">Alles löschen</string>
-    <string name="deck_delete_keep">Lektionen behalten</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">Die Stapel haben sich inzwischen geändert, daher wurde nichts ausgeführt. Bitte prüfen und erneut versuchen.</string>
     <string name="deck_delete_blocked_title">Hier noch nicht löschbar</string>
-    <string name="deck_delete_blocked_hidden">„%1$s“ enthält Unterstapel, die dieser Bildschirm noch nicht anzeigen kann. Zu ihrem Schutz kann er hier vorerst nicht gelöscht werden.</string>
     <string name="deck_delete_blocked_links">„%1$s“ ist noch über Daten aus einer älteren Version mit anderen Stapeln verknüpft. Er kann erst gelöscht werden, wenn das repariert ist. Es wurde nichts geändert.</string>
-    <string name="deck_delete_keep_unavailable_cards">Lektionen behalten ist hier nicht möglich: „%1$s“ hat %2$d eigene Karte(n), und dieser Bildschirm kann noch nicht fragen, wohin sie sollen. Verschiebe sie zuerst in einen anderen Stapel.</string>
 
     <!-- Statistics -->
     <string name="stats_title">Statistik</string>
@@ -514,4 +505,69 @@
     <string name="recovery_hide_details">Details ausblenden</string>
     <string name="recovery_more_options">Weitere Optionen für die Wiederherstellungssicherung vom %1$s</string>
     <string name="recovery_replaces_all">Alle seitdem geänderten Lerndaten werden ersetzt: hinzugefügte, bearbeitete oder gelöschte Karten und Stapel, Lernfortschritt, Wiederholungsverlauf und die Lesebibliothek.</string>
+
+    <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
+    <string name="deck_delete_blocked_hidden">„%1$s“ hat Unterstapel auf tieferen Ebenen. Einen so tiefen Baum zu löschen ist noch nicht möglich; zu ihrem Schutz kann er hier vorerst nicht gelöscht werden.</string>
+    <string name="deck_add_sub_deck">Unterstapel hinzufügen</string>
+    <string name="deck_new_sub_deck">Neuer Unterstapel</string>
+    <string name="deck_delete_with_sub_decks_title">Stapel und Unterstapel löschen?</string>
+    <string name="deck_delete_with_sub_decks_message">„%1$s“ hat %2$d Unterstapel. Sollen sie samt Karten auch gelöscht oder als eigene Stapel behalten werden?</string>
+    <string name="deck_delete_keep_sub_decks">Unterstapel behalten</string>
+    <string name="deck_delete_keep_sub_decks_unavailable_cards">Die Unterstapel zu behalten ist hier nicht möglich: „%1$s“ hat %2$d eigene Karte(n), und dieser Bildschirm kann noch nicht fragen, wohin sie sollen. Verschiebe sie zuerst in einen anderen Stapel.</string>
+    <string name="decks_expand_all">Alle aufklappen</string>
+    <string name="decks_collapse_all">Alle zuklappen</string>
+    <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
+    <string name="decks_today_review">Heutige Wiederholung</string>
+    <string name="decks_new_card_limit">Limit für neue Karten: %d pro Tag</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">" · "</string>
+    <string name="decks_secondary_line">%1$s · %2$s</string>
+    <string name="deck_not_in_daily_review">Nicht in der täglichen Wiederholung</string>
+    <string name="deck_partly_in_daily_review">Teilweise in der täglichen Wiederholung</string>
+    <string name="deck_no_cards_yet">Noch keine Karten</string>
+    <string name="deck_all_learned">alle gelernt</string>
+    <string name="deck_a11y_level">Ebene %d</string>
+    <string name="deck_study_a11y">%1$s lernen</string>
+    <string name="deck_study_a11y_unavailable">%1$s: gerade nichts zu lernen</string>
+    <string name="deck_more_a11y">Weitere Optionen für %1$s</string>
+    <string name="deck_action_expand">Aufklappen</string>
+    <string name="deck_action_collapse">Zuklappen</string>
+    <string name="deck_action_open_cards">Karten öffnen</string>
+    <string name="deck_state_expanded">Aufgeklappt</string>
+    <string name="deck_state_collapsed">Zugeklappt</string>
+    <string name="deck_state_deeper">Hat tiefere Unterstapel, noch nicht angezeigt</string>
+    <string name="deck_deeper_not_shown">Tiefere Unterstapel werden hier noch nicht angezeigt</string>
+    <string name="deck_open_own_cards">Karten in diesem Stapel</string>
+    <plurals name="decks_count">
+        <item quantity="one">%d Stapel</item>
+        <item quantity="other">%d Stapel</item>
+    </plurals>
+    <plurals name="decks_top_level_count">
+        <item quantity="one">%d oberste Ebene</item>
+        <item quantity="other">%d oberste Ebene</item>
+    </plurals>
+    <plurals name="deck_cards_count">
+        <item quantity="one">%d Karte</item>
+        <item quantity="other">%d Karten</item>
+    </plurals>
+    <plurals name="decks_not_in_daily_review_count">
+        <item quantity="one">%d Stapel nicht in der täglichen Wiederholung</item>
+        <item quantity="other">%d Stapel nicht in der täglichen Wiederholung</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_this_deck">
+        <item quantity="one">%d Karte in diesem Stapel</item>
+        <item quantity="other">%d Karten in diesem Stapel</item>
+    </plurals>
+    <plurals name="deck_a11y_sub_decks">
+        <item quantity="one">%d Unterstapel</item>
+        <item quantity="other">%d Unterstapel</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_total">
+        <item quantity="one">%d Karte insgesamt</item>
+        <item quantity="other">%d Karten insgesamt</item>
+    </plurals>
+    <plurals name="deck_study_a11y_subtree">
+        <item quantity="one">%1$s und seinen %2$d Unterstapel lernen</item>
+        <item quantity="other">%1$s und seine %2$d Unterstapel lernen</item>
+    </plurals>
 </resources>

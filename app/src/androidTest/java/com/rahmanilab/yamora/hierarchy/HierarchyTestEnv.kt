@@ -10,6 +10,8 @@ import com.rahmanilab.yamora.data.local.entity.CardScheduleEntity
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.data.preferences.SettingsRepository
 import com.rahmanilab.yamora.data.repository.CardRepository
+import com.rahmanilab.yamora.data.repository.DailyReviewEligibility
+import com.rahmanilab.yamora.data.repository.LanguagePairRepository
 import com.rahmanilab.yamora.data.repository.DeckOperations
 import com.rahmanilab.yamora.data.repository.DeletionOutcome
 import com.rahmanilab.yamora.data.repository.DeletionPlan
@@ -19,7 +21,15 @@ import com.rahmanilab.yamora.data.repository.StatsRepository
 import com.rahmanilab.yamora.domain.scheduler.FsrsScheduler
 import com.rahmanilab.yamora.domain.scheduler.Sm2Scheduler
 import com.rahmanilab.yamora.ui.decks.DeckGroup
+import com.rahmanilab.yamora.ui.decks.DecksUiState
 import com.rahmanilab.yamora.ui.decks.DecksViewModel
+import com.rahmanilab.yamora.ui.decks.tree.FontClass
+import com.rahmanilab.yamora.ui.decks.tree.RowLead
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterIsInstance
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
@@ -103,9 +113,47 @@ class HierarchyTestEnv(
         return all.filter { it.parentId != null && it.parentId !in ids }.map { it.name }.toSet()
     }
 
-    /** What the real Decks screen ViewModel publishes for the active workspace. */
+    /** Where the Decks screen's debounced expansion writes run; cancelled before this environment closes. */
+    private val expansionWriters = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** The real Decks screen ViewModel over this environment's database and settings. */
+    fun decksViewModel(): DecksViewModel =
+        DecksViewModel(
+            decks, settings, bundle, operations, LanguagePairRepository(db, settings), DailyReviewEligibility(db, settings),
+            writerScope = expansionWriters
+        )
+
+    /**
+     * The recursive Decks screen's state (B2.4b) from the real ViewModel: the first ready state after [act] that
+     * satisfies [until]. Expanding writes the remembered expansion, so a test that acts passes an **isolated** settings
+     * store (`testsupport.IsolatedSettings`).
+     */
+    fun decksScreenState(
+        fontClass: FontClass = FontClass.NORMAL,
+        act: DecksViewModel.() -> Unit = {},
+        until: (DecksUiState.Ready) -> Boolean = { true }
+    ): DecksUiState.Ready = runBlocking {
+        val vm = decksViewModel()
+        try {
+            vm.setFontClass(fontClass)
+            withTimeout(10_000) {
+                vm.state.filterIsInstance<DecksUiState.Ready>().first()
+                vm.act()
+                vm.state.filterIsInstance<DecksUiState.Ready>().first { until(it) }
+            }
+        } finally {
+            vm.flushPendingExpansion()
+            vm.stopAndWait()
+        }
+    }
+
+    /** The Decks screen with every deck expanded ("Expand all"): what is reachable inline. Isolated settings only. */
+    fun decksScreenAllExpanded(fontClass: FontClass = FontClass.NORMAL): DecksUiState.Ready =
+        decksScreenState(fontClass, act = { expandAll() }, until = { s -> s.rows.none { it.lead == RowLead.EXPAND } })
+
+    /** What the real Decks screen ViewModel publishes for the active workspace (the B2.2 grouping its deletion uses). */
     fun decksScreen(): List<DeckGroup> = runBlocking {
-        val vm = DecksViewModel(decks, settings, bundle, operations)
+        val vm = decksViewModel()
         try {
             withTimeoutOrNull(10_000) { vm.groups.first { it.isNotEmpty() } } ?: emptyList()
         } finally {
@@ -128,7 +176,10 @@ class HierarchyTestEnv(
 
     fun integrity(): HierarchyIntegrityProbe.Report = HierarchyIntegrityProbe.inspect(db.openHelper.readableDatabase)
 
-    override fun close() = db.close()
+    override fun close() {
+        expansionWriters.cancel()
+        db.close()
+    }
 }
 
 /**

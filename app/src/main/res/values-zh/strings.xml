@@ -46,20 +46,11 @@
     <string name="deck_count_new">%d 新卡</string>
     <string name="deck_learned_progress">已学 %1$d / %2$d</string>
     <string name="deck_study">学习</string>
-    <string name="deck_study_all">全部学习</string>
-    <string name="deck_add_lesson">添加课程</string>
-    <string name="deck_new_lesson">新建课程</string>
-    <string name="deck_lessons_count">%d 个课程</string>
-    <string name="deck_delete_book_title">删除书籍？</string>
-    <string name="deck_delete_book_message">“%1$s”包含 %2$d 个课程。要连同其卡片一起删除，还是将这些课程保留为单独的卡组？</string>
     <string name="deck_delete_all">全部删除</string>
-    <string name="deck_delete_keep">保留课程</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">卡组在此期间已发生变化，因此未执行任何操作。请检查后重试。</string>
     <string name="deck_delete_blocked_title">暂时无法在此删除</string>
-    <string name="deck_delete_blocked_hidden">“%1$s”包含此界面还无法显示的子卡组。为保护它们，目前无法在此删除。</string>
     <string name="deck_delete_blocked_links">“%1$s”仍通过旧版本的数据与其他卡组相关联。修复之前无法删除。未作任何更改。</string>
-    <string name="deck_delete_keep_unavailable_cards">此处无法保留课程：“%1$s”有 %2$d 张自己的卡片，而此界面还无法询问这些卡片应放到哪里。请先将它们移到其他卡组。</string>
 
     <!-- Statistics -->
     <string name="stats_title">统计</string>
@@ -513,4 +504,61 @@
     <string name="recovery_hide_details">隐藏详情</string>
     <string name="recovery_more_options">%1$s 的恢复备份的更多选项</string>
     <string name="recovery_replaces_all">此后更改的所有学习数据都将被替换：添加、编辑或删除的卡片和卡组、学习进度、复习记录和阅读书库。</string>
+
+    <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
+    <string name="deck_delete_blocked_hidden">“%1$s”在更深的层级中还有子卡组。目前还不能删除这么深的结构；为保护它们，暂时无法在此删除。</string>
+    <string name="deck_add_sub_deck">添加子卡组</string>
+    <string name="deck_new_sub_deck">新建子卡组</string>
+    <string name="deck_delete_with_sub_decks_title">删除卡组及其子卡组？</string>
+    <string name="deck_delete_with_sub_decks_message">“%1$s”有 %2$d 个子卡组。要连同其卡片一起删除，还是将子卡组保留为独立卡组？</string>
+    <string name="deck_delete_keep_sub_decks">保留子卡组</string>
+    <string name="deck_delete_keep_sub_decks_unavailable_cards">此处无法保留子卡组：“%1$s”自身有 %2$d 张卡片，而此界面还无法询问这些卡片应移到哪里。请先将它们移到其他卡组。</string>
+    <string name="decks_expand_all">全部展开</string>
+    <string name="decks_collapse_all">全部收起</string>
+    <string name="decks_overview_totals">%1$s（%2$s）· %3$s</string>
+    <string name="decks_today_review">今日复习</string>
+    <string name="decks_new_card_limit">新卡上限：每天 %d 张</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">" · "</string>
+    <string name="decks_secondary_line">%1$s · %2$s</string>
+    <string name="deck_not_in_daily_review">不在每日复习中</string>
+    <string name="deck_partly_in_daily_review">部分在每日复习中</string>
+    <string name="deck_no_cards_yet">还没有卡片</string>
+    <string name="deck_all_learned">已全部学会</string>
+    <string name="deck_a11y_level">第 %d 层</string>
+    <string name="deck_study_a11y">学习 %1$s</string>
+    <string name="deck_study_a11y_unavailable">%1$s：现在没有要学习的内容</string>
+    <string name="deck_more_a11y">%1$s 的更多选项</string>
+    <string name="deck_action_expand">展开</string>
+    <string name="deck_action_collapse">收起</string>
+    <string name="deck_action_open_cards">打开卡片</string>
+    <string name="deck_state_expanded">已展开</string>
+    <string name="deck_state_collapsed">已收起</string>
+    <string name="deck_state_deeper">含有更深的子卡组（尚未显示）</string>
+    <string name="deck_deeper_not_shown">更深的子卡组暂不在此显示</string>
+    <string name="deck_open_own_cards">此卡组的卡片</string>
+    <plurals name="decks_count">
+        <item quantity="other">%d 个卡组</item>
+    </plurals>
+    <plurals name="decks_top_level_count">
+        <item quantity="other">%d 个顶层</item>
+    </plurals>
+    <plurals name="deck_cards_count">
+        <item quantity="other">%d 张卡片</item>
+    </plurals>
+    <plurals name="decks_not_in_daily_review_count">
+        <item quantity="other">%d 个卡组不在每日复习中</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_this_deck">
+        <item quantity="other">此卡组中 %d 张卡片</item>
+    </plurals>
+    <plurals name="deck_a11y_sub_decks">
+        <item quantity="other">%d 个子卡组</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_total">
+        <item quantity="other">共 %d 张卡片</item>
+    </plurals>
+    <plurals name="deck_study_a11y_subtree">
+        <item quantity="other">学习 %1$s 及其 %2$d 个子卡组</item>
+    </plurals>
 </resources>

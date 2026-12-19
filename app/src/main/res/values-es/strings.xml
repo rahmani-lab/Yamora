@@ -46,20 +46,11 @@
     <string name="deck_count_new">%d nuevas</string>
     <string name="deck_learned_progress">%1$d de %2$d aprendidas</string>
     <string name="deck_study">Estudiar</string>
-    <string name="deck_study_all">Estudiar todo</string>
-    <string name="deck_add_lesson">Añadir lección</string>
-    <string name="deck_new_lesson">Nueva lección</string>
-    <string name="deck_lessons_count">%d lecciones</string>
-    <string name="deck_delete_book_title">¿Eliminar libro?</string>
-    <string name="deck_delete_book_message">«%1$s» tiene %2$d lección(es). ¿Eliminarlas junto con sus tarjetas o conservar las lecciones como mazos separados?</string>
     <string name="deck_delete_all">Eliminar todo</string>
-    <string name="deck_delete_keep">Conservar lecciones</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">Los mazos cambiaron mientras tanto, así que no se hizo nada. Revísalos e inténtalo de nuevo.</string>
     <string name="deck_delete_blocked_title">Aún no se puede eliminar aquí</string>
-    <string name="deck_delete_blocked_hidden">«%1$s» contiene submazos que esta pantalla aún no puede mostrar. Para protegerlos, por ahora no se puede eliminar aquí.</string>
     <string name="deck_delete_blocked_links">«%1$s» sigue vinculado a otros mazos por datos de una versión anterior. No se puede eliminar hasta que se repare. No se ha cambiado nada.</string>
-    <string name="deck_delete_keep_unavailable_cards">Conservar las lecciones no está disponible aquí: «%1$s» tiene %2$d tarjeta(s) propia(s) y esta pantalla aún no puede preguntar adónde deben ir. Muévelas primero a otro mazo.</string>
 
     <!-- Statistics -->
     <string name="stats_title">Estadísticas</string>
@@ -514,4 +505,69 @@
     <string name="recovery_hide_details">Ocultar detalles</string>
     <string name="recovery_more_options">Más opciones para la copia de recuperación del %1$s</string>
     <string name="recovery_replaces_all">Se sustituirán todos los datos de aprendizaje modificados desde entonces: tarjetas y mazos añadidos, editados o eliminados, el progreso de aprendizaje, el historial de repasos y la biblioteca de lectura.</string>
+
+    <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
+    <string name="deck_delete_blocked_hidden">«%1$s» tiene submazos en niveles más profundos. Aún no se puede eliminar un árbol tan profundo; para protegerlos, por ahora no se puede eliminar aquí.</string>
+    <string name="deck_add_sub_deck">Añadir submazo</string>
+    <string name="deck_new_sub_deck">Nuevo submazo</string>
+    <string name="deck_delete_with_sub_decks_title">¿Eliminar el mazo y sus submazos?</string>
+    <string name="deck_delete_with_sub_decks_message">«%1$s» tiene %2$d submazo(s). ¿Eliminarlos también con sus tarjetas, o conservar los submazos como mazos independientes?</string>
+    <string name="deck_delete_keep_sub_decks">Conservar submazos</string>
+    <string name="deck_delete_keep_sub_decks_unavailable_cards">Conservar los submazos no está disponible aquí: «%1$s» tiene %2$d tarjeta(s) propias y esta pantalla aún no puede preguntar adónde deben ir. Muévelas primero a otro mazo.</string>
+    <string name="decks_expand_all">Expandir todo</string>
+    <string name="decks_collapse_all">Contraer todo</string>
+    <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
+    <string name="decks_today_review">Repaso de hoy</string>
+    <string name="decks_new_card_limit">Límite de tarjetas nuevas: %d al día</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">" · "</string>
+    <string name="decks_secondary_line">%1$s · %2$s</string>
+    <string name="deck_not_in_daily_review">Fuera del repaso diario</string>
+    <string name="deck_partly_in_daily_review">En parte en el repaso diario</string>
+    <string name="deck_no_cards_yet">Aún no tiene tarjetas</string>
+    <string name="deck_all_learned">todas aprendidas</string>
+    <string name="deck_a11y_level">nivel %d</string>
+    <string name="deck_study_a11y">Estudiar %1$s</string>
+    <string name="deck_study_a11y_unavailable">%1$s: nada que estudiar ahora</string>
+    <string name="deck_more_a11y">Más opciones para %1$s</string>
+    <string name="deck_action_expand">Expandir</string>
+    <string name="deck_action_collapse">Contraer</string>
+    <string name="deck_action_open_cards">Abrir tarjetas</string>
+    <string name="deck_state_expanded">Expandido</string>
+    <string name="deck_state_collapsed">Contraído</string>
+    <string name="deck_state_deeper">Tiene submazos más profundos, aún no se muestran</string>
+    <string name="deck_deeper_not_shown">Los submazos más profundos aún no se muestran aquí</string>
+    <string name="deck_open_own_cards">Tarjetas de este mazo</string>
+    <plurals name="decks_count">
+        <item quantity="one">%d mazo</item>
+        <item quantity="other">%d mazos</item>
+    </plurals>
+    <plurals name="decks_top_level_count">
+        <item quantity="one">%d principal</item>
+        <item quantity="other">%d principales</item>
+    </plurals>
+    <plurals name="deck_cards_count">
+        <item quantity="one">%d tarjeta</item>
+        <item quantity="other">%d tarjetas</item>
+    </plurals>
+    <plurals name="decks_not_in_daily_review_count">
+        <item quantity="one">%d mazo fuera del repaso diario</item>
+        <item quantity="other">%d mazos fuera del repaso diario</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_this_deck">
+        <item quantity="one">%d tarjeta en este mazo</item>
+        <item quantity="other">%d tarjetas en este mazo</item>
+    </plurals>
+    <plurals name="deck_a11y_sub_decks">
+        <item quantity="one">%d submazo</item>
+        <item quantity="other">%d submazos</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_total">
+        <item quantity="one">%d tarjeta en total</item>
+        <item quantity="other">%d tarjetas en total</item>
+    </plurals>
+    <plurals name="deck_study_a11y_subtree">
+        <item quantity="one">Estudiar %1$s y su %2$d submazo</item>
+        <item quantity="other">Estudiar %1$s y sus %2$d submazos</item>
+    </plurals>
 </resources>
