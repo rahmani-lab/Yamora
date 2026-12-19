@@ -2,11 +2,12 @@ package com.rahmanilab.yamora.data.preferences
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Debounced persistence of the Decks screen's expanded decks (B2.4a). Expanding never waits on storage: [update] keeps
@@ -19,8 +20,12 @@ class DeckExpansionWriter(
     private val scope: CoroutineScope,
     private val debounceMillis: Long = 500L
 ) {
-    /** The latest wanted state, recorded **synchronously** by [update], so a [flush] right after it always sees it. */
-    private val pending = AtomicReference<Pending?>(null)
+    /**
+     * The latest wanted state **per workspace**, recorded synchronously by [update]: a [flush] right after an update
+     * always sees it, and a change for one workspace never replaces a pending change for another (switching workspace
+     * within the debounce keeps both).
+     */
+    private val pending = LinkedHashMap<Long, Pending>()
 
     /** Serializes the writes: a flush returns only once every earlier write is stored, in request order. */
     private val writeLock = Mutex()
@@ -32,7 +37,10 @@ class DeckExpansionWriter(
 
     /** Schedules writing [ids] as [workspaceId]'s expanded decks, for the dataset of [epoch]. */
     fun update(workspaceId: Long, epoch: Long, ids: Collection<Long>) {
-        pending.set(Pending(workspaceId, epoch, ids.toList()))
+        synchronized(pending) {
+            pending.remove(workspaceId) // re-inserted last: writes keep the order of the latest requests
+            pending[workspaceId] = Pending(workspaceId, epoch, ids.toList())
+        }
         job?.cancel()
         job = scope.launch {
             delay(debounceMillis)
@@ -41,11 +49,17 @@ class DeckExpansionWriter(
     }
 
     /**
-     * Writes what is pending now (also on screen exit). Returns whether a write was stored (false: dropped or nothing).
-     * It sees every [update] made before it, and waits for a write already in flight.
+     * Writes everything pending now (also on screen exit), one write per workspace. Returns whether at least one write
+     * was stored (false: nothing pending, or every write dropped by its epoch). It sees every [update] made before it,
+     * and waits for writes already in flight.
      */
     suspend fun flush(): Boolean = writeLock.withLock {
-        val p = pending.getAndSet(null) ?: return@withLock false
-        settings.saveDeckExpansion(p.workspaceId, p.epoch, p.ids)
+        val batch = synchronized(pending) { pending.values.toList().also { pending.clear() } }
+        // Not cancellable: a newer update cancels the debounced job, but a batch it already took must still be stored.
+        withContext(NonCancellable) {
+            var stored = false
+            for (p in batch) if (settings.saveDeckExpansion(p.workspaceId, p.epoch, p.ids)) stored = true
+            stored
+        }
     }
 }
