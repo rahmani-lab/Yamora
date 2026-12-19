@@ -46,20 +46,11 @@
     <string name="deck_count_new">%d جدید</string>
     <string name="deck_learned_progress">%1$d از %2$d آموخته‌شده</string>
     <string name="deck_study">مطالعه</string>
-    <string name="deck_study_all">مطالعهٔ همه</string>
-    <string name="deck_add_lesson">افزودن درس</string>
-    <string name="deck_new_lesson">درس جدید</string>
-    <string name="deck_lessons_count">%d درس</string>
-    <string name="deck_delete_book_title">کتاب حذف شود؟</string>
-    <string name="deck_delete_book_message">«%1$s» دارای %2$d درس است. آن‌ها و کارت‌هایشان هم حذف شوند، یا درس‌ها به‌صورت دسته‌های جداگانه نگه داشته شوند؟</string>
     <string name="deck_delete_all">حذف همه</string>
-    <string name="deck_delete_keep">نگه داشتن درس‌ها</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">دسته‌ها در این فاصله تغییر کردند، پس کاری انجام نشد. آن‌ها را بررسی کنید و دوباره امتحان کنید.</string>
     <string name="deck_delete_blocked_title">فعلاً از اینجا حذف نمی‌شود</string>
-    <string name="deck_delete_blocked_hidden">«%1$s» زیردسته‌هایی دارد که این صفحه هنوز نمی‌تواند نشان دهد. برای حفظ آن‌ها، فعلاً از اینجا حذف نمی‌شود.</string>
     <string name="deck_delete_blocked_links">«%1$s» هنوز با داده‌هایی از نسخه‌ای قدیمی‌تر به دسته‌های دیگر پیوند دارد. تا وقتی این مشکل ترمیم نشود، حذف نمی‌شود. چیزی تغییر نکرد.</string>
-    <string name="deck_delete_keep_unavailable_cards">نگه داشتن درس‌ها اینجا ممکن نیست: «%1$s» %2$d کارت مخصوص خودش دارد و این صفحه هنوز نمی‌تواند بپرسد این کارت‌ها به کجا بروند. ابتدا آن‌ها را به دستهٔ دیگری منتقل کنید.</string>
 
     <!-- Statistics -->
     <string name="stats_title">آمار</string>
@@ -514,4 +505,69 @@
     <string name="recovery_hide_details">پنهان کردن جزئیات</string>
     <string name="recovery_more_options">گزینه‌های بیشتر برای پشتیبان بازیابیِ %1$s</string>
     <string name="recovery_replaces_all">همهٔ داده‌های یادگیری که از آن زمان تغییر کرده‌اند جایگزین می‌شوند: کارت‌ها و دسته‌های افزوده، ویرایش یا حذف‌شده، پیشرفت یادگیری، سابقهٔ مرور و کتابخانهٔ خواندن.</string>
+
+    <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
+    <string name="deck_delete_blocked_hidden">«%1$s» در سطح‌های پایین‌تر هم زیردسته دارد. حذف چنین درختی هنوز ممکن نیست؛ برای حفظ آن‌ها، فعلاً از اینجا حذف نمی‌شود.</string>
+    <string name="deck_add_sub_deck">افزودن زیردسته</string>
+    <string name="deck_new_sub_deck">زیردستهٔ جدید</string>
+    <string name="deck_delete_with_sub_decks_title">دسته و زیردسته‌ها حذف شوند؟</string>
+    <string name="deck_delete_with_sub_decks_message">«%1$s» %2$d زیردسته دارد. آن‌ها و کارت‌هایشان هم حذف شوند، یا زیردسته‌ها به‌صورت دسته‌های جداگانه نگه داشته شوند؟</string>
+    <string name="deck_delete_keep_sub_decks">نگه داشتن زیردسته‌ها</string>
+    <string name="deck_delete_keep_sub_decks_unavailable_cards">نگه داشتن زیردسته‌ها اینجا ممکن نیست: «%1$s» %2$d کارت مخصوص خودش دارد و این صفحه هنوز نمی‌تواند بپرسد آن‌ها به کجا بروند. ابتدا آن‌ها را به دستهٔ دیگری منتقل کنید.</string>
+    <string name="decks_expand_all">باز کردن همه</string>
+    <string name="decks_collapse_all">بستن همه</string>
+    <string name="decks_overview_totals">%1$s (%2$s)، %3$s</string>
+    <string name="decks_today_review">مرور امروز</string>
+    <string name="decks_new_card_limit">سقف کارت جدید: %d در روز</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">"، "</string>
+    <string name="decks_secondary_line">%1$s، %2$s</string>
+    <string name="deck_not_in_daily_review">در مرور روزانه نیست</string>
+    <string name="deck_partly_in_daily_review">بخشی در مرور روزانه است</string>
+    <string name="deck_no_cards_yet">هنوز کارتی ندارد</string>
+    <string name="deck_all_learned">همه آموخته</string>
+    <string name="deck_a11y_level">سطح %d</string>
+    <string name="deck_study_a11y">مطالعهٔ %1$s</string>
+    <string name="deck_study_a11y_unavailable">%1$s: فعلاً چیزی برای مطالعه نیست</string>
+    <string name="deck_more_a11y">گزینه‌های بیشتر برای %1$s</string>
+    <string name="deck_action_expand">باز کردن</string>
+    <string name="deck_action_collapse">بستن</string>
+    <string name="deck_action_open_cards">نمایش کارت‌ها</string>
+    <string name="deck_state_expanded">باز</string>
+    <string name="deck_state_collapsed">بسته</string>
+    <string name="deck_state_deeper">زیردسته‌های عمیق‌تری دارد که هنوز نمایش داده نمی‌شوند</string>
+    <string name="deck_deeper_not_shown">زیردسته‌های عمیق‌تر هنوز اینجا نمایش داده نمی‌شوند</string>
+    <string name="deck_open_own_cards">کارت‌های همین دسته</string>
+    <plurals name="decks_count">
+        <item quantity="one">%d دسته</item>
+        <item quantity="other">%d دسته</item>
+    </plurals>
+    <plurals name="decks_top_level_count">
+        <item quantity="one">%d دستهٔ اصلی</item>
+        <item quantity="other">%d دستهٔ اصلی</item>
+    </plurals>
+    <plurals name="deck_cards_count">
+        <item quantity="one">%d کارت</item>
+        <item quantity="other">%d کارت</item>
+    </plurals>
+    <plurals name="decks_not_in_daily_review_count">
+        <item quantity="one">%d دسته در مرور روزانه نیست</item>
+        <item quantity="other">%d دسته در مرور روزانه نیست</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_this_deck">
+        <item quantity="one">%d کارت در همین دسته</item>
+        <item quantity="other">%d کارت در همین دسته</item>
+    </plurals>
+    <plurals name="deck_a11y_sub_decks">
+        <item quantity="one">%d زیردسته</item>
+        <item quantity="other">%d زیردسته</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_total">
+        <item quantity="one">در مجموع %d کارت</item>
+        <item quantity="other">در مجموع %d کارت</item>
+    </plurals>
+    <plurals name="deck_study_a11y_subtree">
+        <item quantity="one">مطالعهٔ %1$s و %2$d زیردستهٔ آن</item>
+        <item quantity="other">مطالعهٔ %1$s و %2$d زیردستهٔ آن</item>
+    </plurals>
 </resources>

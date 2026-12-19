@@ -46,20 +46,11 @@
     <string name="deck_count_new">%d nouvelles</string>
     <string name="deck_learned_progress">%1$d sur %2$d apprises</string>
     <string name="deck_study">Étudier</string>
-    <string name="deck_study_all">Tout étudier</string>
-    <string name="deck_add_lesson">Ajouter une leçon</string>
-    <string name="deck_new_lesson">Nouvelle leçon</string>
-    <string name="deck_lessons_count">%d leçons</string>
-    <string name="deck_delete_book_title">Supprimer le livre ?</string>
-    <string name="deck_delete_book_message">« %1$s » contient %2$d leçon(s). Les supprimer avec leurs cartes, ou conserver les leçons comme paquets séparés ?</string>
     <string name="deck_delete_all">Tout supprimer</string>
-    <string name="deck_delete_keep">Garder les leçons</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">Les paquets ont changé entre-temps, rien n’a donc été fait. Vérifiez-les et réessayez.</string>
     <string name="deck_delete_blocked_title">Suppression impossible ici pour l’instant</string>
-    <string name="deck_delete_blocked_hidden">« %1$s » contient des sous-paquets que cet écran ne peut pas encore afficher. Pour les protéger, il ne peut pas être supprimé ici pour le moment.</string>
     <string name="deck_delete_blocked_links">« %1$s » est encore lié à d’autres paquets par des données d’une version antérieure. Il ne pourra être supprimé qu’après réparation. Rien n’a été modifié.</string>
-    <string name="deck_delete_keep_unavailable_cards">Garder les leçons n’est pas possible ici : « %1$s » a %2$d carte(s) en propre, et cet écran ne peut pas encore demander où les placer. Déplacez-les d’abord vers un autre paquet.</string>
 
     <!-- Statistics -->
     <string name="stats_title">Statistiques</string>
@@ -514,4 +505,69 @@
     <string name="recovery_hide_details">Masquer les détails</string>
     <string name="recovery_more_options">Plus d\'options pour la sauvegarde de récupération du %1$s</string>
     <string name="recovery_replaces_all">Toutes les données d\'apprentissage modifiées depuis seront remplacées : cartes et paquets ajoutés, modifiés ou supprimés, progression, historique des révisions et bibliothèque de lecture.</string>
+
+    <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
+    <string name="deck_delete_blocked_hidden">« %1$s » contient des sous-paquets à des niveaux plus profonds. Supprimer une arborescence aussi profonde n’est pas encore possible ; pour les protéger, il ne peut pas être supprimé ici pour le moment.</string>
+    <string name="deck_add_sub_deck">Ajouter un sous-paquet</string>
+    <string name="deck_new_sub_deck">Nouveau sous-paquet</string>
+    <string name="deck_delete_with_sub_decks_title">Supprimer le paquet et ses sous-paquets ?</string>
+    <string name="deck_delete_with_sub_decks_message">« %1$s » a %2$d sous-paquet(s). Les supprimer aussi avec leurs cartes, ou garder les sous-paquets comme paquets séparés ?</string>
+    <string name="deck_delete_keep_sub_decks">Garder les sous-paquets</string>
+    <string name="deck_delete_keep_sub_decks_unavailable_cards">Garder les sous-paquets n’est pas possible ici : « %1$s » a %2$d carte(s) en propre, et cet écran ne peut pas encore demander où les placer. Déplacez-les d’abord vers un autre paquet.</string>
+    <string name="decks_expand_all">Tout développer</string>
+    <string name="decks_collapse_all">Tout réduire</string>
+    <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
+    <string name="decks_today_review">Révision du jour</string>
+    <string name="decks_new_card_limit">Limite de nouvelles cartes : %d par jour</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">" · "</string>
+    <string name="decks_secondary_line">%1$s · %2$s</string>
+    <string name="deck_not_in_daily_review">Hors révision quotidienne</string>
+    <string name="deck_partly_in_daily_review">En partie dans la révision quotidienne</string>
+    <string name="deck_no_cards_yet">Aucune carte pour l’instant</string>
+    <string name="deck_all_learned">toutes apprises</string>
+    <string name="deck_a11y_level">niveau %d</string>
+    <string name="deck_study_a11y">Étudier %1$s</string>
+    <string name="deck_study_a11y_unavailable">%1$s : rien à étudier pour le moment</string>
+    <string name="deck_more_a11y">Plus d’options pour %1$s</string>
+    <string name="deck_action_expand">Développer</string>
+    <string name="deck_action_collapse">Réduire</string>
+    <string name="deck_action_open_cards">Ouvrir les cartes</string>
+    <string name="deck_state_expanded">Développé</string>
+    <string name="deck_state_collapsed">Réduit</string>
+    <string name="deck_state_deeper">Contient des sous-paquets plus profonds, pas encore affichés</string>
+    <string name="deck_deeper_not_shown">Les sous-paquets plus profonds ne sont pas encore affichés ici</string>
+    <string name="deck_open_own_cards">Cartes de ce paquet</string>
+    <plurals name="decks_count">
+        <item quantity="one">%d paquet</item>
+        <item quantity="other">%d paquets</item>
+    </plurals>
+    <plurals name="decks_top_level_count">
+        <item quantity="one">%d principal</item>
+        <item quantity="other">%d principaux</item>
+    </plurals>
+    <plurals name="deck_cards_count">
+        <item quantity="one">%d carte</item>
+        <item quantity="other">%d cartes</item>
+    </plurals>
+    <plurals name="decks_not_in_daily_review_count">
+        <item quantity="one">%d paquet hors révision quotidienne</item>
+        <item quantity="other">%d paquets hors révision quotidienne</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_this_deck">
+        <item quantity="one">%d carte dans ce paquet</item>
+        <item quantity="other">%d cartes dans ce paquet</item>
+    </plurals>
+    <plurals name="deck_a11y_sub_decks">
+        <item quantity="one">%d sous-paquet</item>
+        <item quantity="other">%d sous-paquets</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_total">
+        <item quantity="one">%d carte au total</item>
+        <item quantity="other">%d cartes au total</item>
+    </plurals>
+    <plurals name="deck_study_a11y_subtree">
+        <item quantity="one">Étudier %1$s et son %2$d sous-paquet</item>
+        <item quantity="other">Étudier %1$s et ses %2$d sous-paquets</item>
+    </plurals>
 </resources>

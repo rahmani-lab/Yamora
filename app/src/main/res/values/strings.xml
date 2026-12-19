@@ -50,19 +50,10 @@
     <string name="deck_count_new">%d new</string>
     <string name="deck_learned_progress">%1$d of %2$d learned</string>
     <string name="deck_study">Study</string>
-    <string name="deck_study_all">Study all</string>
-    <string name="deck_add_lesson">Add lesson</string>
-    <string name="deck_new_lesson">New lesson</string>
-    <string name="deck_lessons_count">%d lessons</string>
-    <string name="deck_delete_book_title">Delete book?</string>
-    <string name="deck_delete_book_message">“%1$s” has %2$d lesson(s). Delete them and their cards too, or keep the lessons as separate decks?</string>
     <string name="deck_delete_all">Delete everything</string>
-    <string name="deck_delete_keep">Keep lessons</string>
     <string name="deck_operation_changed">The decks changed in the meantime, so nothing was done. Check them and try again.</string>
     <string name="deck_delete_blocked_title">Can’t delete this here yet</string>
-    <string name="deck_delete_blocked_hidden">“%1$s” contains sub-decks that this screen can’t show yet. To keep them safe, it can’t be deleted here for now.</string>
     <string name="deck_delete_blocked_links">“%1$s” is still linked to other decks by data from an older version. It can’t be deleted until that is repaired. Nothing was changed.</string>
-    <string name="deck_delete_keep_unavailable_cards">Keeping the lessons isn’t available here: “%1$s” has %2$d card(s) of its own, and this screen can’t yet ask where they should go. Move them to another deck first.</string>
 
     <!-- Statistics -->
     <string name="stats_title">Statistics</string>
@@ -517,4 +508,70 @@
     <string name="recovery_hide_details">Hide details</string>
     <string name="recovery_more_options">More options for the recovery backup from %1$s</string>
     <string name="recovery_replaces_all">All learning data changed since then will be replaced: cards and decks added, edited or deleted, learning progress, review history and the reading library.</string>
+
+    <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
+    <string name="deck_number" translatable="false">%d</string>
+    <string name="deck_delete_blocked_hidden">“%1$s” has sub-decks further down. Deleting a tree that deep isn’t available yet, so to keep them safe it can’t be deleted here for now.</string>
+    <string name="deck_add_sub_deck">Add sub-deck</string>
+    <string name="deck_new_sub_deck">New sub-deck</string>
+    <string name="deck_delete_with_sub_decks_title">Delete deck and sub-decks?</string>
+    <string name="deck_delete_with_sub_decks_message">“%1$s” has %2$d sub-deck(s). Delete them and their cards too, or keep the sub-decks as separate decks?</string>
+    <string name="deck_delete_keep_sub_decks">Keep sub-decks</string>
+    <string name="deck_delete_keep_sub_decks_unavailable_cards">Keeping the sub-decks isn’t available here: “%1$s” has %2$d card(s) of its own, and this screen can’t yet ask where they should go. Move them to another deck first.</string>
+    <string name="decks_expand_all">Expand all</string>
+    <string name="decks_collapse_all">Collapse all</string>
+    <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
+    <string name="decks_today_review">Today’s review</string>
+    <string name="decks_new_card_limit">New-card limit %d a day</string>
+    <!-- Between the parts of a line of figures. Persian and Arabic: a comma, since a middle dot next to digits reads as a zero (۰). -->
+    <string name="deck_meta_separator">" · "</string>
+    <string name="decks_secondary_line">%1$s · %2$s</string>
+    <string name="deck_not_in_daily_review">Not in daily review</string>
+    <string name="deck_partly_in_daily_review">Partly in daily review</string>
+    <string name="deck_no_cards_yet">No cards yet</string>
+    <string name="deck_all_learned">all learned</string>
+    <string name="deck_a11y_level">level %d</string>
+    <string name="deck_study_a11y">Study %1$s</string>
+    <string name="deck_study_a11y_unavailable">%1$s: nothing to study now</string>
+    <string name="deck_more_a11y">More options for %1$s</string>
+    <string name="deck_action_expand">Expand</string>
+    <string name="deck_action_collapse">Collapse</string>
+    <string name="deck_action_open_cards">Open cards</string>
+    <string name="deck_state_expanded">Expanded</string>
+    <string name="deck_state_collapsed">Collapsed</string>
+    <string name="deck_state_deeper">Has deeper sub-decks, not shown yet</string>
+    <string name="deck_deeper_not_shown">Deeper sub-decks aren’t shown here yet</string>
+    <string name="deck_open_own_cards">Cards in this deck</string>
+    <plurals name="decks_count">
+        <item quantity="one">%d deck</item>
+        <item quantity="other">%d decks</item>
+    </plurals>
+    <plurals name="decks_top_level_count">
+        <item quantity="one">%d top-level</item>
+        <item quantity="other">%d top-level</item>
+    </plurals>
+    <plurals name="deck_cards_count">
+        <item quantity="one">%d card</item>
+        <item quantity="other">%d cards</item>
+    </plurals>
+    <plurals name="decks_not_in_daily_review_count">
+        <item quantity="one">%d deck not in daily review</item>
+        <item quantity="other">%d decks not in daily review</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_this_deck">
+        <item quantity="one">%d card in this deck</item>
+        <item quantity="other">%d cards in this deck</item>
+    </plurals>
+    <plurals name="deck_a11y_sub_decks">
+        <item quantity="one">%d sub-deck</item>
+        <item quantity="other">%d sub-decks</item>
+    </plurals>
+    <plurals name="deck_a11y_cards_in_total">
+        <item quantity="one">%d card in total</item>
+        <item quantity="other">%d cards in total</item>
+    </plurals>
+    <plurals name="deck_study_a11y_subtree">
+        <item quantity="one">Study %1$s and its %2$d sub-deck</item>
+        <item quantity="other">Study %1$s and its %2$d sub-decks</item>
+    </plurals>
 </resources>

@@ -47,7 +47,7 @@ class DecksDeletionSafeguardTest {
     /** The tests' view models; stopped after each test, so none keeps querying a database the test has closed. */
     private val models = ArrayList<DecksViewModel>()
 
-    private fun HierarchyTestEnv.vm() = DecksViewModel(decks, settings, bundle, operations).also { models += it }
+    private fun HierarchyTestEnv.vm() = decksViewModel().also { models += it }
 
     @After
     fun cancelViewModels() {

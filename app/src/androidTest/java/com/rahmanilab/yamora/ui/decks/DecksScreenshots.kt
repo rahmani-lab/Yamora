@@ -1,0 +1,261 @@
+package com.rahmanilab.yamora.ui.decks
+
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.rahmanilab.yamora.data.preferences.model.BrandPalette
+import com.rahmanilab.yamora.data.preferences.model.ThemeMode
+import com.rahmanilab.yamora.domain.model.WorkspaceMode
+import com.rahmanilab.yamora.ui.LocalWorkspaceMode
+import com.rahmanilab.yamora.ui.decks.tree.FontClass
+import com.rahmanilab.yamora.ui.theme.YamoraTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.util.Locale
+
+/**
+ * **Screenshots of the recursive Decks screen (B2.4b)**, captured from the emulator's screen: the production
+ * [DecksContent] with states built by the real presentation model from the fixed [DecksSamples] (the B2.4 mockup
+ * scenarios), in light, dark, Persian RTL, 130 % and 200 % font and a 360 × 640 dp window. Written as `decks-*.png`
+ * next to the other UI screenshots; the instrumented workflow uploads them. Asserts nothing about the pixels.
+ */
+@RunWith(AndroidJUnit4::class)
+class DecksScreenshots {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private class Variant(
+        val label: String,
+        val theme: ThemeMode = ThemeMode.LIGHT,
+        val locale: Locale? = null,
+        val fontScale: Float = 1f,
+        /** A window of this size (dp), cropped from the screen; null: the whole screen. */
+        val window: Pair<Int, Int>? = null
+    )
+
+    private class Scene(
+        val name: String,
+        val state: (FontClass) -> DecksUiState,
+        val mode: WorkspaceMode = WorkspaceMode.LANGUAGE,
+        val open: (() -> Unit)? = null,
+        val close: (() -> Unit)? = null
+    )
+
+    private val en = Variant("light")
+    private val dark = Variant("dark", theme = ThemeMode.DARK)
+    private val fa = Variant("fa-rtl", locale = Locale("fa"))
+    private val font130 = Variant("font130", fontScale = 1.3f)
+    private val font200 = Variant("font200", fontScale = 2f)
+    private val narrow = Variant("360x640", window = 360 to 640)
+
+    private val s = DecksSamples
+
+    private fun nestedExpanded(f: FontClass) = s.nested.state(expanded = setOf("Go for it! B1", "Unit 1"), fontClass = f)
+    private fun nestedFaExpanded(f: FontClass) =
+        s.nestedFa.state(expanded = setOf("Go for it! B1", "واحد ۱"), fontClass = f, workspace = "فارسی → انگلیسی")
+
+    private val scenes: List<Pair<Scene, List<Variant>>> = listOf(
+        Scene("A-simple", { f -> s.simple.state(fontClass = f) }) to listOf(en),
+        Scene("B1-nested-expanded", ::nestedExpanded) to listOf(en, dark, font130, font200, narrow),
+        Scene("B2-nested-collapsed", { f -> s.nested.state(fontClass = f) }) to listOf(en),
+        Scene("C1-deep", { f -> s.deep.state(expandAll = true, fontClass = f) }) to listOf(en, font130, narrow),
+        Scene("E-eligibility", { f -> s.eligibility.state(expanded = setOf("Cards and sub-decks", "Partly excluded"), fontClass = f) }) to listOf(en, dark, narrow),
+        Scene("E2-limit-reached", { f -> s.eligibility.state(fontClass = f, remainingNew = 0) }) to listOf(en),
+        Scene("G-general", { f -> s.simple.state(fontClass = f, workspace = "Linear algebra course", mode = WorkspaceMode.GENERAL) }, mode = WorkspaceMode.GENERAL) to listOf(en),
+        Scene("G-empty", { f -> s.empty.state(fontClass = f) }) to listOf(en),
+        Scene(
+            "B3-row-menu", ::nestedExpanded,
+            open = { compose.onNodeWithTag("deck-more-${s.nested.id("Go for it! B1")}").performClick() },
+            // Closed by one of its own items (a no-op here), through Compose's test input, which reaches the popup.
+            close = { compose.onNode(hasClickAction() and hasAnyAncestor(isPopup()) and hasText("Edit")).performClick() }
+        ) to listOf(en)
+    )
+
+    private val faScenes: List<Scene> = listOf(
+        Scene("B1-nested-expanded", ::nestedFaExpanded),
+        Scene("C1-deep", { f -> s.deep.state(expandAll = true, fontClass = f, workspace = "فارسی → انگلیسی") }),
+        Scene("E-eligibility", { f -> s.eligibility.state(expanded = setOf("Cards and sub-decks", "Partly excluded"), fontClass = f, workspace = "فارسی → انگلیسی") }),
+        Scene("G-empty", { f -> s.empty.state(fontClass = f) })
+    )
+
+    @Test
+    fun captureEveryScene() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val out = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots").apply {
+            mkdirs()
+            listFiles()?.filter { it.name.startsWith("decks-") }?.forEach { it.delete() }
+        }
+        val shots = scenes.flatMap { (scene, variants) -> variants.map { it to scene } } + faScenes.map { fa to it }
+        var current by mutableStateOf(shots.first())
+        val defaultLocale = Locale.getDefault()
+        compose.setContent {
+            val (variant, scene) = current
+            Localized(variant.locale) {
+                val density = LocalDensity.current
+                val fontScale = density.fontScale * variant.fontScale
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, fontScale),
+                    LocalWorkspaceMode provides scene.mode
+                ) {
+                    YamoraTheme(themeMode = variant.theme, palette = BrandPalette.INDIGO_MIST) {
+                        // As in the app, whose shell pads the system bars (the test activity is edge-to-edge).
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.systemBars)) {
+                        Window(variant.window) {
+                            DecksContent(
+                                state = scene.state(FontClass.of(fontScale)),
+                                actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}),
+                                onNewDeck = {}, onExpandAll = {}, onCollapseAll = {}
+                            )
+                        }
+                        }
+                    }
+                }
+            }
+        }
+        val dpi = compose.activity.resources.displayMetrics.density
+        try {
+            for ((i, shot) in shots.withIndex()) {
+                val (variant, scene) = shot
+                Locale.setDefault(variant.locale ?: defaultLocale)
+                compose.runOnIdle { current = shot }
+                compose.waitForIdle()
+                scene.open?.invoke()
+                compose.waitForIdle()
+                Thread.sleep(if (i == 0) 2_000 else 400)
+                if (dismissSystemUiNotRespondingDialog()) {
+                    Log.i("YamoraTestMetrics", "decks UI screenshots: dismissed \"System UI isn't responding\" (the emulator's System UI, not Yamora) before ${variant.label}-${scene.name}")
+                    Thread.sleep(800)
+                }
+                var bitmap: Bitmap = instrumentation.uiAutomation.takeScreenshot() ?: error("no screenshot")
+                variant.window?.let { (w, h) ->
+                    // The window's own position on screen: its bounds in the compose root plus the root's position.
+                    val bounds = compose.onNodeWithTag("shot-window").getUnclippedBoundsInRoot()
+                    val loc = IntArray(2).also { compose.activity.findViewById<android.view.View>(android.R.id.content).getLocationOnScreen(it) }
+                    loc[0] += (bounds.left.value * dpi).toInt()
+                    loc[1] += (bounds.top.value * dpi).toInt()
+                    val pw = (w * dpi).toInt().coerceAtMost(bitmap.width - loc[0])
+                    val ph = (h * dpi).toInt().coerceAtMost(bitmap.height - loc[1])
+                    bitmap = Bitmap.createBitmap(bitmap, loc[0], loc[1], pw, ph)
+                }
+                File(out, "decks-${variant.label}-${scene.name}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                scene.close?.invoke()
+                compose.waitForIdle()
+            }
+        } finally {
+            Locale.setDefault(defaultLocale)
+        }
+        Log.i("YamoraTestMetrics", "decks UI screenshots: ${out.list()?.count { it.startsWith("decks-") }} files in ${out.absolutePath}")
+    }
+
+    /**
+     * The CI emulator's own System UI sometimes stalls, and Android then shows "System UI isn't responding" over every
+     * window, which would hide the screen being captured. This chooses "Wait" on **that one dialog only**, identified by
+     * its exact title, through the framework's UiAutomation (no extra test dependency), and returns whether it did.
+     *
+     * It never dismisses anything else: any other "isn't responding", "keeps stopping" or "has stopped" dialog — Yamora's
+     * own ANR or crash dialog included — **fails the test** with the dialog's text. (A crash of Yamora's process also
+     * ends the instrumentation run by itself.) No other test uses this function.
+     */
+    private fun dismissSystemUiNotRespondingDialog(): Boolean {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.serviceInfo = automation.serviceInfo.apply {
+            flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        }
+        for (window in automation.windows) {
+            val root = window.root ?: continue
+            val texts = ArrayList<String>()
+            val stack = ArrayDeque<android.view.accessibility.AccessibilityNodeInfo>().apply { add(root) }
+            while (stack.isNotEmpty()) {
+                val n = stack.removeLast()
+                n.text?.toString()?.let { texts += it.trim() }
+                for (k in 0 until n.childCount) n.getChild(k)?.let { stack.add(it) }
+            }
+            val alarm = texts.firstOrNull { t -> ALARMS.any { t.contains(it, ignoreCase = true) } } ?: continue
+            if (alarm != SYSTEM_UI_NOT_RESPONDING) {
+                throw AssertionError("A system dialog is showing and is not dismissed by this test: \"$alarm\" (${texts.joinToString(" | ")})")
+            }
+            val wait = root.findAccessibilityNodeInfosByText("Wait").firstOrNull { it.text?.toString()?.trim() == "Wait" }
+                ?: throw AssertionError("\"$SYSTEM_UI_NOT_RESPONDING\" without a Wait button: ${texts.joinToString(" | ")}")
+            var target: android.view.accessibility.AccessibilityNodeInfo? = wait
+            while (target != null && !target.isClickable) target = target.parent
+            (target ?: wait).performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
+            return true
+        }
+        return false
+    }
+
+    private companion object {
+        const val SYSTEM_UI_NOT_RESPONDING = "System UI isn't responding"
+        /** Titles of Android's ANR and crash dialogs (English emulator). */
+        val ALARMS = listOf("isn't responding", "keeps stopping", "has stopped", "isn’t responding")
+    }
+
+    /** A fixed-size window (for 360 × 640 dp), with the configuration's width the layout reads; else the full screen. */
+    @Composable
+    private fun Window(size: Pair<Int, Int>?, content: @Composable () -> Unit) {
+        if (size == null) return Box(Modifier.fillMaxSize()) { content() }
+        val base = LocalConfiguration.current
+        val configuration = remember(base, size) {
+            Configuration(base).apply { screenWidthDp = size.first; screenHeightDp = size.second }
+        }
+        CompositionLocalProvider(LocalConfiguration provides configuration) {
+            Box(Modifier.size(size.first.dp, size.second.dp).testTag("shot-window")) { content() }
+        }
+    }
+
+    /** Renders [content] with the app's strings, numbers and layout direction of [locale] (null: the device's). */
+    @Composable
+    private fun Localized(locale: Locale?, content: @Composable () -> Unit) {
+        if (locale == null) return content()
+        val base = LocalContext.current
+        val configuration = remember(locale) {
+            Configuration(base.resources.configuration).apply {
+                setLocale(locale)
+                setLayoutDirection(locale)
+            }
+        }
+        val context = remember(configuration) { base.createConfigurationContext(configuration) }
+        CompositionLocalProvider(
+            LocalContext provides context,
+            LocalConfiguration provides configuration,
+            LocalLayoutDirection provides LayoutDirection.Rtl
+        ) { content() }
+    }
+}
