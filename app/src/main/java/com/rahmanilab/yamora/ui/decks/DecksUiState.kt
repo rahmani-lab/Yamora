@@ -14,6 +14,13 @@ sealed interface DecksUiState {
     /** The active workspace's decks have not arrived yet (or belong to a workspace that is no longer active). */
     data object Loading : DecksUiState
 
+    /**
+     * A focused view's route is no longer valid (B2.4c, §6.3): the dataset was replaced or a restore is pending, the
+     * workspace changed, or the deck no longer exists. Nothing of it is shown or acted on; the screen returns to the list.
+     * Final: once rejected, a route stays rejected.
+     */
+    data object Rejected : DecksUiState
+
     data class Ready(
         val workspaceId: Long,
         /** The dataset epoch the expansion state belongs to (B2.4a): toggles are written for this epoch only. */
@@ -26,7 +33,9 @@ sealed interface DecksUiState {
         /** Whether any deck has sub-decks (the More menu's Expand all / Collapse all). */
         val hasParents: Boolean,
         /** New cards the daily limit still admits today; null until known. Decides only whether Study is available. */
-        val remainingNewToday: Int?
+        val remainingNewToday: Int?,
+        /** The focused deck (B2.4c), or null for the list. When set, [rows] are its sub-decks. */
+        val focus: DeckFocusUi? = null
     ) : DecksUiState {
         val isEmpty: Boolean get() = rows.isEmpty()
     }
@@ -50,6 +59,33 @@ data class DecksOverviewUi(
     /** Decks of this workspace excluded from the daily review. */
     val decksNotInDailyReview: Int
 )
+
+/**
+ * A focused deck (B2.4c, §3.4): its own row (subtree and direct counts, mark, sub-deck count), its path from the top
+ * level, and its parent (Back goes one level up).
+ */
+data class DeckFocusUi(
+    val header: DeckRowUi,
+    /** Top-level deck first, the focused deck last. */
+    val path: List<PathSegment>,
+    val parentId: Long?
+)
+
+data class PathSegment(val deckId: Long, val name: String)
+
+/**
+ * The breadcrumb's visible items (§3.4): the whole path up to 3 segments; beyond that the first segment, a collapsed
+ * "…" holding the hidden ancestors in order, the parent and the deck. Pure; every segment stays reachable (the hidden
+ * ones through the "…" menu).
+ */
+sealed interface Crumb {
+    data class Segment(val segment: PathSegment) : Crumb
+    data class Collapsed(val hidden: List<PathSegment>) : Crumb
+}
+
+fun breadcrumb(path: List<PathSegment>): List<Crumb> =
+    if (path.size <= 3) path.map { Crumb.Segment(it) }
+    else listOf(Crumb.Segment(path.first()), Crumb.Collapsed(path.subList(1, path.size - 2)), Crumb.Segment(path[path.size - 2]), Crumb.Segment(path.last()))
 
 /** Due and new cards of the global (daily) session now: the same figures Home shows. */
 data class TodayReview(val due: Int, val new: Int)
@@ -85,9 +121,19 @@ fun decksReadyState(
     mode: WorkspaceMode,
     today: TodayReview?,
     dailyNewLimit: Int,
-    remainingNewToday: Int?
+    remainingNewToday: Int?,
+    /** The focused deck (B2.4c), or null for the list. It must be a deck of [model]'s workspace. */
+    focusDeckId: Long? = null
 ): DecksUiState.Ready {
     val usable = model.prune(expanded)
+    val focus = focusDeckId?.let { id ->
+        val forest = model.forest()
+        DeckFocusUi(
+            header = model.header(id) ?: error("deck $id is not in this snapshot"),
+            path = forest.pathOf(id).map { PathSegment(it, forest.record(it)!!.name) },
+            parentId = forest.parentOf(id)
+        )
+    }
     val o = model.overview()
     return DecksUiState.Ready(
         workspaceId = model.workspaceId,
@@ -103,9 +149,10 @@ fun decksReadyState(
             dailyNewLimit = dailyNewLimit,
             decksNotInDailyReview = model.excludedCount
         ),
-        rows = model.rows(usable, focus = null, fontClass = fontClass),
+        rows = model.rows(usable, focus = focusDeckId, fontClass = fontClass),
         expanded = usable,
         hasParents = model.parentIds().isNotEmpty(),
-        remainingNewToday = remainingNewToday
+        remainingNewToday = remainingNewToday,
+        focus = focus
     )
 }

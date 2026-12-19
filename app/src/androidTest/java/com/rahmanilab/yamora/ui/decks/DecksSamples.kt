@@ -68,6 +68,22 @@ object DecksSamples {
             val ids = if (expandAll) m.parentIds().toSet() else expanded.map { id(it) }.toSet()
             return decksReadyState(m, epoch = 0, expanded = ids, fontClass = fontClass, workspaceName = workspace, mode = mode, today = today, dailyNewLimit = limit, remainingNewToday = remainingNew)
         }
+
+        /** [deck]'s focused view (B2.4c), built like the list's state. */
+        fun focusState(
+            deck: String,
+            expanded: Set<String> = emptySet(),
+            expandAll: Boolean = false,
+            fontClass: FontClass = FontClass.NORMAL,
+            remainingNew: Int? = 20
+        ): DecksUiState.Ready {
+            val m = model
+            val ids = if (expandAll) m.parentIds().toSet() else expanded.map { id(it) }.toSet()
+            return decksReadyState(
+                m, epoch = 0, expanded = ids, fontClass = fontClass, workspaceName = "Persian → English", mode = WorkspaceMode.LANGUAGE,
+                today = eligibleToday(remainingNew), dailyNewLimit = 20, remainingNewToday = remainingNew, focusDeckId = id(deck)
+            )
+        }
     }
 
     /** A. A simple collection: top-level decks only. */

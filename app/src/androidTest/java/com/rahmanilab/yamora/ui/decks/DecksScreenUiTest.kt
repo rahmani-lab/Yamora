@@ -50,6 +50,7 @@ class DecksScreenUiTest {
 
     private val opened = ArrayList<Long>()
     private val studied = ArrayList<Long>()
+    private val focused = ArrayList<Long>()
 
     /** Shows [c] with the given expansion, font scale and direction; toggles update the expansion. */
     private fun show(
@@ -76,6 +77,7 @@ class DecksScreenUiTest {
                         actions = DeckRowActions(
                             onToggle = { id -> ids = if (id in ids) ids - id else ids + id },
                             onOpenCards = { opened += it },
+                            onOpenFocus = { focused += it },
                             onStudy = { studied += it },
                             onEdit = {}, onAddSubDeck = {}, onExport = {}, onDelete = {}
                         ),
@@ -89,25 +91,46 @@ class DecksScreenUiTest {
 
     private fun row(c: DecksSamples.Collection, name: String) = compose.onNodeWithTag("deck-open-${c.id(name)}")
 
+    private fun toggle(c: DecksSamples.Collection, name: String) = compose.onNodeWithTag("deck-toggle-${c.id(name)}")
+
+    /**
+     * B2.4c (decision P-1): the chevron expands and collapses in place; the name of a deck with sub-decks opens its
+     * focused view; a leaf still opens its card list (D3).
+     */
     @Test
-    fun aParentExpandsInPlaceAndALeafOpensItsCards() {
+    fun theChevronExpandsTheNameOpensTheFocusedViewAndALeafOpensItsCards() {
         val c = DecksSamples.nested
         show(c)
         compose.onNodeWithText("Unit 1").assertDoesNotExist()
 
-        row(c, "Go for it! B1").assert(hasStateDescription("Collapsed")).performClick()
+        toggle(c, "Go for it! B1").assert(hasStateDescription("Collapsed"))
+            .assert(hasContentDescription("Expand Go for it! B1"))
+            .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+            .performClick()
         compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Unit 1"))
-        row(c, "Go for it! B1").assert(hasStateDescription("Expanded"))
-        row(c, "Unit 1").performClick() // a sub-deck with sub-decks: expands too
+        toggle(c, "Go for it! B1").assert(hasStateDescription("Expanded")).assert(hasContentDescription("Collapse Go for it! B1"))
+        toggle(c, "Unit 1").performClick() // a sub-deck with sub-decks: its chevron expands it too
         compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Vocabulary"))
         row(c, "Vocabulary").performClick() // a leaf: opens its card list (D3)
         assertEquals(listOf(c.id("Vocabulary")), opened)
+        assertTrue("expanding opened nothing", focused.isEmpty())
 
-        // Collapsing hides the whole subtree again; nothing was opened by expanding.
+        // The name of a deck with sub-decks opens its focused view, at any level, and expands nothing.
+        row(c, "Unit 1").assert(clickLabel("Open deck")).performClick()
         compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Go for it! B1"))
         row(c, "Go for it! B1").performClick()
+        assertEquals(listOf(c.id("Unit 1"), c.id("Go for it! B1")), focused)
+        row(c, "Vocabulary").assert(clickLabel("Open cards"))
+
+        // Collapsing hides the whole subtree again.
+        toggle(c, "Go for it! B1").performClick()
         compose.onNodeWithText("Vocabulary").assertDoesNotExist()
         assertEquals(1, opened.size)
+    }
+
+    private fun clickLabel(label: String) = androidx.compose.ui.test.SemanticsMatcher("click label is $label") {
+        androidx.compose.ui.semantics.SemanticsActions.OnClick in it.config &&
+            it.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].label == label
     }
 
     @Test
@@ -193,17 +216,10 @@ class DecksScreenUiTest {
         compose.onNodeWithTag("decks-new").assertHasClickAction()
         compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Unit 2"))
         compose.onNodeWithTag("deck-study-${c.id("Unit 2")}").assertHeightIsAtLeast(48.dp)
-        // One inline level at ≥ 130 %: Unit 1 (level 1, with sub-decks) carries the drill-in mark.
-        // Not presented as a navigation: the state and a visible line say the deeper levels are not shown yet, and a tap
-        // is announced as opening the deck's own cards.
-        row(c, "Unit 1").assert(hasStateDescription("Has deeper sub-decks, not shown yet"))
-        row(c, "Unit 1").assert(androidx.compose.ui.test.SemanticsMatcher("click label is Open cards") {
-            androidx.compose.ui.semantics.SemanticsActions.OnClick in it.config &&
-                it.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].label == "Open cards"
-        })
-        compose.onAllNodesWithText("Deeper sub-decks aren’t shown here yet", useUnmergedTree = true).fetchSemanticsNodes().let {
-            assertTrue("the visible note is shown", it.isNotEmpty())
-        }
+        // One inline level at ≥ 130 %: Unit 1 (level 1, with sub-decks) carries the drill-in chevron, and its name
+        // opens its focused view (B2.4c), where its sub-decks are reachable.
+        row(c, "Unit 1").assert(hasStateDescription("Has deeper sub-decks")).assert(clickLabel("Open deck")).performClick()
+        assertEquals(listOf(c.id("Unit 1")), focused)
         // No "Study" label anywhere at this size: every Study button is the icon in its 48 dp target.
         compose.onAllNodesWithText("Study", useUnmergedTree = true).assertCountEquals(0)
     }

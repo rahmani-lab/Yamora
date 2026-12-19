@@ -42,6 +42,12 @@ import com.rahmanilab.yamora.ui.navigation.Routes
 import com.rahmanilab.yamora.ui.navigation.SavedTabStacks
 import com.rahmanilab.yamora.ui.navigation.shownTab
 import com.rahmanilab.yamora.ui.navigation.forgetTabsAfterDatasetReplacement
+import androidx.compose.runtime.mutableStateOf
+import com.rahmanilab.yamora.ui.navigation.forgetDecksTabAfterWorkspaceSwitch
+import com.rahmanilab.yamora.ui.navigation.backToDeckList
+import com.rahmanilab.yamora.ui.navigation.deckFocusUp
+import com.rahmanilab.yamora.ui.navigation.openDeckCards
+import com.rahmanilab.yamora.ui.navigation.openDeckFocus
 import com.rahmanilab.yamora.ui.navigation.navigateToTopLevel
 import com.rahmanilab.yamora.ui.navigation.topLevelDestinations
 import com.rahmanilab.yamora.ui.practice.SmartPracticeScreen
@@ -79,6 +85,16 @@ private fun YamoraAppContent() {
             shownGeneration = generation
             navController.forgetTabsAfterDatasetReplacement(savedTabs)
         }
+    }
+    // After a workspace switch, the Decks tab's saved screens (a focused view or card list) belonged to the previous
+    // workspace: forget them, so the tab opens on the new workspace's list (B2.4c, §5.2).
+    val container = rememberAppContainer()
+    val activeWorkspace by container.settingsRepository.activePairId.collectAsStateWithLifecycle(initialValue = null)
+    var shownWorkspace by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(activeWorkspace) {
+        val ws = activeWorkspace ?: return@LaunchedEffect
+        if (shownWorkspace != null && ws != shownWorkspace) navController.forgetDecksTabAfterWorkspaceSwitch(savedTabs)
+        shownWorkspace = ws
     }
     val context = LocalContext.current
     LaunchedEffect(Unit) {
@@ -137,7 +153,27 @@ private fun YamoraAppContent() {
             composable(Routes.DECKS) {
                 DecksScreen(
                     onStudyDeck = { deckId -> navController.navigate(Routes.review(deckId)) },
-                    onOpenDeck = { deckId -> navController.navigate(Routes.browse(deckId)) }
+                    onOpenDeck = { deckId -> navController.openDeckCards(deckId) },
+                    onOpenFocus = { deckId, ws, epoch -> navController.openDeckFocus(deckId, ws, epoch) }
+                )
+            }
+
+            // A deck's focused view (B2.4c): inside the Decks tab; Back goes one level up (DeckNavigation.kt).
+            composable(
+                route = Routes.DECK_FOCUS,
+                arguments = listOf(
+                    navArgument(Routes.ARG_DECK_ID) { type = NavType.LongType },
+                    navArgument(Routes.ARG_WORKSPACE_ID) { type = NavType.LongType; defaultValue = Routes.NO_ID },
+                    navArgument(Routes.ARG_EPOCH) { type = NavType.LongType; defaultValue = Routes.NO_ID }
+                )
+            ) {
+                DecksScreen(
+                    onStudyDeck = { deckId -> navController.navigate(Routes.review(deckId)) },
+                    onOpenDeck = { deckId -> navController.openDeckCards(deckId) },
+                    onOpenFocus = { deckId, ws, epoch -> navController.openDeckFocus(deckId, ws, epoch) },
+                    focused = true,
+                    onFocusUp = { parentId, ws, epoch -> navController.deckFocusUp(parentId, ws, epoch) },
+                    onBackToList = { navController.backToDeckList() }
                 )
             }
 

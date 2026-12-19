@@ -90,6 +90,11 @@ class AppContainer(context: Context) {
     /** What "Start review" offers now: Home's counts (and, from B2.4b, the Decks overview's). */
     val dailyReviewEligibility: DailyReviewEligibility by lazy { DailyReviewEligibility(database, settingsRepository) }
 
+    /** The Decks screens' shared expanded-deck state (B2.4c): one per app, writes in [applicationScope]. */
+    val deckExpansionSession: com.rahmanilab.yamora.data.preferences.DeckExpansionSession by lazy {
+        com.rahmanilab.yamora.data.preferences.DeckExpansionSession(settingsRepository, applicationScope)
+    }
+
     /**
      * Recovery (safety) backups: app-private, persistent, never cleared by the system and outside Android Auto Backup
      * (`noBackupFilesDir`).

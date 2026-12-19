@@ -529,13 +529,10 @@
     <string name="deck_study_a11y">学习 %1$s</string>
     <string name="deck_study_a11y_unavailable">%1$s：现在没有要学习的内容</string>
     <string name="deck_more_a11y">%1$s 的更多选项</string>
-    <string name="deck_action_expand">展开</string>
-    <string name="deck_action_collapse">收起</string>
     <string name="deck_action_open_cards">打开卡片</string>
     <string name="deck_state_expanded">已展开</string>
     <string name="deck_state_collapsed">已收起</string>
-    <string name="deck_state_deeper">含有更深的子卡组（尚未显示）</string>
-    <string name="deck_deeper_not_shown">更深的子卡组暂不在此显示</string>
+    <string name="deck_state_deeper">含有更深的子卡组</string>
     <string name="deck_open_own_cards">此卡组的卡片</string>
     <plurals name="decks_count">
         <item quantity="other">%d 个卡组</item>
@@ -560,5 +557,19 @@
     </plurals>
     <plurals name="deck_study_a11y_subtree">
         <item quantity="other">学习 %1$s 及其 %2$d 个子卡组</item>
+    </plurals>
+
+    <!-- Focused deck view (B2.4c): breadcrumbs, one-level-up Back, route validation -->
+    <string name="deck_action_open_deck">打开卡组</string>
+    <string name="deck_action_expand_named">展开 %1$s</string>
+    <string name="deck_action_collapse_named">收起 %1$s</string>
+    <string name="deck_focus_up">返回上一层</string>
+    <string name="deck_focus_sub_decks">子卡组</string>
+    <string name="deck_focus_no_sub_decks">没有子卡组</string>
+    <string name="deck_breadcrumb_list">返回所有卡组</string>
+    <string name="deck_breadcrumb_go">前往 %1$s（第 %2$d 层）</string>
+    <string name="deck_route_rejected">此卡组已不可用。</string>
+    <plurals name="deck_breadcrumb_hidden">
+        <item quantity="other">显示 %d 个隐藏层级</item>
     </plurals>
 </resources>

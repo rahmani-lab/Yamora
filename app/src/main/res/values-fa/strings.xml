@@ -530,13 +530,10 @@
     <string name="deck_study_a11y">مطالعهٔ %1$s</string>
     <string name="deck_study_a11y_unavailable">%1$s: فعلاً چیزی برای مطالعه نیست</string>
     <string name="deck_more_a11y">گزینه‌های بیشتر برای %1$s</string>
-    <string name="deck_action_expand">باز کردن</string>
-    <string name="deck_action_collapse">بستن</string>
     <string name="deck_action_open_cards">نمایش کارت‌ها</string>
     <string name="deck_state_expanded">باز</string>
     <string name="deck_state_collapsed">بسته</string>
-    <string name="deck_state_deeper">زیردسته‌های عمیق‌تری دارد که هنوز نمایش داده نمی‌شوند</string>
-    <string name="deck_deeper_not_shown">زیردسته‌های عمیق‌تر هنوز اینجا نمایش داده نمی‌شوند</string>
+    <string name="deck_state_deeper">زیردسته‌های عمیق‌تری دارد</string>
     <string name="deck_open_own_cards">کارت‌های همین دسته</string>
     <plurals name="decks_count">
         <item quantity="one">%d دسته</item>
@@ -569,5 +566,20 @@
     <plurals name="deck_study_a11y_subtree">
         <item quantity="one">مطالعهٔ %1$s و %2$d زیردستهٔ آن</item>
         <item quantity="other">مطالعهٔ %1$s و %2$d زیردستهٔ آن</item>
+    </plurals>
+
+    <!-- Focused deck view (B2.4c): breadcrumbs, one-level-up Back, route validation -->
+    <string name="deck_action_open_deck">باز کردن دسته</string>
+    <string name="deck_action_expand_named">باز کردن %1$s</string>
+    <string name="deck_action_collapse_named">بستن %1$s</string>
+    <string name="deck_focus_up">یک سطح بالاتر</string>
+    <string name="deck_focus_sub_decks">زیردسته‌ها</string>
+    <string name="deck_focus_no_sub_decks">زیردسته‌ای ندارد</string>
+    <string name="deck_breadcrumb_list">بازگشت به همهٔ دسته‌ها</string>
+    <string name="deck_breadcrumb_go">رفتن به %1$s، سطح %2$d</string>
+    <string name="deck_route_rejected">این دسته دیگر در دسترس نیست.</string>
+    <plurals name="deck_breadcrumb_hidden">
+        <item quantity="one">نمایش %d سطح پنهان</item>
+        <item quantity="other">نمایش %d سطح پنهان</item>
     </plurals>
 </resources>

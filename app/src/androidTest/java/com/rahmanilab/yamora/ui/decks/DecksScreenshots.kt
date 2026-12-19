@@ -50,7 +50,7 @@ import java.io.File
 import java.util.Locale
 
 /**
- * **Screenshots of the recursive Decks screen (B2.4b)**, captured from the emulator's screen: the production
+ * **Screenshots of the recursive Decks screen (B2.4b) and its focused deck views (B2.4c)**, captured from the emulator's screen: the production
  * [DecksContent] with states built by the real presentation model from the fixed [DecksSamples] (the B2.4 mockup
  * scenarios), in light, dark, Persian RTL, 130 % and 200 % font and a 360 × 640 dp window. Written as `decks-*.png`
  * next to the other UI screenshots; the instrumented workflow uploads them. Asserts nothing about the pixels.
@@ -75,7 +75,9 @@ class DecksScreenshots {
         val state: (FontClass) -> DecksUiState,
         val mode: WorkspaceMode = WorkspaceMode.LANGUAGE,
         val open: (() -> Unit)? = null,
-        val close: (() -> Unit)? = null
+        val close: (() -> Unit)? = null,
+        /** A deck's focused view (B2.4c) instead of the list. */
+        val focused: Boolean = false
     )
 
     private val en = Variant("light")
@@ -105,14 +107,27 @@ class DecksScreenshots {
             open = { compose.onNodeWithTag("deck-more-${s.nested.id("Go for it! B1")}").performClick() },
             // Closed by one of its own items (a no-op here), through Compose's test input, which reaches the popup.
             close = { compose.onNode(hasClickAction() and hasAnyAncestor(isPopup()) and hasText("Edit")).performClick() }
-        ) to listOf(en)
+        ) to listOf(en),
+        // B2.4c: focused deck views.
+        Scene("F1-focus-mixed", { f -> s.nested.focusState("Go for it! B1", expanded = setOf("Unit 1"), fontClass = f) }, focused = true)
+            to listOf(en, dark, font130, font200, narrow),
+        Scene("F2-focus-deep-breadcrumb", { f -> s.deep.focusState("Proofs", fontClass = f) }, focused = true) to listOf(en, font200, narrow),
+        Scene(
+            "F3-focus-breadcrumb-menu", { f -> s.deep.focusState("Proofs", fontClass = f) }, focused = true,
+            open = { compose.onNodeWithTag("crumb-hidden").performClick() },
+            close = { compose.onNode(hasClickAction() and hasAnyAncestor(isPopup()) and hasText("Mathematics")).performClick() }
+        ) to listOf(en),
+        Scene("F4-focus-drill-in", { f -> s.deep.focusState("Artificial intelligence", expandAll = true, fontClass = f) }, focused = true) to listOf(en, font130),
+        Scene("F5-focus-no-sub-decks", { f -> s.deep.focusState("Probability", fontClass = f) }, focused = true) to listOf(en)
     )
 
     private val faScenes: List<Scene> = listOf(
         Scene("B1-nested-expanded", ::nestedFaExpanded),
         Scene("C1-deep", { f -> s.deep.state(expandAll = true, fontClass = f, workspace = "فارسی → انگلیسی") }),
         Scene("E-eligibility", { f -> s.eligibility.state(expanded = setOf("Cards and sub-decks", "Partly excluded"), fontClass = f, workspace = "فارسی → انگلیسی") }),
-        Scene("G-empty", { f -> s.empty.state(fontClass = f) })
+        Scene("G-empty", { f -> s.empty.state(fontClass = f) }),
+        Scene("F1-focus-mixed", { f -> s.nestedFa.focusState("Go for it! B1", expanded = setOf("واحد ۱"), fontClass = f) }, focused = true),
+        Scene("F2-focus-deep-breadcrumb", { f -> s.deep.focusState("Proofs", fontClass = f) }, focused = true)
     )
 
     @Test
@@ -138,11 +153,18 @@ class DecksScreenshots {
                         // As in the app, whose shell pads the system bars (the test activity is edge-to-edge).
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.systemBars)) {
                         Window(variant.window) {
-                            DecksContent(
-                                state = scene.state(FontClass.of(fontScale)),
-                                actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}),
-                                onNewDeck = {}, onExpandAll = {}, onCollapseAll = {}
-                            )
+                            val actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}, {})
+                            if (scene.focused) {
+                                DeckFocusContent(
+                                    state = scene.state(FontClass.of(fontScale)), actions = actions,
+                                    onUp = {}, onBackToList = {}, onExpandAll = {}, onCollapseAll = {}
+                                )
+                            } else {
+                                DecksContent(
+                                    state = scene.state(FontClass.of(fontScale)), actions = actions,
+                                    onNewDeck = {}, onExpandAll = {}, onCollapseAll = {}
+                                )
+                            }
                         }
                         }
                     }

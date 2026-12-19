@@ -59,29 +59,34 @@ class DecksScreenReadyBenchmark {
     private fun fmt(v: Double) = "%.1f ms".format(v)
     private fun median(xs: List<Double>) = xs.sorted()[xs.size / 2]
 
+    /** 250 top-level decks × (1 + 19 sub-decks) = 5,000 decks, 2 cards each, in [e]'s in-memory database. */
+    private fun seed(e: HierarchyTestEnv) {
+        val now = System.currentTimeMillis()
+        runBlocking {
+            val decks = ArrayList<DeckEntity>(5_000)
+            var id = 1L
+            repeat(250) { t ->
+                val top = id++
+                decks += DeckEntity(id = top, name = "Book $t", createdAt = now - top, languagePairId = e.pair)
+                repeat(19) { k -> decks += DeckEntity(id = id, name = "Unit $t.$k", createdAt = now - id, languagePairId = e.pair, parentId = top); id++ }
+            }
+            e.db.deckDao().insertAll(decks)
+            val cards = decks.flatMapIndexed { i, d ->
+                listOf(CardEntity(id = 2L * i + 1, deckId = d.id, word = "w${d.id}a", meaning = "m", createdAt = now, updatedAt = now),
+                    CardEntity(id = 2L * i + 2, deckId = d.id, word = "w${d.id}b", meaning = "m", createdAt = now, updatedAt = now))
+            }
+            e.db.cardDao().insertAll(cards)
+            e.db.cardScheduleDao().insertAll(cards.mapIndexed { i, c ->
+                if (i % 2 == 0) CardScheduleEntity(cardId = c.id, state = "NEW", dueAt = now)
+                else CardScheduleEntity(cardId = c.id, state = "REVIEW", dueAt = now - 3_600_000, repetitions = 2, intervalDays = 3)
+            })
+        }
+    }
+
     @Test
     fun fiveThousandDecks() = IsolatedSettings(ApplicationProvider.getApplicationContext()).use { s ->
         HierarchyTestEnv(s.repository).use { e ->
-            val now = System.currentTimeMillis()
-            runBlocking {
-                val decks = ArrayList<DeckEntity>(5_000)
-                var id = 1L
-                repeat(250) { t ->
-                    val top = id++
-                    decks += DeckEntity(id = top, name = "Book $t", createdAt = now - top, languagePairId = e.pair)
-                    repeat(19) { k -> decks += DeckEntity(id = id, name = "Unit $t.$k", createdAt = now - id, languagePairId = e.pair, parentId = top); id++ }
-                }
-                e.db.deckDao().insertAll(decks)
-                val cards = decks.flatMapIndexed { i, d ->
-                    listOf(CardEntity(id = 2L * i + 1, deckId = d.id, word = "w${d.id}a", meaning = "m", createdAt = now, updatedAt = now),
-                        CardEntity(id = 2L * i + 2, deckId = d.id, word = "w${d.id}b", meaning = "m", createdAt = now, updatedAt = now))
-                }
-                e.db.cardDao().insertAll(cards)
-                e.db.cardScheduleDao().insertAll(cards.mapIndexed { i, c ->
-                    if (i % 2 == 0) CardScheduleEntity(cardId = c.id, state = "NEW", dueAt = now)
-                    else CardScheduleEntity(cardId = c.id, state = "REVIEW", dueAt = now - 3_600_000, repetitions = 2, intervalDays = 3)
-                })
-            }
+            seed(e)
 
             // Context: the deck-stats query (one emission), cold then warm.
             val queryCold = runBlocking { val t = System.nanoTime(); e.decks.observeDeckStats(e.pair).first(); ms(System.nanoTime() - t) }
@@ -103,7 +108,7 @@ class DecksScreenReadyBenchmark {
             var shown by mutableStateOf<DecksUiState>(DecksUiState.Loading)
             compose.setContent {
                 YamoraTheme(themeMode = ThemeMode.LIGHT, palette = BrandPalette.INDIGO_MIST) {
-                    DecksContent(state = shown, actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}), onNewDeck = {}, onExpandAll = {}, onCollapseAll = {})
+                    DecksContent(state = shown, actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}, {}), onNewDeck = {}, onExpandAll = {}, onCollapseAll = {})
                 }
             }
             compose.waitForIdle()
@@ -149,4 +154,74 @@ class DecksScreenReadyBenchmark {
             assertTrue("screen-ready timings beyond twice the target:\n" + failures.joinToString("\n"), failures.isEmpty())
         }
     }
+
+    /**
+     * B2.4c: the same target for a **focused deck view** of the 5,000-deck workspace: the presentation for one deck (its
+     * path, header and sub-decks, from the whole snapshot's forest and roll-up) plus its composed frame. The real
+     * ViewModel with a focus route is reported for context, as above.
+     */
+    @Test
+    fun fiveThousandDecksFocusedView() = IsolatedSettings(ApplicationProvider.getApplicationContext()).use { s ->
+        HierarchyTestEnv(s.repository).use { e ->
+            seed(e)
+            val stats = runBlocking { e.decks.observeDeckStats(e.pair).first() }
+            assertEquals(5_000, stats.size)
+            val book = stats.first { it.name == "Book 0" }.id
+
+            fun timePresent(expandAll: Boolean): Pair<Double, DecksUiState.Ready> {
+                val t = System.nanoTime()
+                val m = DeckTreeModel.build(stats, e.pair, emptySet())
+                val ids = if (expandAll) m.parentIds().toSet() else emptySet()
+                val r = decksReadyState(m, 0, ids, FontClass.NORMAL, "Persian → English", com.rahmanilab.yamora.domain.model.WorkspaceMode.LANGUAGE, TodayReview(5_000, 20), 20, 20, focusDeckId = book)
+                return ms(System.nanoTime() - t) to r
+            }
+
+            var shown by mutableStateOf<DecksUiState>(DecksUiState.Loading)
+            compose.setContent {
+                YamoraTheme(themeMode = ThemeMode.LIGHT, palette = BrandPalette.INDIGO_MIST) {
+                    DeckFocusContent(state = shown, actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}, {}), onUp = {}, onBackToList = {}, onExpandAll = {}, onCollapseAll = {})
+                }
+            }
+            compose.waitForIdle()
+            fun timeFrame(state: DecksUiState): Double {
+                compose.runOnIdle { shown = DecksUiState.Loading }
+                compose.waitForIdle()
+                val t = System.nanoTime()
+                compose.runOnIdle { shown = state }
+                compose.waitForIdle()
+                compose.onNodeWithTag("focus-header").assertExists()
+                return ms(System.nanoTime() - t)
+            }
+
+            val results = LinkedHashMap<String, Double>()
+            for ((label, expand) in listOf("focused view, collapsed" to false, "focused view, every deck expanded" to true)) {
+                val (coldBuild, coldState) = timePresent(expand)
+                val coldFrame = timeFrame(coldState)
+                val warm = (1..5).map { val (b, st) = timePresent(expand); b + timeFrame(st) }
+                assertEquals(19, coldState.rows.size)
+                assertEquals(book, coldState.focus!!.header.deckId)
+                fmetric("$label (${coldState.rows.size} rows): presentation, first run", fmt(coldBuild))
+                fmetric("$label: screen ready from the emission, first run (target ≤ 300 ms on API 26)", fmt(coldBuild + coldFrame))
+                fmetric("$label: screen ready from the emission, median of 5 (target ≤ 300 ms on API 26)", fmt(median(warm)))
+                results["$label first run"] = coldBuild + coldFrame
+                results["$label median"] = median(warm)
+            }
+
+            val vm = e.decksViewModel(focus = e.focusRoute(book))
+            try {
+                val t = System.nanoTime()
+                val ready = runBlocking { withTimeout(30_000) { vm.state.filterIsInstance<DecksUiState.Ready>().first() } }
+                fmetric("real ViewModel, subscription to first ready state (query included)", fmt(ms(System.nanoTime() - t)))
+                assertEquals(book, ready.focus!!.header.deckId)
+                assertEquals(19, ready.rows.size)
+            } finally {
+                vm.stopAndWait()
+            }
+
+            val failures = results.filterValues { it > 600.0 }.map { (k, v) -> "$k: ${fmt(v)} (target ≤ 300 ms)" }
+            assertTrue("focused-view timings beyond twice the target:\n" + failures.joinToString("\n"), failures.isEmpty())
+        }
+    }
+
+    private fun fmetric(label: String, value: String) = Log.i("YamoraTestMetrics", "B2.4c focused view ready, 5,000 decks: $label: $value")
 }

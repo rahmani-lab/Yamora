@@ -2,6 +2,7 @@ package com.rahmanilab.yamora.ui.decks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import android.content.ContentResolver
@@ -37,8 +38,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import com.rahmanilab.yamora.data.preferences.DeckExpansion
-import com.rahmanilab.yamora.data.preferences.DeckExpansionWriter
+import com.rahmanilab.yamora.data.preferences.DeckExpansionSession
 import com.rahmanilab.yamora.data.repository.DailyReviewEligibility
 import com.rahmanilab.yamora.data.repository.LanguagePairRepository
 import com.rahmanilab.yamora.data.repository.displayTitle
@@ -129,8 +129,15 @@ class DecksViewModel(
      * Where the debounced expansion writes run. Not the ViewModel's scope, so the last toggle is still written when the
      * screen is closed; every write is fenced by its dataset epoch either way (B2.4a).
      */
-    writerScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    writerScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    /** The app's shared expanded-deck state (B2.4c, P-2); a private one over [writerScope] when not given (tests). */
+    expansionSession: DeckExpansionSession? = null,
+    /** The focused deck this screen shows (B2.4c), or null for the Decks list. */
+    private val focus: DeckFocusRoute? = null
 ) : ViewModel() {
+
+    /** A focused view's route arguments (§5.1): the deck, and the workspace and dataset epoch it was opened in. */
+    data class DeckFocusRoute(val deckId: Long, val workspaceId: Long, val epoch: Long)
 
     /**
      * The dataset this screen's data comes from: every write runs in it, so a write prepared before a restore replaced
@@ -199,24 +206,15 @@ class DecksViewModel(
 
     // ----------------------------------------------------------------------------------------------- expansion (O-2)
 
-    private val writer = DeckExpansionWriter(settings, writerScope)
+    private val expansions = expansionSession ?: DeckExpansionSession(settings, writerScope)
 
-    /** What this screen toggled, for the workspace and dataset epoch it was toggled in (shown before it is stored). */
-    private data class LocalExpansion(val workspaceId: Long, val epoch: Long, val ids: Set<Long>)
-
-    private val localExpansion = MutableStateFlow<LocalExpansion?>(null)
-
-    /** The stored expansion of the active workspace: empty for an earlier dataset or while a restore is pending. */
+    /**
+     * The active workspace's expanded decks (shared by the list and every focused view, P-2), with the dataset epoch
+     * they belong to: empty for an earlier dataset or while a restore is pending.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val storedExpansion: Flow<Pair<Long, DeckExpansion>> =
-        settings.activePairId.flatMapLatest { ws -> settings.deckExpansion(ws).map { ws to it } }
-
-    /** The expansion to show: this screen's own toggles while they belong to the same workspace and dataset. */
     private val expansion: Flow<Triple<Long, Long, Set<Long>>> =
-        combine(storedExpansion, localExpansion) { (ws, stored), local ->
-            val ids = if (local != null && local.workspaceId == ws && local.epoch == stored.epoch) local.ids else stored.ids.toSet()
-            Triple(ws, stored.epoch, ids)
-        }
+        settings.activePairId.flatMapLatest { ws -> expansions.observe(ws).map { Triple(ws, it.epoch, it.ids.toSet()) } }
 
     private val _fontClass = MutableStateFlow(FontClass.NORMAL)
 
@@ -252,21 +250,54 @@ class DecksViewModel(
      * The screen (B2.4b). [DecksUiState.Loading] until the snapshot, the expansion state and the workspace all belong to
      * the active workspace, so nothing of a previous workspace is ever shown with another's.
      */
+    private class Inputs(
+        val model: DeckTreeModel, val ws: Long, val epoch: Long, val ids: Set<Long>, val font: FontClass,
+        val workspace: Workspace, val daily: Daily
+    )
+
+    /** Once a focused view's route is rejected, it stays rejected (§6.3). */
+    @Volatile
+    private var rejected = false
+
     val state: StateFlow<DecksUiState> =
-        combine(model, expansion, _fontClass, workspace, daily) { m, (ws, epoch, ids), font, w, d ->
-            if (m.workspaceId != ws || w.id != ws) DecksUiState.Loading
-            else decksReadyState(
-                model = m, epoch = epoch, expanded = ids, fontClass = font,
-                workspaceName = w.name, mode = w.mode,
-                today = todayReview(d.eligible, ws, d.remainingNew),
-                dailyNewLimit = d.limit, remainingNewToday = d.remainingNew
-            ).also { ready ->
-                // Pruned on load (§6): decks deleted since, or without sub-decks now, drop out of the stored state.
-                if (ready.expanded.size != ids.size) writer.update(ws, epoch, ready.expanded)
+        combine(
+            combine(model, expansion, _fontClass, workspace, daily) { m, (ws, epoch, ids), font, w, d -> Inputs(m, ws, epoch, ids, font, w, d) },
+            settings.settledDatasetEpoch
+        ) { i, settled ->
+            when (val verdict = focus?.let { focusVerdict(it, i, settled) }) {
+                is DecksUiState.Rejected, is DecksUiState.Loading -> verdict
+                else -> if (i.model.workspaceId != i.ws || i.workspace.id != i.ws) DecksUiState.Loading
+                else decksReadyState(
+                    model = i.model, epoch = i.epoch, expanded = i.ids, fontClass = i.font,
+                    workspaceName = i.workspace.name, mode = i.workspace.mode,
+                    today = todayReview(i.daily.eligible, i.ws, i.daily.remainingNew),
+                    dailyNewLimit = i.daily.limit, remainingNewToday = i.daily.remainingNew,
+                    focusDeckId = focus?.deckId
+                ).also { ready ->
+                    // Pruned on load (§6): decks deleted since, or without sub-decks now, drop out of the stored state.
+                    if (ready.expanded.size != i.ids.size) expansions.update(i.ws, i.epoch, i.ids) { i.model.prune(it) }
+                }
             }
         }.flowOn(Dispatchers.Default)
             .onStart { pruneWorkspacesOnce() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DecksUiState.Loading)
+
+    /**
+     * Route validation (§6.3), on opening and on every change: the route's dataset epoch must be the current one with no
+     * restore pending, its workspace the active one, and its deck a deck of that workspace in this snapshot. Returns
+     * [DecksUiState.Rejected] (final), [DecksUiState.Loading] while the snapshot is not yet the workspace's, or null when
+     * the route is valid.
+     */
+    private fun focusVerdict(route: DeckFocusRoute, i: Inputs, settled: Long?): DecksUiState? {
+        if (rejected) return DecksUiState.Rejected
+        val stale = settled == null || settled != route.epoch || i.ws != route.workspaceId ||
+            (i.model.workspaceId == route.workspaceId && route.deckId !in i.model)
+        if (stale) {
+            rejected = true
+            return DecksUiState.Rejected
+        }
+        return if (i.model.workspaceId != route.workspaceId) DecksUiState.Loading else null
+    }
 
     /**
      * Drops the remembered expansion of workspaces that no longer exist (§6, bounded state), once, when the screen first
@@ -284,7 +315,9 @@ class DecksViewModel(
     /** Expands or collapses [deckId] (a deck with sub-decks), remembered per workspace for this dataset. */
     fun toggleExpanded(deckId: Long) {
         val s = state.value as? DecksUiState.Ready ?: return
-        setExpanded(s, if (deckId in s.expanded) s.expanded - deckId else s.expanded + deckId)
+        // What the user saw decides the direction; the change applies to the shared set as it is now (P-2).
+        val expand = deckId !in s.expanded
+        expansions.update(s.workspaceId, s.epoch, s.expanded) { if (expand) it + deckId else it - deckId }
     }
 
     /** Expands every deck that has sub-decks (rows beyond the inline limit stay behind their drill-in mark). */
@@ -302,8 +335,7 @@ class DecksViewModel(
     }
 
     private fun setExpanded(s: DecksUiState.Ready, ids: Set<Long>) {
-        localExpansion.value = LocalExpansion(s.workspaceId, s.epoch, ids)
-        writer.update(s.workspaceId, s.epoch, ids)
+        expansions.set(s.workspaceId, s.epoch, ids)
     }
 
     /** Writes a pending expansion change now (the screen calls it when it stops, before a possible process death). */
@@ -312,7 +344,7 @@ class DecksViewModel(
     }
 
     /** Writes a pending expansion change and returns whether one was stored (false: none, or dropped by its epoch). */
-    suspend fun flushPendingExpansion(): Boolean = writer.flush()
+    suspend fun flushPendingExpansion(): Boolean = expansions.flush()
 
     /**
      * Delete tapped on a row. Top-level decks with sub-decks get the B2.2c book dialog (a deeper subtree blocks "delete
@@ -437,6 +469,28 @@ class DecksViewModel(
     }
 
     companion object {
+        /** The focused view's ViewModel (B2.4c): the route's arguments come from its saved state, kept across process death. */
+        val FocusFactory = viewModelFactory {
+            initializer {
+                val args = createSavedStateHandle()
+                DecksViewModel(
+                    appContainer.deckRepository,
+                    appContainer.settingsRepository,
+                    appContainer.bundleRepository,
+                    appContainer.deckOperations,
+                    appContainer.languagePairRepository,
+                    appContainer.dailyReviewEligibility,
+                    writerScope = appContainer.applicationScope,
+                    expansionSession = appContainer.deckExpansionSession,
+                    focus = DeckFocusRoute(
+                        deckId = args.get<Long>(com.rahmanilab.yamora.ui.navigation.Routes.ARG_DECK_ID) ?: -1L,
+                        workspaceId = args.get<Long>(com.rahmanilab.yamora.ui.navigation.Routes.ARG_WORKSPACE_ID) ?: -1L,
+                        epoch = args.get<Long>(com.rahmanilab.yamora.ui.navigation.Routes.ARG_EPOCH) ?: -1L
+                    )
+                )
+            }
+        }
+
         val Factory = viewModelFactory {
             initializer {
                 DecksViewModel(
@@ -446,7 +500,8 @@ class DecksViewModel(
                     appContainer.deckOperations,
                     appContainer.languagePairRepository,
                     appContainer.dailyReviewEligibility,
-                    writerScope = appContainer.applicationScope
+                    writerScope = appContainer.applicationScope,
+                    expansionSession = appContainer.deckExpansionSession
                 )
             }
         }

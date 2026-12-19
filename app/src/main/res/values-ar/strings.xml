@@ -534,13 +534,10 @@
     <string name="deck_study_a11y">دراسة %1$s</string>
     <string name="deck_study_a11y_unavailable">%1$s: لا شيء للدراسة الآن</string>
     <string name="deck_more_a11y">خيارات إضافية لـ %1$s</string>
-    <string name="deck_action_expand">توسيع</string>
-    <string name="deck_action_collapse">طي</string>
     <string name="deck_action_open_cards">فتح البطاقات</string>
     <string name="deck_state_expanded">موسّعة</string>
     <string name="deck_state_collapsed">مطويّة</string>
-    <string name="deck_state_deeper">تحتوي على مجموعات فرعية أعمق لا تُعرض بعد</string>
-    <string name="deck_deeper_not_shown">لا تُعرض المجموعات الفرعية الأعمق هنا بعد</string>
+    <string name="deck_state_deeper">تحتوي على مجموعات فرعية أعمق</string>
     <string name="deck_open_own_cards">بطاقات هذه المجموعة</string>
     <plurals name="decks_count">
         <item quantity="zero">%d مجموعة</item>
@@ -605,5 +602,24 @@
         <item quantity="few">دراسة %1$s و%2$d من مجموعاتها الفرعية</item>
         <item quantity="many">دراسة %1$s و%2$d من مجموعاتها الفرعية</item>
         <item quantity="other">دراسة %1$s و%2$d من مجموعاتها الفرعية</item>
+    </plurals>
+
+    <!-- Focused deck view (B2.4c): breadcrumbs, one-level-up Back, route validation -->
+    <string name="deck_action_open_deck">فتح المجموعة</string>
+    <string name="deck_action_expand_named">توسيع %1$s</string>
+    <string name="deck_action_collapse_named">طي %1$s</string>
+    <string name="deck_focus_up">مستوى واحد للأعلى</string>
+    <string name="deck_focus_sub_decks">المجموعات الفرعية</string>
+    <string name="deck_focus_no_sub_decks">لا توجد مجموعات فرعية</string>
+    <string name="deck_breadcrumb_list">العودة إلى كل المجموعات</string>
+    <string name="deck_breadcrumb_go">الانتقال إلى %1$s، المستوى %2$d</string>
+    <string name="deck_route_rejected">لم تعد هذه المجموعة متاحة.</string>
+    <plurals name="deck_breadcrumb_hidden">
+        <item quantity="zero">إظهار %d من المستويات المخفية</item>
+        <item quantity="one">إظهار %d من المستويات المخفية</item>
+        <item quantity="two">إظهار %d من المستويات المخفية</item>
+        <item quantity="few">إظهار %d من المستويات المخفية</item>
+        <item quantity="many">إظهار %d من المستويات المخفية</item>
+        <item quantity="other">إظهار %d من المستويات المخفية</item>
     </plurals>
 </resources>

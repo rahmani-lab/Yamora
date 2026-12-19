@@ -22,7 +22,8 @@ import org.junit.runner.RunWith
 
 /**
  * **Behaviour that is correct today and must stay correct** through phases B2.1–B2.7 (regression baseline).
- * Unlike [KnownHierarchyDefectsTest], nothing here is expected to change.
+ * Unlike the known-defect reproductions (all retired by B2.4c; see `HIERARCHY_BASELINE.md`), nothing here is expected
+ * to change.
  *
  * Isolation: in-memory databases only; the app's settings are only read (see [HierarchyTestEnv]).
  */

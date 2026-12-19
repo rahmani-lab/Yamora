@@ -530,13 +530,10 @@
     <string name="deck_study_a11y">Étudier %1$s</string>
     <string name="deck_study_a11y_unavailable">%1$s : rien à étudier pour le moment</string>
     <string name="deck_more_a11y">Plus d’options pour %1$s</string>
-    <string name="deck_action_expand">Développer</string>
-    <string name="deck_action_collapse">Réduire</string>
     <string name="deck_action_open_cards">Ouvrir les cartes</string>
     <string name="deck_state_expanded">Développé</string>
     <string name="deck_state_collapsed">Réduit</string>
-    <string name="deck_state_deeper">Contient des sous-paquets plus profonds, pas encore affichés</string>
-    <string name="deck_deeper_not_shown">Les sous-paquets plus profonds ne sont pas encore affichés ici</string>
+    <string name="deck_state_deeper">Contient des sous-paquets plus profonds</string>
     <string name="deck_open_own_cards">Cartes de ce paquet</string>
     <plurals name="decks_count">
         <item quantity="one">%d paquet</item>
@@ -569,5 +566,20 @@
     <plurals name="deck_study_a11y_subtree">
         <item quantity="one">Étudier %1$s et son %2$d sous-paquet</item>
         <item quantity="other">Étudier %1$s et ses %2$d sous-paquets</item>
+    </plurals>
+
+    <!-- Focused deck view (B2.4c): breadcrumbs, one-level-up Back, route validation -->
+    <string name="deck_action_open_deck">Ouvrir le paquet</string>
+    <string name="deck_action_expand_named">Développer %1$s</string>
+    <string name="deck_action_collapse_named">Réduire %1$s</string>
+    <string name="deck_focus_up">Remonter d’un niveau</string>
+    <string name="deck_focus_sub_decks">Sous-paquets</string>
+    <string name="deck_focus_no_sub_decks">Aucun sous-paquet</string>
+    <string name="deck_breadcrumb_list">Retour à tous les paquets</string>
+    <string name="deck_breadcrumb_go">Aller à %1$s, niveau %2$d</string>
+    <string name="deck_route_rejected">Ce paquet n’est plus disponible.</string>
+    <plurals name="deck_breadcrumb_hidden">
+        <item quantity="one">Afficher %d niveau masqué</item>
+        <item quantity="other">Afficher %d niveaux masqués</item>
     </plurals>
 </resources>

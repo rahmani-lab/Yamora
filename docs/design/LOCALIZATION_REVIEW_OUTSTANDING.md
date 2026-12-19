@@ -168,12 +168,12 @@ a zero: «در روز ۲ · دسته» looked like «۲۰».
 | `deck_study_a11y` | Study %1$s | مطالعهٔ %1$s |
 | `deck_study_a11y_unavailable` | %1$s: nothing to study now | %1$s: فعلاً چیزی برای مطالعه نیست |
 | `deck_more_a11y` | More options for %1$s | گزینه‌های بیشتر برای %1$s |
-| `deck_action_expand` | Expand | باز کردن |
-| `deck_action_collapse` | Collapse | بستن |
+| ~~`deck_action_expand`~~ | Expand | باز کردن (removed in B2.4c: `deck_action_expand_named`) |
+| ~~`deck_action_collapse`~~ | Collapse | بستن (removed in B2.4c: `deck_action_collapse_named`) |
 | `deck_action_open_cards` | Open cards | نمایش کارت‌ها |
 | `deck_state_expanded` | Expanded | باز |
 | `deck_state_collapsed` | Collapsed | بسته |
-| `deck_state_deeper` | Has deeper sub-decks | زیردسته‌های عمیق‌تر دارد |
+| `deck_state_deeper` | Has deeper sub-decks | زیردسته‌های عمیق‌تری دارد (B2.4c wording) |
 | `deck_open_own_cards` | Cards in this deck | کارت‌های همین دسته |
 | `decks_count` | one: %d deck / other: %d decks | %d دسته |
 | `decks_top_level_count` | %d top-level | %d دستهٔ اصلی |
@@ -183,3 +183,20 @@ a zero: «در روز ۲ · دسته» looked like «۲۰».
 | `deck_a11y_sub_decks` | one: %d sub-deck / other: %d sub-decks | %d زیردسته |
 | `deck_a11y_cards_in_total` | one: %d card in total / other: %d cards in total | در مجموع %d کارت |
 | `deck_study_a11y_subtree` | one: Study %1$s and its %2$d sub-deck / other: Study %1$s and its %2$d sub-decks | مطالعهٔ %1$s و %2$d زیردستهٔ آن |
+
+## 9. B2.4c focused deck view strings (drafts in every locale except `en`) — Persian for review
+
+Added in every locale. `deck_deeper_not_shown` ("not shown yet", B2.4b) is removed: deeper sub-decks are now reachable.
+
+| Key | en | fa (draft) |
+|---|---|---|
+| `deck_action_open_deck` | Open deck | باز کردن دسته |
+| `deck_action_expand_named` | Expand %1$s | باز کردن %1$s |
+| `deck_action_collapse_named` | Collapse %1$s | بستن %1$s |
+| `deck_focus_up` | Up one level | یک سطح بالاتر |
+| `deck_focus_sub_decks` | Sub-decks | زیردسته‌ها |
+| `deck_focus_no_sub_decks` | No sub-decks | زیردسته‌ای ندارد |
+| `deck_breadcrumb_list` | Back to all decks | بازگشت به همهٔ دسته‌ها |
+| `deck_breadcrumb_go` | Go to %1$s, level %2$d | رفتن به %1$s، سطح %2$d |
+| `deck_breadcrumb_hidden` | one: Show %d hidden level / other: Show %d hidden levels | نمایش %d سطح پنهان |
+| `deck_route_rejected` | This deck is no longer available. | این دسته دیگر در دسترس نیست. |

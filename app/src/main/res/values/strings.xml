@@ -534,13 +534,10 @@
     <string name="deck_study_a11y">Study %1$s</string>
     <string name="deck_study_a11y_unavailable">%1$s: nothing to study now</string>
     <string name="deck_more_a11y">More options for %1$s</string>
-    <string name="deck_action_expand">Expand</string>
-    <string name="deck_action_collapse">Collapse</string>
     <string name="deck_action_open_cards">Open cards</string>
     <string name="deck_state_expanded">Expanded</string>
     <string name="deck_state_collapsed">Collapsed</string>
-    <string name="deck_state_deeper">Has deeper sub-decks, not shown yet</string>
-    <string name="deck_deeper_not_shown">Deeper sub-decks aren’t shown here yet</string>
+    <string name="deck_state_deeper">Has deeper sub-decks</string>
     <string name="deck_open_own_cards">Cards in this deck</string>
     <plurals name="decks_count">
         <item quantity="one">%d deck</item>
@@ -573,5 +570,20 @@
     <plurals name="deck_study_a11y_subtree">
         <item quantity="one">Study %1$s and its %2$d sub-deck</item>
         <item quantity="other">Study %1$s and its %2$d sub-decks</item>
+    </plurals>
+
+    <!-- Focused deck view (B2.4c): breadcrumbs, one-level-up Back, route validation -->
+    <string name="deck_action_open_deck">Open deck</string>
+    <string name="deck_action_expand_named">Expand %1$s</string>
+    <string name="deck_action_collapse_named">Collapse %1$s</string>
+    <string name="deck_focus_up">Up one level</string>
+    <string name="deck_focus_sub_decks">Sub-decks</string>
+    <string name="deck_focus_no_sub_decks">No sub-decks</string>
+    <string name="deck_breadcrumb_list">Back to all decks</string>
+    <string name="deck_breadcrumb_go">Go to %1$s, level %2$d</string>
+    <string name="deck_route_rejected">This deck is no longer available.</string>
+    <plurals name="deck_breadcrumb_hidden">
+        <item quantity="one">Show %d hidden level</item>
+        <item quantity="other">Show %d hidden levels</item>
     </plurals>
 </resources>
