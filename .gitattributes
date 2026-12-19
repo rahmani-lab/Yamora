@@ -1,0 +1,14 @@
+# Byte-exact files: their SHA-256 hashes are recorded and checked by tests (LexicoV1aProvenanceTest,
+# HistoricalSchemaProvenanceTest) and by CI (the regenerated Room schema must equal the committed one byte for byte).
+# `-text` turns off every end-of-line conversion for them, whatever core.autocrlf or core.eol is set to, so a Windows
+# checkout (core.autocrlf=true) gets exactly the committed bytes. All of them are committed with LF line endings.
+# See docs/maintenance/WINDOWS_CHECKOUT.md.
+
+# Verbatim Lexico 1a sources (B2.0.3).
+app/src/test/java/com/rahmanilab/lexico/** -text
+
+# Legacy fixtures, build-exported historical schemas, their provenance records and resource patches (B2.0.3, B2.3).
+app/src/test/resources/legacy/** -text
+
+# Room's exported schemas (9.json is hashed against the historical export; 10.json is regenerated and compared in CI).
+app/schemas/** -text
