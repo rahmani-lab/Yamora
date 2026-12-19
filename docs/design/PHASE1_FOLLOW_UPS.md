@@ -1,0 +1,19 @@
+# Phase 1 follow-ups
+
+Non-blocking items found during physical-device acceptances. Each one is tracked here **separately from the phase in
+which it was found**, and none of them widens that phase's scope. An item is scheduled only with the owner's approval.
+
+| Id | Found in | Area | Item | Status |
+|---|---|---|---|---|
+| FU-1 | B2.4b acceptance, scenario 15 (2026-12-19) | Bottom navigation | At 200 % font scale the bottom navigation labels are truncated. | open |
+| FU-2 | B2.4b acceptance (2026-12-19) | Statistics | A chart axis label is clipped. | open |
+| FU-3 | B2.4b acceptance, scenario 15 (2026-12-19) | Browse | At 200 % font scale the card and progress-indicator layout is abnormal. | open |
+| FU-4 | B2.4b acceptance (2026-12-19) | Decks | The difference between a deck's **direct** card count (the M1 cards marker) and its **subtree** card count (the meta line) should be clearer to users. | open |
+
+Notes:
+* FU-1 to FU-3 concern screens that B2.4b did not change (the navigation shell, Statistics, Browse). They are
+  accessibility and large-font layout issues, to be designed and verified at 200 % font scale on the device.
+* FU-4 concerns B2.4b's M1 markers (`B2.4_RECURSIVE_DECKS_PROPOSAL.md` §2.1). Any change to how they are worded or shown
+  is a design decision for the owner, outside B2.4b.
+* Source: the owner's B2.4b acceptance report for commit `31501cf1c2d1d4b785a0c0d9e295006f5fce7b5e`
+  (`docs/engineering/B2.4B_RECURSIVE_DECKS_SCREEN.md` §8).
