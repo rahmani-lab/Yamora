@@ -234,4 +234,32 @@ class DecksScreenUiTest {
         // Name and lead slot on the right, Study and More on the left.
         assertTrue("study ${study.left} should be left of the name ${open.left}", study.right <= open.left)
     }
+
+    /**
+     * B2.4c-UX-01 (device acceptance): on the list, the blue drill-in mark is a 48 dp target that opens the deck's focused
+     * view, as its name does, at normal and large font; it does not expand the deck inline (the limit holds).
+     */
+    @Test
+    fun theDrillInMarkOpensTheFocusedViewOnTheList() {
+        val c = DecksSamples.deep
+        show(c, expanded = setOf("University", "Artificial intelligence", "Mathematics"))
+        compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Linear algebra"))
+        compose.onNodeWithTag("deck-drill-${c.id("Linear algebra")}")
+            .assert(hasContentDescription("Open Linear algebra"))
+            .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(listOf(c.id("Linear algebra")), focused)
+        assertTrue("the mark opens no card list", opened.isEmpty())
+        compose.onNodeWithText("Spectral theory").assertDoesNotExist()
+    }
+
+    @Test
+    fun theDrillInMarkOpensTheFocusedViewAtLargeFont() {
+        val c = DecksSamples.deep
+        show(c, expanded = setOf("University"), fontScale = 1.3f) // one inline level: Artificial intelligence is drill-in
+        compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Artificial intelligence"))
+        compose.onNodeWithTag("deck-drill-${c.id("Artificial intelligence")}").assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf(c.id("Artificial intelligence")), focused)
+        compose.onNodeWithText("Mathematics").assertDoesNotExist()
+    }
 }

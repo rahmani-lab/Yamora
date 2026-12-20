@@ -608,6 +608,7 @@
     <string name="deck_action_open_deck">فتح المجموعة</string>
     <string name="deck_action_expand_named">توسيع %1$s</string>
     <string name="deck_action_collapse_named">طي %1$s</string>
+    <string name="deck_action_open_named">فتح %1$s</string>
     <string name="deck_focus_up">مستوى واحد للأعلى</string>
     <string name="deck_focus_sub_decks">المجموعات الفرعية</string>
     <string name="deck_focus_no_sub_decks">لا توجد مجموعات فرعية</string>

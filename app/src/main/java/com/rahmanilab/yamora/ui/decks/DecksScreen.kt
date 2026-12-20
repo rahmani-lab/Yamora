@@ -340,7 +340,7 @@ fun DecksScreen(
  * The recursive Decks list (B2.4b), stateless: the top bar (New deck, More: Expand all / Collapse all; **no floating
  * action button**), the workspace overview as the list's first item, then one tonal group per top-level deck with its
  * visible descendants as light rows (`B2.4_RECURSIVE_DECKS_PROPOSAL.md` §3). Every level is shown inline up to the
- * indentation limit; deeper decks carry a drill-in mark, and their name opens their focused view (B2.4c, §5.3).
+ * indentation limit; deeper decks carry a drill-in mark, which (like their name) opens their focused view (B2.4c, §5.3).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -589,8 +589,9 @@ private val GroupRadius = 16.dp
  * **subtree** counts, the learned bar, the daily-review indicator, then Study and More (48 dp targets).
  *
  * Tapping (B2.4c, decision P-1): the lead slot's chevron (48 dp) expands or collapses a deck's inline sub-decks; the name
- * opens a deck with sub-decks in its focused view — also beyond the inline limit, where the lead is a drill-in mark — and a
- * deck without sub-decks its cards (D3). Study never navigates by name.
+ * opens a deck with sub-decks in its focused view — also beyond the inline limit, where the lead is a drill-in mark (48 dp)
+ * that opens the focused view too (B2.4c-UX-01) — and a deck without sub-decks its cards (D3). Study never navigates by
+ * name.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -695,7 +696,7 @@ internal fun DeckRow(
  * The row's lead slot, a 48 dp square (§3.3, B2.4c):
  * * a deck with sub-decks shown inline: the expand / collapse chevron, its own target, labelled "Expand Unit 1" /
  *   "Collapse Unit 1", with the state "Collapsed" / "Expanded";
- * * a deck with sub-decks below the inline limit: the drill-in chevron (decorative; the name opens the focused view);
+ * * a deck with sub-decks below the inline limit: the drill-in chevron, a 48 dp target opening its focused view (as the name does);
  * * a deck without sub-decks: empty.
  */
 @Composable
@@ -721,8 +722,21 @@ private fun LeadSlotTarget(row: DeckRowUi, actions: DeckRowActions, modifier: Mo
                 Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = c.textSecondary)
             }
         }
-        RowLead.DRILL -> Box(modifier.size(LeadSlot), contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = c.accentText)
+        // B2.4c-UX-01 (device acceptance): the drill-in mark is a 48 dp target of its own and opens the deck's focused
+        // view, exactly as the name does. It never shows the deeper levels inline: the indentation limit is unchanged.
+        RowLead.DRILL -> {
+            val label = stringResource(R.string.deck_action_open_named, row.name)
+            Box(
+                modifier = modifier
+                    .size(LeadSlot)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { actions.onOpenFocus(row.deckId) }
+                    .semantics { contentDescription = label }
+                    .testTag("deck-drill-${row.deckId}"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = c.accentText)
+            }
         }
         RowLead.NONE -> Spacer(modifier.size(LeadSlot))
     }

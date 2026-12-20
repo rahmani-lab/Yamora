@@ -572,6 +572,7 @@
     <string name="deck_action_open_deck">Abrir mazo</string>
     <string name="deck_action_expand_named">Expandir %1$s</string>
     <string name="deck_action_collapse_named">Contraer %1$s</string>
+    <string name="deck_action_open_named">Abrir %1$s</string>
     <string name="deck_focus_up">Subir un nivel</string>
     <string name="deck_focus_sub_decks">Submazos</string>
     <string name="deck_focus_no_sub_decks">Sin submazos</string>

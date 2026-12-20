@@ -200,3 +200,4 @@ Added in every locale. `deck_deeper_not_shown` ("not shown yet", B2.4b) is remov
 | `deck_breadcrumb_go` | Go to %1$s, level %2$d | رفتن به %1$s، سطح %2$d |
 | `deck_breadcrumb_hidden` | one: Show %d hidden level / other: Show %d hidden levels | نمایش %d سطح پنهان |
 | `deck_route_rejected` | This deck is no longer available. | این دسته دیگر در دسترس نیست. |
+| `deck_action_open_named` | Open %1$s (TalkBack label of the drill-in chevron, B2.4c-UX-01) | باز کردن دستهٔ %1$s |

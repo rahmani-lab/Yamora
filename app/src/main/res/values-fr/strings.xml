@@ -572,6 +572,7 @@
     <string name="deck_action_open_deck">Ouvrir le paquet</string>
     <string name="deck_action_expand_named">Développer %1$s</string>
     <string name="deck_action_collapse_named">Réduire %1$s</string>
+    <string name="deck_action_open_named">Ouvrir %1$s</string>
     <string name="deck_focus_up">Remonter d’un niveau</string>
     <string name="deck_focus_sub_decks">Sous-paquets</string>
     <string name="deck_focus_no_sub_decks">Aucun sous-paquet</string>

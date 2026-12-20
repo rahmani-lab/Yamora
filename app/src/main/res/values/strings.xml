@@ -576,6 +576,7 @@
     <string name="deck_action_open_deck">Open deck</string>
     <string name="deck_action_expand_named">Expand %1$s</string>
     <string name="deck_action_collapse_named">Collapse %1$s</string>
+    <string name="deck_action_open_named">Open %1$s</string>
     <string name="deck_focus_up">Up one level</string>
     <string name="deck_focus_sub_decks">Sub-decks</string>
     <string name="deck_focus_no_sub_decks">No sub-decks</string>

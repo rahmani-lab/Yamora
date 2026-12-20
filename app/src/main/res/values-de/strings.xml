@@ -572,6 +572,7 @@
     <string name="deck_action_open_deck">Stapel öffnen</string>
     <string name="deck_action_expand_named">%1$s aufklappen</string>
     <string name="deck_action_collapse_named">%1$s zuklappen</string>
+    <string name="deck_action_open_named">%1$s öffnen</string>
     <string name="deck_focus_up">Eine Ebene höher</string>
     <string name="deck_focus_sub_decks">Unterstapel</string>
     <string name="deck_focus_no_sub_decks">Keine Unterstapel</string>

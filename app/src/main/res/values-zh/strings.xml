@@ -563,6 +563,7 @@
     <string name="deck_action_open_deck">打开卡组</string>
     <string name="deck_action_expand_named">展开 %1$s</string>
     <string name="deck_action_collapse_named">收起 %1$s</string>
+    <string name="deck_action_open_named">打开 %1$s</string>
     <string name="deck_focus_up">返回上一层</string>
     <string name="deck_focus_sub_decks">子卡组</string>
     <string name="deck_focus_no_sub_decks">没有子卡组</string>

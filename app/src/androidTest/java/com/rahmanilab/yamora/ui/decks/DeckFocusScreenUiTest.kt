@@ -57,8 +57,8 @@ class DeckFocusScreenUiTest {
     private var ups = 0
     private var toList = 0
 
-    private fun show(c: DecksSamples.Collection, deck: String, fontScale: Float = 1f, rtl: Boolean = false) {
-        var ids by mutableStateOf(emptySet<Long>())
+    private fun show(c: DecksSamples.Collection, deck: String, fontScale: Float = 1f, rtl: Boolean = false, expanded: Set<String> = emptySet()) {
+        var ids by mutableStateOf(expanded.map { c.id(it) }.toSet())
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(
@@ -219,5 +219,26 @@ class DeckFocusScreenUiTest {
         compose.onNodeWithTag("focus-list").performScrollToKey(c.id("Exercises"))
         compose.onNodeWithTag("deck-open-${c.id("Exercises")}").performClick()
         assertEquals(listOf(c.id("Exercises")), opened)
+    }
+
+    /**
+     * B2.4c-UX-01 (device acceptance): inside a focused view, the blue drill-in mark below the inline limit is a 48 dp
+     * target that opens that deck's focused view, as its name does, and never shows the deeper levels inline.
+     */
+    @Test
+    fun theDrillInMarkOpensTheFocusedViewInsideAFocusedView() {
+        val c = DecksSamples.deep
+        show(c, "Artificial intelligence", expanded = setOf("Mathematics", "Linear algebra", "Spectral theory"))
+        compose.onNodeWithTag("focus-list").performScrollToKey(c.id("Eigenvalues"))
+        compose.onNodeWithTag("deck-drill-${c.id("Eigenvalues")}")
+            .assert(hasContentDescription("Open Eigenvalues"))
+            .assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(listOf(c.id("Eigenvalues")), focused)
+        assertTrue("the mark opens no card list", opened.isEmpty())
+        // The inline limit holds: Eigenvalues' sub-deck is still not shown here.
+        compose.onNodeWithText("Proofs").assertDoesNotExist()
+        compose.onNodeWithTag("deck-toggle-${c.id("Eigenvalues")}").assertDoesNotExist()
     }
 }
