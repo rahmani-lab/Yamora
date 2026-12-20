@@ -11,6 +11,7 @@ import com.rahmanilab.yamora.data.backup.ImportExportRepository.SafetyBackup
 import com.rahmanilab.yamora.data.backup.RecoveryBackupStore
 import com.rahmanilab.yamora.data.repository.DeckCounts
 import com.rahmanilab.yamora.hierarchy.HierarchyTestEnv
+import com.rahmanilab.yamora.hierarchy.stopAndWait
 import com.rahmanilab.yamora.testsupport.IsolatedSettings
 import com.rahmanilab.yamora.ui.decks.tree.EligibilityMark
 import com.rahmanilab.yamora.ui.decks.tree.FontClass
@@ -26,7 +27,7 @@ import java.io.File
 import java.util.UUID
 
 /**
- * B2.4b physical-device acceptance: the package's synthetic backups (`assets/acceptance/b24b-accept*.json`, the same
+ * B2.4b and B2.4c physical-device acceptance: the package's synthetic backups (`assets/acceptance/b24b-accept*.json`, the same
  * files as in `yamora-b2.4b-acceptance.zip`) restored through the real restore path, and the Decks screen's state
  * compared with **the figures the checklist expects**. If this test passes, the checklist's numbers are the app's.
  *
@@ -173,6 +174,93 @@ class DecksAcceptanceDataTest {
             e.decksScreenState(act = { toggleExpanded(10) }, until = { 10L in it.expanded })
             e.decksScreenState(act = { toggleExpanded(11) }, until = { 11L in it.expanded })
             assertEquals(setOf(10L, 11L), e.decksScreenState().expanded)
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------- B2.4c
+    // The focused views the B2.4c device checklist visits, on the same data (deck ids: Go for it! B1 10, Unit 1 11,
+    // Level k 20 + k).
+
+    private fun HierarchyTestEnv.focused(id: Long, font: FontClass = FontClass.NORMAL, expandAll: Boolean = false): DecksUiState.Ready =
+        decksScreenState(
+            font, act = { if (expandAll) expandAll() }, focus = focusRoute(id),
+            until = { s -> s.focus != null && (!expandAll || s.rows.none { it.lead == RowLead.EXPAND }) }
+        )
+
+    private fun crumbs(s: DecksUiState.Ready): List<String> = breadcrumb(s.focus!!.path).map { c ->
+        when (c) {
+            is Crumb.Segment -> c.segment.name
+            is Crumb.Collapsed -> "…" + c.hidden.map { it.name }
+        }
+    }
+
+    @Test
+    fun b24c_focusedViewsDirectAndSubtreeFigures() = rig { e ->
+        val book = e.focused(10)
+        with(book.focus!!) {
+            assertEquals(counts(16, 6, 6, 10), header.subtree)
+            assertEquals(counts(4, 2, 1, 3), header.direct)
+            assertEquals(2, header.childCount)
+            assertEquals(null, parentId)
+            assertEquals(listOf("Go for it! B1"), path.map { it.name })
+        }
+        assertEquals(listOf("Unit 1", "Unit 2"), book.rows.map { it.name })
+        assertEquals(6 to 6, runBlocking { e.review.buildQueue(10).let { it.dueCount to it.newCount } })
+
+        val unit = e.focused(11)
+        with(unit.focus!!) {
+            assertEquals(counts(9, 3, 4, 5), header.subtree)
+            assertEquals(0, header.direct.total)
+            assertEquals(10L, parentId)
+            assertEquals(listOf("Go for it! B1", "Unit 1"), path.map { it.name })
+        }
+        assertEquals(listOf("Vocabulary", "Grammar"), unit.rows.map { it.name })
+        assertEquals(3 to 4, runBlocking { e.review.buildQueue(11).let { it.dueCount to it.newCount } })
+    }
+
+    @Test
+    fun b24c_theChainsFocusedViewsAndBreadcrumbs() = rig { e ->
+        val l4 = e.focused(24, expandAll = true)
+        assertEquals(listOf("Level 5", "Level 6", "Level 7", "Level 8"), l4.rows.map { it.name })
+        assertEquals(RowLead.NONE, l4.rows.last().lead)
+        assertEquals(listOf("Level 1", "…[Level 2]", "Level 3", "Level 4"), crumbs(l4))
+        assertEquals(23L, l4.focus!!.parentId)
+        assertEquals(counts(15, 5, 5, 10), l4.focus!!.header.subtree)
+        assertEquals(5 to 5, runBlocking { e.review.buildQueue(24).let { it.dueCount to it.newCount } })
+
+        val l3 = e.focused(23)
+        assertEquals(listOf("Level 1", "Level 2", "Level 3"), crumbs(l3))
+
+        val l8 = e.focused(28)
+        assertTrue(l8.rows.isEmpty())
+        assertEquals(listOf("Level 1", "…[Level 2, Level 3, Level 4, Level 5, Level 6]", "Level 7", "Level 8"), crumbs(l8))
+        assertEquals(counts(3, 1, 1, 2), l8.focus!!.header.direct)
+        assertEquals(27L, l8.focus!!.parentId)
+        assertEquals(1 to 1, runBlocking { e.review.buildQueue(28).let { it.dueCount to it.newCount } })
+
+        // At ≥ 130 %: one inline level inside a focused view too.
+        val large = e.focused(21, FontClass.LARGE, expandAll = true)
+        assertEquals(listOf("Level 2", "Level 3"), large.rows.map { it.name })
+        assertEquals(RowLead.DRILL, large.rows.last().lead)
+    }
+
+    @Test
+    fun b24c_aRouteOfTheReplacedDatasetIsRejectedAfterTheReusedRestore() {
+        var before: DecksViewModel.DeckFocusRoute? = null
+        restoreReused = true
+        afterReused = { e ->
+            val vm = e.decksViewModel(before!!)
+            try {
+                val first = runBlocking { kotlinx.coroutines.withTimeout(10_000) { vm.state.first { it !is DecksUiState.Loading } } }
+                assertEquals("same deck id and creation time, other dataset", DecksUiState.Rejected, first)
+            } finally {
+                vm.stopAndWait()
+            }
+            assertEquals("Go for it! B1 (B)", e.focused(10).focus!!.header.name)
+        }
+        rig { e ->
+            assertEquals("Go for it! B1", e.focused(10).focus!!.header.name)
+            before = e.focusRoute(10)
         }
     }
 }
