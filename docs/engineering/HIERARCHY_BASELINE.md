@@ -14,7 +14,7 @@ Phase **B2.0** of the hierarchical deck system (decision record: `docs/design/HI
 * HD-02 to HD-07, HD-10, HD-12, HD-13, HD-16 and HD-17 are fixed. HD-14 is fixed for the tree helpers; the import
   planner part remains for B2.6, as does HD-15.
 * HD-01 (two-level screen) and HD-11 (deep imported hierarchies not shown) are **fixed in B2.4**: inline levels in
-  B2.4b (PR #66), focused deck views in B2.4c (`B2.4C_FOCUSED_DECK_VIEW.md`; under review, not merged). Their
+  B2.4b (PR #66), focused deck views in B2.4c (PR #69, device-accepted 2026-12-20; `B2.4C_FOCUSED_DECK_VIEW.md`). Their
   reproductions are retired; the regression tests are `DeepReachabilityTest`.
 * HD-08 and HD-09 (no parent foreign key; malformed links stored by restore) are fixed by B2.3 (PR #58, merged;
   `V10_MIGRATION.md`).

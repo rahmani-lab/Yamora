@@ -21,5 +21,7 @@ Notes:
   * The previous follow-ups stay open.
   * The owner's large-font RTL observations from that session are associated with FU-1 to FU-4 where they apply; no
     new follow-up was opened for them.
-  * The one required correction, B2.4c-UX-01 (the drill-in chevron was not interactive), is fixed within B2.4c and is
-    not a follow-up (`docs/engineering/B2.4C_FOCUSED_DECK_VIEW.md` §7).
+  * The one required correction, B2.4c-UX-01 (the drill-in chevron was not interactive), was fixed within B2.4c and is
+    not a follow-up. It is **closed**: verified on the device on 2026-12-20 (commit `3b5a557`;
+    `docs/engineering/B2.4C_FOCUSED_DECK_VIEW.md` §7).
+  * After B2.4c's final acceptance, FU-1 to FU-4 remain **open** as separate Phase 1 follow-ups.
