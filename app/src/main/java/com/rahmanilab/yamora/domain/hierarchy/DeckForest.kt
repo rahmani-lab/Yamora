@@ -130,6 +130,27 @@ class DeckForest private constructor(
         preorder.filter { workspaceId == null || records[it].workspaceId == workspaceId }.map { records[it].id }
 
     /**
+     * [workspaceId]'s decks in [preOrder] order, with each deck's parent as a position in that same order (-1 for a
+     * top-level deck): one pass, no per-deck lookup or boxing. For indexes built over a whole workspace (B2.4d search).
+     */
+    fun preOrderView(workspaceId: Long): PreOrderView {
+        val at = IntArray(records.size) { -1 }
+        val picked = ArrayList<DeckRecord>()
+        val parents = ArrayList<Int>()
+        var count = 0
+        for (i in preorder) {
+            if (records[i].workspaceId != workspaceId) continue
+            at[i] = count++
+            picked += records[i]
+            parents += if (parent[i] >= 0) at[parent[i]] else -1 // a parent precedes its children in pre-order
+        }
+        return PreOrderView(picked, parents.toIntArray())
+    }
+
+    /** See [preOrderView]. [parentPosition] is -1 for a top-level deck (in this view). */
+    class PreOrderView(val records: List<DeckRecord>, val parentPosition: IntArray)
+
+    /**
      * Bottom-up aggregation over every subtree in one O(n) pass: each deck's value is [own] of the deck combined
      * (with [combine]) with the values of its children, so a deck holding cards *and* sub-decks counts both. Use it
      * for subtree card counts, due/new totals, sizes…
