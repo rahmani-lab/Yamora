@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import com.rahmanilab.yamora.ui.components.YamoraProgressIndicator
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -178,6 +179,13 @@ internal fun DeckSearchResults(
                     .semantics { liveRegion = LiveRegionMode.Polite }
                     .testTag("search-status")
             )
+        }
+        if (shown == null && !blank) {
+            // The index of the current dataset is not ready yet (opening, or right after a restore or Undo): nothing is
+            // shown that could open a deck of the replaced data.
+            item(key = "loading", contentType = "loading") {
+                YamoraProgressIndicator(progress = null, modifier = Modifier.testTag("search-loading"))
+            }
         }
         if (shown != null) {
             items(shown.rows, key = { it.deckId }, contentType = { "result" }) { r ->

@@ -216,8 +216,11 @@ fun DecksScreen(
             onClose = viewModel::closeSearch,
             onShowMore = viewModel::showMoreResults,
             onOpenResult = { row ->
-                if (row.hasChildren) (latest as? DecksUiState.Ready)?.let { onOpenFocusFromSearch(row.deckId, it.workspaceId, it.epoch) }
-                else onOpenDeck(row.deckId)
+                // Only a result of the current dataset opens (never one shown just before a restore or its Undo).
+                if (viewModel.canOpenSearchResult(row.deckId)) {
+                    if (row.hasChildren) (latest as? DecksUiState.Ready)?.let { onOpenFocusFromSearch(row.deckId, it.workspaceId, it.epoch) }
+                    else onOpenDeck(row.deckId)
+                }
             },
             fullPath = viewModel::searchFullPath
         )

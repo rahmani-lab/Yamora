@@ -178,8 +178,11 @@ class DecksViewModel(
 
     // ------------------------------------------------------------------------------------------------ the snapshot
 
-    /** One `observeDeckStats` emission of one workspace: every deck's own counts (B2.2b). */
-    private data class Snapshot(val workspaceId: Long, val stats: List<DeckStats>)
+    /**
+     * One `observeDeckStats` emission of one workspace: every deck's own counts (B2.2b), with the [dataset] it was read
+     * from (B2.4d): the settled dataset epoch when its query was started, or null when a restore was pending then.
+     */
+    private data class Snapshot(val workspaceId: Long, val stats: List<DeckStats>, val dataset: Long?)
 
     private val ticks: Flow<Long> = flow {
         while (true) {
@@ -191,14 +194,20 @@ class DecksViewModel(
     /**
      * The active workspace's decks. Re-queried on every [ticks] tick as well as on every data change, so cards that
      * fall due while the screen stays open are counted as due (the same clock as Home's daily-review figures).
+     *
+     * Also re-queried when the settled dataset changes (B2.4d): a restore settles only after its data is committed, so a
+     * snapshot tagged with a settled epoch was read from that dataset; one read before (still showing the replaced data
+     * for a moment) keeps the earlier tag and is never offered to search.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val snapshot: StateFlow<Snapshot?> =
-        settings.activePairId.flatMapLatest { pairId ->
-            ticks.flatMapLatest { now -> deckRepository.observeDeckStats(pairId, now) }
-                .distinctUntilChanged()
-                .map { Snapshot(pairId, it) }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        combine(settings.activePairId, settings.settledDatasetEpoch) { ws, ds -> ws to ds }
+            .distinctUntilChanged()
+            .flatMapLatest { (pairId, dataset) ->
+                ticks.flatMapLatest { now -> deckRepository.observeDeckStats(pairId, now) }
+                    .distinctUntilChanged()
+                    .map { Snapshot(pairId, it, dataset) }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * The B2.2 grouping (a top-level deck and its direct sub-decks), kept for the deletion safeguards, which are
@@ -210,13 +219,18 @@ class DecksViewModel(
             .flowOn(Dispatchers.Default) // the hierarchy is built off the main thread
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** A presentation model with the dataset its snapshot was read from (see [Snapshot.dataset]). */
+    private class TaggedModel(val model: DeckTreeModel, val dataset: Long?)
+
     /** The presentation model of one snapshot (B2.4a): forest, subtree counts and exclusion marks, built once. */
-    private val model: Flow<DeckTreeModel> =
+    private val taggedModel: Flow<TaggedModel> =
         combine(snapshot.filterNotNull(), settings.excludedDeckIds) { s, excluded ->
-            DeckTreeModel.build(s.stats, s.workspaceId, excluded)
+            TaggedModel(DeckTreeModel.build(s.stats, s.workspaceId, excluded), s.dataset)
         }.flowOn(Dispatchers.Default)
             // Shared: the list and its search (B2.4d) use the same model, built once per snapshot.
             .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    private val model: Flow<DeckTreeModel> = taggedModel.map { it.model }
 
     // ----------------------------------------------------------------------------------------------- expansion (O-2)
 
@@ -310,8 +324,11 @@ class DecksViewModel(
 
     fun closeSearch() = setSearch(null)
 
-    /** The index of the current snapshot, built lazily while search is open (S-4), with the model it was built from. */
-    private class IndexFor(val model: DeckTreeModel, val index: DeckSearchIndex)
+    /**
+     * The index of the current snapshot, built lazily while search is open (S-4), with the model it was built from and
+     * that model's [dataset].
+     */
+    private class IndexFor(val model: DeckTreeModel, val index: DeckSearchIndex, val dataset: Long?)
 
     @Volatile
     private var latestIndex: IndexFor? = null
@@ -321,7 +338,9 @@ class DecksViewModel(
         _search.map { it != null }.distinctUntilChanged().flatMapLatest { open ->
             if (!open) flowOf(null)
             // A newer snapshot cancels the build of an older one (mapLatest); never on the main thread.
-            else model.mapLatest { m -> IndexFor(m, DeckSearchIndex.build(m.forest(), m.workspaceId)) }.flowOn(Dispatchers.Default)
+            else taggedModel.mapLatest { t ->
+                IndexFor(t.model, DeckSearchIndex.build(t.model.forest(), t.model.workspaceId), t.dataset)
+            }.flowOn(Dispatchers.Default)
         }.onEach { latestIndex = it }
 
     /** The query the results are computed for: debounced while typing (S-6), at once when cleared. */
@@ -338,11 +357,15 @@ class DecksViewModel(
             .mapLatest { (input, q, ix) ->
                 when {
                     input == null -> null
-                    ix == null -> SearchComputed(input, null, null)
+                    // No index yet, or one of a snapshot read before the dataset the search belongs to (right after a
+                    // restore or its Undo, deck ids may name other decks now): nothing is shown, the screen shows that
+                    // the results are loading, until the snapshot of the current dataset arrives.
+                    ix == null || ix.dataset != input.epoch -> SearchComputed(input, null, null)
                     else -> {
                         val query = q ?: ""
                         val result = ix.index.search(query)
-                        SearchComputed(input, deckSearchUi(ix.model, ix.index, result, input.pages, pending = query != input.query), ix.model)
+                        val ui = deckSearchUi(ix.model, ix.index, result, input.pages, pending = query != input.query)
+                        SearchComputed(input, ui.copy(dataset = ix.dataset), ix.model)
                     }
                 }
             }.flowOn(Dispatchers.Default)
@@ -350,6 +373,22 @@ class DecksViewModel(
 
     /** A result's whole path, top-level first, the deck itself last (for the full-path dialog and TalkBack). */
     fun searchFullPath(deckId: Long): List<String> = latestIndex?.index?.fullPath(deckId).orEmpty()
+
+    /** The settled dataset epoch last seen (null while a restore is pending). */
+    @Volatile
+    private var latestSettled: Long? = null
+
+    /**
+     * Whether the search result [deckId] shown now may be opened (B2.4d): only a result of the search on screen, computed
+     * from the current dataset, with no restore pending. A tap on a result shown just before a restore or its Undo
+     * replaced the data is ignored, so it can never open the deck that reuses its id in the new data.
+     */
+    fun canOpenSearchResult(deckId: Long): Boolean {
+        val s = state.value as? DecksUiState.Ready ?: return false
+        val search = s.search ?: return false
+        val settled = latestSettled ?: return false
+        return search.dataset == settled && s.epoch == settled && search.rows.any { it.deckId == deckId }
+    }
 
     // ------------------------------------------------------------------------------------------------- screen state
 
@@ -374,6 +413,7 @@ class DecksViewModel(
             combine(model, expansion, _fontClass, workspace, daily) { m, (ws, epoch, ids), font, w, d -> Inputs(m, ws, epoch, ids, font, w, d) },
             settings.settledDatasetEpoch
         ) { i, settled ->
+            latestSettled = settled
             when (val verdict = focus?.let { focusVerdict(it, i, settled) }) {
                 is DecksUiState.Rejected, is DecksUiState.Loading -> verdict
                 else -> if (i.model.workspaceId != i.ws || i.workspace.id != i.ws) DecksUiState.Loading

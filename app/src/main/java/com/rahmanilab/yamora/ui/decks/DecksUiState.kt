@@ -167,14 +167,16 @@ fun decksReadyState(
  * The Decks list's search results (B2.4d, `B2.4D_PLAN.md` §1): every deck of the active workspace whose name and path
  * match [query] (B2.4a's rule), in the index's pre-order, [count] exact. [rows] are the rendered pages; "Show more" adds
  * the next page while [hasMore]. [pending]: the index or the typed query is not current yet (the rows shown are the
- * previous ones, or none).
+ * previous ones, or none). [dataset]: the settled dataset epoch the results were computed from; only results of the
+ * current dataset are shown or opened.
  */
 data class DeckSearchUi(
     val query: String,
     val count: Int,
     val rows: List<DeckSearchRowUi>,
     val hasMore: Boolean,
-    val pending: Boolean
+    val pending: Boolean,
+    val dataset: Long? = null
 ) {
     val isBlank: Boolean get() = query.isBlank()
 }
