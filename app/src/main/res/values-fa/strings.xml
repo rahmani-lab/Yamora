@@ -583,4 +583,19 @@
         <item quantity="one">نمایش %d سطح پنهان</item>
         <item quantity="other">نمایش %d سطح پنهان</item>
     </plurals>
+
+    <!-- B2.4d deck search -->
+    <string name="decks_search">جست‌وجوی دسته‌ها</string>
+    <string name="decks_search_clear">پاک کردن جست‌وجو</string>
+    <string name="decks_search_close">بستن جست‌وجو</string>
+    <string name="decks_search_hint">بخشی از نام دسته یا مسیر آن را بنویسید</string>
+    <string name="decks_search_none">هیچ دسته‌ای با «%1$s» مطابقت ندارد</string>
+    <string name="decks_search_show_more">نمایش بیشتر</string>
+    <string name="deck_search_ordinal">%1$d از %2$d</string>
+    <string name="deck_search_path">مسیر: %1$s</string>
+    <string name="deck_search_full_path">مسیر کامل</string>
+    <plurals name="decks_search_count">
+        <item quantity="one">%d دسته پیدا شد</item>
+        <item quantity="other">%d دسته پیدا شد</item>
+    </plurals>
 </resources>

@@ -154,7 +154,8 @@ private fun YamoraAppContent() {
                 DecksScreen(
                     onStudyDeck = { deckId -> navController.navigate(Routes.review(deckId)) },
                     onOpenDeck = { deckId -> navController.openDeckCards(deckId) },
-                    onOpenFocus = { deckId, ws, epoch -> navController.openDeckFocus(deckId, ws, epoch) }
+                    onOpenFocus = { deckId, ws, epoch -> navController.openDeckFocus(deckId, ws, epoch) },
+                    onOpenFocusFromSearch = { deckId, ws, epoch -> navController.openDeckFocus(deckId, ws, epoch, fromSearch = true) }
                 )
             }
 
@@ -164,16 +165,19 @@ private fun YamoraAppContent() {
                 arguments = listOf(
                     navArgument(Routes.ARG_DECK_ID) { type = NavType.LongType },
                     navArgument(Routes.ARG_WORKSPACE_ID) { type = NavType.LongType; defaultValue = Routes.NO_ID },
-                    navArgument(Routes.ARG_EPOCH) { type = NavType.LongType; defaultValue = Routes.NO_ID }
+                    navArgument(Routes.ARG_EPOCH) { type = NavType.LongType; defaultValue = Routes.NO_ID },
+                    navArgument(Routes.ARG_FROM_SEARCH) { type = NavType.BoolType; defaultValue = false }
                 )
-            ) {
+            ) { entry ->
                 DecksScreen(
                     onStudyDeck = { deckId -> navController.navigate(Routes.review(deckId)) },
                     onOpenDeck = { deckId -> navController.openDeckCards(deckId) },
                     onOpenFocus = { deckId, ws, epoch -> navController.openDeckFocus(deckId, ws, epoch) },
                     focused = true,
                     onFocusUp = { parentId, ws, epoch -> navController.deckFocusUp(parentId, ws, epoch) },
-                    onBackToList = { navController.backToDeckList() }
+                    onBackToList = { navController.backToDeckList() },
+                    // B2.4d (S-2): opened from a search result, Back returns to the results; Up keeps the hierarchy.
+                    backToResults = entry.arguments?.getBoolean(Routes.ARG_FROM_SEARCH) == true
                 )
             }
 

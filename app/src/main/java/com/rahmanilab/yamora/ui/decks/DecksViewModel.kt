@@ -1,6 +1,14 @@
 package com.rahmanilab.yamora.ui.decks
 
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.FlowPreview
+import com.rahmanilab.yamora.domain.decks.DeckSearchIndex
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
@@ -133,7 +141,11 @@ class DecksViewModel(
     /** The app's shared expanded-deck state (B2.4c, P-2); a private one over [writerScope] when not given (tests). */
     expansionSession: DeckExpansionSession? = null,
     /** The focused deck this screen shows (B2.4c), or null for the Decks list. */
-    private val focus: DeckFocusRoute? = null
+    private val focus: DeckFocusRoute? = null,
+    /** Where the list's search mode is kept across process death (B2.4d); null in tests that do not need it. */
+    private val savedState: SavedStateHandle? = null,
+    /** The search debounce (B2.4d, S-6). */
+    private val searchDebounceMillis: Long = 120L
 ) : ViewModel() {
 
     /** A focused view's route arguments (§5.1): the deck, and the workspace and dataset epoch it was opened in. */
@@ -203,6 +215,8 @@ class DecksViewModel(
         combine(snapshot.filterNotNull(), settings.excludedDeckIds) { s, excluded ->
             DeckTreeModel.build(s.stats, s.workspaceId, excluded)
         }.flowOn(Dispatchers.Default)
+            // Shared: the list and its search (B2.4d) use the same model, built once per snapshot.
+            .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
     // ----------------------------------------------------------------------------------------------- expansion (O-2)
 
@@ -242,6 +256,101 @@ class DecksViewModel(
     private val daily: Flow<Daily> =
         combine(eligible, eligibility.observeRemainingNewToday(), settings.settings.map { it.dailyNewLimit }) { e, r, l -> Daily(e, r, l) }
 
+    // ------------------------------------------------------------------------------------------------ search (B2.4d)
+
+    /**
+     * The list's search mode (S-1): the query, the pages shown, and the workspace and dataset epoch it was opened in. It
+     * is closed when either changes, so no query or result outlives its workspace or dataset (also after process death:
+     * it is restored from [savedState] only to be checked against the current ones).
+     */
+    private data class SearchInput(val query: String, val pages: Int, val workspaceId: Long, val epoch: Long)
+
+    private val _search = MutableStateFlow(if (focus == null) restoreSearch() else null)
+
+    /** The text in the search field, updated synchronously; null when search is closed. */
+    private val _searchText = MutableStateFlow(_search.value?.query)
+    val searchText: StateFlow<String?> = _searchText.asStateFlow()
+
+    private fun restoreSearch(): SearchInput? {
+        val h = savedState ?: return null
+        val q = h.get<String>(KEY_QUERY) ?: return null
+        return SearchInput(q, h.get<Int>(KEY_PAGES) ?: 1, h.get<Long>(KEY_WS) ?: return null, h.get<Long>(KEY_EPOCH) ?: return null)
+    }
+
+    private fun setSearch(input: SearchInput?) {
+        _search.value = input
+        _searchText.value = input?.query
+        val h = savedState ?: return
+        // SavedStateHandle is written on the main thread (the auto-close above runs off it).
+        viewModelScope.launch(Dispatchers.Main.immediate) {
+            h[KEY_QUERY] = input?.query
+            h[KEY_PAGES] = input?.pages
+            h[KEY_WS] = input?.workspaceId
+            h[KEY_EPOCH] = input?.epoch
+        }
+    }
+
+    /** Opens search mode for the workspace and dataset shown now (no effect on a focused view or before data). */
+    fun openSearch() {
+        if (focus != null || _search.value != null) return
+        val s = state.value as? DecksUiState.Ready ?: return
+        setSearch(SearchInput("", 1, s.workspaceId, s.epoch))
+    }
+
+    fun setSearchQuery(query: String) {
+        val cur = _search.value ?: return
+        if (cur.query != query) setSearch(cur.copy(query = query, pages = 1))
+    }
+
+    /** Renders the next page of results ("Show more"); every match stays reachable. */
+    fun showMoreResults() {
+        val cur = _search.value ?: return
+        setSearch(cur.copy(pages = cur.pages + 1))
+    }
+
+    fun closeSearch() = setSearch(null)
+
+    /** The index of the current snapshot, built lazily while search is open (S-4), with the model it was built from. */
+    private class IndexFor(val model: DeckTreeModel, val index: DeckSearchIndex)
+
+    @Volatile
+    private var latestIndex: IndexFor? = null
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val searchIndex: Flow<IndexFor?> =
+        _search.map { it != null }.distinctUntilChanged().flatMapLatest { open ->
+            if (!open) flowOf(null)
+            // A newer snapshot cancels the build of an older one (mapLatest); never on the main thread.
+            else model.mapLatest { m -> IndexFor(m, DeckSearchIndex.build(m.forest(), m.workspaceId)) }.flowOn(Dispatchers.Default)
+        }.onEach { latestIndex = it }
+
+    /** The query the results are computed for: debounced while typing (S-6), at once when cleared. */
+    @OptIn(FlowPreview::class)
+    private val settledQuery: Flow<String?> =
+        _search.map { it?.query }.distinctUntilChanged().debounce { q -> if (q.isNullOrBlank()) 0L else searchDebounceMillis }
+
+    /** The current search, or null when closed. Outdated computations are cancelled and their results dropped. */
+    private class SearchComputed(val input: SearchInput, val ui: DeckSearchUi?, val model: DeckTreeModel?)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val searchResults: Flow<SearchComputed?> =
+        combine(_search, settledQuery, searchIndex) { input, q, ix -> Triple(input, q, ix) }
+            .mapLatest { (input, q, ix) ->
+                when {
+                    input == null -> null
+                    ix == null -> SearchComputed(input, null, null)
+                    else -> {
+                        val query = q ?: ""
+                        val result = ix.index.search(query)
+                        SearchComputed(input, deckSearchUi(ix.model, ix.index, result, input.pages, pending = query != input.query), ix.model)
+                    }
+                }
+            }.flowOn(Dispatchers.Default)
+            .onStart { emit(null) }
+
+    /** A result's whole path, top-level first, the deck itself last (for the full-path dialog and TalkBack). */
+    fun searchFullPath(deckId: Long): List<String> = latestIndex?.index?.fullPath(deckId).orEmpty()
+
     // ------------------------------------------------------------------------------------------------- screen state
 
     private var workspacesPruned = false
@@ -259,7 +368,8 @@ class DecksViewModel(
     @Volatile
     private var rejected = false
 
-    val state: StateFlow<DecksUiState> =
+    /** The list or focused view without search results (B2.4c), recomputed on data, expansion and settings changes. */
+    private val baseState: Flow<DecksUiState> =
         combine(
             combine(model, expansion, _fontClass, workspace, daily) { m, (ws, epoch, ids), font, w, d -> Inputs(m, ws, epoch, ids, font, w, d) },
             settings.settledDatasetEpoch
@@ -273,14 +383,40 @@ class DecksViewModel(
                     today = todayReview(i.daily.eligible, i.ws, i.daily.remainingNew),
                     dailyNewLimit = i.daily.limit, remainingNewToday = i.daily.remainingNew,
                     focusDeckId = focus?.deckId
-                ).also { ready ->
+                ).let { ready ->
                     // Pruned on load (§6): decks deleted since, or without sub-decks now, drop out of the stored state.
                     if (ready.expanded.size != i.ids.size) expansions.update(i.ws, i.epoch, i.ids) { i.model.prune(it) }
+                    ready
                 }
             }
         }.flowOn(Dispatchers.Default)
+
+    /**
+     * The screen (B2.4b, B2.4c), with the list's search results (B2.4d) attached separately, so typing recomputes only
+     * the search, never the list's rows.
+     */
+    val state: StateFlow<DecksUiState> =
+        combine(baseState, searchResults) { base, found ->
+            if (base is DecksUiState.Ready && base.focus == null) base.copy(search = searchFor(found, base)) else base
+        }.flowOn(Dispatchers.Default)
             .onStart { pruneWorkspacesOnce() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DecksUiState.Loading)
+
+    /**
+     * The search results to show with this state, or null. Search closes when the workspace or the dataset changed since
+     * it was opened (or a restore is pending); results built from another workspace's model are never shown.
+     */
+    private fun searchFor(found: SearchComputed?, base: DecksUiState.Ready): DeckSearchUi? {
+        val input = _search.value ?: return null
+        // A restore advances the epoch at once (also while it is pending); a workspace switch changes the workspace.
+        if (input.workspaceId != base.workspaceId || input.epoch != base.epoch) {
+            setSearch(null)
+            return null
+        }
+        if (found == null || found.input.workspaceId != base.workspaceId || found.input.epoch != base.epoch) return null
+        if (found.model?.workspaceId != base.workspaceId) return null
+        return found.ui
+    }
 
     /**
      * Route validation (§6.3), on opening and on every change: the route's dataset epoch must be the current one with no
@@ -493,6 +629,7 @@ class DecksViewModel(
 
         val Factory = viewModelFactory {
             initializer {
+                val saved = createSavedStateHandle()
                 DecksViewModel(
                     appContainer.deckRepository,
                     appContainer.settingsRepository,
@@ -501,9 +638,15 @@ class DecksViewModel(
                     appContainer.languagePairRepository,
                     appContainer.dailyReviewEligibility,
                     writerScope = appContainer.applicationScope,
-                    expansionSession = appContainer.deckExpansionSession
+                    expansionSession = appContainer.deckExpansionSession,
+                    savedState = saved
                 )
             }
         }
+
+        private const val KEY_QUERY = "decks.search.query"
+        private const val KEY_PAGES = "decks.search.pages"
+        private const val KEY_WS = "decks.search.workspace"
+        private const val KEY_EPOCH = "decks.search.epoch"
     }
 }

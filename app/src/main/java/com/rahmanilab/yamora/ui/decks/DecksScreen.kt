@@ -155,9 +155,14 @@ fun DecksScreen(
     focused: Boolean = false,
     onFocusUp: (parentId: Long?, workspaceId: Long, epoch: Long) -> Unit = { _, _, _ -> },
     onBackToList: () -> Unit = {},
+    /** Opens a search result's focused view, marked as opened from search (B2.4d, S-2). */
+    onOpenFocusFromSearch: (deckId: Long, workspaceId: Long, epoch: Long) -> Unit = onOpenFocus,
+    /** This focused view was opened from a search result: Back returns to the results (S-2); Up keeps the hierarchy. */
+    backToResults: Boolean = false,
     viewModel: DecksViewModel = viewModel(factory = if (focused) DecksViewModel.FocusFactory else DecksViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val searchText by viewModel.searchText.collectAsStateWithLifecycle()
     val latest by rememberUpdatedState(state)
     val deletion by viewModel.deletion.collectAsStateWithLifecycle()
 
@@ -199,7 +204,23 @@ fun DecksScreen(
     // Back in a focused view goes one level up (§5.2).
     val focusState = (state as? DecksUiState.Ready)?.takeIf { focused }
     BackHandler(enabled = focusState?.focus != null) {
-        focusState?.let { onFocusUp(it.focus?.parentId, it.workspaceId, it.epoch) }
+        // Opened from a search result (S-2): back to the results, in one step; otherwise one level up.
+        if (backToResults) onBackToList() else focusState?.let { onFocusUp(it.focus?.parentId, it.workspaceId, it.epoch) }
+    }
+    // On the list, Back first leaves search mode (B2.4d).
+    BackHandler(enabled = !focused && searchText != null) { viewModel.closeSearch() }
+    val searchActions = remember(viewModel, onOpenDeck, onOpenFocusFromSearch) {
+        DeckSearchActions(
+            onOpenSearch = viewModel::openSearch,
+            onQueryChange = viewModel::setSearchQuery,
+            onClose = viewModel::closeSearch,
+            onShowMore = viewModel::showMoreResults,
+            onOpenResult = { row ->
+                if (row.hasChildren) (latest as? DecksUiState.Ready)?.let { onOpenFocusFromSearch(row.deckId, it.workspaceId, it.epoch) }
+                else onOpenDeck(row.deckId)
+            },
+            fullPath = viewModel::searchFullPath
+        )
     }
 
     val actions = remember(viewModel, onStudyDeck, onOpenDeck, onOpenFocus) {
@@ -232,7 +253,9 @@ fun DecksScreen(
             onNewDeck = { creating = true },
             onExpandAll = viewModel::expandAll,
             onCollapseAll = viewModel::collapseAll,
-            snackbarHostState = snackbarHostState
+            snackbarHostState = snackbarHostState,
+            searchText = searchText,
+            search = searchActions
         )
     }
 
@@ -351,11 +374,35 @@ fun DecksContent(
     onExpandAll: () -> Unit,
     onCollapseAll: () -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    listState: LazyListState = rememberLazyListState()
+    listState: LazyListState = rememberLazyListState(),
+    /** The search field's text while the list is in search mode (B2.4d), or null. */
+    searchText: String? = null,
+    /** Search mode's actions; null hides the search action (e.g. in previews). */
+    search: DeckSearchActions? = null,
+    resultsState: LazyListState = rememberLazyListState()
 ) {
     val large = FontClass.of(LocalDensity.current.fontScale) == FontClass.LARGE
     val narrow = LocalConfiguration.current.screenWidthDp < 400
     val ready = state as? DecksUiState.Ready
+    if (searchText != null && search != null) {
+        Scaffold(
+            contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
+            topBar = { DeckSearchTopBar(searchText, search) },
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { padding ->
+            DeckSearchResults(
+                search = ready?.search,
+                text = searchText,
+                actions = search,
+                listState = resultsState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+            )
+        }
+        return
+    }
     Scaffold(
         // The app shell already applies the system bars (KNOWN_ISSUE_SYSTEM_INSETS.md): not a second time here.
         contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
@@ -367,7 +414,8 @@ fun DecksContent(
                 hasParents = ready?.hasParents == true,
                 onNewDeck = onNewDeck,
                 onExpandAll = onExpandAll,
-                onCollapseAll = onCollapseAll
+                onCollapseAll = onCollapseAll,
+                onSearch = search?.takeIf { ready?.isEmpty == false }?.onOpenSearch
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -421,7 +469,9 @@ private fun DecksTopBar(
     hasParents: Boolean,
     onNewDeck: () -> Unit,
     onExpandAll: () -> Unit,
-    onCollapseAll: () -> Unit
+    onCollapseAll: () -> Unit,
+    /** Opens search mode (B2.4d); null when there is nothing to search. */
+    onSearch: (() -> Unit)? = null
 ) {
     val newDeck: @Composable (Modifier) -> Unit = { modifier ->
         OutlinedButton(
@@ -451,6 +501,7 @@ private fun DecksTopBar(
                 )
             },
             actions = {
+                if (onSearch != null) DeckSearchAction(onSearch)
                 if (showNewDeck && !large) newDeck(Modifier)
                 if (hasParents) DecksMoreMenu(onExpandAll, onCollapseAll)
             },
@@ -795,7 +846,7 @@ internal fun deckMeta(row: DeckRowUi) = buildAnnotatedString {
  * 170 cards in total"), due and new, learned, and the daily-review indicator.
  */
 @Composable
-private fun deckRowDescription(row: DeckRowUi): String {
+internal fun deckRowDescription(row: DeckRowUi): String {
     val parts = ArrayList<String>()
     val s = row.subtree
     val head = buildList {

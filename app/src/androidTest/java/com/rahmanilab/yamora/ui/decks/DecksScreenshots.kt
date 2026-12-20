@@ -31,6 +31,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -52,7 +55,8 @@ import java.util.Locale
 /**
  * **Screenshots of the recursive Decks screen (B2.4b) and its focused deck views (B2.4c)**, captured from the emulator's screen: the production
  * [DecksContent] with states built by the real presentation model from the fixed [DecksSamples] (the B2.4 mockup
- * scenarios), in light, dark, Persian RTL, 130 % and 200 % font and a 360 × 640 dp window. Written as `decks-*.png`
+ * scenarios), in light, dark, Persian RTL, 130 % and 200 % font and a 360 × 640 dp window; with B2.4c's focused views and
+ * B2.4d's search mode. Written as `decks-*.png`
  * next to the other UI screenshots; the instrumented workflow uploads them. Asserts nothing about the pixels.
  */
 @RunWith(AndroidJUnit4::class)
@@ -77,7 +81,11 @@ class DecksScreenshots {
         val open: (() -> Unit)? = null,
         val close: (() -> Unit)? = null,
         /** A deck's focused view (B2.4c) instead of the list. */
-        val focused: Boolean = false
+        val focused: Boolean = false,
+        /** The list in search mode with this text (B2.4d); its results come from [state]. */
+        val searchText: String? = null,
+        /** The collection a search scene searches (for the full path). */
+        val searched: DecksSamples.Collection? = null
     )
 
     private val en = Variant("light")
@@ -118,7 +126,21 @@ class DecksScreenshots {
             close = { compose.onNode(hasClickAction() and hasAnyAncestor(isPopup()) and hasText("Mathematics")).performClick() }
         ) to listOf(en),
         Scene("F4-focus-drill-in", { f -> s.deep.focusState("Artificial intelligence", expandAll = true, fontClass = f) }, focused = true) to listOf(en, font130),
-        Scene("F5-focus-no-sub-decks", { f -> s.deep.focusState("Probability", fontClass = f) }, focused = true) to listOf(en)
+        Scene("F5-focus-no-sub-decks", { f -> s.deep.focusState("Probability", fontClass = f) }, focused = true) to listOf(en),
+        // B2.4d: search mode.
+        Scene("S1-search-results", { f -> s.searchable.searchState("vocab", fontClass = f) }, searchText = "vocab", searched = s.searchable)
+            to listOf(en, dark, font130, font200, narrow),
+        Scene("S2-search-path", { f -> s.searchable.searchState("unit 1 vocab", fontClass = f) }, searchText = "unit 1 vocab", searched = s.searchable) to listOf(en),
+        Scene(
+            "S3-search-show-more", { f -> s.lessons.searchState("lesson", fontClass = f) }, searchText = "lesson", searched = s.lessons,
+            open = { compose.onNodeWithTag("search-results").performScrollToKey("more") }
+        ) to listOf(en),
+        Scene("S4-search-no-match", { f -> s.searchable.searchState("zzz", fontClass = f) }, searchText = "zzz", searched = s.searchable) to listOf(en),
+        Scene(
+            "S5-search-full-path", { f -> s.searchable.searchState("eigen", fontClass = f) }, searchText = "eigen", searched = s.searchable,
+            open = { compose.onNodeWithTag("search-result-${s.searchable.id("Eigen vocabulary")}").performTouchInput { longClick() } },
+            close = { compose.onNode(hasClickAction() and hasText("Close")).performClick() }
+        ) to listOf(en)
     )
 
     private val faScenes: List<Scene> = listOf(
@@ -127,7 +149,8 @@ class DecksScreenshots {
         Scene("E-eligibility", { f -> s.eligibility.state(expanded = setOf("Cards and sub-decks", "Partly excluded"), fontClass = f, workspace = "فارسی → انگلیسی") }),
         Scene("G-empty", { f -> s.empty.state(fontClass = f) }),
         Scene("F1-focus-mixed", { f -> s.nestedFa.focusState("Go for it! B1", expanded = setOf("واحد ۱"), fontClass = f) }, focused = true),
-        Scene("F2-focus-deep-breadcrumb", { f -> s.deep.focusState("Proofs", fontClass = f) }, focused = true)
+        Scene("F2-focus-deep-breadcrumb", { f -> s.deep.focusState("Proofs", fontClass = f) }, focused = true),
+        Scene("S1-search-results", { f -> s.searchableFa.searchState("واژ", fontClass = f, workspace = "فارسی → انگلیسی") }, searchText = "واژ", searched = s.searchableFa)
     )
 
     @Test
@@ -160,9 +183,13 @@ class DecksScreenshots {
                                     onUp = {}, onBackToList = {}, onExpandAll = {}, onCollapseAll = {}
                                 )
                             } else {
+                                val searched = scene.searched
                                 DecksContent(
                                     state = scene.state(FontClass.of(fontScale)), actions = actions,
-                                    onNewDeck = {}, onExpandAll = {}, onCollapseAll = {}
+                                    onNewDeck = {}, onExpandAll = {}, onCollapseAll = {},
+                                    searchText = scene.searchText,
+                                    // The list shows its search action (B2.4d); a search scene its results.
+                                    search = DeckSearchActions({}, {}, {}, {}, {}, { id -> searched?.fullPath(id).orEmpty() })
                                 )
                             }
                         }

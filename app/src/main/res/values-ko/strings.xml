@@ -573,4 +573,18 @@
     <plurals name="deck_breadcrumb_hidden">
         <item quantity="other">숨겨진 %d단계 보기</item>
     </plurals>
+
+    <!-- B2.4d deck search -->
+    <string name="decks_search">덱 검색</string>
+    <string name="decks_search_clear">검색 지우기</string>
+    <string name="decks_search_close">검색 닫기</string>
+    <string name="decks_search_hint">덱 이름이나 경로의 일부를 입력하세요</string>
+    <string name="decks_search_none">“%1$s”와(과) 일치하는 덱이 없습니다</string>
+    <string name="decks_search_show_more">더 보기</string>
+    <string name="deck_search_ordinal">%1$d/%2$d</string>
+    <string name="deck_search_path">경로: %1$s</string>
+    <string name="deck_search_full_path">전체 경로</string>
+    <plurals name="decks_search_count">
+        <item quantity="other">덱 %d개를 찾았습니다</item>
+    </plurals>
 </resources>

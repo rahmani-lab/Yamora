@@ -1,5 +1,6 @@
 package com.rahmanilab.yamora.hierarchy
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.rahmanilab.yamora.YamoraApplication
@@ -118,12 +119,19 @@ class HierarchyTestEnv(
     private val expansionWriters = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** The real Decks screen ViewModel over this environment's database and settings. */
-    fun decksViewModel(focus: DecksViewModel.DeckFocusRoute? = null, session: DeckExpansionSession? = null): DecksViewModel =
+    fun decksViewModel(
+        focus: DecksViewModel.DeckFocusRoute? = null,
+        session: DeckExpansionSession? = null,
+        savedState: SavedStateHandle? = null,
+        searchDebounceMillis: Long = 120L
+    ): DecksViewModel =
         DecksViewModel(
             decks, settings, bundle, operations, LanguagePairRepository(db, settings), DailyReviewEligibility(db, settings),
             writerScope = expansionWriters,
             expansionSession = session,
-            focus = focus
+            focus = focus,
+            savedState = savedState,
+            searchDebounceMillis = searchDebounceMillis
         )
 
     /** A focused view's route for [deckId], in the current workspace and dataset (as the list would open it). */

@@ -1,6 +1,8 @@
 package com.rahmanilab.yamora.ui.decks
 
 import com.rahmanilab.yamora.data.repository.DailyReviewEligibility
+import com.rahmanilab.yamora.domain.decks.DeckSearchIndex
+import com.rahmanilab.yamora.domain.decks.DeckSearchResult
 import com.rahmanilab.yamora.domain.model.WorkspaceMode
 import com.rahmanilab.yamora.ui.decks.tree.DeckRowUi
 import com.rahmanilab.yamora.ui.decks.tree.DeckTreeModel
@@ -35,7 +37,9 @@ sealed interface DecksUiState {
         /** New cards the daily limit still admits today; null until known. Decides only whether Study is available. */
         val remainingNewToday: Int?,
         /** The focused deck (B2.4c), or null for the list. When set, [rows] are its sub-decks. */
-        val focus: DeckFocusUi? = null
+        val focus: DeckFocusUi? = null,
+        /** Search results (B2.4d), while the list is in search mode with an index; null otherwise. */
+        val search: DeckSearchUi? = null
     ) : DecksUiState {
         val isEmpty: Boolean get() = rows.isEmpty()
     }
@@ -155,4 +159,53 @@ fun decksReadyState(
         remainingNewToday = remainingNewToday,
         focus = focus
     )
+}
+
+// ------------------------------------------------------------------------------------------------- search (B2.4d)
+
+/**
+ * The Decks list's search results (B2.4d, `B2.4D_PLAN.md` §1): every deck of the active workspace whose name and path
+ * match [query] (B2.4a's rule), in the index's pre-order, [count] exact. [rows] are the rendered pages; "Show more" adds
+ * the next page while [hasMore]. [pending]: the index or the typed query is not current yet (the rows shown are the
+ * previous ones, or none).
+ */
+data class DeckSearchUi(
+    val query: String,
+    val count: Int,
+    val rows: List<DeckSearchRowUi>,
+    val hasMore: Boolean,
+    val pending: Boolean
+) {
+    val isBlank: Boolean get() = query.isBlank()
+}
+
+/**
+ * One result: the deck's row figures from the **same** presentation model as the list ([row]: subtree and direct counts,
+ * sub-deck count, daily-review mark), the [highlights] on its original name, the constant-size [path] to it (the deck
+ * itself excluded; [pathElided]: "first › … › grandparent › parent"), and its [ordinal] among identically named siblings.
+ */
+data class DeckSearchRowUi(
+    val row: DeckRowUi,
+    val highlights: List<IntRange>,
+    val path: List<String>,
+    val pathElided: Boolean,
+    val ordinal: DeckSearchIndex.Ordinal?
+) {
+    val deckId: Long get() = row.deckId
+}
+
+/**
+ * The results for [result] of [index], rendered up to [pages] pages of [DeckSearchResult.PAGE_SIZE]. Figures come from
+ * [model], the list's model of the same workspace; a match that [model] no longer holds (deleted since the index was
+ * built) is left out of the rows.
+ */
+fun deckSearchUi(model: DeckTreeModel, index: DeckSearchIndex, result: DeckSearchResult, pages: Int, pending: Boolean = false): DeckSearchUi {
+    val shown = result.page(0, maxOf(1, pages) * DeckSearchResult.PAGE_SIZE)
+    val rows = shown.mapNotNull { id ->
+        // The header row, at the deck's real depth (TalkBack reads the level).
+        val row = model.header(id)?.copy(level = maxOf(0, index.depthOf(id))) ?: return@mapNotNull null
+        val path = index.displayPath(id)
+        DeckSearchRowUi(row, index.highlights(id, result.terms), path.segments, path.elided, index.duplicateOrdinal(id))
+    }
+    return DeckSearchUi(result.query, result.count, rows, hasMore = shown.size < result.count, pending = pending)
 }

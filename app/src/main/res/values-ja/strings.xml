@@ -573,4 +573,18 @@
     <plurals name="deck_breadcrumb_hidden">
         <item quantity="other">非表示の %d 階層を表示</item>
     </plurals>
+
+    <!-- B2.4d deck search -->
+    <string name="decks_search">デッキを検索</string>
+    <string name="decks_search_clear">検索をクリア</string>
+    <string name="decks_search_close">検索を閉じる</string>
+    <string name="decks_search_hint">デッキ名またはパスの一部を入力してください</string>
+    <string name="decks_search_none">「%1$s」に一致するデッキはありません</string>
+    <string name="decks_search_show_more">さらに表示</string>
+    <string name="deck_search_ordinal">%1$d / %2$d</string>
+    <string name="deck_search_path">パス: %1$s</string>
+    <string name="deck_search_full_path">完全なパス</string>
+    <plurals name="decks_search_count">
+        <item quantity="other">%d 件のデッキが見つかりました</item>
+    </plurals>
 </resources>
