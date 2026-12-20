@@ -161,9 +161,11 @@ class DeckSearchAcceptanceDataTest {
             assertTrue(r.message, r.success)
             e.settings.setActivePairId(1)
             vm.state.first { vm.searchText.value == null }
-            val again = vm.search("vocabulary")
+            vm.search("vocabulary")
+            // The results follow the restored data as soon as its snapshot arrives (the list does the same).
+            val again = vm.state.mapNotNull { (it as? DecksUiState.Ready)?.search }
+                .first { it.query == "vocabulary" && !it.pending && it.rows.isNotEmpty() && it.rows.all { r -> r.row.name == "Vocabulary (B)" } }
             assertEquals(listOf(12L, 15L, 22L, 21L), again.ids()) // same ids, the other dataset's names
-            assertTrue(again.rows.all { it.row.name == "Vocabulary (B)" })
         }
     }
 
@@ -198,7 +200,7 @@ class DeckSearchAcceptanceDataTest {
         e.deleteSubtree(70L) // "Delete everything" from its focused header
         e.searching { vm ->
             val o = (vm.state.first { it is DecksUiState.Ready && (it as DecksUiState.Ready).overview.deckCount == 278 } as DecksUiState.Ready).overview
-            assertEquals(7, o.topLevelCount); assertEquals(309, o.cards)
+            assertEquals(7, o.topLevelCount); assertEquals(311, o.cards) // Café français's 2 cards and Vocabulaire's 2
             assertEquals(0, vm.search("cafe").count)
         }
     }
