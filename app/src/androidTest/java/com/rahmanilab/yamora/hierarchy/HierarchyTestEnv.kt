@@ -8,6 +8,7 @@ import com.rahmanilab.yamora.data.local.YamoraDatabase
 import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.entity.CardScheduleEntity
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
+import com.rahmanilab.yamora.data.preferences.DeckExpansionSession
 import com.rahmanilab.yamora.data.preferences.SettingsRepository
 import com.rahmanilab.yamora.data.repository.CardRepository
 import com.rahmanilab.yamora.data.repository.DailyReviewEligibility
@@ -117,11 +118,20 @@ class HierarchyTestEnv(
     private val expansionWriters = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** The real Decks screen ViewModel over this environment's database and settings. */
-    fun decksViewModel(): DecksViewModel =
+    fun decksViewModel(focus: DecksViewModel.DeckFocusRoute? = null, session: DeckExpansionSession? = null): DecksViewModel =
         DecksViewModel(
             decks, settings, bundle, operations, LanguagePairRepository(db, settings), DailyReviewEligibility(db, settings),
-            writerScope = expansionWriters
+            writerScope = expansionWriters,
+            expansionSession = session,
+            focus = focus
         )
+
+    /** A focused view's route for [deckId], in the current workspace and dataset (as the list would open it). */
+    fun focusRoute(deckId: Long): DecksViewModel.DeckFocusRoute =
+        DecksViewModel.DeckFocusRoute(deckId, runBlocking { settings.currentActivePairId() }, runBlocking { settings.currentDatasetEpoch() })
+
+    /** A shared expanded-deck state over this environment's settings, as the app holds one (B2.4c). */
+    fun expansionSession(): DeckExpansionSession = DeckExpansionSession(settings, expansionWriters)
 
     /**
      * The recursive Decks screen's state (B2.4b) from the real ViewModel: the first ready state after [act] that
@@ -131,9 +141,10 @@ class HierarchyTestEnv(
     fun decksScreenState(
         fontClass: FontClass = FontClass.NORMAL,
         act: DecksViewModel.() -> Unit = {},
+        focus: DecksViewModel.DeckFocusRoute? = null,
         until: (DecksUiState.Ready) -> Boolean = { true }
     ): DecksUiState.Ready = runBlocking {
-        val vm = decksViewModel()
+        val vm = decksViewModel(focus)
         try {
             vm.setFontClass(fontClass)
             withTimeout(10_000) {

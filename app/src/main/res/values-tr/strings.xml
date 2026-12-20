@@ -530,13 +530,10 @@
     <string name="deck_study_a11y">%1$s destesini çalış</string>
     <string name="deck_study_a11y_unavailable">%1$s: şu anda çalışılacak bir şey yok</string>
     <string name="deck_more_a11y">%1$s için diğer seçenekler</string>
-    <string name="deck_action_expand">Genişlet</string>
-    <string name="deck_action_collapse">Daralt</string>
     <string name="deck_action_open_cards">Kartları aç</string>
     <string name="deck_state_expanded">Genişletildi</string>
     <string name="deck_state_collapsed">Daraltıldı</string>
-    <string name="deck_state_deeper">Daha derin alt desteleri var, henüz gösterilmiyor</string>
-    <string name="deck_deeper_not_shown">Daha derin alt desteler burada henüz gösterilmiyor</string>
+    <string name="deck_state_deeper">Daha derin alt desteleri var</string>
     <string name="deck_open_own_cards">Bu destedeki kartlar</string>
     <plurals name="decks_count">
         <item quantity="one">%d deste</item>
@@ -569,5 +566,21 @@
     <plurals name="deck_study_a11y_subtree">
         <item quantity="one">%1$s destesini ve %2$d alt destesini çalış</item>
         <item quantity="other">%1$s destesini ve %2$d alt destesini çalış</item>
+    </plurals>
+
+    <!-- Focused deck view (B2.4c): breadcrumbs, one-level-up Back, route validation -->
+    <string name="deck_action_open_deck">Desteyi aç</string>
+    <string name="deck_action_expand_named">%1$s destesini genişlet</string>
+    <string name="deck_action_collapse_named">%1$s destesini daralt</string>
+    <string name="deck_action_open_named">%1$s destesini aç</string>
+    <string name="deck_focus_up">Bir üst seviye</string>
+    <string name="deck_focus_sub_decks">Alt desteler</string>
+    <string name="deck_focus_no_sub_decks">Alt deste yok</string>
+    <string name="deck_breadcrumb_list">Tüm destelere dön</string>
+    <string name="deck_breadcrumb_go">%1$s destesine git, seviye %2$d</string>
+    <string name="deck_route_rejected">Bu deste artık kullanılamıyor.</string>
+    <plurals name="deck_breadcrumb_hidden">
+        <item quantity="one">%d gizli seviyeyi göster</item>
+        <item quantity="other">%d gizli seviyeyi göster</item>
     </plurals>
 </resources>

@@ -13,7 +13,9 @@ Phase **B2.0** of the hierarchical deck system (decision record: `docs/design/HI
 * B2.2 is complete and device-accepted (`a044aa1`). B2.3 is complete and device-accepted: PR #58, merged `57c346a`.
 * HD-02 to HD-07, HD-10, HD-12, HD-13, HD-16 and HD-17 are fixed. HD-14 is fixed for the tree helpers; the import
   planner part remains for B2.6, as does HD-15.
-* HD-01 (two-level screen) and HD-11 (deep imported hierarchies not shown) stay open by design until B2.4.
+* HD-01 (two-level screen) and HD-11 (deep imported hierarchies not shown) are **fixed in B2.4**: inline levels in
+  B2.4b (PR #66), focused deck views in B2.4c (PR #69, device-accepted 2026-12-20; `B2.4C_FOCUSED_DECK_VIEW.md`). Their
+  reproductions are retired; the regression tests are `DeepReachabilityTest`.
 * HD-08 and HD-09 (no parent foreign key; malformed links stored by restore) are fixed by B2.3 (PR #58, merged;
   `V10_MIGRATION.md`).
 * HD-18 (full-backup merge flattens the hierarchy) is open for B2.6.
@@ -26,7 +28,8 @@ Phase **B2.0** of the hierarchical deck system (decision record: `docs/design/HI
 |---|---|---|---|
 | `HierarchyPureLogicBaselineTest` | `app/src/test/…/hierarchy/` | **required CI** (`Android CI`, JVM) | Pure helpers: HD-13, HD-14, HD-15 reproductions; ordering/cycle invariants |
 | `SchemaBaselineTest` | `app/src/androidTest/…/hierarchy/` | `Android instrumented tests` (API 26, 36) | `MigrationTestHelper` builds v9 from the JSON; the current code must open it (identity hash) and read the v9 fixture |
-| `KnownHierarchyDefectsTest` | same | same | HD-01 … HD-12 reproductions (HD-10 fixed; now `RestoreSafetyTest`) with the real DAOs, repositories and `DecksViewModel` |
+| ~~`KnownHierarchyDefectsTest`~~ | same | same | HD-01 … HD-12 reproductions with the real DAOs, repositories and `DecksViewModel`. **Retired in B2.4c**: every reproduction became a regression test (the table in §3 names each) |
+| `DeepReachabilityTest` | same | same | HD-01 and HD-11 regression (B2.4c): every deck of a 50-level chain, a branching hierarchy and a five-level imported bundle is reached by taps at normal and large font, with its full path and parent |
 | `HierarchyBaselineInvariantsTest` | same | same | Behaviour that is correct today and must stay so |
 | Schema drift gate | `.github/workflows/android-ci.yml` | **required CI** | Fails when a build regenerates `app/schemas` differently from what is committed (Room rewrites the file only when the schema *content* differs, so a hand-edited identity hash alone is caught by `SchemaBaselineTest`, not by the gate) |
 
@@ -50,7 +53,7 @@ silently. Main's required CI stays green throughout.
 
 | ID | Defect (verified) | Reproduction | Fix phase | Target behaviour |
 |---|---|---|---|---|
-| HD-01 | Decks screen shows only roots and their direct children; depth ≥ 3 is invisible. **Partly fixed in B2.4b** (PR #66): every level is shown inline up to the indentation limit (3 levels, 1 at ≥ 130 %); decks below it are marked (drill-in) but reachable only with B2.4c | `KnownHierarchyDefectsTest.hd01_decksBelowTheInlineLimitAreNotReachableYet` (pins the remaining part) | B2.4 (completed by B2.4c) | Every deck is reachable on the Decks screen |
+| HD-01 | ~~Decks screen shows only roots and their direct children; depth ≥ 3 is invisible~~ **Fixed in B2.4**: every level inline up to the indentation limit (B2.4b, PR #66), and every deck's focused view, reached by its name or drill-in mark, with breadcrumb and one-level-up Back (B2.4c) | regression: `DeepReachabilityTest.hd01_…` | **B2.4b + B2.4c** | Every deck is reachable on the Decks screen |
 | HD-02 | ~~Ancestor totals/due/new include only direct children~~ **Fixed in B2.2b** (every Decks row counts its whole subtree; showing every depth is HD-01) | regression: `SubtreeStudyScopeTest.hd02_…` | **B2.2b** | Subtree aggregates (L0 of the 5-chain: 25 / 10 / 10) |
 | HD-03 | ~~Studying a deck queues itself + direct children only~~ **Fixed in B2.2b** | regression: `SubtreeStudyScopeTest.hd03_…` | **B2.2b** | Whole subtree by default; "this deck only" as an option (repository level) |
 | HD-04 | ~~"Delete with sub-decks" deletes direct children only; grandchildren orphaned, invisible~~ **Fixed in B2.2c** (atomic whole-subtree deletion with a precise preview; the screen blocks it while descendants are hidden) | regression: `DeckOperationsTest.hd04_…`, `DecksDeletionSafeguardTest` | **B2.2c** | Whole subtree deleted atomically, counts shown first |
@@ -60,7 +63,7 @@ silently. Main's required CI stays green throughout.
 | HD-08 | ~~`decks.parentId` has no foreign key~~ **Fixed in B2.3** (schema v10: `NO ACTION` self-referencing key; the v9 → v10 migration repairs first) | regression: `ParentForeignKeyTest.hd08_…`; `migration.Migration9To10Test` | **B2.3** | Self-referencing FK, **no** deck-level cascade |
 | HD-09 | ~~The restore insert step stores self-parents and cycles; such decks are invisible everywhere~~ **Fixed in B2.3** (the restore repairs as the migration does and inserts parents first) | regression: `backup.RestoreHierarchyRepairTest.hd09_…` | **B2.3** | Restore validates/repairs before inserting |
 | HD-10 | ~~`restoreBackupJson` wipes all tables **before** its insert transaction: a failing backup leaves an empty database~~ **Fixed in B2.0.1** | regression: `backup.RestoreSafetyTest` | **B2.0.1** | Atomic restore; on failure existing data untouched — see `RESTORE_SAFETY.md` |
-| HD-11 | A valid selective bundle creates depth > 2 that the Decks screen cannot show. **Partly fixed in B2.4b**: four levels inline, the fifth marked | `hd11_validBundleImportCreatesDecksBelowTheInlineLimit` | B2.4 (completed by B2.4c) | Imported decks reachable |
+| HD-11 | ~~A valid selective bundle creates depth > 2 that the Decks screen cannot show~~ **Fixed in B2.4** (import unchanged; the screen reaches every level, B2.4c) | regression: `DeepReachabilityTest.hd11_…` | **B2.4b + B2.4c** | Imported decks reachable |
 | HD-12 | ~~Card queries bind one SQL variable per deck id; large lists fail~~ **Fixed in B2.2b** (subtree queries use the recursive CTE; global exclusions are one text parameter) | regression: `SubtreeStudyScopeTest.hd12_…`, `thousandsOfExcludedDecks…` | **B2.2b** | Recursive-CTE subtree queries |
 | HD-13 | ~~`buildDeckForest` drops decks on (and below) a parent cycle~~ **Fixed in B2.2a** (helper built on the B2.1 engine) | regression: `HierarchyPureLogicBaselineTest.hd13_everyDeckAppearsOnce…`, `DeckTreeTest`, `SubtreeQueryConsistencyTest` | **B2.2a** | Every deck appears once; cycle cut |
 | HD-14 | Recursive helpers overflow the stack on very deep chains — **tree helpers fixed in B2.2a**; the import planner remains | regression: `hd14_treeHelpersHandleAnyDepth`; reproduction: `hd14_importPlanOverflowsOnVeryDeepChains` | B2.2a (tree helpers), B2.6 (import plan) | Iterative, any depth |

@@ -529,13 +529,10 @@
     <string name="deck_study_a11y">%1$s 학습</string>
     <string name="deck_study_a11y_unavailable">%1$s: 지금은 학습할 카드가 없습니다</string>
     <string name="deck_more_a11y">%1$s 추가 옵션</string>
-    <string name="deck_action_expand">펼치기</string>
-    <string name="deck_action_collapse">접기</string>
     <string name="deck_action_open_cards">카드 열기</string>
     <string name="deck_state_expanded">펼쳐짐</string>
     <string name="deck_state_collapsed">접힘</string>
-    <string name="deck_state_deeper">더 깊은 하위 덱이 있음(아직 표시되지 않음)</string>
-    <string name="deck_deeper_not_shown">더 깊은 하위 덱은 아직 여기에 표시되지 않습니다</string>
+    <string name="deck_state_deeper">더 깊은 하위 덱이 있음</string>
     <string name="deck_open_own_cards">이 덱의 카드</string>
     <plurals name="decks_count">
         <item quantity="other">덱 %d개</item>
@@ -560,5 +557,20 @@
     </plurals>
     <plurals name="deck_study_a11y_subtree">
         <item quantity="other">%1$s 및 하위 덱 %2$d개 학습</item>
+    </plurals>
+
+    <!-- Focused deck view (B2.4c): breadcrumbs, one-level-up Back, route validation -->
+    <string name="deck_action_open_deck">덱 열기</string>
+    <string name="deck_action_expand_named">%1$s 펼치기</string>
+    <string name="deck_action_collapse_named">%1$s 접기</string>
+    <string name="deck_action_open_named">%1$s 열기</string>
+    <string name="deck_focus_up">한 단계 위로</string>
+    <string name="deck_focus_sub_decks">하위 덱</string>
+    <string name="deck_focus_no_sub_decks">하위 덱 없음</string>
+    <string name="deck_breadcrumb_list">모든 덱으로 돌아가기</string>
+    <string name="deck_breadcrumb_go">%1$s(%2$d단계)로 이동</string>
+    <string name="deck_route_rejected">이 덱은 더 이상 사용할 수 없습니다.</string>
+    <plurals name="deck_breadcrumb_hidden">
+        <item quantity="other">숨겨진 %d단계 보기</item>
     </plurals>
 </resources>

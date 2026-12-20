@@ -19,6 +19,7 @@ import com.rahmanilab.yamora.data.preferences.model.ThemeMode
 import com.rahmanilab.yamora.data.preferences.model.TtsAccent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -269,6 +270,14 @@ class SettingsRepository(
     val datasetEpoch: Flow<Long> = store.data.map { it[Keys.DATASET_EPOCH] ?: 0L }
 
     suspend fun currentDatasetEpoch(): Long = store.data.first()[Keys.DATASET_EPOCH] ?: 0L
+
+    /**
+     * The current dataset epoch, or null while a full restore is pending or interrupted: what a route or remembered state
+     * of an epoch must equal to be used now (B2.4c route validation; the same rule as [isCurrentDataset]).
+     */
+    val settledDatasetEpoch: Flow<Long?> = store.data.map {
+        if (it[Keys.FULL_RESTORE_PENDING] == true) null else (it[Keys.DATASET_EPOCH] ?: 0L)
+    }.distinctUntilChanged()
 
     /** Whether remembered state of [epoch] may be used now: same dataset and no restore in progress or interrupted. */
     suspend fun isCurrentDataset(epoch: Long): Boolean = store.data.first().let {

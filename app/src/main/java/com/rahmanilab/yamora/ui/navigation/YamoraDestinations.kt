@@ -18,6 +18,8 @@ object Routes {
     const val ARG_CARD_ID = "cardId"
     const val ARG_BOOK_ID = "bookId"
     const val ARG_CHAPTER_ID = "chapterId"
+    const val ARG_WORKSPACE_ID = "ws"
+    const val ARG_EPOCH = "epoch"
 
     const val HOME = "home"
     const val DECKS = "decks"
@@ -37,11 +39,18 @@ object Routes {
     const val REVIEW = "review?deckId={deckId}"
     const val EDIT_CARD = "editcard?cardId={cardId}&deckId={deckId}"
 
+    /**
+     * A deck's focused view (B2.4c), inside the Decks tab: the `decks` prefix makes the Decks tab own it (NAV-01). It
+     * carries the workspace and the dataset epoch it was opened in, so a stale route is recognised (§6.3).
+     */
+    const val DECK_FOCUS = "decks/deck/{deckId}?ws={ws}&epoch={epoch}"
+
     fun readingBook(bookId: Long) = "readingbook/$bookId"
     fun readingEdit(bookId: Long, chapterId: Long = NO_ID) = "readingedit/$bookId?chapterId=$chapterId"
     fun reader(chapterId: Long) = "reader/$chapterId"
     fun browse(deckId: Long = NO_ID) = "browse?deckId=$deckId"
     fun review(deckId: Long = NO_ID) = "review?deckId=$deckId"
+    fun deckFocus(deckId: Long, workspaceId: Long, epoch: Long) = "decks/deck/$deckId?ws=$workspaceId&epoch=$epoch"
     fun editCard(cardId: Long = NO_ID, deckId: Long = NO_ID) =
         "editcard?cardId=$cardId&deckId=$deckId"
 }

@@ -530,13 +530,10 @@
     <string name="deck_study_a11y">%1$s lernen</string>
     <string name="deck_study_a11y_unavailable">%1$s: gerade nichts zu lernen</string>
     <string name="deck_more_a11y">Weitere Optionen für %1$s</string>
-    <string name="deck_action_expand">Aufklappen</string>
-    <string name="deck_action_collapse">Zuklappen</string>
     <string name="deck_action_open_cards">Karten öffnen</string>
     <string name="deck_state_expanded">Aufgeklappt</string>
     <string name="deck_state_collapsed">Zugeklappt</string>
-    <string name="deck_state_deeper">Hat tiefere Unterstapel, noch nicht angezeigt</string>
-    <string name="deck_deeper_not_shown">Tiefere Unterstapel werden hier noch nicht angezeigt</string>
+    <string name="deck_state_deeper">Hat tiefere Unterstapel</string>
     <string name="deck_open_own_cards">Karten in diesem Stapel</string>
     <plurals name="decks_count">
         <item quantity="one">%d Stapel</item>
@@ -569,5 +566,21 @@
     <plurals name="deck_study_a11y_subtree">
         <item quantity="one">%1$s und seinen %2$d Unterstapel lernen</item>
         <item quantity="other">%1$s und seine %2$d Unterstapel lernen</item>
+    </plurals>
+
+    <!-- Focused deck view (B2.4c): breadcrumbs, one-level-up Back, route validation -->
+    <string name="deck_action_open_deck">Stapel öffnen</string>
+    <string name="deck_action_expand_named">%1$s aufklappen</string>
+    <string name="deck_action_collapse_named">%1$s zuklappen</string>
+    <string name="deck_action_open_named">%1$s öffnen</string>
+    <string name="deck_focus_up">Eine Ebene höher</string>
+    <string name="deck_focus_sub_decks">Unterstapel</string>
+    <string name="deck_focus_no_sub_decks">Keine Unterstapel</string>
+    <string name="deck_breadcrumb_list">Zurück zu allen Stapeln</string>
+    <string name="deck_breadcrumb_go">Zu %1$s, Ebene %2$d</string>
+    <string name="deck_route_rejected">Dieser Stapel ist nicht mehr verfügbar.</string>
+    <plurals name="deck_breadcrumb_hidden">
+        <item quantity="one">%d ausgeblendete Ebene anzeigen</item>
+        <item quantity="other">%d ausgeblendete Ebenen anzeigen</item>
     </plurals>
 </resources>

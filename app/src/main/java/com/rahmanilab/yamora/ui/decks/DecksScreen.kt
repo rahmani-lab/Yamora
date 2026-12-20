@@ -1,6 +1,9 @@
 package com.rahmanilab.yamora.ui.decks
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.activity.compose.BackHandler
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
@@ -33,7 +37,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -125,6 +129,8 @@ class DeckRowActions(
     val onToggle: (Long) -> Unit,
     /** Open a deck's own cards (Browse, filtered to it): how a deck without sub-decks opens (D3). */
     val onOpenCards: (Long) -> Unit,
+    /** Open a deck with sub-decks in its focused view (B2.4c, P-1). */
+    val onOpenFocus: (Long) -> Unit,
     /** Study a deck and everything below it. */
     val onStudy: (Long) -> Unit,
     val onEdit: (Long) -> Unit,
@@ -134,13 +140,25 @@ class DeckRowActions(
     val onDelete: (Long) -> Unit
 )
 
+/**
+ * The Decks list, or (with [focused]) a deck's focused view (B2.4c): the same ViewModel logic, dialogs and safeguards.
+ *
+ * Navigation (`ui/navigation/DeckNavigation.kt`): [onOpenFocus] opens a deck with sub-decks in its focused view;
+ * [onOpenDeck] opens a deck's own cards; in a focused view, [onFocusUp] goes one level up (Back, the top bar's arrow) and
+ * [onBackToList] returns to the list (the breadcrumb's first item, or a rejected route).
+ */
 @Composable
 fun DecksScreen(
     onStudyDeck: (Long) -> Unit,
     onOpenDeck: (Long) -> Unit,
-    viewModel: DecksViewModel = viewModel(factory = DecksViewModel.Factory)
+    onOpenFocus: (deckId: Long, workspaceId: Long, epoch: Long) -> Unit = { _, _, _ -> },
+    focused: Boolean = false,
+    onFocusUp: (parentId: Long?, workspaceId: Long, epoch: Long) -> Unit = { _, _, _ -> },
+    onBackToList: () -> Unit = {},
+    viewModel: DecksViewModel = viewModel(factory = if (focused) DecksViewModel.FocusFactory else DecksViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val latest by rememberUpdatedState(state)
     val deletion by viewModel.deletion.collectAsStateWithLifecycle()
 
     // Inline indentation follows the font size: three levels, one at ≥ 130 % (§3.3).
@@ -171,10 +189,24 @@ fun DecksScreen(
         viewModel.messages.collect { snackbarHostState.showSnackbar(it.resolve(context)) }
     }
 
-    val actions = remember(viewModel, onStudyDeck, onOpenDeck) {
+    // A rejected route (§6.3): a short notice, then back to the list. Nothing of the stale deck is shown or acted on.
+    if (focused && state is DecksUiState.Rejected) {
+        LaunchedEffect(Unit) {
+            Toast.makeText(context, context.getString(R.string.deck_route_rejected), Toast.LENGTH_SHORT).show()
+            onBackToList()
+        }
+    }
+    // Back in a focused view goes one level up (§5.2).
+    val focusState = (state as? DecksUiState.Ready)?.takeIf { focused }
+    BackHandler(enabled = focusState?.focus != null) {
+        focusState?.let { onFocusUp(it.focus?.parentId, it.workspaceId, it.epoch) }
+    }
+
+    val actions = remember(viewModel, onStudyDeck, onOpenDeck, onOpenFocus) {
         DeckRowActions(
             onToggle = viewModel::toggleExpanded,
             onOpenCards = onOpenDeck,
+            onOpenFocus = { id -> (latest as? DecksUiState.Ready)?.let { onOpenFocus(id, it.workspaceId, it.epoch) } },
             onStudy = onStudyDeck,
             onEdit = { id -> editing = viewModel.deck(id) },
             onAddSubDeck = { id -> addingSubDeckTo = viewModel.deck(id) },
@@ -183,14 +215,26 @@ fun DecksScreen(
         )
     }
 
-    DecksContent(
-        state = state,
-        actions = actions,
-        onNewDeck = { creating = true },
-        onExpandAll = viewModel::expandAll,
-        onCollapseAll = viewModel::collapseAll,
-        snackbarHostState = snackbarHostState
-    )
+    if (focused) {
+        DeckFocusContent(
+            state = state,
+            actions = actions,
+            onUp = { focusState?.let { onFocusUp(it.focus?.parentId, it.workspaceId, it.epoch) } },
+            onBackToList = onBackToList,
+            onExpandAll = viewModel::expandAll,
+            onCollapseAll = viewModel::collapseAll,
+            snackbarHostState = snackbarHostState
+        )
+    } else {
+        DecksContent(
+            state = state,
+            actions = actions,
+            onNewDeck = { creating = true },
+            onExpandAll = viewModel::expandAll,
+            onCollapseAll = viewModel::collapseAll,
+            snackbarHostState = snackbarHostState
+        )
+    }
 
     exportOptionsFor?.let { deck ->
         ExportOptionsDialog(
@@ -296,7 +340,7 @@ fun DecksScreen(
  * The recursive Decks list (B2.4b), stateless: the top bar (New deck, More: Expand all / Collapse all; **no floating
  * action button**), the workspace overview as the list's first item, then one tonal group per top-level deck with its
  * visible descendants as light rows (`B2.4_RECURSIVE_DECKS_PROPOSAL.md` §3). Every level is shown inline up to the
- * indentation limit; deeper decks carry a drill-in mark (their focused view arrives with B2.4c, §5.3).
+ * indentation limit; deeper decks carry a drill-in mark, which (like their name) opens their focused view (B2.4c, §5.3).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -420,7 +464,7 @@ private fun DecksTopBar(
 }
 
 @Composable
-private fun DecksMoreMenu(onExpandAll: () -> Unit, onCollapseAll: () -> Unit) {
+internal fun DecksMoreMenu(onExpandAll: () -> Unit, onCollapseAll: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("decks-more")) {
@@ -537,45 +581,43 @@ private fun DecksOverview(o: DecksOverviewUi, modifier: Modifier = Modifier) {
 // ----------------------------------------------------------------------------------------------------------- rows
 
 private val Indent = 16.dp
-private val LeadSlot = 40.dp
+private val LeadSlot = 48.dp
 private val GroupRadius = 16.dp
 
 /**
  * One deck row (§3.3): lead slot (expand / collapse / drill-in / none), the name with the D2 markers, one meta line of
  * **subtree** counts, the learned bar, the daily-review indicator, then Study and More (48 dp targets).
  *
- * Tapping the row: a deck with sub-decks expands or collapses; a deck without sub-decks opens its cards (D3). A deck
- * beyond the inline limit opens its own cards too, and says that its deeper sub-decks are not shown yet: their focused view
- * arrives with B2.4c, so nothing here suggests a navigation that does not exist. Study never navigates by name.
+ * Tapping (B2.4c, decision P-1): the lead slot's chevron (48 dp) expands or collapses a deck's inline sub-decks; the name
+ * opens a deck with sub-decks in its focused view — also beyond the inline limit, where the lead is a drill-in mark (48 dp)
+ * that opens the focused view too (B2.4c-UX-01) — and a deck without sub-decks its cards (D3). Study never navigates by
+ * name.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DeckRow(
+internal fun DeckRow(
     row: DeckRowUi,
     topLevelDeck: Boolean,
     compactStudy: Boolean,
     large: Boolean,
     studyEnabled: Boolean,
     actions: DeckRowActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** "Add sub-deck" is offered on top-level decks only (O-4); a focused view's first level is not top-level. */
+    canAddSubDeck: Boolean = topLevelDeck
 ) {
     val c = MaterialTheme.yamora
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val start = 4.dp + Indent * row.indent
     val a11y = deckRowDescription(row)
     val toggles = row.lead == RowLead.EXPAND || row.lead == RowLead.COLLAPSE
-    val clickLabel = stringResource(
-        when (row.lead) {
-            RowLead.EXPAND -> R.string.deck_action_expand
-            RowLead.COLLAPSE -> R.string.deck_action_collapse
-            else -> R.string.deck_action_open_cards
-        }
-    )
+    // B2.4c (decision P-1): the name opens a deck with sub-decks in its focused view, a deck without them its cards; the
+    // chevron, its own 48 dp target, expands or collapses the deck in place.
+    val opensFocus = row.hasChildren
+    val clickLabel = stringResource(if (opensFocus) R.string.deck_action_open_deck else R.string.deck_action_open_cards)
     val stateText = when (row.lead) {
-        RowLead.EXPAND -> stringResource(R.string.deck_state_collapsed)
-        RowLead.COLLAPSE -> stringResource(R.string.deck_state_expanded)
         RowLead.DRILL -> stringResource(R.string.deck_state_deeper)
-        RowLead.NONE -> null
+        else -> null
     }
     Row(
         modifier = modifier
@@ -589,74 +631,55 @@ private fun DeckRow(
                 guides = (1..row.indent).map { k -> 4.dp + Indent * (k - 1) + LeadSlot / 2 },
                 rtl = rtl
             )
+            .padding(start = start)
             .testTag("deck-row-${row.deckId}"),
         verticalAlignment = Alignment.Top
     ) {
-        Row(
+        LeadSlotTarget(row, actions, Modifier.padding(top = 4.dp))
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 64.dp)
                 .clickable(onClickLabel = clickLabel, role = Role.Button) {
-                    if (toggles) actions.onToggle(row.deckId) else actions.onOpenCards(row.deckId)
+                    if (opensFocus) actions.onOpenFocus(row.deckId) else actions.onOpenCards(row.deckId)
                 }
                 .semantics(mergeDescendants = true) {
                     contentDescription = a11y
                     if (stateText != null) stateDescription = stateText
                 }
-                .padding(start = start, top = 4.dp, bottom = 6.dp)
-                .testTag("deck-open-${row.deckId}"),
-            verticalAlignment = Alignment.Top
+                .padding(top = 12.dp, bottom = 10.dp)
+                .testTag("deck-open-${row.deckId}")
         ) {
-            Box(Modifier.width(LeadSlot).height(48.dp), contentAlignment = Alignment.Center) {
-                when (row.lead) {
-                    RowLead.EXPAND -> Icon(Icons.Filled.ExpandMore, null, tint = c.textSecondary)
-                    RowLead.COLLAPSE -> Icon(Icons.Filled.ExpandLess, null, tint = c.textSecondary)
-                    // Neutral, not a chevron: the deeper levels are not reachable from here until B2.4c's focused view.
-                    RowLead.DRILL -> Icon(Icons.Filled.MoreHoriz, null, tint = c.textSecondary)
-                    RowLead.NONE -> Unit
-                }
-            }
-            Column(Modifier.weight(1f).padding(top = 8.dp, bottom = 4.dp)) {
-                // The name keeps priority: the markers wrap after it when space is short and never truncate it.
-                FlowRow {
-                    Text(
-                        row.name,
-                        style = (if (topLevelDeck) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall)
-                            .copy(textDirection = TextDirection.Content),
-                        color = c.textPrimary,
-                        fontWeight = if (topLevelDeck) FontWeight.SemiBold else FontWeight.Medium,
-                        modifier = Modifier.align(Alignment.CenterVertically)
-                    )
-                    DeckMarkers(row, Modifier.align(Alignment.CenterVertically))
-                }
+            // The name keeps priority: the markers wrap after it when space is short and never truncate it.
+            FlowRow {
                 Text(
-                    deckMeta(row),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = c.textSecondary,
-                    modifier = Modifier.padding(top = 2.dp)
+                    row.name,
+                    style = (if (topLevelDeck) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall)
+                        .copy(textDirection = TextDirection.Content),
+                    color = c.textPrimary,
+                    fontWeight = if (topLevelDeck) FontWeight.SemiBold else FontWeight.Medium,
+                    modifier = Modifier.align(Alignment.CenterVertically)
                 )
-                if (!row.isEmpty) {
-                    ProgressBar(
-                        fraction = row.subtree.learnedFraction,
-                        height = if (topLevelDeck) 4.dp else 3.dp,
-                        alpha = if (topLevelDeck) 1f else 0.7f,
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
-                }
-                if (row.lead == RowLead.DRILL) {
-                    // Staging honesty (§5.3): say plainly that the levels below are not on this screen yet.
-                    Text(
-                        stringResource(R.string.deck_deeper_not_shown),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.textSecondary,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-                when (row.mark) {
-                    EligibilityMark.NOT_IN_DAILY_REVIEW -> IndicatorChip(stringResource(R.string.deck_not_in_daily_review))
-                    EligibilityMark.PARTLY_IN_DAILY_REVIEW -> IndicatorChip(stringResource(R.string.deck_partly_in_daily_review))
-                    EligibilityMark.NONE -> Unit
-                }
+                DeckMarkers(row, Modifier.align(Alignment.CenterVertically))
+            }
+            Text(
+                deckMeta(row),
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.textSecondary,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            if (!row.isEmpty) {
+                ProgressBar(
+                    fraction = row.subtree.learnedFraction,
+                    height = if (topLevelDeck) 4.dp else 3.dp,
+                    alpha = if (topLevelDeck) 1f else 0.7f,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
+            when (row.mark) {
+                EligibilityMark.NOT_IN_DAILY_REVIEW -> IndicatorChip(stringResource(R.string.deck_not_in_daily_review))
+                EligibilityMark.PARTLY_IN_DAILY_REVIEW -> IndicatorChip(stringResource(R.string.deck_partly_in_daily_review))
+                EligibilityMark.NONE -> Unit
             }
         }
         Row(
@@ -664,8 +687,58 @@ private fun DeckRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             StudyButton(row, labelled = topLevelDeck && !compactStudy, enabled = studyEnabled, onClick = { actions.onStudy(row.deckId) })
-            DeckMoreMenu(row, topLevelDeck, actions)
+            DeckMoreMenu(row, canAddSubDeck, actions)
         }
+    }
+}
+
+/**
+ * The row's lead slot, a 48 dp square (§3.3, B2.4c):
+ * * a deck with sub-decks shown inline: the expand / collapse chevron, its own target, labelled "Expand Unit 1" /
+ *   "Collapse Unit 1", with the state "Collapsed" / "Expanded";
+ * * a deck with sub-decks below the inline limit: the drill-in chevron, a 48 dp target opening its focused view (as the name does);
+ * * a deck without sub-decks: empty.
+ */
+@Composable
+private fun LeadSlotTarget(row: DeckRowUi, actions: DeckRowActions, modifier: Modifier = Modifier) {
+    val c = MaterialTheme.yamora
+    when (row.lead) {
+        RowLead.EXPAND, RowLead.COLLAPSE -> {
+            val expanded = row.lead == RowLead.COLLAPSE
+            val label = stringResource(if (expanded) R.string.deck_action_collapse_named else R.string.deck_action_expand_named, row.name)
+            val state = stringResource(if (expanded) R.string.deck_state_expanded else R.string.deck_state_collapsed)
+            Box(
+                modifier = modifier
+                    .size(LeadSlot)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { actions.onToggle(row.deckId) }
+                    .semantics {
+                        contentDescription = label
+                        stateDescription = state
+                    }
+                    .testTag("deck-toggle-${row.deckId}"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = c.textSecondary)
+            }
+        }
+        // B2.4c-UX-01 (device acceptance): the drill-in mark is a 48 dp target of its own and opens the deck's focused
+        // view, exactly as the name does. It never shows the deeper levels inline: the indentation limit is unchanged.
+        RowLead.DRILL -> {
+            val label = stringResource(R.string.deck_action_open_named, row.name)
+            Box(
+                modifier = modifier
+                    .size(LeadSlot)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { actions.onOpenFocus(row.deckId) }
+                    .semantics { contentDescription = label }
+                    .testTag("deck-drill-${row.deckId}"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = c.accentText)
+            }
+        }
+        RowLead.NONE -> Spacer(modifier.size(LeadSlot))
     }
 }
 
@@ -693,7 +766,7 @@ private fun Marker(icon: ImageVector, text: String, color: Color) {
  * localized (a comma in Persian and Arabic, where a middle dot beside digits reads as a zero).
  */
 @Composable
-private fun deckMeta(row: DeckRowUi) = buildAnnotatedString {
+internal fun deckMeta(row: DeckRowUi) = buildAnnotatedString {
     val s = row.subtree
     val sep = stringResource(R.string.deck_meta_separator)
     if (s.total == 0) {
@@ -747,7 +820,7 @@ private fun deckRowDescription(row: DeckRowUi): String {
 }
 
 @Composable
-private fun IndicatorChip(text: String) {
+internal fun IndicatorChip(text: String) {
     val c = MaterialTheme.yamora
     // Neutral and outlined: not "done" (no check mark, no success colour) and not "disabled" (normal contrast) — D1.
     Surface(
@@ -764,7 +837,7 @@ private fun IndicatorChip(text: String) {
 
 /** A plain bar: [fraction] of the track filled from the start side (mirrored in RTL). */
 @Composable
-private fun ProgressBar(fraction: Float, height: Dp, modifier: Modifier = Modifier, alpha: Float = 1f) {
+internal fun ProgressBar(fraction: Float, height: Dp, modifier: Modifier = Modifier, alpha: Float = 1f) {
     val c = MaterialTheme.yamora
     Box(
         modifier
@@ -787,7 +860,7 @@ private fun ProgressBar(fraction: Float, height: Dp, modifier: Modifier = Modifi
  * 400 dp width and at ≥ 130 %. Always labelled with its scope; disabled only when the deck's queue would be empty.
  */
 @Composable
-private fun StudyButton(row: DeckRowUi, labelled: Boolean, enabled: Boolean, onClick: () -> Unit) {
+internal fun StudyButton(row: DeckRowUi, labelled: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val c = MaterialTheme.yamora
     val scope = if (row.hasChildren) pluralStringResource(R.plurals.deck_study_a11y_subtree, row.childCount, row.name, row.childCount)
     else stringResource(R.string.deck_study_a11y, row.name)
@@ -825,7 +898,7 @@ private fun StudyButton(row: DeckRowUi, labelled: Boolean, enabled: Boolean, onC
 }
 
 @Composable
-private fun DeckMoreMenu(row: DeckRowUi, topLevelDeck: Boolean, actions: DeckRowActions) {
+internal fun DeckMoreMenu(row: DeckRowUi, topLevelDeck: Boolean, actions: DeckRowActions) {
     var expanded by remember { mutableStateOf(false) }
     val id = row.deckId
     Box {
@@ -844,7 +917,7 @@ private fun DeckMoreMenu(row: DeckRowUi, topLevelDeck: Boolean, actions: DeckRow
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (row.hasChildren) {
-                // A deck with sub-decks expands when tapped; its own cards are here (its focused view: B2.4c).
+                // A deck with sub-decks opens its focused view when tapped; its own cards stay reachable here (P-4).
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.deck_open_own_cards)) },
                     leadingIcon = { Icon(Icons.Outlined.Style, contentDescription = null) },

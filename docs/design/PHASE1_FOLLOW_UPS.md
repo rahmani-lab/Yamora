@@ -17,3 +17,11 @@ Notes:
   is a design decision for the owner, outside B2.4b.
 * Source: the owner's B2.4b acceptance report for commit `31501cf1c2d1d4b785a0c0d9e295006f5fce7b5e`
   (`docs/engineering/B2.4B_RECURSIVE_DECKS_SCREEN.md` §8).
+* **B2.4c acceptance (2026-12-20, commit `74b9bf2`):**
+  * The previous follow-ups stay open.
+  * The owner's large-font RTL observations from that session are associated with FU-1 to FU-4 where they apply; no
+    new follow-up was opened for them.
+  * The one required correction, B2.4c-UX-01 (the drill-in chevron was not interactive), was fixed within B2.4c and is
+    not a follow-up. It is **closed**: verified on the device on 2026-12-20 (commit `3b5a557`;
+    `docs/engineering/B2.4C_FOCUSED_DECK_VIEW.md` §7).
+  * After B2.4c's final acceptance, FU-1 to FU-4 remain **open** as separate Phase 1 follow-ups.
