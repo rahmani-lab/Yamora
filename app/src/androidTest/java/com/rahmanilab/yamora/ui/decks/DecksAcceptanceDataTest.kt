@@ -231,6 +231,18 @@ class DecksAcceptanceDataTest {
         val l3 = e.focused(23)
         assertEquals(listOf("Level 1", "Level 2", "Level 3"), crumbs(l3))
 
+        // The corrected device checklist's deepest focused view (Level 8 is a leaf: its tap opens its card list).
+        val l7 = e.focused(27)
+        assertEquals(listOf("Level 8"), l7.rows.map { it.name })
+        assertEquals(RowLead.NONE, l7.rows.single().lead)
+        assertEquals(listOf("Level 1", "…[Level 2, Level 3, Level 4, Level 5]", "Level 6", "Level 7"), crumbs(l7))
+        assertEquals(counts(6, 2, 2, 4), l7.focus!!.header.subtree)
+        assertEquals(counts(3, 1, 1, 2), l7.focus!!.header.direct)
+        assertEquals(1, l7.focus!!.header.childCount)
+        assertEquals(26L, l7.focus!!.parentId)
+        assertEquals(2 to 2, runBlocking { e.review.buildQueue(27).let { it.dueCount to it.newCount } })
+        assertFalse("Level 8 has no sub-decks: the list and focused views open its cards", l7.rows.single().hasChildren)
+
         val l8 = e.focused(28)
         assertTrue(l8.rows.isEmpty())
         assertEquals(listOf("Level 1", "…[Level 2, Level 3, Level 4, Level 5, Level 6]", "Level 7", "Level 8"), crumbs(l8))
