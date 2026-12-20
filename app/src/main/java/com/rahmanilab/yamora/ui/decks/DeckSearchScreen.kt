@@ -230,13 +230,14 @@ private fun DeckSearchResultRow(r: DeckSearchRowUi, onOpen: () -> Unit, fullPath
         shape = RoundedCornerShape(16.dp),
         color = c.surfaceSoft,
         border = BorderStroke(1.dp, c.border),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .testTag("search-result-${row.deckId}")
+        modifier = Modifier.fillMaxWidth()
     ) {
+        // The whole card is one target (≥ 56 dp): click, long press, label and tag on the same node.
         Row(
             modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .testTag("search-result-${row.deckId}")
                 .combinedClickable(
                     role = Role.Button,
                     onClickLabel = openLabel,

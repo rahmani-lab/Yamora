@@ -201,3 +201,21 @@ Added in every locale. `deck_deeper_not_shown` ("not shown yet", B2.4b) is remov
 | `deck_breadcrumb_hidden` | one: Show %d hidden level / other: Show %d hidden levels | نمایش %d سطح پنهان |
 | `deck_route_rejected` | This deck is no longer available. | این دسته دیگر در دسترس نیست. |
 | `deck_action_open_named` | Open %1$s (TalkBack label of the drill-in chevron, B2.4c-UX-01) | باز کردن دستهٔ %1$s |
+
+## 10. B2.4d deck search strings (drafts in every locale except `en`) — Persian for review
+
+| Key | en | fa (draft) |
+|---|---|---|
+| `decks_search` | Search decks | جست‌وجوی دسته‌ها |
+| `decks_search_clear` | Clear search | پاک کردن جست‌وجو |
+| `decks_search_close` | Close search | بستن جست‌وجو |
+| `decks_search_hint` | Type part of a deck name or its path | بخشی از نام دسته یا مسیر آن را بنویسید |
+| `decks_search_none` | No decks match “%1$s” | هیچ دسته‌ای با «%1$s» مطابقت ندارد |
+| `decks_search_show_more` | Show more | نمایش بیشتر |
+| `decks_search_count` | one: %d deck found / other: %d decks found | %d دسته پیدا شد |
+| `deck_search_ordinal` | %1$d of %2$d | %1$d از %2$d |
+| `deck_search_path` | Path: %1$s | مسیر: %1$s |
+| `deck_search_full_path` | Full path | مسیر کامل |
+
+The search normalization (Arabic/Persian letter forms, the zero-width non-joiner, diacritics) also awaits the
+localization review (design §11).
