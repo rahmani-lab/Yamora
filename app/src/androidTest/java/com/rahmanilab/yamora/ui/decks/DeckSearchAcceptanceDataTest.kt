@@ -166,4 +166,40 @@ class DeckSearchAcceptanceDataTest {
             assertTrue(again.rows.all { it.row.name == "Vocabulary (B)" })
         }
     }
+
+    @Test
+    fun theChecklistsOtherQueriesAndOverviews() = rig { e, _ ->
+        e.searching { vm ->
+            val overview = (vm.state.first { it is DecksUiState.Ready && (it as DecksUiState.Ready).overview.deckCount > 0 } as DecksUiState.Ready).overview
+            assertEquals(280, overview.deckCount); assertEquals(8, overview.topLevelCount); assertEquals(315, overview.cards)
+
+            val lesson2 = vm.search("lesson 2")
+            assertEquals(89, lesson2.count) // the lessons whose number has a 2; not Unit 2 or Level 2
+            assertTrue(lesson2.rows.all { it.path == listOf("Lessons") })
+
+            val units = vm.search("unit")
+            assertEquals(listOf(11L, 14L), units.ids())
+            assertEquals(counts(7, 3, 2, 5), units.rows.first().row.subtree)
+            assertTrue(units.rows.first().row.hasChildren)
+
+            val level11 = vm.search("level 11")
+            assertEquals(listOf(41L, 42L), level11.ids()) // Level 12 through its ancestor "Level 11"
+            assertTrue(level11.rows.first().row.hasChildren)
+            assertFalse(level11.rows.last().row.hasChildren)
+
+            e.settings.setActivePairId(2)
+            val b = (vm.state.first { it is DecksUiState.Ready && it.workspaceId == 2L } as DecksUiState.Ready).overview
+            assertEquals(1, b.deckCount); assertEquals(1, b.topLevelCount); assertEquals(3, b.cards)
+        }
+    }
+
+    @Test
+    fun deletingCafeFrancaisLeavesTheChecklistsOverview() = rig { e, _ ->
+        e.deleteSubtree(70L) // "Delete everything" from its focused header
+        e.searching { vm ->
+            val o = (vm.state.first { it is DecksUiState.Ready && (it as DecksUiState.Ready).overview.deckCount == 278 } as DecksUiState.Ready).overview
+            assertEquals(7, o.topLevelCount); assertEquals(309, o.cards)
+            assertEquals(0, vm.search("cafe").count)
+        }
+    }
 }
