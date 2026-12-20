@@ -203,9 +203,15 @@ fun DecksScreen(
     }
     // Back in a focused view goes one level up (§5.2).
     val focusState = (state as? DecksUiState.Ready)?.takeIf { focused }
+    // One level up, only from a state of the current dataset; otherwise (a restore or its Undo has just replaced the
+    // data, so the parent's id may name another deck now) back to the list.
+    val goUp = { s: DecksUiState.Ready ->
+        if (s.focus?.parentId == null || viewModel.canOpenDeck(s)) onFocusUp(s.focus?.parentId, s.workspaceId, s.epoch)
+        else onBackToList()
+    }
     BackHandler(enabled = focusState?.focus != null) {
         // Opened from a search result (S-2): back to the results, in one step; otherwise one level up.
-        if (backToResults) onBackToList() else focusState?.let { onFocusUp(it.focus?.parentId, it.workspaceId, it.epoch) }
+        if (backToResults) onBackToList() else focusState?.let(goUp)
     }
     // On the list, Back first leaves search mode (B2.4d).
     BackHandler(enabled = !focused && searchText != null) { viewModel.closeSearch() }
@@ -217,7 +223,7 @@ fun DecksScreen(
             onShowMore = viewModel::showMoreResults,
             onOpenResult = { row ->
                 // Only a result of the current dataset opens (never one shown just before a restore or its Undo).
-                if (viewModel.canOpenSearchResult(row.deckId)) {
+                if (viewModel.canOpenSearchResult(latest, row.deckId)) {
                     if (row.hasChildren) (latest as? DecksUiState.Ready)?.let { onOpenFocusFromSearch(row.deckId, it.workspaceId, it.epoch) }
                     else onOpenDeck(row.deckId)
                 }
@@ -227,11 +233,15 @@ fun DecksScreen(
     }
 
     val actions = remember(viewModel, onStudyDeck, onOpenDeck, onOpenFocus) {
+        // A deck opens (its cards, its focused view, a breadcrumb, Study) only from a state of the current dataset: a
+        // tap on rows kept from before a restore or its Undo is ignored, since their ids may name other decks now.
         DeckRowActions(
             onToggle = viewModel::toggleExpanded,
-            onOpenCards = onOpenDeck,
-            onOpenFocus = { id -> (latest as? DecksUiState.Ready)?.let { onOpenFocus(id, it.workspaceId, it.epoch) } },
-            onStudy = onStudyDeck,
+            onOpenCards = { id -> if (viewModel.canOpenDeck(latest)) onOpenDeck(id) },
+            onOpenFocus = { id ->
+                (latest as? DecksUiState.Ready)?.takeIf { viewModel.canOpenDeck(it) }?.let { onOpenFocus(id, it.workspaceId, it.epoch) }
+            },
+            onStudy = { id -> if (viewModel.canOpenDeck(latest)) onStudyDeck(id) },
             onEdit = { id -> editing = viewModel.deck(id) },
             onAddSubDeck = { id -> addingSubDeckTo = viewModel.deck(id) },
             onExport = { id -> exportOptionsFor = viewModel.deck(id) },
@@ -243,7 +253,7 @@ fun DecksScreen(
         DeckFocusContent(
             state = state,
             actions = actions,
-            onUp = { focusState?.let { onFocusUp(it.focus?.parentId, it.workspaceId, it.epoch) } },
+            onUp = { focusState?.let(goUp) },
             onBackToList = onBackToList,
             onExpandAll = viewModel::expandAll,
             onCollapseAll = viewModel::collapseAll,

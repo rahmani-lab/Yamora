@@ -39,7 +39,12 @@ sealed interface DecksUiState {
         /** The focused deck (B2.4c), or null for the list. When set, [rows] are its sub-decks. */
         val focus: DeckFocusUi? = null,
         /** Search results (B2.4d), while the list is in search mode with an index; null otherwise. */
-        val search: DeckSearchUi? = null
+        val search: DeckSearchUi? = null,
+        /**
+         * The settled dataset epoch the rows were read from (B2.4d; see `DecksViewModel.canOpenDeck`): null for data
+         * read while a restore was pending. Decks are opened from this state only when it is the current dataset.
+         */
+        val dataset: Long? = null
     ) : DecksUiState {
         val isEmpty: Boolean get() = rows.isEmpty()
     }

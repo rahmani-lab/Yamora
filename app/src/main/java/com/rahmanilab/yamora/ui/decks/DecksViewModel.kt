@@ -179,6 +179,14 @@ class DecksViewModel(
     // ------------------------------------------------------------------------------------------------ the snapshot
 
     /**
+     * The settled dataset epoch **now** (null while a restore is pending, or before it is first read), followed
+     * eagerly, whether or not the screen is shown: what a tap is checked against (B2.4d), so a state kept from before a
+     * restore or its Undo is never taken for the current one.
+     */
+    private val settledNow: StateFlow<Long?> =
+        settings.settledDatasetEpoch.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /**
      * One `observeDeckStats` emission of one workspace: every deck's own counts (B2.2b), with the [dataset] it was read
      * from (B2.4d): the settled dataset epoch when its query was started, or null when a restore was pending then.
      */
@@ -348,19 +356,21 @@ class DecksViewModel(
     private val settledQuery: Flow<String?> =
         _search.map { it?.query }.distinctUntilChanged().debounce { q -> if (q.isNullOrBlank()) 0L else searchDebounceMillis }
 
+    private data class SearchStep(val input: SearchInput?, val query: String?, val index: IndexFor?, val settled: Long?)
+
     /** The current search, or null when closed. Outdated computations are cancelled and their results dropped. */
     private class SearchComputed(val input: SearchInput, val ui: DeckSearchUi?, val model: DeckTreeModel?)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val searchResults: Flow<SearchComputed?> =
-        combine(_search, settledQuery, searchIndex) { input, q, ix -> Triple(input, q, ix) }
-            .mapLatest { (input, q, ix) ->
+        combine(_search, settledQuery, searchIndex, settledNow) { input, q, ix, settled -> SearchStep(input, q, ix, settled) }
+            .mapLatest { (input, q, ix, settled) ->
                 when {
                     input == null -> null
-                    // No index yet, or one of a snapshot read before the dataset the search belongs to (right after a
-                    // restore or its Undo, deck ids may name other decks now): nothing is shown, the screen shows that
-                    // the results are loading, until the snapshot of the current dataset arrives.
-                    ix == null || ix.dataset != input.epoch -> SearchComputed(input, null, null)
+                    // No index yet, or one of a snapshot read before the current dataset (right after a restore or its
+                    // Undo, deck ids may name other decks now): nothing is shown, the screen shows that the results are
+                    // loading, until the snapshot of the current dataset arrives.
+                    ix == null || ix.dataset != input.epoch || input.epoch != settled -> SearchComputed(input, null, null)
                     else -> {
                         val query = q ?: ""
                         val result = ix.index.search(query)
@@ -374,21 +384,33 @@ class DecksViewModel(
     /** A result's whole path, top-level first, the deck itself last (for the full-path dialog and TalkBack). */
     fun searchFullPath(deckId: Long): List<String> = latestIndex?.index?.fullPath(deckId).orEmpty()
 
-    /** The settled dataset epoch last seen (null while a restore is pending). */
-    @Volatile
-    private var latestSettled: Long? = null
-
     /**
-     * Whether the search result [deckId] shown now may be opened (B2.4d): only a result of the search on screen, computed
-     * from the current dataset, with no restore pending. A tap on a result shown just before a restore or its Undo
-     * replaced the data is ignored, so it can never open the deck that reuses its id in the new data.
+     * Whether the search result [deckId] of the [shown] state may be opened (B2.4d): only a result of the search on
+     * screen, computed from the current dataset, with no restore pending. A tap on a result shown just before a restore
+     * or its Undo replaced the data is ignored, so it can never open the deck that reuses its id in the new data.
      */
-    fun canOpenSearchResult(deckId: Long): Boolean {
-        val s = state.value as? DecksUiState.Ready ?: return false
+    fun canOpenSearchResult(shown: DecksUiState, deckId: Long): Boolean {
+        val s = shown as? DecksUiState.Ready ?: return false
         val search = s.search ?: return false
-        val settled = latestSettled ?: return false
+        val settled = settledNow.value ?: return false
         return search.dataset == settled && s.epoch == settled && search.rows.any { it.deckId == deckId }
     }
+
+    fun canOpenSearchResult(deckId: Long): Boolean = canOpenSearchResult(state.value, deckId)
+
+    /**
+     * Whether a deck of the [shown] list or focused view may be opened (its cards, its focused view, Study, a
+     * breadcrumb, Up): only when what is shown was read from the current dataset, with no restore pending. A state kept
+     * from before a restore or its Undo (shown for a moment, e.g. on returning to the screen) is not acted on, so its
+     * ids can never open the deck that reuses them in the new data.
+     */
+    fun canOpenDeck(shown: DecksUiState): Boolean {
+        val s = shown as? DecksUiState.Ready ?: return false
+        val settled = settledNow.value ?: return false
+        return s.dataset == settled && s.epoch == settled
+    }
+
+    fun canOpenDeck(): Boolean = canOpenDeck(state.value)
 
     // ------------------------------------------------------------------------------------------------- screen state
 
@@ -400,7 +422,7 @@ class DecksViewModel(
      */
     private class Inputs(
         val model: DeckTreeModel, val ws: Long, val epoch: Long, val ids: Set<Long>, val font: FontClass,
-        val workspace: Workspace, val daily: Daily
+        val workspace: Workspace, val daily: Daily, val dataset: Long?
     )
 
     /** Once a focused view's route is rejected, it stays rejected (§6.3). */
@@ -410,10 +432,11 @@ class DecksViewModel(
     /** The list or focused view without search results (B2.4c), recomputed on data, expansion and settings changes. */
     private val baseState: Flow<DecksUiState> =
         combine(
-            combine(model, expansion, _fontClass, workspace, daily) { m, (ws, epoch, ids), font, w, d -> Inputs(m, ws, epoch, ids, font, w, d) },
+            combine(taggedModel, expansion, _fontClass, workspace, daily) { t, (ws, epoch, ids), font, w, d ->
+                Inputs(t.model, ws, epoch, ids, font, w, d, t.dataset)
+            },
             settings.settledDatasetEpoch
         ) { i, settled ->
-            latestSettled = settled
             when (val verdict = focus?.let { focusVerdict(it, i, settled) }) {
                 is DecksUiState.Rejected, is DecksUiState.Loading -> verdict
                 else -> if (i.model.workspaceId != i.ws || i.workspace.id != i.ws) DecksUiState.Loading
@@ -426,7 +449,7 @@ class DecksViewModel(
                 ).let { ready ->
                     // Pruned on load (§6): decks deleted since, or without sub-decks now, drop out of the stored state.
                     if (ready.expanded.size != i.ids.size) expansions.update(i.ws, i.epoch, i.ids) { i.model.prune(it) }
-                    ready
+                    ready.copy(dataset = i.dataset)
                 }
             }
         }.flowOn(Dispatchers.Default)
