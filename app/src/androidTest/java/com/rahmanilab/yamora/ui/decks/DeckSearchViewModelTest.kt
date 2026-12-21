@@ -7,6 +7,9 @@ import com.rahmanilab.yamora.hierarchy.HierarchyTestEnv
 import com.rahmanilab.yamora.hierarchy.stopAndWait
 import com.rahmanilab.yamora.testsupport.IsolatedSettings
 import com.rahmanilab.yamora.ui.decks.tree.EligibilityMark
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
@@ -27,7 +30,7 @@ import org.junit.runner.RunWith
  * * more than 200 matches are all reachable through "Show more";
  * * search closes on a workspace switch and on a dataset replacement, and a saved search is only restored for its own
  *   workspace and dataset;
- * * outdated results are dropped while typing.
+ * * outdated results are dropped while typing, and results of a replaced dataset are never shown or opened.
  */
 @RunWith(AndroidJUnit4::class)
 class DeckSearchViewModelTest {
@@ -204,6 +207,65 @@ class DeckSearchViewModelTest {
             val s = vm.state.first { it is DecksUiState.Ready } as DecksUiState.Ready
             assertNull(s.search)
             assertEquals(listOf("Vocabulary"), vm.search("vocab").names()) // a new search works
+        }
+    }
+
+    /**
+     * Right after a restore (or its Undo) settles, the screen's snapshot can still be the replaced data's for a moment,
+     * while the restored data may give the same deck ids to other decks. A search opened in that window must show
+     * neither results nor anything to open until the restored data is read, and its results never open another deck.
+     *
+     * The window is held open deterministically: the "restored" data is written in a transaction that keeps the
+     * in-memory database's only connection, so the snapshot of the new dataset cannot be read until it is released.
+     */
+    @Test
+    fun staleResultsAfterADatasetReplacementAreNeitherShownNorOpenable() = rig { e ->
+        val vocabulary = e.deck("Vocabulary")
+        val grammar = e.deck("Grammar")
+        e.searching { vm ->
+            assertEquals(listOf(vocabulary), vm.search("vocab").rows.map { it.deckId })
+            assertTrue(vm.canOpenSearchResult(vocabulary))
+
+            // The replacement: in the restored data, the two ids name each other's deck.
+            val inTransaction = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val writer = thread(name = "restore-writer") {
+                e.db.runInTransaction {
+                    e.db.openHelper.writableDatabase.execSQL(
+                        "UPDATE decks SET name = CASE id WHEN $vocabulary THEN 'Grammar' ELSE 'Vocabulary' END " +
+                            "WHERE id IN ($vocabulary, $grammar)"
+                    )
+                    inTransaction.countDown()
+                    release.await()
+                }
+            }
+            try {
+                assertTrue(inTransaction.await(10, TimeUnit.SECONDS))
+                e.settings.beginFullRestore()
+                vm.state.first { vm.searchText.value == null } // the old search closes at once
+                e.settings.completeFullRestore(e.pair)
+
+                // The window: search reopened before the restored data could be read.
+                vm.state.first { (it as? DecksUiState.Ready)?.epoch == e.settings.settledDatasetEpoch.first() }
+                vm.openSearch()
+                vm.setSearchQuery("vocab")
+                delay(800) // well past the debounce and an index build
+                val during = vm.state.value as DecksUiState.Ready
+                assertEquals("vocab", vm.searchText.value)
+                assertNull("results of the replaced data must not be shown", during.search)
+                assertFalse("a result of the replaced data must not open", vm.canOpenSearchResult(vocabulary))
+                assertFalse(vm.canOpenSearchResult(grammar))
+            } finally {
+                release.countDown()
+                writer.join(10_000)
+            }
+
+            // The restored data is read: the result is the deck that is called "Vocabulary" now, and only it opens.
+            val after = vm.results { it.query == "vocab" && !it.pending }
+            assertEquals(listOf("Vocabulary"), after.names())
+            assertEquals(listOf(grammar), after.rows.map { it.deckId })
+            assertTrue(vm.canOpenSearchResult(grammar))
+            assertFalse(vm.canOpenSearchResult(vocabulary))
         }
     }
 

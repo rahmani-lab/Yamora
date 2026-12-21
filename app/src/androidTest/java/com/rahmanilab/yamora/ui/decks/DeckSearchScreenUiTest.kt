@@ -158,6 +158,19 @@ class DeckSearchScreenUiTest {
         assertTrue("a deck with sub-decks: its focused view", opened.single().hasChildren)
     }
 
+    /** Until the results of the current dataset are ready (e.g. right after a restore), a loading bar and nothing to open. */
+    @Test
+    fun resultsNotReadyShowALoadingBarAndNothingToOpen() {
+        val c = DecksSamples.searchable
+        val state = c.searchState("vocab").copy(search = null)
+        compose.setContent { Content(c, "vocab", state, 1f, false) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("search-loading").assertIsDisplayed()
+        compose.onNodeWithTag("search-status").assertTextEquals("")
+        assertTrue(compose.onAllNodesWithText("Vocabulary", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(opened.isEmpty())
+    }
+
     @Test
     fun noMatchAndBlankQueries() {
         show(DecksSamples.searchable, "zzz")

@@ -351,6 +351,17 @@ class DecksViewModel(
     /** A result's whole path, top-level first, the deck itself last (for the full-path dialog and TalkBack). */
     fun searchFullPath(deckId: Long): List<String> = latestIndex?.index?.fullPath(deckId).orEmpty()
 
+    // VERIFICATION ONLY, never merged: the pre-fix behaviour expressed through the fix's test API. Before the fix, the
+    // screen opened a list row on every tap, and a search result on every tap of a shown result.
+    fun canOpenDeck(shown: DecksUiState): Boolean = shown is DecksUiState.Ready
+
+    fun canOpenDeck(): Boolean = canOpenDeck(state.value)
+
+    fun canOpenSearchResult(shown: DecksUiState, deckId: Long): Boolean =
+        (shown as? DecksUiState.Ready)?.search?.rows?.any { it.deckId == deckId } == true
+
+    fun canOpenSearchResult(deckId: Long): Boolean = canOpenSearchResult(state.value, deckId)
+
     // ------------------------------------------------------------------------------------------------- screen state
 
     private var workspacesPruned = false
