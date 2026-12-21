@@ -70,7 +70,8 @@ class TopLevelNavigationTest {
                 arguments = listOf(
                     navArgument(Routes.ARG_DECK_ID) { type = NavType.LongType },
                     navArgument(Routes.ARG_WORKSPACE_ID) { type = NavType.LongType; defaultValue = Routes.NO_ID },
-                    navArgument(Routes.ARG_EPOCH) { type = NavType.LongType; defaultValue = Routes.NO_ID }
+                    navArgument(Routes.ARG_EPOCH) { type = NavType.LongType; defaultValue = Routes.NO_ID },
+                    navArgument(Routes.ARG_FROM_SEARCH) { type = NavType.BoolType; defaultValue = false }
                 )
             ) {}
             composable(Routes.BROWSE, arguments = listOf(deckArg)) {}
@@ -103,7 +104,7 @@ class TopLevelNavigationTest {
         class Go(label: String, val from: String, val to: String) : Action(label)
         data object Back : Action("back")
         data object Replace : Action("dataset replaced")
-        class Focus(label: String, val from: String, val deck: (Long) -> Long?) : Action(label)
+        class Focus(label: String, val from: String, val fromSearch: Boolean = false, val deck: (Long) -> Long?) : Action(label)
         data object Up : Action("up one level")
         data object FocusCards : Action("cards from a focused view")
         data object FocusStudy : Action("study from a focused view")
@@ -114,9 +115,13 @@ class TopLevelNavigationTest {
     /** The deck id of the shown focused view (its depth: deck n's parent is n - 1, deck 1 is top-level). */
     private fun focusedDeck(): Long = compose.runOnIdle { nav.currentBackStackEntry!!.arguments!!.getLong(Routes.ARG_DECK_ID) }
 
+    /** Whether the shown focused view was opened from a search result (B2.4d, S-2). */
+    private fun openedFromSearch(): Boolean = compose.runOnIdle { nav.currentBackStackEntry!!.arguments!!.getBoolean(Routes.ARG_FROM_SEARCH) }
+
     private val focusActions = listOf(
         Action.Focus("open a parent deck", Routes.DECKS) { 1L },
         Action.Focus("open a deep deck from the list", Routes.DECKS) { 3L },
+        Action.Focus("open a search result's focused view", Routes.DECKS, fromSearch = true) { 6L },
         Action.Focus("open a sub-deck", Routes.DECK_FOCUS) { it + 1 },
         Action.Focus("open a deeper sub-deck (drill-in)", Routes.DECK_FOCUS) { it + 4 },
         Action.Focus("breadcrumb to an ancestor", Routes.DECK_FOCUS) { if (it > 1) (it / 2).coerceAtLeast(1) else null },
@@ -151,15 +156,17 @@ class TopLevelNavigationTest {
     private fun perform(a: Action): String? {
         val shownFocus = current() == Routes.DECK_FOCUS
         val deck = if (shownFocus) focusedDeck() else 0L
+        val fromSearch = shownFocus && openedFromSearch()
         compose.runOnIdle {
             when (a) {
                 is Action.Tab -> nav.navigateToTopLevel(a.d, saved)
                 is Action.Go -> nav.navigate(a.to)
                 // On a focused view, Back goes one level up, as its BackHandler does in the app.
-                Action.Back -> if (shownFocus) up(deck) else nav.popBackStack()
+                // A focused view opened from a search result goes back to the results (B2.4d, S-2), as in the app.
+                Action.Back -> if (fromSearch) nav.backToDeckList() else if (shownFocus) up(deck) else nav.popBackStack()
                 // A shown focused view rejects its route (its dataset was replaced) and returns to the list.
                 Action.Replace -> { nav.forgetTabsAfterDatasetReplacement(saved); if (shownFocus) nav.backToDeckList() }
-                is Action.Focus -> nav.openDeckFocus(a.deck(deck)!!, WS, EPOCH)
+                is Action.Focus -> nav.openDeckFocus(a.deck(deck)!!, WS, EPOCH, a.fromSearch)
                 Action.Up -> up(deck)
                 Action.FocusCards -> nav.openDeckCards(deck)
                 Action.FocusStudy -> nav.navigate(Routes.review(deck))
@@ -360,6 +367,41 @@ class TopLevelNavigationTest {
         failures += run(listOf(Action.Up, Action.Back))
         if (focusedDeck() != 40L || stack().size != 3) failures += "up after restoration: ${stack()}"
         assertEquals("process-death failures: " + failures.joinToString(" || "), emptyList<String>(), failures)
+    }
+
+    /**
+     * B2.4d (S-2): a focused view opened from a search result returns to the Decks list (where the search mode, its query
+     * and scroll position live) on Back, in one step; Up and the breadcrumb follow the hierarchy, and from there Back is
+     * one level up again. The stack bound is unchanged.
+     */
+    @Test
+    fun aFocusedViewOpenedFromSearchGoesBackToTheResults() {
+        start()
+        val failures = ArrayList<String>()
+        failures += run(listOf(tab("decks")))
+        compose.runOnIdle { nav.openDeckFocus(6, WS, EPOCH, fromSearch = true) }
+        compose.waitForIdle()
+        if (!openedFromSearch() || stack() != listOf(Routes.HOME, Routes.DECKS, Routes.DECK_FOCUS)) failures += "result: ${stack()}"
+        failures += run(listOf(Action.Back))
+        if (stack() != listOf(Routes.HOME, Routes.DECKS)) failures += "Back from a result: ${stack()}"
+        // Up from a result follows the hierarchy, and drops the flag: Back is one level up from there.
+        compose.runOnIdle { nav.openDeckFocus(6, WS, EPOCH, fromSearch = true) }
+        compose.waitForIdle()
+        failures += run(listOf(Action.Up))
+        if (focusedDeck() != 5L || openedFromSearch()) failures += "Up from a result: deck ${focusedDeck()}, fromSearch ${openedFromSearch()}"
+        failures += run(listOf(Action.Back))
+        if (focusedDeck() != 4L) failures += "Back after Up: deck ${focusedDeck()}"
+        // A sub-deck opened from a result's focused view: hierarchy rule as well.
+        compose.runOnIdle { nav.backToDeckList(); nav.openDeckFocus(6, WS, EPOCH, fromSearch = true); nav.openDeckFocus(7, WS, EPOCH) }
+        compose.waitForIdle()
+        failures += run(listOf(Action.Back))
+        if (focusedDeck() != 6L) failures += "Back from a sub-deck of a result: deck ${focusedDeck()}"
+        // A leaf result's card list, then Back: the list (the results).
+        compose.runOnIdle { nav.backToDeckList(); nav.openDeckCards(9) }
+        compose.waitForIdle()
+        failures += run(listOf(Action.Back))
+        if (stack() != listOf(Routes.HOME, Routes.DECKS)) failures += "Back from a leaf result: ${stack()}"
+        assertEquals("search navigation failures: " + failures.joinToString(" || "), emptyList<String>(), failures)
     }
 
     /** Seeded random walks over everything the user can do; reports each distinct kind of failure with its shortest walk. */

@@ -573,4 +573,18 @@
     <plurals name="deck_breadcrumb_hidden">
         <item quantity="other">显示 %d 个隐藏层级</item>
     </plurals>
+
+    <!-- B2.4d deck search -->
+    <string name="decks_search">搜索卡组</string>
+    <string name="decks_search_clear">清除搜索</string>
+    <string name="decks_search_close">关闭搜索</string>
+    <string name="decks_search_hint">输入卡组名称或路径的一部分</string>
+    <string name="decks_search_none">没有与“%1$s”匹配的卡组</string>
+    <string name="decks_search_show_more">显示更多</string>
+    <string name="deck_search_ordinal">第 %1$d 个，共 %2$d 个</string>
+    <string name="deck_search_path">路径：%1$s</string>
+    <string name="deck_search_full_path">完整路径</string>
+    <plurals name="decks_search_count">
+        <item quantity="other">找到 %d 个卡组</item>
+    </plurals>
 </resources>

@@ -583,4 +583,19 @@
         <item quantity="one">%d ausgeblendete Ebene anzeigen</item>
         <item quantity="other">%d ausgeblendete Ebenen anzeigen</item>
     </plurals>
+
+    <!-- B2.4d deck search -->
+    <string name="decks_search">Stapel suchen</string>
+    <string name="decks_search_clear">Suche löschen</string>
+    <string name="decks_search_close">Suche schließen</string>
+    <string name="decks_search_hint">Teil eines Stapelnamens oder seines Pfads eingeben</string>
+    <string name="decks_search_none">Kein Stapel passt zu „%1$s“</string>
+    <string name="decks_search_show_more">Mehr anzeigen</string>
+    <string name="deck_search_ordinal">%1$d von %2$d</string>
+    <string name="deck_search_path">Pfad: %1$s</string>
+    <string name="deck_search_full_path">Vollständiger Pfad</string>
+    <plurals name="decks_search_count">
+        <item quantity="one">%d Stapel gefunden</item>
+        <item quantity="other">%d Stapel gefunden</item>
+    </plurals>
 </resources>

@@ -1,6 +1,7 @@
 package com.rahmanilab.yamora.ui.decks
 
 import com.rahmanilab.yamora.data.local.projection.DeckStats
+import com.rahmanilab.yamora.domain.decks.DeckSearchIndex
 import com.rahmanilab.yamora.domain.model.WorkspaceMode
 import com.rahmanilab.yamora.ui.decks.tree.DeckTreeModel
 import com.rahmanilab.yamora.ui.decks.tree.FontClass
@@ -68,6 +69,17 @@ object DecksSamples {
             val ids = if (expandAll) m.parentIds().toSet() else expanded.map { id(it) }.toSet()
             return decksReadyState(m, epoch = 0, expanded = ids, fontClass = fontClass, workspaceName = workspace, mode = mode, today = today, dailyNewLimit = limit, remainingNewToday = remainingNew)
         }
+
+        /** The list in search mode (B2.4d) for [query], [pages] pages rendered, built like the app does. */
+        fun searchState(query: String, pages: Int = 1, fontClass: FontClass = FontClass.NORMAL, workspace: String = "Persian → English"): DecksUiState.Ready {
+            val base = state(fontClass = fontClass, workspace = workspace)
+            val m = model
+            val index = DeckSearchIndex.build(m.forest(), WS)
+            return base.copy(search = deckSearchUi(m, index, index.search(query), pages))
+        }
+
+        /** A deck's whole path (the full-path dialog), as the ViewModel serves it. */
+        fun fullPath(deckId: Long): List<String> = DeckSearchIndex.build(model.forest(), WS).fullPath(deckId)
 
         /** [deck]'s focused view (B2.4c), built like the list's state. */
         fun focusState(
@@ -185,4 +197,42 @@ object DecksSamples {
     )
 
     val empty = Collection(emptyList())
+
+    /**
+     * Search (B2.4d): identical names under different parents (Vocabulary under Unit 1, Unit 2 and IELTS), identical
+     * siblings (IELTS › Vocabulary twice), a deep path, an excluded deck. Names repeat, so look rows up by result, not
+     * by [Collection.id] (which keeps the last deck of a name).
+     */
+    val searchable = Collection(
+        listOf(
+            D(
+                "Go for it! B1", 12, 2, 3, 6,
+                kids = listOf(
+                    D("Unit 1", 0, kids = listOf(D("Vocabulary", 48, 6, 7, 30), D("Grammar", 22, 4, 2, 12))),
+                    D("Unit 2", 44, 10, 5, 20, kids = listOf(D("Vocabulary", 20, 3, 2, 8)))
+                )
+            ),
+            D("IELTS Writing", 0, kids = listOf(D("Vocabulary", 30, 4, 2, 20), D("Vocabulary", 26, 6, 4, 10, excluded = true), D("Linking words", 40, 0, 0, 40))),
+            D(
+                "University", 0,
+                kids = listOf(
+                    D(
+                        "Artificial intelligence", 10, 2, 1, 5,
+                        kids = listOf(D("Mathematics", 0, kids = listOf(D("Linear algebra", 24, 4, 3, 12, kids = listOf(D("Spectral theory", 8, 1, 1, 4, kids = listOf(D("Eigen vocabulary", 16, 3, 2, 6)))))))))
+                )
+            ),
+            D("Phrasal verbs", 60, 8, 6, 30)
+        )
+    )
+
+    /** More than 200 matches for "lesson": 250 lessons under "Lessons". */
+    val lessons = Collection(listOf(D("Lessons", 0, kids = (1..250).map { D("Lesson %03d".format(it), 4, 1, 1, 2) })))
+
+    /** Persian names for search in RTL: Arabic letter forms and the zero-width non-joiner. */
+    val searchableFa = Collection(
+        listOf(
+            D("كتاب فارسي", 10, 2, 2, 4, kids = listOf(D("واژه‌های پایه", 30, 4, 3, 12), D("دستور زبان", 22, 4, 2, 12))),
+            D("رایتینگ آیلتس", 0, kids = listOf(D("واژگان", 30, 4, 2, 20), D("واژگان", 26, 6, 4, 10)))
+        )
+    )
 }

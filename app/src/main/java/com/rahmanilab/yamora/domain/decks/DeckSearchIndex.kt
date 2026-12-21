@@ -35,12 +35,12 @@ class DeckSearchIndex private constructor(
     private val normalized: Array<DeckSearchNormalizer.Normalized>,
     private val ordinal: IntArray,           // 1-based ordinal among identical siblings, 0 when unique
     private val ordinalOf: IntArray,         // size of that group, 0 when unique
-    private val position: HashMap<Long, Int>
+    private val position: LongIntMap
 ) {
     /** Number of decks indexed. */
     val size: Int get() = ids.size
 
-    operator fun contains(deckId: Long): Boolean = deckId in position
+    operator fun contains(deckId: Long): Boolean = position.get(deckId) >= 0
 
     /** Every deck of the workspace whose name and path match [query]; empty for a blank query. */
     fun search(query: String): DeckSearchResult {
@@ -63,14 +63,14 @@ class DeckSearchIndex private constructor(
     }
 
     /** The deck's own name as displayed. */
-    fun name(deckId: Long): String = position[deckId]?.let { names[it] }.orEmpty()
+    fun name(deckId: Long): String = position.find(deckId)?.let { names[it] }.orEmpty()
 
     /**
      * Ranges of the **original** name to emphasise for [terms] (from [DeckSearchResult.terms]): every occurrence of every
      * term in the deck's own name, merged and sorted.
      */
     fun highlights(deckId: Long, terms: List<String>): List<IntRange> {
-        val p = position[deckId] ?: return emptyList()
+        val p = position.find(deckId) ?: return emptyList()
         val norm = normalized[p]
         val raw = ArrayList<IntRange>()
         for (term in terms) {
@@ -92,7 +92,7 @@ class DeckSearchIndex private constructor(
 
     /** The deck's ancestors for a result row, in constant size: see [DisplayPath]. */
     fun displayPath(deckId: Long): DisplayPath {
-        val p = position[deckId] ?: return DisplayPath.EMPTY
+        val p = position.find(deckId) ?: return DisplayPath.EMPTY
         val par = parent[p]
         if (par < 0) return DisplayPath.EMPTY
         val gp = parent[par]
@@ -105,7 +105,7 @@ class DeckSearchIndex private constructor(
 
     /** Every ancestor's name, top-level first, then the deck's own. O(depth). Empty for an unknown deck. */
     fun fullPath(deckId: Long): List<String> {
-        var p = position[deckId] ?: return emptyList()
+        var p = position.find(deckId) ?: return emptyList()
         val out = ArrayList<String>(depth[p] + 1)
         while (p >= 0) {
             out += names[p]
@@ -116,11 +116,11 @@ class DeckSearchIndex private constructor(
     }
 
     /** Depth below the top level; -1 for an unknown deck. */
-    fun depthOf(deckId: Long): Int = position[deckId]?.let { depth[it] } ?: -1
+    fun depthOf(deckId: Long): Int = position.find(deckId)?.let { depth[it] } ?: -1
 
     /** For a deck with identically named siblings: its 1-based place among them by (createdAt, id), and how many. */
     fun duplicateOrdinal(deckId: Long): Ordinal? {
-        val p = position[deckId] ?: return null
+        val p = position.find(deckId) ?: return null
         return if (ordinalOf[p] > 1) Ordinal(ordinal[p], ordinalOf[p]) else null
     }
 
@@ -140,25 +140,22 @@ class DeckSearchIndex private constructor(
     companion object {
         /** Indexes every deck of [workspaceId] in [forest]. O(n) after the forest is built. */
         fun build(forest: DeckForest, workspaceId: Long): DeckSearchIndex {
-            val order = forest.preOrder(workspaceId)
-            val n = order.size
+            val view = forest.preOrderView(workspaceId) // B2.4d (S-5): one pass, no per-deck lookups
+            val n = view.records.size
             val ids = LongArray(n)
-            val position = HashMap<Long, Int>(n * 2)
-            for ((p, id) in order.withIndex()) {
-                ids[p] = id
-                position[id] = p
-            }
-            val parent = IntArray(n)
+            val position = LongIntMap(n)
+            val parent = view.parentPosition
             val rootPos = IntArray(n)
             val depth = IntArray(n)
             val names = Array(n) { "" }
             val created = LongArray(n)
             for (p in 0 until n) {
-                val rec = forest.record(ids[p])!!
+                val rec = view.records[p]
+                ids[p] = rec.id
+                position.put(rec.id, p)
                 names[p] = rec.name
                 created[p] = rec.createdAt
-                val par = forest.parentOf(ids[p])?.let { position[it] } ?: -1
-                parent[p] = par
+                val par = parent[p]
                 rootPos[p] = if (par < 0) p else rootPos[par] // the parent precedes in pre-order
                 depth[p] = if (par < 0) 0 else depth[par] + 1
             }
@@ -166,8 +163,17 @@ class DeckSearchIndex private constructor(
             // identical sibling names: deterministic ordinal by (createdAt, id)
             val ordinal = IntArray(n)
             val ordinalOf = IntArray(n)
+            // B2.4d (S-5): only decks sharing (parent, name hash) with another deck can be duplicates, so the exact grouping
+            // runs on those candidates alone; it is the B2.4a grouping, giving the same groups.
+            val firstByKey = LongIntMap(n)
+            val candidate = BooleanArray(n)
+            for (p in 0 until n) {
+                val key = (parent[p].toLong() shl 32) or (names[p].hashCode().toLong() and 0xffffffffL)
+                val q = firstByKey.get(key)
+                if (q < 0) firstByKey.put(key, p) else { candidate[q] = true; candidate[p] = true }
+            }
             val groups = HashMap<Pair<Int, String>, MutableList<Int>>()
-            for (p in 0 until n) groups.getOrPut(parent[p] to names[p]) { ArrayList(1) }.add(p)
+            for (p in 0 until n) if (candidate[p]) groups.getOrPut(parent[p] to names[p]) { ArrayList(2) }.add(p)
             for (members in groups.values) {
                 if (members.size < 2) continue
                 members.sortWith(compareBy<Int> { created[it] }.thenBy { ids[it] })
@@ -216,4 +222,60 @@ private class LongArrayBuilder {
         a[n++] = v
     }
     fun toArray(): LongArray = a.copyOf(n)
+}
+
+/**
+ * A map from deck id to position without boxing (B2.4d, S-5): open addressing with linear probing over two primitive
+ * arrays. Keys are any `Long`; values are non-negative positions. Built once, read many times; not thread-safe while
+ * being filled (the index fills it before it is published).
+ */
+internal class LongIntMap(expected: Int) {
+    private var capacity = Integer.highestOneBit(maxOf(4, expected * 2 + 1) - 1) shl 1
+    private var keys = LongArray(capacity)
+    private var values = IntArray(capacity) { EMPTY }
+    private var size = 0
+
+    /** The position stored for [key], or -1. */
+    fun get(key: Long): Int {
+        var i = slot(key)
+        while (true) {
+            val v = values[i]
+            if (v == EMPTY) return -1
+            if (keys[i] == key) return v
+            i = (i + 1) and (capacity - 1)
+        }
+    }
+
+    /** [get] as a nullable value, for the lookups of rendered rows. */
+    fun find(key: Long): Int? = get(key).takeIf { it >= 0 }
+
+    fun put(key: Long, value: Int) {
+        require(value >= 0)
+        if ((size + 1) * 2 > capacity) grow()
+        var i = slot(key)
+        while (values[i] != EMPTY && keys[i] != key) i = (i + 1) and (capacity - 1)
+        if (values[i] == EMPTY) size++
+        keys[i] = key
+        values[i] = value
+    }
+
+    private fun slot(key: Long): Int {
+        var h = key * -0x61c8864680b583ebL // golden-ratio mixing
+        h = h xor (h ushr 32)
+        return h.toInt() and (capacity - 1)
+    }
+
+    private fun grow() {
+        val oldKeys = keys
+        val oldValues = values
+        capacity = capacity shl 1
+        keys = LongArray(capacity)
+        values = IntArray(capacity) { EMPTY }
+        size = 0
+        for (i in oldKeys.indices) if (oldValues[i] != EMPTY) put(oldKeys[i], oldValues[i])
+    }
+
+    private companion object {
+        const val EMPTY = -1
+    }
 }

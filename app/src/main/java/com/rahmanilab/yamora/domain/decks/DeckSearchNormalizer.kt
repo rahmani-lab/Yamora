@@ -33,7 +33,14 @@ object DeckSearchNormalizer {
         }
     }
 
-    /** Normalizes [original], keeping the mapping back to it. Linear in its length. */
+    /**
+     * Normalizes [original], keeping the mapping back to it. Linear in its length.
+     *
+     * B2.4d (decision S-5): the same rules, faster. ASCII characters, by far the most common, are handled inline (an ASCII
+     * character is never ignored or decomposed; it only changes case). Every other character is normalized **on its own**
+     * (mapped, decomposed, marks dropped, lower-cased), so its result depends on that character alone and is computed
+     * once and cached. The output is identical to the per-character computation of B2.4a (DeckSearchEquivalenceTest).
+     */
     fun normalize(original: String): Normalized {
         val out = StringBuilder(original.length)
         val origin = IntArray(original.length * 2 + 4)
@@ -41,26 +48,44 @@ object DeckSearchNormalizer {
         var i = 0
         while (i < original.length) {
             val ch = original[i]
-            if (isIgnored(ch)) {
+            if (ch.code < 0x80) {
+                if (n == origin.size) return normalizeSlow(original)
+                out.append(if (ch in 'A'..'Z') ch + 32 else ch)
+                origin[n++] = i
                 i++
                 continue
             }
-            val mapped = when (ch) {
-                'ي', 'ى' -> 'ی' // Arabic yeh, alef maksura -> Persian yeh
-                'ك' -> 'ک'           // Arabic kaf -> Persian keheh
-                else -> ch
-            }
-            val piece = if (mapped.code < 0x80) mapped.toString() else Normalizer.normalize(mapped.toString(), Normalizer.Form.NFD)
+            val piece = pieceOf(ch)
             for (p in piece) {
-                if (Character.getType(p) == Character.NON_SPACING_MARK.toInt() || isIgnored(p)) continue
-                val lower = p.lowercaseChar()
-                out.append(lower)
                 if (n == origin.size) return normalizeSlow(original)
+                out.append(p)
                 origin[n++] = i
             }
             i++
         }
         return Normalized(out.toString(), origin.copyOf(n))
+    }
+
+    /** One non-ASCII character's normalized text (possibly empty), computed once per distinct character. */
+    private fun pieceOf(ch: Char): String = pieces.getOrPut(ch) { computePiece(ch) }
+
+    private val pieces = java.util.concurrent.ConcurrentHashMap<Char, String>()
+
+    /** The B2.4a per-character rule: ignored characters dropped, Arabic forms mapped, NFD, marks dropped, lower case. */
+    private fun computePiece(ch: Char): String {
+        if (isIgnored(ch)) return ""
+        val mapped = when (ch) {
+            'ي', 'ى' -> 'ی' // Arabic yeh, alef maksura -> Persian yeh
+            'ك' -> 'ک'           // Arabic kaf -> Persian keheh
+            else -> ch
+        }
+        val decomposed = if (mapped.code < 0x80) mapped.toString() else Normalizer.normalize(mapped.toString(), Normalizer.Form.NFD)
+        val sb = StringBuilder(decomposed.length)
+        for (p in decomposed) {
+            if (Character.getType(p) == Character.NON_SPACING_MARK.toInt() || isIgnored(p)) continue
+            sb.append(p.lowercaseChar())
+        }
+        return sb.toString()
     }
 
     /** Normalizes a query (no mapping needed): the same rules, terms split on white space, empty terms dropped. */

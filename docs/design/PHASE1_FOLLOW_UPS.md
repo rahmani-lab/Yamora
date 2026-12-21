@@ -25,3 +25,5 @@ Notes:
     not a follow-up. It is **closed**: verified on the device on 2026-12-20 (commit `3b5a557`;
     `docs/engineering/B2.4C_FOCUSED_DECK_VIEW.md` §7).
   * After B2.4c's final acceptance, FU-1 to FU-4 remain **open** as separate Phase 1 follow-ups.
+* **B2.4d acceptance (2026-12-21, commit `57c47bc`):** all 11 scenarios passed; no new follow-up was opened. FU-1 to
+  FU-4 remain **open** (`docs/engineering/B2.4D_DECK_SEARCH.md` §6).

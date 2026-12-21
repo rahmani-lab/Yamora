@@ -12,14 +12,17 @@ import androidx.navigation.NavController
  * * A leaf deck's card list is pushed above the current entry (list or focus), as before.
  * * Back from a focused view goes **one level up**: the parent's focused view, or the list for a top-level deck. With
  *   the breadcrumb, every level stays reachable in both directions.
+ * * B2.4d (S-2): a focused view opened **from a search result** carries `fromSearch=true`; its Back returns to the list,
+ *   still in search mode with its query, results and scroll position. Up, the breadcrumb and opening a sub-deck open
+ *   routes without the flag, so from there the hierarchy rule above applies again.
  */
 
 /**
  * Opens [deckId]'s focused view, replacing any focused view above the Decks root. Always a **new** back-stack entry (no
  * `launchSingleTop`, which would reuse the entry and so the previous deck's ViewModel for the new route).
  */
-fun NavController.openDeckFocus(deckId: Long, workspaceId: Long, epoch: Long) {
-    navigate(Routes.deckFocus(deckId, workspaceId, epoch)) {
+fun NavController.openDeckFocus(deckId: Long, workspaceId: Long, epoch: Long, fromSearch: Boolean = false) {
+    navigate(Routes.deckFocus(deckId, workspaceId, epoch, fromSearch)) {
         popUpTo(Routes.DECKS)
     }
 }
