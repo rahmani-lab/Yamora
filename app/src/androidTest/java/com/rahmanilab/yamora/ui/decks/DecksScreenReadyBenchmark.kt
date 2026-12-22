@@ -16,6 +16,8 @@ import com.rahmanilab.yamora.data.preferences.model.BrandPalette
 import com.rahmanilab.yamora.data.preferences.model.ThemeMode
 import com.rahmanilab.yamora.hierarchy.HierarchyTestEnv
 import com.rahmanilab.yamora.hierarchy.stopAndWait
+import com.rahmanilab.yamora.testsupport.AwakeDeviceRule
+import com.rahmanilab.yamora.testsupport.DeviceConditions
 import com.rahmanilab.yamora.testsupport.IsolatedSettings
 import com.rahmanilab.yamora.ui.decks.tree.DeckTreeModel
 import com.rahmanilab.yamora.ui.decks.tree.FontClass
@@ -28,6 +30,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 
 /**
@@ -46,12 +49,23 @@ import org.junit.runner.RunWith
  *
  * Gate: as for the B2.4a timings (`DeckPresentationOnDeviceTest`), the test fails only beyond **twice** the target, so
  * that a slow shared emulator does not hide the figures; the figures are reported against the target itself.
+ *
+ * B2.4e (physical phone): a frame is only produced while the screen is on and unlocked. [AwakeDeviceRule] wakes and
+ * unlocks the phone before each test (or fails with that device condition), the screen is kept on while the test's
+ * activity shows, and every first run is logged with its parts (presentation, frame), the blocking garbage collections
+ * during it and the device conditions (screen, lock, battery saver, thermal status, battery temperature). A slow first run
+ * can so be attributed to the device or to the app. Targets and gates are unchanged.
  */
 @RunWith(AndroidJUnit4::class)
 class DecksScreenReadyBenchmark {
 
+    private val compose = createAndroidComposeRule<ComponentActivity>()
+
+    /** The phone is woken and unlocked before the activity starts (B2.4e). */
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val rules: RuleChain = RuleChain.outerRule(AwakeDeviceRule()).around(compose)
+
+    private fun keepScreenOn() = compose.activityRule.scenario.onActivity { DeviceConditions.keepScreenOn(it) }
 
     private fun metric(label: String, value: String) = Log.i("YamoraTestMetrics", "B2.4b screen ready, 5,000 decks: $label: $value")
 
@@ -86,6 +100,7 @@ class DecksScreenReadyBenchmark {
     @Test
     fun fiveThousandDecks() = IsolatedSettings(ApplicationProvider.getApplicationContext()).use { s ->
         HierarchyTestEnv(s.repository).use { e ->
+            keepScreenOn()
             seed(e)
 
             // Context: the deck-stats query (one emission), cold then warm.
@@ -124,9 +139,15 @@ class DecksScreenReadyBenchmark {
 
             val results = LinkedHashMap<String, Double>()
             for ((label, expand) in listOf("collapsed, 250 rows" to false, "all expanded, 5,000 rows" to true)) {
+                val gcBefore = DeviceConditions.gc()
                 val (coldBuild, coldState) = timePresent(expand)
                 val coldFrame = timeFrame(coldState)
+                val coldGc = DeviceConditions.gc() - gcBefore
+                metric("$label: first run, runtime during it", coldGc.toString())
+                metric("$label: first run, device conditions", DeviceConditions.describe())
+                val warmGcBefore = DeviceConditions.gc()
                 val warm = (1..5).map { val (b, st) = timePresent(expand); b + timeFrame(st) }
+                metric("$label: warm runs, runtime during them", (DeviceConditions.gc() - warmGcBefore).toString())
                 val rows = coldState.rows.size
                 metric("$label ($rows rows): presentation, first run", fmt(coldBuild))
                 metric("$label: frame composed, first run", fmt(coldFrame))
@@ -151,7 +172,11 @@ class DecksScreenReadyBenchmark {
             }
 
             val failures = results.filterValues { it > 600.0 }.map { (k, v) -> "$k: ${fmt(v)} (target ≤ 300 ms)" }
-            assertTrue("screen-ready timings beyond twice the target:\n" + failures.joinToString("\n"), failures.isEmpty())
+            assertTrue(
+                "screen-ready timings beyond twice the target:\n" + failures.joinToString("\n") +
+                    "\ndevice conditions now: ${DeviceConditions.describe()}",
+                failures.isEmpty()
+            )
         }
     }
 
@@ -163,6 +188,7 @@ class DecksScreenReadyBenchmark {
     @Test
     fun fiveThousandDecksFocusedView() = IsolatedSettings(ApplicationProvider.getApplicationContext()).use { s ->
         HierarchyTestEnv(s.repository).use { e ->
+            keepScreenOn()
             seed(e)
             val stats = runBlocking { e.decks.observeDeckStats(e.pair).first() }
             assertEquals(5_000, stats.size)
@@ -195,9 +221,16 @@ class DecksScreenReadyBenchmark {
 
             val results = LinkedHashMap<String, Double>()
             for ((label, expand) in listOf("focused view, collapsed" to false, "focused view, every deck expanded" to true)) {
+                val gcBefore = DeviceConditions.gc()
                 val (coldBuild, coldState) = timePresent(expand)
                 val coldFrame = timeFrame(coldState)
+                val coldGc = DeviceConditions.gc() - gcBefore
+                fmetric("$label: frame composed, first run", fmt(coldFrame))
+                fmetric("$label: first run, runtime during it", coldGc.toString())
+                fmetric("$label: first run, device conditions", DeviceConditions.describe())
+                val warmGcBefore = DeviceConditions.gc()
                 val warm = (1..5).map { val (b, st) = timePresent(expand); b + timeFrame(st) }
+                fmetric("$label: warm runs, runtime during them", (DeviceConditions.gc() - warmGcBefore).toString())
                 assertEquals(19, coldState.rows.size)
                 assertEquals(book, coldState.focus!!.header.deckId)
                 fmetric("$label (${coldState.rows.size} rows): presentation, first run", fmt(coldBuild))
@@ -219,7 +252,11 @@ class DecksScreenReadyBenchmark {
             }
 
             val failures = results.filterValues { it > 600.0 }.map { (k, v) -> "$k: ${fmt(v)} (target ≤ 300 ms)" }
-            assertTrue("focused-view timings beyond twice the target:\n" + failures.joinToString("\n"), failures.isEmpty())
+            assertTrue(
+                "focused-view timings beyond twice the target:\n" + failures.joinToString("\n") +
+                    "\ndevice conditions now: ${DeviceConditions.describe()}",
+                failures.isEmpty()
+            )
         }
     }
 
