@@ -47,6 +47,9 @@ import kotlin.concurrent.thread
  * is read. Here that read is held back deterministically by a transaction that keeps the in-memory database's only
  * connection. Meanwhile nothing kept may be opened; afterwards the restored decks open.
  *
+ * B2.4e adds the focused routes end to end (§10 criterion 5): after an Undo, after a recovery restore, and after
+ * process death following a restore, each reusing the deck's id and creation time.
+ *
  * The real restore and recovery-backup (Undo) paths; in-memory database, isolated preferences, a recovery folder of
  * the test's own.
  */
@@ -104,6 +107,71 @@ class DecksStaleDatasetTest {
         restore("A")
         val restored = restore("B", SafetyBackup.CREATE) // its recovery backup holds dataset A
         staleWindow(from = "B", to = "A") { recovery.restore(restored.recoveryBackup!!, SafetyBackup.CREATE) } // Undo
+    }
+
+    // ------------------------------------------------- B2.4e: focused routes (§10 criterion 5, end to end)
+
+    /**
+     * A focused view of deck 10 is open in the current dataset; [replace] gives deck 10 (same id, same creation time) to
+     * another dataset. The view is rejected, and nothing of it opens. Returns [replace]'s result.
+     */
+    private fun Rig.focusedRouteAcross(replace: suspend () -> ImportResult): ImportResult = runBlocking {
+        val vm = env.decksViewModel(focus = env.focusRoute(10))
+        try {
+            withTimeout(30_000) {
+                val shown = vm.state.first { it !is DecksUiState.Loading }
+                assertEquals(10L, (shown as DecksUiState.Ready).focus?.header?.deckId)
+                val createdAt = env.deckEntity(10).createdAt
+                val replaced = replace()
+                assertTrue(replaced.message, replaced.success)
+                assertEquals("the new data reuses the id and the creation time", createdAt, env.deckEntity(10).createdAt)
+                assertEquals(DecksUiState.Rejected, vm.state.first { it is DecksUiState.Rejected })
+                assertFalse(vm.canOpenDeck())
+                replaced
+            }
+        } finally {
+            vm.stopAndWait()
+        }
+    }
+
+    @Test
+    fun aFocusedRouteIsRejectedAfterAnUndoAndAfterARecoveryRestore() = rig {
+        restore("A")
+        val restored = restore("B", SafetyBackup.CREATE) // its recovery backup holds dataset A
+        val undo = focusedRouteAcross { recovery.restore(restored.recoveryBackup!!, SafetyBackup.CREATE) } // Undo: A
+        // A recovery restore of the backup the Undo made (dataset B), from the Recovery backups screen.
+        focusedRouteAcross { recovery.restore(undo.recoveryBackup!!, SafetyBackup.SKIP) }
+    }
+
+    /**
+     * Process death: the focused view's route is kept in the saved Decks tab while the user restores in Settings; the
+     * process is then killed, and the reopened app recreates the view from the saved route. Its dataset was replaced
+     * meanwhile (the same deck id and creation time), so the recreated view is rejected and never shows the new deck.
+     */
+    @Test
+    fun aRouteRecreatedAfterProcessDeathIsRejectedWhenARestoreReplacedItsData() = rig {
+        restore("A")
+        val saved = env.focusRoute(10)
+        runBlocking {
+            val before = env.decksViewModel(focus = saved)
+            try {
+                withTimeout(30_000) { assertTrue(before.state.first { it !is DecksUiState.Loading } is DecksUiState.Ready) }
+            } finally {
+                before.stopAndWait() // the process dies with the route saved
+            }
+        }
+        restore("B", SafetyBackup.CREATE)
+        runBlocking {
+            val recreated = env.decksViewModel(focus = saved)
+            try {
+                withTimeout(30_000) {
+                    assertEquals(DecksUiState.Rejected, recreated.state.first { it !is DecksUiState.Loading })
+                    assertFalse(recreated.canOpenDeck())
+                }
+            } finally {
+                recreated.stopAndWait()
+            }
+        }
     }
 
     /**

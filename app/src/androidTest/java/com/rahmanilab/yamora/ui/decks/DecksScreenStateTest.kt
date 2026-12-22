@@ -128,6 +128,8 @@ class DecksScreenStateTest {
 
         // No exclusions.
         assertEquals(TodayReview(7, 8), e.session())
+        // The rows' raw subtree counts, for comparison once the daily limit is reached (§10 criterion 1).
+        val rawRows = e.decksScreenState().rows.associate { it.name to it.subtree }
         val all = e.overviewWhen(e.session())
         assertEquals(3, all.deckCount)
         assertEquals(2, all.topLevelCount)
@@ -156,6 +158,10 @@ class DecksScreenStateTest {
         assertEquals(TodayReview(3, 0), e.session())
         val reached = e.decksScreenState(until = { it.overview.today == TodayReview(3, 0) })
         assertEquals(0, reached.remainingNewToday)
+        // B2.4e (§10 criterion 1): the daily limit changes no raw figure: the rows' subtree counts and the overview's
+        // decks, cards and learned cards are those of before.
+        assertEquals(rawRows, reached.rows.associate { it.name to it.subtree })
+        assertEquals(listOf(3, 2, 17, 9), reached.overview.let { listOf(it.deckCount, it.topLevelCount, it.cards, it.learned) })
         // With the allowance used up, Study is still offered for a deck with due cards, not for one with only new cards.
         val onlyNew = e.deck("Only new"); e.fill(onlyNew, due = 0, new = 3, learned = 0)
         val withOnlyNew = e.decksScreenState(until = { s -> s.rows.any { it.name == "Only new" } && s.remainingNewToday == 0 })
