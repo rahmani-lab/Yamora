@@ -113,17 +113,24 @@ jobs:
             l=$(timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I | grep -E "collapsed, 250 rows: screen ready.*first run" | sed 's/.*: //' | head -1)
             echo "AB $label | focused collapsed first run $v (frame $f) | list collapsed first run $l | $r"
           }
-          for round in 1 2 3 4; do
-            "$ADB" install -r -t ab/before/app.apk > /dev/null; one "before r$round"
-            "$ADB" install -r -t ab/after/app.apk > /dev/null; one "after  r$round"
+          "$ADB" install -r -t ab/after/app.apk > /dev/null
+          BENCH=com.rahmanilab.yamora.ui.decks.DecksScreenReadyBenchmark
+          solo() {
+            label="$1"; cls="$2"
+            "$ADB" shell am force-stop com.rahmanilab.yamora.debug
+            since=$("$ADB" shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')
+            timeout 900 "$ADB" shell am instrument -w -e class "$cls" $RUNNER > cold.log 2>&1 || true
+            r=$(grep -E '^(OK|FAILURES)' cold.log | head -1)
+            timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I \
+              | grep -E "(focused view, collapsed|collapsed, 250 rows): (screen ready.*first run|frame composed, first run)" \
+              | sed "s/.*YamoraTestMetrics: /SOLO $label | /"
+            echo "SOLO $label | $r"
+          }
+          for round in 1 2 3; do
+            solo "list alone r$round" "$BENCH#fiveThousandDecks"
+            solo "focus alone r$round" "$BENCH#fiveThousandDecksFocusedView"
+            solo "list then focus r$round" "$BENCH#fiveThousandDecks,$BENCH#fiveThousandDecksFocusedView"
           done
-          "$ADB" shell dumpsys package com.rahmanilab.yamora.debug | grep -E "\[status=" | head -3 || true
-          "$ADB" shell cmd package compile -m verify -f com.rahmanilab.yamora.debug
-          "$ADB" shell dumpsys package com.rahmanilab.yamora.debug | grep -E "\[status=" | head -3 || true
-          for round in 1 2 3; do one "after+verify r$round"; done
-          "$ADB" install -r -t ab/before/app.apk > /dev/null
-          "$ADB" shell cmd package compile -m verify -f com.rahmanilab.yamora.debug
-          for round in 1 2 3; do one "before+verify r$round"; done
 
       - name: Upload the UI screenshots
         if: always()
