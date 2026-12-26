@@ -272,13 +272,15 @@ jobs:
           "$ADB" shell pm dump-profiles --dump-classes-and-methods $APP
           mkdir -p baseline-profile
           "$ADB" shell cat /data/misc/profman/$APP-primary.prof.txt > baseline-profile/raw.txt
-          # Only the app's own code and its libraries: never the test tooling's.
+          # Only the app's own code and its libraries, never the test tooling's; as plain rules: the runtime's inline-cache
+          # annotations (`+]…`) and array classes (`[L…`) are dropped, then the rules sorted and deduplicated.
           grep -v -E '^[HSP]*L(androidx/test/|org/junit/|junit/|org/hamcrest/|androidx/compose/ui/test/|kotlinx/coroutines/test/|com/rahmanilab/yamora/testing/)' \
-            baseline-profile/raw.txt | LC_ALL=C sort > baseline-profile/baseline-prof.txt
+            baseline-profile/raw.txt | sed 's/+\].*$//' | grep -E '^(H?S?P?)L[^;]+;(->[^ ]+)?$' | LC_ALL=C sort -u > baseline-profile/baseline-prof.txt
           wc -l baseline-profile/raw.txt baseline-profile/baseline-prof.txt
           [ -s baseline-profile/baseline-prof.txt ]
           # Also printed (gzip, base64) where artifacts cannot be downloaded. Reconstruct from the raw job log with:
-          # sed -n '/BEGIN-PROFILE/,/END-PROFILE/p' log | sed '1d;$d' | cut -c30- | base64 -d | gunzip > baseline-prof.txt
+          # awk '/^[^ ]+ BEGIN-PROFILE$/{f=1;next}/^[^ ]+ END-PROFILE$/{f=0}f' job.log | sed 's/^[^ ]* //' \
+          #   | base64 -d | gunzip > baseline-prof.txt   (then compare with the sha256sum printed here)
           sha256sum baseline-profile/baseline-prof.txt
           echo "BEGIN-PROFILE"
           gzip -9 -c baseline-profile/baseline-prof.txt | base64 -w 60000
