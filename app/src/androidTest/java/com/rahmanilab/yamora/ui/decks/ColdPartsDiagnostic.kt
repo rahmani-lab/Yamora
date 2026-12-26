@@ -53,7 +53,7 @@ class ColdPartsDiagnostic {
 
     @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
     @Test
-    fun coldPart() = IsolatedSettings(ApplicationProvider.getApplicationContext()).use { s ->
+    fun coldPart(): Unit = IsolatedSettings(ApplicationProvider.getApplicationContext()).use { s ->
         HierarchyTestEnv(s.repository).use { e ->
             val part = InstrumentationRegistry.getArguments().getString("part") ?: "full"
             val now = System.currentTimeMillis()
@@ -117,6 +117,7 @@ class ColdPartsDiagnostic {
             compose.onNodeWithTag("focus-header").assertExists()
             val ms = (System.nanoTime() - t) / 1e6
             Log.i("YamoraTestMetrics", "DIAGNOSTIC part=$part cold frame %.1f ms; ${cpu.summary()}".format(ms))
+            Unit
         }
     }
 }
