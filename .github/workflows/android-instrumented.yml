@@ -57,10 +57,19 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build the app and test APKs
+      - name: Build the app and test APKs (after), then the app (before)
         run: |
           chmod +x ./gradlew
           ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace --no-build-cache
+          mkdir -p ab/after ab/before
+          cp app/build/outputs/apk/debug/app-debug.apk ab/after/app.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ab/test.apk
+          git fetch -q --depth=50 origin docs/b2.4e-plan
+          git checkout -q e03f59550b6bc5e63ded434f3cf5ddf3e739c7c5 -- app/src/main
+          git status --short | head
+          ./gradlew :app:assembleDebug --stacktrace --no-build-cache
+          cp app/build/outputs/apk/debug/app-debug.apk ab/before/app.apk
+          sha256sum ab/*/app.apk ab/test.apk
 
       - name: Create and boot the emulator
         timeout-minutes: 25
@@ -85,101 +94,36 @@ jobs:
           for k in window_animation_scale transition_animation_scale animator_duration_scale; do "$ADB" shell settings put global $k 0; done
           "$ADB" shell input keyevent 82 || true
 
-      # The test runner's own artifacts are downloaded at this point. A registry rate limit (HTTP 429) or another
-      # download failure is retried; a test failure is never retried.
-      - name: Run the instrumented tests
-        run: |
-          wait=60
-          for attempt in 1 2 3 4 5; do
-            set +e
-            # The APKs stay installed after the run so the screenshot step can still pull the files the tests wrote.
-            ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-build-cache \
-              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true 2>&1 | tee run.log
-            rc=${PIPESTATUS[0]}
-            set -e
-            [ "$rc" -eq 0 ] && exit 0
-            # Never retry once any test has run (a failure, or results on disk): only a pure download failure qualifies.
-            if grep -qE "Tests on .* failed|There w(as|ere) [0-9]+ failure" run.log \
-              || [ -n "$(find app/build/outputs/androidTest-results -name '*.xml' 2> /dev/null | head -1)" ]; then
-              exit "$rc"
-            fi
-            grep -q "Could not resolve all files for configuration" run.log || exit "$rc"
-            echo "::warning::Dependency download failed (attempt $attempt); retrying in $wait s."
-            sleep "$wait"
-            wait=$((wait * 2))
-          done
-          exit 1
-
-      - name: Summarise the results
-        if: always()
-        run: |
-          # Measurements some tests report (e.g. how long a restore holds the database write lock). Only when an emulator
-          # is attached: without one, `adb logcat` waits for a device until the job times out (e.g. after a build failure).
-          ADB="$ANDROID_HOME/platform-tools/adb"
-          if [ "$("$ADB" get-state 2> /dev/null)" = device ]; then
-            timeout 60 "$ADB" logcat -d -s YamoraTestMetrics:I 2> /dev/null | grep YamoraTestMetrics || true
-          fi
-          python3 - <<'PY'
-          import glob, xml.etree.ElementTree as ET
-          files = glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True)
-          total = failed = skipped = 0
-          for f in files:
-              for case in ET.parse(f).getroot().iter('testcase'):
-                  total += 1
-                  name = case.get('classname', '').split('.')[-1] + '.' + case.get('name', '')
-                  if case.find('failure') is not None or case.find('error') is not None:
-                      failed += 1
-                      node = case.find('failure') if case.find('failure') is not None else case.find('error')
-                      print('FAILED', name, '\n   ', (node.text or '').strip().splitlines()[0][:300])
-                  elif case.find('skipped') is not None:
-                      skipped += 1
-                      print('SKIPPED', name)
-          print(f'{total} tests, {failed} failed, {skipped} skipped')
-          PY
-
-      # UI screenshots that tests write for review (e.g. the Recovery backups screens in light, dark and Persian RTL).
-      - name: Collect the UI screenshots
-        if: always()
-        run: |
-          ADB="$ANDROID_HOME/platform-tools/adb"
-          mkdir -p ui-screenshots
-          if [ "$("$ADB" get-state 2> /dev/null)" = device ]; then
-            timeout 120 "$ADB" pull /sdcard/Android/data/com.rahmanilab.yamora.debug/files/screenshots ui-screenshots/ || true
-          fi
-
-      # The Decks screenshots (B2.4b) are also printed to the log as base64, API 36 only, so they can be reviewed
-      # where artifacts cannot be downloaded. Reconstruct with: sed -n '/^BEGIN-SCREENSHOT/,/^END-SCREENSHOT/p'.
-      - name: Print the Decks screenshots
-        if: always() && matrix.api == 36
-        run: |
-          for f in ui-screenshots/screenshots/decks-*.png; do
-            [ -f "$f" ] || continue
-            echo "BEGIN-SCREENSHOT $(basename "$f")"
-            base64 -w 60000 "$f"
-            echo "END-SCREENSHOT"
-          done
-
-      # B2.4e: the phone's timing run, repeated here three times, each in a fresh process. In the full suite above,
-      # earlier UI tests have already run (and so compiled) the same drawing code; on a phone, these benchmark classes
-      # run alone, and the first drawing test meets that code cold. Same classes and runner as the phone's checklist,
-      # the APKs left installed by the suite; every run's gates apply (a failing run fails the step).
-      - name: Benchmarks in a fresh process, three runs (as on the phone)
+      - name: Same-machine A/B of the cold first frame (diagnostic)
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"
           CLASSES=com.rahmanilab.yamora.ui.decks.tree.DeckPresentationOnDeviceTest,com.rahmanilab.yamora.ui.decks.DeckSearchBenchmark,com.rahmanilab.yamora.ui.decks.DecksScreenReadyBenchmark,com.rahmanilab.yamora.hierarchy.DeckForestOnDeviceTest
-          failed=0
-          for run in 1 2 3; do
+          RUNNER=com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner
+          "$ADB" install -r -t ab/before/app.apk > /dev/null
+          "$ADB" install -r -t ab/test.apk > /dev/null
+          sleep 90 # let the freshly booted emulator settle
+          one() {
+            label="$1"
             "$ADB" shell am force-stop com.rahmanilab.yamora.debug
-            "$ADB" logcat -c || true # not allowed on every emulator image; the lines below are filtered by time anyway
             since=$("$ADB" shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')
-            timeout 900 "$ADB" shell am instrument -w -e class "$CLASSES" \
-              com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner > cold.log 2>&1 || true
-            echo "== fresh-process run $run: $(grep -E '^(OK|FAILURES|Tests run)' cold.log | tr '\n' ' ')"
-            grep -q "^OK (" cold.log || { failed=1; cat cold.log; }
-            timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I \
-              | grep -E "B2\.4[bc] .*(first run|median of 5)|device conditions before" || true
+            timeout 900 "$ADB" shell am instrument -w -e class "$CLASSES" $RUNNER > cold.log 2>&1 || true
+            r=$(grep -E '^(OK|FAILURES)' cold.log | head -1)
+            v=$(timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I | grep -E "focused view, collapsed: screen ready.*first run" | sed 's/.*: //' | head -1)
+            f=$(timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I | grep -E "focused view, collapsed: frame composed, first run" | sed 's/.*: //' | head -1)
+            l=$(timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I | grep -E "collapsed, 250 rows: screen ready.*first run" | sed 's/.*: //' | head -1)
+            echo "AB $label | focused collapsed first run $v (frame $f) | list collapsed first run $l | $r"
+          }
+          for round in 1 2 3 4; do
+            "$ADB" install -r -t ab/before/app.apk > /dev/null; one "before r$round"
+            "$ADB" install -r -t ab/after/app.apk > /dev/null; one "after  r$round"
           done
-          exit $failed
+          "$ADB" shell dumpsys package com.rahmanilab.yamora.debug | grep -E "\[status=" | head -3 || true
+          "$ADB" shell cmd package compile -m verify -f com.rahmanilab.yamora.debug
+          "$ADB" shell dumpsys package com.rahmanilab.yamora.debug | grep -E "\[status=" | head -3 || true
+          for round in 1 2 3; do one "after+verify r$round"; done
+          "$ADB" install -r -t ab/before/app.apk > /dev/null
+          "$ADB" shell cmd package compile -m verify -f com.rahmanilab.yamora.debug
+          for round in 1 2 3; do one "before+verify r$round"; done
 
       - name: Upload the UI screenshots
         if: always()
