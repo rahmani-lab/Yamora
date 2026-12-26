@@ -97,7 +97,7 @@ class BaselineProfileJourneys {
                 waitFor("search-field")
                 compose.onNodeWithTag("search-field").performTextInput("Unit 1")
                 waitFor("search-results")
-                back()
+                compose.onNodeWithTag("search-close").performClick() // (Back would first close the keyboard)
                 waitFor("decks-overview")
 
                 // Study a deck, then back.

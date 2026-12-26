@@ -59,7 +59,7 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew -Pyamora.testBuildType=benchmark :app:assembleBenchmark :app:assembleBenchmarkAndroidTest --stacktrace --no-build-cache
-          ./gradlew -q :app:dependencies --configuration benchmarkRuntimeClasspath | grep -i -E "profileinstaller|androidx.startup" | sort -u | head -20 || true
+          ./gradlew -q :app:dependencies --configuration benchmarkRuntimeClasspath | grep -i -E "profileinstaller|androidx.startup|concurrent-futures|androidx.annotation:annotation:" | sort -u | head -20 || true
           unzip -l app/build/outputs/apk/benchmark/app-benchmark.apk | grep -i dexopt || echo "no dexopt assets"
 
       - name: Create and boot the emulator
@@ -132,14 +132,23 @@ jobs:
             echo "== reset: $(status)"
             run "generate" $GEN "-e yamora.generateBaselineProfile true"
             "$ADB" shell pm dump-profiles --dump-classes-and-methods $APP || true
-            "$ADB" shell ls -l /data/misc/profman/ || true
             mkdir -p generated
             "$ADB" shell cat /data/misc/profman/$APP-primary.prof.txt > generated/raw.txt || true
             wc -l generated/raw.txt
-            grep -c "^HSPL\|^HSP\|^SPL\|^HPL\|^HL\|^PL" generated/raw.txt || true
-            cut -c1-4 generated/raw.txt | sed 's/L.*//' | sort | uniq -c | sort -rn | head
-            grep -c "com/rahmanilab/yamora" generated/raw.txt || true
-            grep -o "^[A-Z]*L[a-z]*/[a-z]*/" generated/raw.txt | sort | uniq -c | sort -rn | head -30
+            grep -v -E '^[HSPL]*L(androidx/test/|org/junit/|junit/|org/hamcrest/|androidx/compose/ui/test/|kotlinx/coroutines/test/|com/rahmanilab/yamora/testing/)' generated/raw.txt | sort > generated/baseline-prof.txt
+            wc -l generated/baseline-prof.txt
+            grep -c "com/rahmanilab/yamora" generated/baseline-prof.txt || true
+            grep -o -E "^[HSP]*L[a-z0-9]+/[a-z0-9]+/[a-z0-9]+" generated/baseline-prof.txt | sed 's/^[HSP]*L//' | sort | uniq -c | sort -rn | head -25
+            # The app rebuilt with this profile, then measured in the baseline-profile state.
+            cp generated/baseline-prof.txt app/src/main/baseline-prof.txt
+            ./gradlew -q -Pyamora.testBuildType=benchmark :app:assembleBenchmark --no-build-cache
+            unzip -l app/build/outputs/apk/benchmark/app-benchmark.apk | grep -i dexopt || true
+            "$ADB" install -r -t app/build/outputs/apk/benchmark/app-benchmark.apk
+            "$ADB" shell pm clear $APP > /dev/null
+            profile_install
+            for r in 1 2; do run "app-profile in-app $r" $INAPP ""; done
+            run "app-profile list alone" "$READY#fiveThousandDecks" ""
+            run "app-profile focus alone" "$READY#fiveThousandDecksFocusedView" ""
           fi
 
       - name: Upload the generated profile

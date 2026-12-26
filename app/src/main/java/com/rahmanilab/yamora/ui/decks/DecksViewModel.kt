@@ -218,7 +218,11 @@ class DecksViewModel(
                 ticks.flatMapLatest { now -> deckRepository.observeDeckStats(pairId, now).diag("deck query") }
                     .distinctUntilChanged()
                     .map { Snapshot(pairId, it, dataset) }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            }
+            // B2.4e: collected off the main thread, so the deck query starts at once rather than after the frame
+            // being drawn, and the 5,000-deck comparison of distinctUntilChanged never runs on the main thread.
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * The B2.2 grouping (a top-level deck and its direct sub-decks), kept for the deletion safeguards, which are
