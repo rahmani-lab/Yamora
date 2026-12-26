@@ -159,6 +159,19 @@ jobs:
             echo "END-SCREENSHOT"
           done
 
+      # B2.4e: the phone's timing run, repeated here in a fresh process. In the full suite above, earlier UI tests have
+      # already run (and so compiled) the same drawing code; on a phone, these benchmark classes run alone, and the
+      # first drawing test meets that code cold. Same classes, same runner, the APKs left installed by the suite.
+      - name: Benchmarks in a fresh process (as on the phone)
+        run: |
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          CLASSES=com.rahmanilab.yamora.ui.decks.tree.DeckPresentationOnDeviceTest,com.rahmanilab.yamora.ui.decks.DeckSearchBenchmark,com.rahmanilab.yamora.ui.decks.DecksScreenReadyBenchmark,com.rahmanilab.yamora.hierarchy.DeckForestOnDeviceTest
+          "$ADB" logcat -c
+          timeout 900 "$ADB" shell am instrument -w -e class "$CLASSES" \
+            com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner | tee cold.log
+          timeout 60 "$ADB" logcat -d -s YamoraTestMetrics:I | grep -E "B2\.4[bc] |device conditions" || true
+          grep -q "^OK (" cold.log
+
       - name: Upload the UI screenshots
         if: always()
         uses: actions/upload-artifact@v7

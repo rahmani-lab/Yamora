@@ -18,6 +18,7 @@ import com.rahmanilab.yamora.hierarchy.HierarchyTestEnv
 import com.rahmanilab.yamora.hierarchy.stopAndWait
 import com.rahmanilab.yamora.testsupport.AwakeDeviceRule
 import com.rahmanilab.yamora.testsupport.DeviceConditions
+import com.rahmanilab.yamora.testsupport.FrameRecorder
 import com.rahmanilab.yamora.testsupport.IsolatedSettings
 import com.rahmanilab.yamora.ui.decks.tree.DeckTreeModel
 import com.rahmanilab.yamora.ui.decks.tree.FontClass
@@ -127,9 +128,10 @@ class DecksScreenReadyBenchmark {
                 }
             }
             compose.waitForIdle()
-            fun timeFrame(state: DecksUiState): Double {
+            fun timeFrame(state: DecksUiState, recorder: FrameRecorder? = null): Double {
                 compose.runOnIdle { shown = DecksUiState.Loading }
                 compose.waitForIdle()
+                recorder?.start()
                 val t = System.nanoTime()
                 compose.runOnIdle { shown = state }
                 compose.waitForIdle()
@@ -141,7 +143,8 @@ class DecksScreenReadyBenchmark {
             for ((label, expand) in listOf("collapsed, 250 rows" to false, "all expanded, 5,000 rows" to true)) {
                 val gcBefore = DeviceConditions.gc()
                 val (coldBuild, coldState) = timePresent(expand)
-                val coldFrame = timeFrame(coldState)
+                val recorder = FrameRecorder(compose.activity)
+                val coldFrame = try { timeFrame(coldState, recorder) } finally { metric("$label: first run, frames", recorder.summary()); recorder.close() }
                 val coldGc = DeviceConditions.gc() - gcBefore
                 metric("$label: first run, runtime during it", coldGc.toString())
                 metric("$label: first run, device conditions", DeviceConditions.describe())
@@ -209,9 +212,10 @@ class DecksScreenReadyBenchmark {
                 }
             }
             compose.waitForIdle()
-            fun timeFrame(state: DecksUiState): Double {
+            fun timeFrame(state: DecksUiState, recorder: FrameRecorder? = null): Double {
                 compose.runOnIdle { shown = DecksUiState.Loading }
                 compose.waitForIdle()
+                recorder?.start()
                 val t = System.nanoTime()
                 compose.runOnIdle { shown = state }
                 compose.waitForIdle()
@@ -223,7 +227,8 @@ class DecksScreenReadyBenchmark {
             for ((label, expand) in listOf("focused view, collapsed" to false, "focused view, every deck expanded" to true)) {
                 val gcBefore = DeviceConditions.gc()
                 val (coldBuild, coldState) = timePresent(expand)
-                val coldFrame = timeFrame(coldState)
+                val recorder = FrameRecorder(compose.activity)
+                val coldFrame = try { timeFrame(coldState, recorder) } finally { fmetric("$label: first run, frames", recorder.summary()); recorder.close() }
                 val coldGc = DeviceConditions.gc() - gcBefore
                 fmetric("$label: frame composed, first run", fmt(coldFrame))
                 fmetric("$label: first run, runtime during it", coldGc.toString())
