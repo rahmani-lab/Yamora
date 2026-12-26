@@ -67,9 +67,15 @@ class BaselineProfileJourneys {
             compose.waitUntil(20_000) { compose.onAllNodes(tab(label)).fetchSemanticsNodes().isNotEmpty() }
             compose.waitForIdle()
         }
-        fun back() {
-            Espresso.pressBack()
-            compose.waitForIdle()
+        fun present(tag: String) = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+        // Back until [tag] is shown (a first Back may only close the keyboard); never past it.
+        fun backTo(tag: String) {
+            repeat(3) {
+                compose.waitForIdle()
+                if (present(tag)) return
+                Espresso.pressBackUnconditionally()
+            }
+            waitFor(tag)
         }
 
         repeat(3) {
@@ -89,21 +95,20 @@ class BaselineProfileJourneys {
                 // A focused view, then back to the list.
                 compose.onNodeWithTag("deck-open-$book").performClick()
                 waitFor("focus-header")
-                back()
-                waitFor("decks-overview")
+                backTo("decks-overview")
 
                 // Search, then back to the list.
                 compose.onNodeWithTag("decks-search").performClick()
                 waitFor("search-field")
                 compose.onNodeWithTag("search-field").performTextInput("Unit 1")
                 waitFor("search-results")
-                compose.onNodeWithTag("search-close").performClick() // (Back would first close the keyboard)
+                Espresso.closeSoftKeyboard()
+                compose.onNodeWithTag("search-close").performClick()
                 waitFor("decks-overview")
 
                 // Study a deck, then back.
                 compose.onNodeWithTag("deck-study-$book").performClick(); compose.waitForIdle()
-                if (compose.onAllNodes(hasTestTag("decks-overview")).fetchSemanticsNodes().isEmpty()) back()
-                waitFor("decks-overview")
+                backTo("decks-overview")
 
                 // The other tabs, then Home.
                 for (label in listOf(R.string.nav_browse, R.string.nav_stats, R.string.nav_settings, R.string.nav_home)) {
