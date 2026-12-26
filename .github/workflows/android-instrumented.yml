@@ -182,10 +182,12 @@ jobs:
           exit $failed
 
       # B2.4e, Option B (the primary performance verification): the release-like benchmark build (not debuggable; its
-      # own application id `com.rahmanilab.yamora.benchmark`, so its data is its own). Compiled as a fresh install of
-      # an app without a baseline profile (`verify`: bytecode verified, then ART's interpreter and JIT), and, for
-      # reference, fully ahead-of-time (`speed`). Each benchmark runs alone in its own fresh process, three times, so
-      # no test's order or warm-up affects another. Every run's gates apply (a failing run fails the step).
+      # own application id `com.rahmanilab.yamora.benchmark`, so its data is its own). The app is compiled as a fresh
+      # install of an app without a baseline profile (`verify`: bytecode verified, then ART's interpreter and JIT),
+      # and, for reference, fully ahead-of-time (`speed`). The test package (the harness: JUnit, Espresso, the Compose
+      # test framework, which run inside the measured time) is always compiled `speed`, so it adds as little as it can
+      # to the app's figures. Each benchmark runs alone in its own fresh process, three times, so no test's order or
+      # warm-up affects another. Every run's gates apply (a failing run fails the step).
       - name: Benchmark build (release-like), each benchmark alone in a fresh process
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"
@@ -212,9 +214,11 @@ jobs:
             timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I \
               | grep -E "(B2\.4[bc] .*(first run|median of 5))|B2\.4e in-app|device conditions" | sed 's/^.*YamoraTestMetrics: /   /' || true
           }
+          "$ADB" shell cmd package compile -m speed -f $APP.test
           for mode in verify speed; do
             "$ADB" shell cmd package compile -m $mode -f $APP
             "$ADB" shell dumpsys package $APP | grep -E "\[status=" | head -1 || true
+            "$ADB" shell dumpsys package $APP.test | grep -E "\[status=" | head -1 || true
             for run in 1 2 3; do
               one $mode "list alone, run $run" "$READY#fiveThousandDecks"
               one $mode "focused view alone, run $run" "$READY#fiveThousandDecksFocusedView"
