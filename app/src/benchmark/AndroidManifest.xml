@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Benchmark build only (B2.4e): the same not-exported test service as the debug build (src/debug/AndroidManifest.xml),
+  because the instrumented sources reference it. The app never starts it; the benchmarks do not use it.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service
+            android:name=".testing.KillableRestoreService"
+            android:exported="false"
+            android:process=":killable" />
+    </application>
+</manifest>

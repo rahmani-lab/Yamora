@@ -36,7 +36,27 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
+        // B2.4e: the performance-verification build (docs/engineering/B2.4_COMPLETION_REPORT.md, "Release-like
+        // benchmark build"). Release-like for the runtime: NOT debuggable, so ART runs it as it runs a release app (its
+        // fast interpreter and optimizing JIT; a debuggable app gets neither). Its own application id and name, so it
+        // installs beside every other Yamora with its own data and can never read, overwrite or delete theirs. Signed
+        // with the local debug key so it can be installed for measurement; never distributed. R8 is off so the
+        // in-process benchmarks can call the app's code; R8 usually makes code faster, so its figures are conservative.
+        create("benchmark") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".benchmark"
+            versionNameSuffix = "-benchmark"
+            isDebuggable = false
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
+
+    // The instrumented tests run against the debug build unless -Pyamora.testBuildType=benchmark selects the benchmark
+    // build (B2.4e); CI and the device checklists name it explicitly.
+    testBuildType = (project.findProperty("yamora.testBuildType") as String?) ?: "debug"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -70,6 +90,9 @@ android {
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
         // The genuine Lexico 1a files (B2.0.3), shared with the JVM tests: assets path "lexico-v1a/…".
         getByName("androidTest").assets.srcDir("$projectDir/src/test/resources/legacy")
+        // The benchmark build carries the debug build's process-termination test service, which the instrumented
+        // sources reference (never started by the app itself); see src/benchmark/AndroidManifest.xml.
+        getByName("benchmark").java.srcDir("$projectDir/src/debug/java")
     }
 }
 
@@ -133,6 +156,9 @@ dependencies {
     // Debug tooling
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    // The benchmark build (B2.4e) hosts the Compose benchmarks' test activity, as the debug build does. The same
+    // artifact and version (from the BOM): no new dependency.
+    "benchmarkImplementation"(libs.androidx.compose.ui.test.manifest)
 }
 
 // Security constraints for build tooling only (KSP processor classpaths and AGP test tooling); app classpaths untouched.
