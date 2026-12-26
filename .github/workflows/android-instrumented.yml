@@ -166,7 +166,7 @@ jobs:
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"
           CLASSES=com.rahmanilab.yamora.ui.decks.tree.DeckPresentationOnDeviceTest,com.rahmanilab.yamora.ui.decks.DeckSearchBenchmark,com.rahmanilab.yamora.ui.decks.DecksScreenReadyBenchmark,com.rahmanilab.yamora.hierarchy.DeckForestOnDeviceTest
-          "$ADB" logcat -c
+          "$ADB" logcat -c || true # not allowed on every emulator image; the metrics below are filtered anyway
           timeout 900 "$ADB" shell am instrument -w -e class "$CLASSES" \
             com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner | tee cold.log
           timeout 60 "$ADB" logcat -d -s YamoraTestMetrics:I | grep -E "B2\.4[bc] |device conditions" || true

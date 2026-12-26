@@ -124,43 +124,15 @@ class AwakeDeviceRule(private val tag: String = "YamoraTestMetrics") : TestRule 
 }
 
 /**
- * B2.4e: where a frame's time goes, from Android's own per-frame timings ([android.view.FrameMetrics]) and the CPU time
- * of the main thread and the RenderThread (`/proc/self/task/<tid>/schedstat`). For Compose: composition runs in the
- * frame's animation phase; the lazy list composes its items while it is measured (the layout phase); drawing records the
- * display list; sync, issue and swap are the GPU side. Test support only.
+ * B2.4e: the CPU time the main thread and the RenderThread spend during a measurement, and how long they waited for a
+ * CPU core (`/proc/self/task/<tid>/schedstat`, nanoseconds). CPU close to the elapsed time means the work itself is the
+ * cost; a long wait means the phone was busy elsewhere. Test support only.
  */
-class FrameRecorder(private val activity: Activity) : android.view.Window.OnFrameMetricsAvailableListener {
+class ThreadCpu private constructor(private val mainTid: Int, private val renderTid: Int?) {
 
-    private val thread = android.os.HandlerThread("yamora-frame-metrics").apply { start() }
-    private val frames = java.util.Collections.synchronizedList(ArrayList<LongArray>())
-    private val mainTid: Int
-    private val renderTid: Int?
+    private var mainStart: Pair<Long, Long>? = null
+    private var renderStart: Pair<Long, Long>? = null
 
-    init {
-        var tid = 0
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            tid = android.os.Process.myTid()
-            activity.window.addOnFrameMetricsAvailableListener(this, android.os.Handler(thread.looper))
-        }
-        mainTid = tid
-        renderTid = java.io.File("/proc/self/task").listFiles()?.firstOrNull { t ->
-            runCatching { java.io.File(t, "comm").readText().trim() == "RenderThread" }.getOrDefault(false)
-        }?.name?.toIntOrNull()
-    }
-
-    override fun onFrameMetricsAvailable(window: android.view.Window, metrics: android.view.FrameMetrics, dropCount: Int) {
-        frames += longArrayOf(
-            metrics.getMetric(android.view.FrameMetrics.ANIMATION_DURATION),
-            metrics.getMetric(android.view.FrameMetrics.LAYOUT_MEASURE_DURATION),
-            metrics.getMetric(android.view.FrameMetrics.DRAW_DURATION),
-            metrics.getMetric(android.view.FrameMetrics.SYNC_DURATION) +
-                metrics.getMetric(android.view.FrameMetrics.COMMAND_ISSUE_DURATION) +
-                metrics.getMetric(android.view.FrameMetrics.SWAP_BUFFERS_DURATION),
-            metrics.getMetric(android.view.FrameMetrics.TOTAL_DURATION)
-        )
-    }
-
-    /** (CPU ns, waiting-for-a-CPU ns) of a thread of this process; null when unreadable. */
     private fun schedstat(tid: Int?): Pair<Long, Long>? = tid?.let {
         runCatching {
             val f = java.io.File("/proc/self/task/$it/schedstat").readText().trim().split(' ')
@@ -168,34 +140,26 @@ class FrameRecorder(private val activity: Activity) : android.view.Window.OnFram
         }.getOrNull()
     }
 
-    private var mainStart: Pair<Long, Long>? = null
-    private var renderStart: Pair<Long, Long>? = null
-
-    /** Starts a measurement: forgets earlier frames and notes the threads' CPU time. */
     fun start() {
-        SystemClock.sleep(50) // let earlier frames' metrics arrive before they are dropped
-        frames.clear()
         mainStart = schedstat(mainTid)
         renderStart = schedstat(renderTid)
     }
 
-    /** The frames since [start], summed by phase, with the threads' CPU time; one line for the log. */
     fun summary(): String {
-        val mainEnd = schedstat(mainTid)
-        val renderEnd = schedstat(renderTid)
-        SystemClock.sleep(150) // frame metrics are delivered asynchronously, after the frame
-        val f = frames.toList()
         fun ms(ns: Long) = "%.1f".format(ns / 1e6)
-        fun sum(i: Int) = f.sumOf { it[i] }
-        fun cpu(a: Pair<Long, Long>?, b: Pair<Long, Long>?) =
+        fun line(a: Pair<Long, Long>?, b: Pair<Long, Long>?) =
             if (a == null || b == null) "unknown" else "${ms(b.first - a.first)} ms CPU, ${ms(b.second - a.second)} ms waiting for a CPU"
-        return "${f.size} frames: composition (animation) ${ms(sum(0))} ms, measure and layout ${ms(sum(1))} ms, " +
-            "draw ${ms(sum(2))} ms, GPU sync/issue/swap ${ms(sum(3))} ms, frame totals ${ms(sum(4))} ms; " +
-            "main thread ${cpu(mainStart, mainEnd)}; RenderThread ${cpu(renderStart, renderEnd)}"
+        return "main thread ${line(mainStart, schedstat(mainTid))}; RenderThread ${line(renderStart, schedstat(renderTid))}"
     }
 
-    fun close() {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { activity.window.removeOnFrameMetricsAvailableListener(this) }
-        thread.quitSafely()
+    companion object {
+        fun ofThisProcess(): ThreadCpu {
+            var tid = 0
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { tid = android.os.Process.myTid() }
+            val render = java.io.File("/proc/self/task").listFiles()?.firstOrNull { t ->
+                runCatching { java.io.File(t, "comm").readText().trim() == "RenderThread" }.getOrDefault(false)
+            }?.name?.toIntOrNull()
+            return ThreadCpu(tid, render)
+        }
     }
 }
