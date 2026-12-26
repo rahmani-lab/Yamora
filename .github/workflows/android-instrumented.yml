@@ -145,15 +145,19 @@ jobs:
       # B2.4e: the phone's timing run, repeated here in a fresh process. In the full suite above, earlier UI tests have
       # already run (and so compiled) the same drawing code; on a phone, these benchmark classes run alone, and the
       # first drawing test meets that code cold. Same classes, same runner, the APKs left installed by the suite.
-      - name: Benchmarks in a fresh process (as on the phone)
+      - name: Variants in fresh processes (diagnostic)
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"
-          CLASSES=com.rahmanilab.yamora.ui.decks.tree.DeckPresentationOnDeviceTest,com.rahmanilab.yamora.ui.decks.DeckSearchBenchmark,com.rahmanilab.yamora.ui.decks.DecksScreenReadyBenchmark,com.rahmanilab.yamora.hierarchy.DeckForestOnDeviceTest
-          "$ADB" logcat -c || true # not allowed on every emulator image; the metrics below are filtered anyway
-          timeout 900 "$ADB" shell am instrument -w -e class "$CLASSES" \
-            com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner | tee cold.log
-          timeout 60 "$ADB" logcat -d -s YamoraTestMetrics:I | grep -E "B2\.4[bc] |device conditions" || true
-          grep -q "^OK (" cold.log
+          "$ADB" shell dumpsys package com.rahmanilab.yamora.debug | grep -iE "dexopt|compilation_filter|\[status=|base.apk" | head -20 || true
+          "$ADB" shell dumpsys package com.rahmanilab.yamora.debug.test | grep -iE "dexopt|\[status=|base.apk" | head -10 || true
+          CLASS=com.rahmanilab.yamora.ui.decks.DecksScreenReadyBenchmark#fiveThousandDecksFocusedView
+          for v in A B C A B C; do
+            "$ADB" shell am force-stop com.rahmanilab.yamora.debug
+            sleep 5
+            timeout 600 "$ADB" shell am instrument -w -e variant $v -e class "$CLASS" \
+              com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner | tail -2
+          done
+          timeout 60 "$ADB" logcat -d -s YamoraTestMetrics:I | grep -E "DIAGNOSTIC|focused view, collapsed: (frame composed|first run, threads)|collapsed: screen ready.*first run" || true
 
       - name: Print the cold-frame profiles (diagnostic)
         if: always()

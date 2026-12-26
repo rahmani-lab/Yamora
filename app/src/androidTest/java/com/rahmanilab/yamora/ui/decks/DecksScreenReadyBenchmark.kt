@@ -206,13 +206,30 @@ class DecksScreenReadyBenchmark {
                 return ms(System.nanoTime() - t) to r
             }
 
+            val variant = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("variant") ?: "A"
+            val warmText = variant == "B"
+            if (variant == "C") {
+                val t = Thread {
+                    for (c in listOf(
+                        "androidx.compose.foundation.text.BasicTextKt", "androidx.compose.material3.TextKt",
+                        "androidx.compose.foundation.text.modifiers.TextStringSimpleNode", "androidx.compose.foundation.text.modifiers.TextStringSimpleElement",
+                        "androidx.compose.foundation.text.modifiers.TextAnnotatedStringNode", "androidx.compose.foundation.text.modifiers.ParagraphLayoutCache",
+                        "androidx.compose.foundation.text.modifiers.MultiParagraphLayoutCache", "androidx.compose.ui.text.platform.AndroidParagraph",
+                        "androidx.compose.ui.text.platform.AndroidParagraphIntrinsics", "androidx.compose.ui.text.android.TextLayout",
+                        "androidx.compose.runtime.ComposerImpl", "androidx.compose.runtime.SlotWriter", "androidx.compose.runtime.SlotReader"
+                    )) runCatching { Class.forName(c, true, javaClass.classLoader) }
+                }
+                t.start(); t.join()
+            }
             var shown by mutableStateOf<DecksUiState>(DecksUiState.Loading)
             compose.setContent {
                 YamoraTheme(themeMode = ThemeMode.LIGHT, palette = BrandPalette.INDIGO_MIST) {
+                    if (warmText) androidx.compose.material3.Text("Decks", modifier = androidx.compose.ui.Modifier.testTag("warm"))
                     DeckFocusContent(state = shown, actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}, {}), onUp = {}, onBackToList = {}, onExpandAll = {}, onCollapseAll = {})
                 }
             }
             compose.waitForIdle()
+            android.util.Log.i("YamoraTestMetrics", "DIAGNOSTIC variant=$variant")
             fun timeFrame(state: DecksUiState, cpu: ThreadCpu? = null): Double {
                 compose.runOnIdle { shown = DecksUiState.Loading }
                 compose.waitForIdle()
@@ -231,8 +248,7 @@ class DecksScreenReadyBenchmark {
                 val cpu = ThreadCpu.ofThisProcess()
                 // DIAGNOSTIC ONLY (verify/b2.4e-cold-profile, never merged): a sampling profile of the cold frame.
                 val traceFile = java.io.File(ApplicationProvider.getApplicationContext<android.content.Context>().getExternalFilesDir(null), "cold-${if (expand) "expanded" else "collapsed"}.trace")
-                android.os.Debug.startMethodTracingSampling(traceFile.path, 64 * 1024 * 1024, 250)
-                val coldFrame = try { timeFrame(coldState, cpu) } finally { android.os.Debug.stopMethodTracing() }
+                val coldFrame = timeFrame(coldState, cpu)
                 fmetric("$label: first run, threads", cpu.summary())
                 val coldGc = DeviceConditions.gc() - gcBefore
                 fmetric("$label: frame composed, first run", fmt(coldFrame))
