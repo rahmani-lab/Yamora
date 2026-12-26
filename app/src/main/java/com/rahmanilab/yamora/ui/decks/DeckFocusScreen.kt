@@ -283,7 +283,7 @@ private fun FocusHeader(
     val c = MaterialTheme.yamora
     val h = focus.header
     Surface(
-        modifier = modifier.fillMaxWidth().testTag("focus-header"),
+        modifier = modifier.fillMaxWidth().testTag("focus-header").diagFirstDraw("focus header"),
         shape = RoundedCornerShape(16.dp),
         color = c.surfaceSoft,
         border = BorderStroke(1.dp, c.border)

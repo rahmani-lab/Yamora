@@ -136,6 +136,9 @@ dependencies {
     // Native Android 12+ splash screen (with backport)
     implementation(libs.androidx.core.splashscreen)
 
+    // Installs the app's Baseline Profile (src/main/baseline-prof.txt) on devices where the store does not (B2.4e)
+    implementation(libs.androidx.profileinstaller)
+
     // On-device (offline) translation — no API key; language models are downloaded once
     implementation(libs.mlkit.translate)
 

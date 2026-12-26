@@ -106,11 +106,16 @@ class DecksInAppNavigationBenchmark {
 
             fun timeTo(tag: String, action: () -> Unit): Double {
                 compose.waitForIdle()
+                diagDrawn.clear()
+                val cpu = com.rahmanilab.yamora.testsupport.ThreadCpu.ofThisProcess().also { it.start() }
+                com.rahmanilab.yamora.DiagTrace.mark("TEST click for $tag")
                 val t = System.nanoTime()
                 action()
                 compose.waitUntil(20_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+                com.rahmanilab.yamora.DiagTrace.mark("TEST $tag present")
                 compose.waitForIdle()
                 compose.onNodeWithTag(tag).assertExists()
+                com.rahmanilab.yamora.DiagTrace.mark("TEST $tag idle: %.1f ms; ${cpu.summary()}".format((System.nanoTime() - t) / 1e6))
                 return (System.nanoTime() - t) / 1e6
             }
             fun openList() = timeTo("decks-overview") { compose.onNode(decksTab).performClick() }

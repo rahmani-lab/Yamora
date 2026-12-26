@@ -64,6 +64,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
+import com.rahmanilab.yamora.DiagTrace
+import com.rahmanilab.yamora.diag
 
 /**
  * A top-level deck together with its direct sub-decks (the B2.2 grouping, kept for the deletion safeguards). A [DeckStats] holds a deck's **own** cards only;
@@ -156,6 +158,7 @@ class DecksViewModel(
      * the data is refused instead of changing an unrelated restored entity (see [DatasetGeneration]).
      */
     private val dataSession = DatasetGeneration.session()
+    init { DiagTrace.mark("vm init focus=${focus != null}") }
 
 
     private val _messages = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
@@ -212,7 +215,7 @@ class DecksViewModel(
         combine(settings.activePairId, settings.settledDatasetEpoch) { ws, ds -> ws to ds }
             .distinctUntilChanged()
             .flatMapLatest { (pairId, dataset) ->
-                ticks.flatMapLatest { now -> deckRepository.observeDeckStats(pairId, now) }
+                ticks.flatMapLatest { now -> deckRepository.observeDeckStats(pairId, now).diag("deck query") }
                     .distinctUntilChanged()
                     .map { Snapshot(pairId, it, dataset) }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -232,8 +235,8 @@ class DecksViewModel(
 
     /** The presentation model of one snapshot (B2.4a): forest, subtree counts and exclusion marks, built once. */
     private val taggedModel: Flow<TaggedModel> =
-        combine(snapshot.filterNotNull(), settings.excludedDeckIds) { s, excluded ->
-            TaggedModel(DeckTreeModel.build(s.stats, s.workspaceId, excluded), s.dataset)
+        combine(snapshot.filterNotNull(), settings.excludedDeckIds.diag("excluded")) { s, excluded ->
+            val t0 = System.nanoTime(); TaggedModel(DeckTreeModel.build(s.stats, s.workspaceId, excluded), s.dataset).also { DiagTrace.mark("model built in %.1f ms".format((System.nanoTime() - t0) / 1e6)) }
         }.flowOn(Dispatchers.Default)
             // Shared: the list and its search (B2.4d) use the same model, built once per snapshot.
             .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
@@ -250,7 +253,7 @@ class DecksViewModel(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val expansion: Flow<Triple<Long, Long, Set<Long>>> =
-        settings.activePairId.flatMapLatest { ws -> expansions.observe(ws).map { Triple(ws, it.epoch, it.ids.toSet()) } }
+        settings.activePairId.flatMapLatest { ws -> expansions.observe(ws).map { Triple(ws, it.epoch, it.ids.toSet()) } }.diag("expansion")
 
     private val _fontClass = MutableStateFlow(FontClass.NORMAL)
 
@@ -264,19 +267,19 @@ class DecksViewModel(
     private data class Workspace(val id: Long, val name: String, val mode: WorkspaceMode)
 
     private val workspace: Flow<Workspace> =
-        combine(workspaces.observePairs(), settings.activePairId) { pairs, id ->
+        combine(workspaces.observePairs().diag("pairs"), settings.activePairId.diag("activePair")) { pairs, id ->
             val pair = pairs.firstOrNull { it.id == id }
             Workspace(id, pair?.displayTitle.orEmpty(), pair?.workspaceMode ?: WorkspaceMode.LANGUAGE)
         }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val eligible: Flow<DailyReviewEligibility.Eligible> =
-        settings.activePairId.flatMapLatest { eligibility.observe(it) }
+        settings.activePairId.flatMapLatest { eligibility.observe(it) }.diag("eligible")
 
     private data class Daily(val eligible: DailyReviewEligibility.Eligible?, val remainingNew: Int?, val limit: Int)
 
     private val daily: Flow<Daily> =
-        combine(eligible, eligibility.observeRemainingNewToday(), settings.settings.map { it.dailyNewLimit }) { e, r, l -> Daily(e, r, l) }
+        combine(eligible, eligibility.observeRemainingNewToday().diag("remainingNew"), settings.settings.map { it.dailyNewLimit }.diag("settings")) { e, r, l -> Daily(e, r, l) }
 
     // ------------------------------------------------------------------------------------------------ search (B2.4d)
 
@@ -440,7 +443,7 @@ class DecksViewModel(
             when (val verdict = focus?.let { focusVerdict(it, i, settled) }) {
                 is DecksUiState.Rejected, is DecksUiState.Loading -> verdict
                 else -> if (i.model.workspaceId != i.ws || i.workspace.id != i.ws) DecksUiState.Loading
-                else decksReadyState(
+                else (System.nanoTime()).let { t0 -> decksReadyState(
                     model = i.model, epoch = i.epoch, expanded = i.ids, fontClass = i.font,
                     workspaceName = i.workspace.name, mode = i.workspace.mode,
                     today = todayReview(i.daily.eligible, i.ws, i.daily.remainingNew),
@@ -450,7 +453,7 @@ class DecksViewModel(
                     // Pruned on load (§6): decks deleted since, or without sub-decks now, drop out of the stored state.
                     if (ready.expanded.size != i.ids.size) expansions.update(i.ws, i.epoch, i.ids) { i.model.prune(it) }
                     ready.copy(dataset = i.dataset)
-                }
+                }.also { DiagTrace.mark("ready state in %.1f ms".format((System.nanoTime() - t0) / 1e6)) } }
             }
         }.flowOn(Dispatchers.Default)
 

@@ -107,6 +107,7 @@ private fun YamoraAppContent() {
     // Read on every change of the shown entry; the highlighted item is the tab that owns the stack (NAV-01).
     val currentTopLevel = backStackEntry?.let { navController.shownTab() }
 
+    com.rahmanilab.yamora.DiagTrace.mark("YamoraAppContent composing, entry=${backStackEntry?.destination?.route}")
     Scaffold(
         bottomBar = {
             if (currentTopLevel != null) {
@@ -151,6 +152,7 @@ private fun YamoraAppContent() {
             }
 
             composable(Routes.DECKS) {
+                androidx.compose.runtime.remember { com.rahmanilab.yamora.DiagTrace.mark("nav: DECKS destination composing") }
                 DecksScreen(
                     onStudyDeck = { deckId -> navController.navigate(Routes.review(deckId)) },
                     onOpenDeck = { deckId -> navController.openDeckCards(deckId) },

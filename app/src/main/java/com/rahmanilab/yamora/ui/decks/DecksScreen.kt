@@ -1,5 +1,7 @@
 package com.rahmanilab.yamora.ui.decks
 
+import androidx.compose.ui.draw.drawWithContent
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.activity.compose.BackHandler
@@ -164,7 +166,9 @@ fun DecksScreen(
     backToResults: Boolean = false,
     viewModel: DecksViewModel = viewModel(factory = if (focused) DecksViewModel.FocusFactory else DecksViewModel.Factory)
 ) {
+    androidx.compose.runtime.remember { com.rahmanilab.yamora.DiagTrace.mark("DecksScreen first composition focused=$focused") }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    if (state is DecksUiState.Ready) androidx.compose.runtime.remember { com.rahmanilab.yamora.DiagTrace.mark("DecksScreen composing Ready") }
     val searchText by viewModel.searchText.collectAsStateWithLifecycle()
     val latest by rememberUpdatedState(state)
     val deletion by viewModel.deletion.collectAsStateWithLifecycle()
@@ -455,7 +459,7 @@ fun DecksContent(
             )
             else -> LazyColumn(
                 state = listState,
-                modifier = content.testTag("decks-list"),
+                modifier = content.testTag("decks-list").diagFirstDraw("decks list"),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp)
             ) {
                 item(key = "overview", contentType = "overview") {
@@ -1151,3 +1155,13 @@ private fun deletionBlockText(name: String, block: DeletionBlock): String = when
     DeletionBlock.OldLinks -> stringResource(R.string.deck_delete_blocked_links, name)
     is DeletionBlock.OwnCards -> stringResource(R.string.deck_delete_keep_sub_decks_unavailable_cards, name, block.count)
 }
+
+
+/** DIAGNOSTIC ONLY. */
+fun Modifier.diagFirstDraw(label: String): Modifier = this.then(
+    androidx.compose.ui.Modifier.drawWithContent {
+        drawContent()
+        if (diagDrawn.add(label)) com.rahmanilab.yamora.DiagTrace.mark("first draw: $label")
+    }
+)
+val diagDrawn: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
