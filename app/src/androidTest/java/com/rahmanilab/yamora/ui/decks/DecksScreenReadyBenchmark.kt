@@ -224,7 +224,7 @@ class DecksScreenReadyBenchmark {
             var shown by mutableStateOf<DecksUiState>(DecksUiState.Loading)
             compose.setContent {
                 YamoraTheme(themeMode = ThemeMode.LIGHT, palette = BrandPalette.INDIGO_MIST) {
-                    if (warmText) androidx.compose.material3.Text("Decks", modifier = androidx.compose.ui.Modifier.testTag("warm"))
+                    if (warmText) androidx.compose.material3.Text("Decks")
                     DeckFocusContent(state = shown, actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}, {}), onUp = {}, onBackToList = {}, onExpandAll = {}, onCollapseAll = {})
                 }
             }
