@@ -143,16 +143,11 @@ jobs:
             wc -l generated/baseline-prof.txt
             grep -c "com/rahmanilab/yamora" generated/baseline-prof.txt || true
             grep -o -E "^[HSP]*L[a-z0-9]+/[a-z0-9]+/[a-z0-9]+" generated/baseline-prof.txt | sed 's/^[HSP]*L//' | sort | uniq -c | sort -rn | head -25
-            # The app rebuilt with this profile, then measured in the baseline-profile state.
-            cp generated/baseline-prof.txt app/src/main/baseline-prof.txt
-            ./gradlew -q -Pyamora.testBuildType=benchmark :app:assembleBenchmark --no-build-cache
-            unzip -l app/build/outputs/apk/benchmark/app-benchmark.apk | grep -i dexopt || true
-            "$ADB" install -r -t app/build/outputs/apk/benchmark/app-benchmark.apk
-            "$ADB" shell pm clear $APP > /dev/null
-            profile_install
-            for r in 1 2 3; do run "app-profile in-app $r" $INAPP ""; done
-            run "app-profile list alone" "$READY#fiveThousandDecks" ""
-            run "app-profile focus alone" "$READY#fiveThousandDecksFocusedView" ""
+            gzip -9 -c generated/baseline-prof.txt > generated/baseline-prof.txt.gz
+            sha256sum generated/baseline-prof.txt
+            echo "BEGIN-PROFILE"
+            base64 -w 60000 generated/baseline-prof.txt.gz
+            echo "END-PROFILE"
           fi
 
       - name: Upload the generated profile

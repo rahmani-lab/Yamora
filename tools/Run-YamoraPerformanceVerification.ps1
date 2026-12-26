@@ -50,7 +50,6 @@ $YamoraRemote  = 'https://github.com/rahmani-lab/Yamora.git'
 $DebugPkg      = 'com.rahmanilab.yamora.debug'
 $BenchPkg      = 'com.rahmanilab.yamora.benchmark'
 $BenchTestPkg  = 'com.rahmanilab.yamora.benchmark.test'
-$OwnPkg        = 'com.rahmanilab.yamora'
 $Runner        = "$BenchTestPkg/androidx.test.runner.AndroidJUnitRunner"
 $Ready         = 'com.rahmanilab.yamora.ui.decks.DecksScreenReadyBenchmark'
 $InApp         = 'com.rahmanilab.yamora.ui.decks.DecksInAppNavigationBenchmark'
@@ -98,7 +97,6 @@ function InstallTimes([string] $pkg) { return (Shell dumpsys package $pkg) | Whe
 function Compiled([string] $pkg) { return ((Shell dumpsys package $pkg) | Select-String -Pattern '\[status=[^\]]*\]' | Select-Object -First 1 | ForEach-Object { $_.Matches[0].Value }) }
 
 $restore = $null
-$benchInstalled = $false
 $exitCode = 0
 
 try {
@@ -200,13 +198,12 @@ try {
         Say "install $apk : $($r -join ' ')"
         if ($r -match [regex]::Escape($DebugPkg)) { Stop-Here "an install message mentions $DebugPkg" }
         if (-not ($r -match '^Success')) { Stop-Here "installing $apk did not succeed" }
-        $benchInstalled = $true
     }
     Shell cmd package compile -m speed -f $BenchTestPkg | Out-Null
     Say "Test package (the harness) compiled: $(Compiled $BenchTestPkg)"
 
     $metricsFile = Join-Path $WorkDir 'perf-metrics.txt'
-    function Run-One([string] $state, [string] $name, [int] $n, [string] $cls) {
+    function Invoke-BenchmarkRun([string] $state, [string] $name, [int] $n, [string] $cls) {
         Shell am force-stop $BenchPkg | Out-Null
         if ($cls -eq $InApp) { Invoke-BenchmarkOnly 'clear' $BenchPkg | Out-Null } # the benchmark app's own data only
         Start-Sleep -Seconds $CooldownSeconds
@@ -240,11 +237,11 @@ try {
             }
             'full-aot' { Shell cmd package compile -m speed -f $BenchPkg | Out-Null }
         }
-        Say "== $state: app $(Compiled $BenchPkg)"
+        Say "== ${state}: app $(Compiled $BenchPkg)"
         for ($n = 1; $n -le $Runs; $n++) {
-            Run-One $state 'list' $n "$Ready#fiveThousandDecks"
-            Run-One $state 'focus' $n "$Ready#fiveThousandDecksFocusedView"
-            Run-One $state 'inapp' $n $InApp
+            Invoke-BenchmarkRun $state 'list' $n "$Ready#fiveThousandDecks"
+            Invoke-BenchmarkRun $state 'focus' $n "$Ready#fiveThousandDecksFocusedView"
+            Invoke-BenchmarkRun $state 'inapp' $n $InApp
         }
     }
 } catch {
