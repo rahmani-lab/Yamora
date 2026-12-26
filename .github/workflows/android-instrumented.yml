@@ -159,18 +159,27 @@ jobs:
             echo "END-SCREENSHOT"
           done
 
-      # B2.4e: the phone's timing run, repeated here in a fresh process. In the full suite above, earlier UI tests have
-      # already run (and so compiled) the same drawing code; on a phone, these benchmark classes run alone, and the
-      # first drawing test meets that code cold. Same classes, same runner, the APKs left installed by the suite.
-      - name: Benchmarks in a fresh process (as on the phone)
+      # B2.4e: the phone's timing run, repeated here three times, each in a fresh process. In the full suite above,
+      # earlier UI tests have already run (and so compiled) the same drawing code; on a phone, these benchmark classes
+      # run alone, and the first drawing test meets that code cold. Same classes and runner as the phone's checklist,
+      # the APKs left installed by the suite; every run's gates apply (a failing run fails the step).
+      - name: Benchmarks in a fresh process, three runs (as on the phone)
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"
           CLASSES=com.rahmanilab.yamora.ui.decks.tree.DeckPresentationOnDeviceTest,com.rahmanilab.yamora.ui.decks.DeckSearchBenchmark,com.rahmanilab.yamora.ui.decks.DecksScreenReadyBenchmark,com.rahmanilab.yamora.hierarchy.DeckForestOnDeviceTest
-          "$ADB" logcat -c || true # not allowed on every emulator image; the metrics below are filtered anyway
-          timeout 900 "$ADB" shell am instrument -w -e class "$CLASSES" \
-            com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner | tee cold.log
-          timeout 60 "$ADB" logcat -d -s YamoraTestMetrics:I | grep -E "B2\.4[bc] |device conditions" || true
-          grep -q "^OK (" cold.log
+          failed=0
+          for run in 1 2 3; do
+            "$ADB" shell am force-stop com.rahmanilab.yamora.debug
+            "$ADB" logcat -c || true # not allowed on every emulator image; the lines below are filtered by time anyway
+            since=$("$ADB" shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')
+            timeout 900 "$ADB" shell am instrument -w -e class "$CLASSES" \
+              com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner > cold.log 2>&1 || true
+            echo "== fresh-process run $run: $(grep -E '^(OK|FAILURES|Tests run)' cold.log | tr '\n' ' ')"
+            grep -q "^OK (" cold.log || { failed=1; cat cold.log; }
+            timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I \
+              | grep -E "B2\.4[bc] .*(first run|median of 5)|device conditions before" || true
+          done
+          exit $failed
 
       - name: Upload the UI screenshots
         if: always()
