@@ -77,6 +77,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -530,11 +533,13 @@ private fun DecksTopBar(
 @Composable
 internal fun DecksMoreMenu(onExpandAll: () -> Unit, onCollapseAll: () -> Unit) {
     var open by remember { mutableStateOf(false) }
+    // Composed from its first opening on (then kept, so its open and close animations are unchanged): B2.4e.
+    var used by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.testTag("decks-more")) {
+        IconButton(onClick = { used = true; open = true }, modifier = Modifier.testTag("decks-more")) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        if (used) DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.decks_expand_all)) },
                 leadingIcon = { Icon(Icons.Filled.ExpandMore, contentDescription = null) },
@@ -715,16 +720,15 @@ internal fun DeckRow(
                 .testTag("deck-open-${row.deckId}")
         ) {
             // The name keeps priority: the markers wrap after it when space is short and never truncate it.
-            FlowRow {
+            NameAndMarkers {
                 Text(
                     row.name,
                     style = (if (topLevelDeck) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall)
                         .copy(textDirection = TextDirection.Content),
                     color = c.textPrimary,
-                    fontWeight = if (topLevelDeck) FontWeight.SemiBold else FontWeight.Medium,
-                    modifier = Modifier.align(Alignment.CenterVertically)
+                    fontWeight = if (topLevelDeck) FontWeight.SemiBold else FontWeight.Medium
                 )
-                DeckMarkers(row, Modifier.align(Alignment.CenterVertically))
+                DeckMarkers(row)
             }
             Text(
                 deckMeta(row),
@@ -752,6 +756,49 @@ internal fun DeckRow(
         ) {
             StudyButton(row, labelled = topLevelDeck && !compactStudy, enabled = studyEnabled, onClick = { actions.onStudy(row.deckId) })
             DeckMoreMenu(row, canAddSubDeck, actions)
+        }
+    }
+}
+
+/**
+ * A row's name followed by its markers (B2.4b, D2): each item follows the previous one on its line when it fits and
+ * starts a new line when it does not, so the markers wrap below the name when space is short and never truncate it; the
+ * items of a line are centred vertically; mirrored in RTL. The behaviour of the `FlowRow` it replaces (B2.4e: a general
+ * flow layout runs far more code on a screen's first frame than this, once per row).
+ */
+@Composable
+private fun NameAndMarkers(content: @Composable () -> Unit) {
+    Layout(content) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val placeables = measurables.map { it.measure(loose) }
+        val maxWidth = constraints.maxWidth
+        // Lines: [start, end) indices into placeables, with each line's width and height.
+        val starts = ArrayList<Int>()
+        val widths = ArrayList<Int>()
+        val heights = ArrayList<Int>()
+        var lineWidth = 0
+        placeables.forEachIndexed { i, p ->
+            if (i == 0 || (lineWidth > 0 && lineWidth + p.width > maxWidth)) {
+                starts += i; widths += 0; heights += 0; lineWidth = 0
+            }
+            lineWidth += p.width
+            widths[widths.lastIndex] = lineWidth
+            heights[heights.lastIndex] = maxOf(heights.last(), p.height)
+        }
+        val width = (widths.maxOrNull() ?: 0).coerceIn(constraints.minWidth, constraints.maxWidth)
+        val height = heights.sum().coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(width, height) {
+            var y = 0
+            starts.forEachIndexed { line, start ->
+                val end = if (line + 1 < starts.size) starts[line + 1] else placeables.size
+                var x = 0
+                for (i in start until end) {
+                    val p = placeables[i]
+                    p.placeRelative(x, y + (heights[line] - p.height) / 2)
+                    x += p.width
+                }
+                y += heights[line]
+            }
         }
     }
 }
@@ -941,20 +988,24 @@ internal fun StudyButton(row: DeckRowUi, labelled: Boolean, enabled: Boolean, on
             .testTag("deck-study-${row.deckId}"),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
-            shape = if (labelled) RoundedCornerShape(20.dp) else CircleShape,
-            color = container,
-            contentColor = content,
-            modifier = Modifier.padding(horizontal = if (labelled) 4.dp else 0.dp)
-        ) {
-            if (labelled) {
-                Row(Modifier.height(40.dp).padding(start = 10.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text(stringResource(R.string.deck_study), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
-                }
-            } else {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(24.dp))
+        // The tonal pill or circle is decoration only (the 48 dp box above is the target), so it is drawn as a clipped
+        // background with the content colour provided, as the Material Surface did, without its extra layers (B2.4e).
+        CompositionLocalProvider(LocalContentColor provides content) {
+            Box(
+                Modifier
+                    .padding(horizontal = if (labelled) 4.dp else 0.dp)
+                    .clip(if (labelled) RoundedCornerShape(20.dp) else CircleShape)
+                    .background(container)
+            ) {
+                if (labelled) {
+                    Row(Modifier.height(40.dp).padding(start = 10.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Text(stringResource(R.string.deck_study), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
+                    }
+                } else {
+                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(24.dp))
+                    }
                 }
             }
         }
@@ -964,6 +1015,9 @@ internal fun StudyButton(row: DeckRowUi, labelled: Boolean, enabled: Boolean, on
 @Composable
 internal fun DeckMoreMenu(row: DeckRowUi, topLevelDeck: Boolean, actions: DeckRowActions) {
     var expanded by remember { mutableStateOf(false) }
+    // The menu is composed from its first opening on, then kept (its animations unchanged). Until then a row composes
+    // no menu at all: one per row on a screen's first frame (B2.4e).
+    var used by remember { mutableStateOf(false) }
     val id = row.deckId
     Box {
         val description = stringResource(R.string.deck_more_a11y, row.name)
@@ -972,14 +1026,14 @@ internal fun DeckMoreMenu(row: DeckRowUi, topLevelDeck: Boolean, actions: DeckRo
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .clickable(role = Role.Button) { expanded = true }
+                .clickable(role = Role.Button) { used = true; expanded = true }
                 .semantics { contentDescription = description }
                 .testTag("deck-more-$id"),
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.Filled.MoreVert, contentDescription = null, tint = MaterialTheme.yamora.textSecondary)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        if (used) DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (row.hasChildren) {
                 // A deck with sub-decks opens its focused view when tapped; its own cards stay reachable here (P-4).
                 DropdownMenuItem(

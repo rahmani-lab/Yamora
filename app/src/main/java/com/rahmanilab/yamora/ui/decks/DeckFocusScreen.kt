@@ -43,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -192,11 +191,12 @@ private fun Breadcrumb(
 ) {
     val c = MaterialTheme.yamora
     // Opens scrolled to its end, so the deck itself and its parent are always visible (at 200 % or on a narrow screen
-    // the row is wider than the screen); the earlier levels are a scroll away, and all of them are in "…".
+    // the row is wider than the screen); the earlier levels are a scroll away, and all of them are in "…". A reversed
+    // scroll starts at the end in its first layout (in either direction), with no effect and no second layout pass
+    // after the first frame (B2.4e).
     val scroll = rememberScrollState()
-    LaunchedEffect(path, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
     Row(
-        modifier = modifier.fillMaxWidth().horizontalScroll(scroll).testTag("focus-breadcrumb"),
+        modifier = modifier.fillMaxWidth().horizontalScroll(scroll, reverseScrolling = true).testTag("focus-breadcrumb"),
         verticalAlignment = Alignment.CenterVertically
     ) {
         CrumbTarget(stringResource(R.string.nav_decks), stringResource(R.string.deck_breadcrumb_list), onList, "crumb-list")
@@ -253,9 +253,11 @@ private fun CrumbTarget(text: String, description: String, onClick: () -> Unit, 
 @Composable
 private fun CollapsedCrumb(hidden: List<PathSegment>, path: List<PathSegment>, onOpen: (Long) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    // Composed from its first opening on, then kept (its animations unchanged): B2.4e.
+    var used by remember { mutableStateOf(false) }
     Box {
-        CrumbTarget("…", pluralStringResource(R.plurals.deck_breadcrumb_hidden, hidden.size, hidden.size), { open = true }, "crumb-hidden")
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        CrumbTarget("…", pluralStringResource(R.plurals.deck_breadcrumb_hidden, hidden.size, hidden.size), { used = true; open = true }, "crumb-hidden")
+        if (used) DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             hidden.forEach { seg ->
                 DropdownMenuItem(
                     text = { Text(seg.name, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content)) },
