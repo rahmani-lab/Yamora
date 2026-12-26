@@ -229,7 +229,10 @@ class DecksScreenReadyBenchmark {
                 val gcBefore = DeviceConditions.gc()
                 val (coldBuild, coldState) = timePresent(expand)
                 val cpu = ThreadCpu.ofThisProcess()
-                val coldFrame = timeFrame(coldState, cpu)
+                // DIAGNOSTIC ONLY (verify/b2.4e-cold-profile, never merged): a sampling profile of the cold frame.
+                val traceFile = java.io.File(ApplicationProvider.getApplicationContext<android.content.Context>().getExternalFilesDir(null), "cold-${if (expand) "expanded" else "collapsed"}.trace")
+                android.os.Debug.startMethodTracingSampling(traceFile.path, 64 * 1024 * 1024, 250)
+                val coldFrame = try { timeFrame(coldState, cpu) } finally { android.os.Debug.stopMethodTracing() }
                 fmetric("$label: first run, threads", cpu.summary())
                 val coldGc = DeviceConditions.gc() - gcBefore
                 fmetric("$label: frame composed, first run", fmt(coldFrame))

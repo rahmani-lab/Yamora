@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 36]
+        api: [36]
 
     steps:
       - name: Check out
@@ -87,28 +87,11 @@ jobs:
 
       # The test runner's own artifacts are downloaded at this point. A registry rate limit (HTTP 429) or another
       # download failure is retried; a test failure is never retried.
-      - name: Run the instrumented tests
+      - name: Install the APKs (diagnostic branch, no full suite)
         run: |
-          wait=60
-          for attempt in 1 2 3 4 5; do
-            set +e
-            # The APKs stay installed after the run so the screenshot step can still pull the files the tests wrote.
-            ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-build-cache \
-              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true 2>&1 | tee run.log
-            rc=${PIPESTATUS[0]}
-            set -e
-            [ "$rc" -eq 0 ] && exit 0
-            # Never retry once any test has run (a failure, or results on disk): only a pure download failure qualifies.
-            if grep -qE "Tests on .* failed|There w(as|ere) [0-9]+ failure" run.log \
-              || [ -n "$(find app/build/outputs/androidTest-results -name '*.xml' 2> /dev/null | head -1)" ]; then
-              exit "$rc"
-            fi
-            grep -q "Could not resolve all files for configuration" run.log || exit "$rc"
-            echo "::warning::Dependency download failed (attempt $attempt); retrying in $wait s."
-            sleep "$wait"
-            wait=$((wait * 2))
-          done
-          exit 1
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          "$ADB" install -r -t app/build/outputs/apk/debug/app-debug.apk
+          "$ADB" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 
       - name: Summarise the results
         if: always()
@@ -171,6 +154,21 @@ jobs:
             com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner | tee cold.log
           timeout 60 "$ADB" logcat -d -s YamoraTestMetrics:I | grep -E "B2\.4[bc] |device conditions" || true
           grep -q "^OK (" cold.log
+
+      - name: Print the cold-frame profiles (diagnostic)
+        if: always()
+        run: |
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          mkdir -p traces
+          "$ADB" pull /sdcard/Android/data/com.rahmanilab.yamora.debug/files/cold-collapsed.trace traces/ || true
+          "$ADB" pull /sdcard/Android/data/com.rahmanilab.yamora.debug/files/cold-expanded.trace traces/ || true
+          ls -la traces
+          for f in traces/*.trace; do
+            [ -f "$f" ] || continue
+            echo "BEGIN-TRACE $(basename "$f")"
+            gzip -9 -c "$f" | base64 -w 60000
+            echo "END-TRACE"
+          done
 
       - name: Upload the UI screenshots
         if: always()
