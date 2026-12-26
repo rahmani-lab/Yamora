@@ -148,8 +148,6 @@ jobs:
       - name: Variants in fresh processes (diagnostic)
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"
-          "$ADB" shell dumpsys package com.rahmanilab.yamora.debug | grep -iE "dexopt|compilation_filter|\[status=|base.apk" | head -20 || true
-          "$ADB" shell dumpsys package com.rahmanilab.yamora.debug.test | grep -iE "dexopt|\[status=|base.apk" | head -10 || true
           sleep 60 # let the freshly booted emulator settle (background work after boot)
           CLASS=com.rahmanilab.yamora.ui.decks.ColdPartsDiagnostic
           for round in 1 2 3; do
@@ -159,63 +157,6 @@ jobs:
               timeout 300 "$ADB" shell am instrument -w -e part $p -e class "$CLASS" \
                 com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner | tail -1
             done
-          done
-          timeout 60 "$ADB" logcat -d -s YamoraTestMetrics:I 2> /dev/null | grep YamoraTestMetrics || true
-          fi
-          python3 - <<'PY'
-          import glob, xml.etree.ElementTree as ET
-          files = glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True)
-          total = failed = skipped = 0
-          for f in files:
-              for case in ET.parse(f).getroot().iter('testcase'):
-                  total += 1
-                  name = case.get('classname', '').split('.')[-1] + '.' + case.get('name', '')
-                  if case.find('failure') is not None or case.find('error') is not None:
-                      failed += 1
-                      node = case.find('failure') if case.find('failure') is not None else case.find('error')
-                      print('FAILED', name, '\n   ', (node.text or '').strip().splitlines()[0][:300])
-                  elif case.find('skipped') is not None:
-                      skipped += 1
-                      print('SKIPPED', name)
-          print(f'{total} tests, {failed} failed, {skipped} skipped')
-          PY
-
-      # UI screenshots that tests write for review (e.g. the Recovery backups screens in light, dark and Persian RTL).
-      - name: Collect the UI screenshots
-        if: always()
-        run: |
-          ADB="$ANDROID_HOME/platform-tools/adb"
-          mkdir -p ui-screenshots
-          if [ "$("$ADB" get-state 2> /dev/null)" = device ]; then
-            timeout 120 "$ADB" pull /sdcard/Android/data/com.rahmanilab.yamora.debug/files/screenshots ui-screenshots/ || true
-          fi
-
-      # The Decks screenshots (B2.4b) are also printed to the log as base64, API 36 only, so they can be reviewed
-      # where artifacts cannot be downloaded. Reconstruct with: sed -n '/^BEGIN-SCREENSHOT/,/^END-SCREENSHOT/p'.
-      - name: Print the Decks screenshots
-        if: always() && matrix.api == 36
-        run: |
-          for f in ui-screenshots/screenshots/decks-*.png; do
-            [ -f "$f" ] || continue
-            echo "BEGIN-SCREENSHOT $(basename "$f")"
-            base64 -w 60000 "$f"
-            echo "END-SCREENSHOT"
-          done
-
-      # B2.4e: the phone's timing run, repeated here in a fresh process. In the full suite above, earlier UI tests have
-      # already run (and so compiled) the same drawing code; on a phone, these benchmark classes run alone, and the
-      # first drawing test meets that code cold. Same classes, same runner, the APKs left installed by the suite.
-      - name: Variants in fresh processes (diagnostic)
-        run: |
-          ADB="$ANDROID_HOME/platform-tools/adb"
-          "$ADB" shell dumpsys package com.rahmanilab.yamora.debug | grep -iE "dexopt|compilation_filter|\[status=|base.apk" | head -20 || true
-          "$ADB" shell dumpsys package com.rahmanilab.yamora.debug.test | grep -iE "dexopt|\[status=|base.apk" | head -10 || true
-          CLASS=com.rahmanilab.yamora.ui.decks.DecksScreenReadyBenchmark#fiveThousandDecksFocusedView
-          for v in A B C A B C; do
-            "$ADB" shell am force-stop com.rahmanilab.yamora.debug
-            sleep 5
-            timeout 600 "$ADB" shell am instrument -w -e variant $v -e class "$CLASS" \
-              com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner | tail -2
           done
           timeout 60 "$ADB" logcat -d -s YamoraTestMetrics:I | grep -E "DIAGNOSTIC" || true
 
