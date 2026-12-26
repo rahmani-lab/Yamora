@@ -154,11 +154,13 @@ jobs:
             for p in full rows skeleton buttons flow texts; do
               "$ADB" shell am force-stop com.rahmanilab.yamora.debug
               sleep 3
+              "$ADB" logcat -c || true
               timeout 300 "$ADB" shell am instrument -w -e part $p -e class "$CLASS" \
-                com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner | tail -1
+                com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner > out.txt 2>&1 || true
+              grep -vE "^\s*$" out.txt | tail -4
+              timeout 30 "$ADB" logcat -d | grep -E "DIAGNOSTIC|AndroidRuntime|TestRunner: failed" | head -5 || true
             done
           done
-          timeout 60 "$ADB" logcat -d -s YamoraTestMetrics:I | grep -E "DIAGNOSTIC" || true
 
       - name: Print the cold-frame profiles (diagnostic)
         if: always()
