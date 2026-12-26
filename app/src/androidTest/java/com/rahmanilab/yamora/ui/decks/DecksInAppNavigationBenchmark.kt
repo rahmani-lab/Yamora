@@ -15,10 +15,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.rahmanilab.yamora.MainActivity
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.YamoraApplication
-import com.rahmanilab.yamora.data.local.entity.CardEntity
-import com.rahmanilab.yamora.data.local.entity.CardScheduleEntity
-import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.testsupport.AwakeDeviceRule
+import com.rahmanilab.yamora.testsupport.BenchmarkDecks
 import com.rahmanilab.yamora.testsupport.DeviceConditions
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -57,43 +55,11 @@ class DecksInAppNavigationBenchmark {
         val target = InstrumentationRegistry.getInstrumentation().targetContext
         assumeTrue(
             "the in-app benchmark uses the app's own data, so it runs only in the benchmark build",
-            target.packageName == "com.rahmanilab.yamora.benchmark"
+            target.packageName == BenchmarkDecks.BENCHMARK_PACKAGE
         )
         val container = (target.applicationContext as YamoraApplication).container
         // The app's own first-launch work (a workspace and its starter deck), then this benchmark's decks.
-        val book = runBlocking {
-            val deadline = System.currentTimeMillis() + 20_000
-            while (!container.settingsRepository.isSeeded() && System.currentTimeMillis() < deadline) kotlinx.coroutines.delay(100)
-            assertTrue("the app's first-launch seeding did not finish", container.settingsRepository.isSeeded())
-            val pair = container.settingsRepository.currentActivePairId()
-            val db = container.database
-            val first = 1_000_000L
-            if (db.deckDao().getAll().none { it.id == first }) {
-                val now = System.currentTimeMillis()
-                val decks = ArrayList<DeckEntity>(5_000)
-                var id = first
-                repeat(250) { t ->
-                    val top = id++
-                    decks += DeckEntity(id = top, name = "Book $t", createdAt = now - (top - first), languagePairId = pair)
-                    repeat(19) { k ->
-                        decks += DeckEntity(id = id, name = "Unit $t.$k", createdAt = now - (id - first), languagePairId = pair, parentId = top); id++
-                    }
-                }
-                db.deckDao().insertAll(decks)
-                val cards = decks.flatMapIndexed { i, d ->
-                    listOf(
-                        CardEntity(id = first + 2L * i + 1, deckId = d.id, word = "w${d.id}a", meaning = "m", createdAt = now, updatedAt = now),
-                        CardEntity(id = first + 2L * i + 2, deckId = d.id, word = "w${d.id}b", meaning = "m", createdAt = now, updatedAt = now)
-                    )
-                }
-                db.cardDao().insertAll(cards)
-                db.cardScheduleDao().insertAll(cards.mapIndexed { i, c ->
-                    if (i % 2 == 0) CardScheduleEntity(cardId = c.id, state = "NEW", dueAt = now)
-                    else CardScheduleEntity(cardId = c.id, state = "REVIEW", dueAt = now - 3_600_000, repetitions = 2, intervalDays = 3)
-                })
-            }
-            first // "Book 0"
-        }
+        val book = runBlocking { BenchmarkDecks.seed(container) } // "Book 0"
 
         val decksTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and hasText(target.getString(R.string.nav_decks))
         val scenario = ActivityScenario.launch(MainActivity::class.java)

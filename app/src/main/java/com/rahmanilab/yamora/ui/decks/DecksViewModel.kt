@@ -39,6 +39,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.SharingCommand
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -64,6 +66,26 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
+
+/**
+ * B2.4e: starts sharing at once, then behaves as `SharingStarted.WhileSubscribed(5_000)`: stops 5 s after the last
+ * subscriber leaves (and if none arrives within 5 s), restarts with the next. For the screen's own data, which its
+ * ViewModel (created as the screen opens) can start loading before the screen's first frame has been drawn.
+ */
+private object StartedNowThenWhileSubscribed : SharingStarted {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun command(subscriptionCount: StateFlow<Int>): Flow<SharingCommand> =
+        subscriptionCount
+            .transformLatest { count ->
+                if (count > 0) emit(SharingCommand.START)
+                else {
+                    delay(5_000)
+                    emit(SharingCommand.STOP)
+                }
+            }
+            .onStart { emit(SharingCommand.START) }
+            .distinctUntilChanged()
+}
 
 /**
  * A top-level deck together with its direct sub-decks (the B2.2 grouping, kept for the deletion safeguards). A [DeckStats] holds a deck's **own** cards only;
@@ -215,7 +237,13 @@ class DecksViewModel(
                 ticks.flatMapLatest { now -> deckRepository.observeDeckStats(pairId, now) }
                     .distinctUntilChanged()
                     .map { Snapshot(pairId, it, dataset) }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            }
+            // B2.4e: collected off the main thread, so the deck query never waits for the main thread to finish the
+            // frame it is drawing, and comparing two 5,000-deck lists (distinctUntilChanged) never runs on it. Started
+            // when this ViewModel is created (the screen is opening), not a frame later when the screen first
+            // subscribes; then kept while subscribed, as before. The values and their order are unchanged.
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, StartedNowThenWhileSubscribed, null)
 
     /**
      * The B2.2 grouping (a top-level deck and its direct sub-decks), kept for the deletion safeguards, which are
@@ -235,8 +263,10 @@ class DecksViewModel(
         combine(snapshot.filterNotNull(), settings.excludedDeckIds) { s, excluded ->
             TaggedModel(DeckTreeModel.build(s.stats, s.workspaceId, excluded), s.dataset)
         }.flowOn(Dispatchers.Default)
-            // Shared: the list and its search (B2.4d) use the same model, built once per snapshot.
-            .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+            // Shared: the list and its search (B2.4d) use the same model, built once per snapshot. Built as soon as the
+            // snapshot arrives, like the snapshot itself (B2.4e); it writes nothing. The screen state (below), which
+            // prunes stored preferences, still starts only when the screen subscribes.
+            .shareIn(viewModelScope, StartedNowThenWhileSubscribed, replay = 1)
 
     private val model: Flow<DeckTreeModel> = taggedModel.map { it.model }
 

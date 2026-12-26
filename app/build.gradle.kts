@@ -136,6 +136,10 @@ dependencies {
     // Native Android 12+ splash screen (with backport)
     implementation(libs.androidx.core.splashscreen)
 
+    // Installs the app's Baseline Profile (src/main/baseline-prof.txt, B2.4e) where the store does not, e.g. a sideloaded
+    // APK: written on first launch, compiled by Android's background optimization. 1.4.0+ supports API 35 and later.
+    implementation(libs.androidx.profileinstaller)
+
     // On-device (offline) translation — no API key; language models are downloaded once
     implementation(libs.mlkit.translate)
 
