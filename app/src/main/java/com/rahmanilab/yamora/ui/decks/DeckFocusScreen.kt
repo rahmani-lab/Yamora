@@ -170,8 +170,7 @@ fun DeckFocusContent(
                     large = large,
                     studyEnabled = studyAvailable(row, ready.remainingNewToday),
                     actions = actions,
-                    modifier = if (row.firstInGroup && row !== ready.rows.first()) Modifier.padding(top = 12.dp) else Modifier,
-                    canAddSubDeck = false
+                    modifier = if (row.firstInGroup && row !== ready.rows.first()) Modifier.padding(top = 12.dp) else Modifier
                 )
             }
         }
@@ -307,7 +306,7 @@ private fun FocusHeader(
                 Box(Modifier.weight(1f)) {
                     StudyButton(h, labelled = !compactStudy, enabled = studyEnabled, onClick = { actions.onStudy(h.deckId) })
                 }
-                DeckMoreMenu(h, topLevelDeck = focus.parentId == null, actions = actions)
+                DeckMoreMenu(h, actions = actions)
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.rahmanilab.yamora.hierarchy
 
+import com.rahmanilab.yamora.data.repository.ChildDestination
 import android.database.sqlite.SQLiteConstraintException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rahmanilab.yamora.backup.DatabaseSnapshot
@@ -78,7 +79,7 @@ class ParentForeignKeyTest {
     @Test
     fun theRepositorysDeletionsSatisfyTheKeyAtAnyDepth() = env { e ->
         val chain = e.chain(120)
-        val keep = runBlocking { e.operations.previewDeletionKeepingDescendants(chain[60], DirectCards.MoveTo(chain[0])) } as DeletionPlan.Ready
+        val keep = runBlocking { e.operations.previewDeletionKeepingDescendants(chain[60], ChildDestination.DeletedDecksParent, DirectCards.MoveTo(chain[0])) } as DeletionPlan.Ready
         assertEquals(DeletionOutcome.Done, runBlocking { e.operations.delete(keep.preview) })
         assertEquals("the child moved up to the deleted deck's parent", chain[59], e.parentOf(chain[61]))
         val subtree = runBlocking { e.operations.previewSubtreeDeletion(chain[0]) } as DeletionPlan.Ready

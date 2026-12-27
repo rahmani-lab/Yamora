@@ -26,6 +26,13 @@ import com.rahmanilab.yamora.data.repository.DeletionOutcome
 import com.rahmanilab.yamora.data.repository.DeletionPlan
 import com.rahmanilab.yamora.data.repository.DirectCards
 import com.rahmanilab.yamora.data.repository.InvalidDeckParentException
+import com.rahmanilab.yamora.data.repository.ChildDestination
+import com.rahmanilab.yamora.data.repository.MoveOutcome
+import com.rahmanilab.yamora.data.repository.MovePlan
+import com.rahmanilab.yamora.domain.decks.DeckSiblingNames
+import com.rahmanilab.yamora.domain.hierarchy.DeckDestinations
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import com.rahmanilab.yamora.data.repository.directCounts
 import com.rahmanilab.yamora.data.repository.subtreeCounts
 import com.rahmanilab.yamora.ui.UiText
@@ -108,22 +115,15 @@ data class DeckGroup(
     val learnedCount: Int get() = counts(parent).learnedCount
 }
 
-/** Why a delete offered by today's Decks screen is not available for a deck (B2.2c). */
+/** Why a deck cannot be deleted from the Decks screen (B2.2c). */
 sealed interface DeletionBlock {
-    /** The deck holds sub-decks this screen cannot show: deleting it here would remove more than the user can see. */
-    data object HiddenSubDecks : DeletionBlock
-
     /** Stored links from older data point into what would be deleted (another workspace, part of a loop): B2.3. */
     data object OldLinks : DeletionBlock
-
-    /** Keeping the lessons needs a choice for the deck's own [count] cards, which this screen cannot ask for yet. */
-    data class OwnCards(val count: Int) : DeletionBlock
 }
 
 /**
- * The delete dialog's content, built from **precise previews** (B2.2c): each option the dialog offers carries the
- * preview its confirmation carries out — exactly, or not at all. An option the screen cannot present truthfully is
- * not offered, with the reason.
+ * The delete dialog's content, built from **precise previews** (B2.2c, B2.5b): "Delete" carries out exactly the preview
+ * computed for what the dialog shows, or nothing.
  */
 sealed interface DeckDeletionUi {
     val name: String
@@ -131,17 +131,12 @@ sealed interface DeckDeletionUi {
     /** A deck without sub-decks: delete it and its [DeckDeletionPreview.deletedCardIds]. */
     data class ConfirmDeck(override val name: String, val preview: DeckDeletionPreview) : DeckDeletionUi
 
-    /** A book and its lessons (all visible on the screen): "delete everything" and/or "keep the lessons". */
-    data class ConfirmBook(
-        override val name: String,
-        val lessons: Int,
-        val deleteAll: DeckDeletionPreview?,
-        val deleteAllBlock: DeletionBlock?,
-        val keepLessons: DeckDeletionPreview?,
-        val keepLessonsBlock: DeletionBlock?
-    ) : DeckDeletionUi
+    /** A deck with sub-decks, at any depth: the explicit choices of R3 (B2.5b). */
+    data class Choose(val choices: DeletionChoices) : DeckDeletionUi {
+        override val name: String get() = choices.name
+    }
 
-    /** Nothing can be deleted from here for now. */
+    /** Nothing can be deleted from here. */
     data class Blocked(override val name: String, val block: DeletionBlock) : DeckDeletionUi
 }
 
@@ -251,8 +246,8 @@ class DecksViewModel(
             .stateIn(viewModelScope, StartedNowThenWhileSubscribed, null)
 
     /**
-     * The B2.2 grouping (a top-level deck and its direct sub-decks), kept for the deletion safeguards, which are
-     * unchanged in B2.4b (deep deletion stays blocked until B2.5b, O-1). The screen itself shows [state].
+     * The B2.2 grouping (a top-level deck and its direct sub-decks), kept for tests that read the first two levels. The
+     * screen shows [state]; deletion and moves (B2.5b) work at any depth from the presentation model.
      */
     val groups: StateFlow<List<DeckGroup>> =
         snapshot.filterNotNull()
@@ -263,11 +258,19 @@ class DecksViewModel(
     /** A presentation model with the dataset its snapshot was read from (see [Snapshot.dataset]). */
     private class TaggedModel(val model: DeckTreeModel, val dataset: Long?)
 
+    /**
+     * The newest presentation model (B2.5b): what the management actions build their pickers and checks from. Declared
+     * before [taggedModel], which starts at once and sets it from another thread.
+     */
+    @Volatile
+    private var latestTagged: TaggedModel? = null
+
     /** The presentation model of one snapshot (B2.4a): forest, subtree counts and exclusion marks, built once. */
     private val taggedModel: Flow<TaggedModel> =
         combine(snapshot.filterNotNull(), settings.excludedDeckIds) { s, excluded ->
             TaggedModel(DeckTreeModel.build(s.stats, s.workspaceId, excluded), s.dataset)
-        }.flowOn(Dispatchers.Default)
+        }.onEach { latestTagged = it } // read by the management actions (B2.5b)
+            .flowOn(Dispatchers.Default)
             // Shared: the list and its search (B2.4d) use the same model, built once per snapshot. Built as soon as the
             // snapshot arrives, like the snapshot itself (B2.4e); it writes nothing. The screen state (below), which
             // prunes stored preferences, still starts only when the screen subscribes.
@@ -581,19 +584,6 @@ class DecksViewModel(
     /** Writes a pending expansion change and returns whether one was stored (false: none, or dropped by its epoch). */
     suspend fun flushPendingExpansion(): Boolean = expansions.flush()
 
-    /**
-     * Delete tapped on a row. Top-level decks with sub-decks get the B2.2c book dialog (a deeper subtree blocks "delete
-     * everything"), every other deck the single-deck dialog (a deck with sub-decks is blocked) — the B2.2c safeguards,
-     * unchanged; deep deletion arrives with B2.5b (O-1).
-     */
-    fun requestDelete(deckId: Long) {
-        val stats = snapshot.value?.stats ?: return
-        val deck = stats.firstOrNull { it.id == deckId } ?: return
-        val children = stats.filter { it.parentId == deckId }
-        if (deck.parentId == null && children.isNotEmpty()) requestDeleteBook(DeckGroup(deck, children))
-        else requestDeleteDeck(deck)
-    }
-
     /** The deck of [deckId] in the current snapshot (for the edit, export and sub-deck dialogs). */
     fun deck(deckId: Long): DeckStats? = snapshot.value?.stats?.firstOrNull { it.id == deckId }
 
@@ -607,14 +597,59 @@ class DecksViewModel(
             .map { top -> DeckGroup(top, childrenByParent[top.id].orEmpty(), subtree) }
     }
 
-    /** Create a top-level deck, or a lesson when [parentId] is given (it inherits the active pair). */
+    // ------------------------------------------------------------------------------------ management (B2.5b)
+
+    /**
+     * The newest model of what the screen shows: the active workspace's, read from the current dataset with no restore
+     * pending (as [canOpenDeck]). Null otherwise (before data, right after a workspace switch, a restore or its Undo), and
+     * the management actions then do nothing: ids of a replaced dataset may name other decks now.
+     */
+    private fun shownModel(): DeckTreeModel? {
+        val s = state.value as? DecksUiState.Ready ?: return null
+        if (!canOpenDeck(s)) return null
+        val t = latestTagged ?: return null
+        return t.model.takeIf { it.workspaceId == s.workspaceId && t.dataset == s.dataset }
+    }
+
+    /**
+     * Whether a deck named [name] under [parentId] (null: the top level) would share its name with a sibling other than
+     * [ignoreDeckId] (decision 1.7, B2.5a). A warning only: such a deck is still created, renamed or moved as asked.
+     */
+    suspend fun siblingNameTaken(parentId: Long?, name: String, ignoreDeckId: Long? = null): Boolean {
+        val m = shownModel() ?: return false
+        return withContext(Dispatchers.Default) { DeckSiblingNames.isTaken(m.forest(), m.workspaceId, parentId, name, ignoreDeckId) }
+    }
+
+    /**
+     * Once the snapshot shows [parentId] with sub-decks (a deck was just created or moved under it), expands it and every
+     * deck above it in the shared expansion state, so the new or moved deck is visible where it went (beyond the inline
+     * limit, behind its drill-in mark). Waits for that snapshot, so the expansion is not pruned by an older one in which
+     * [parentId] had no sub-decks yet.
+     */
+    private fun expandWhenShown(parentId: Long) {
+        viewModelScope.launch {
+            val m = withTimeoutOrNull(5_000) { model.first { parentId in it && it.forest().childrenOf(parentId).isNotEmpty() } } ?: return@launch
+            val s = state.value as? DecksUiState.Ready ?: return@launch
+            if (s.workspaceId != m.workspaceId) return@launch
+            val path = m.forest().pathOf(parentId)
+            if (s.expanded.containsAll(path)) return@launch
+            expansions.update(s.workspaceId, s.epoch, s.expanded) { it + path }
+        }
+    }
+
+    /**
+     * Creates a deck: top-level, or under [parentId], **at any depth** (B2.5b, R1); it inherits the active workspace. The
+     * parent is checked inside the write transaction (it exists, in the same workspace); a parent that vanished, or a
+     * workspace switched meanwhile, creates nothing. A new sub-deck's parent is then expanded, so it can be seen.
+     */
     fun createDeck(name: String, description: String, parentId: Long? = null) {
         if (name.isBlank()) return
         viewModelScope.launch(dataSession) {
             try {
                 deckRepository.createDeck(name, description, settings.currentActivePairId(), parentId)
+                parentId?.let { expandWhenShown(it) }
             } catch (_: InvalidDeckParentException) {
-                // The book was deleted (or the workspace switched) while the dialog was open: nothing was created.
+                // The parent was deleted (or the workspace switched) while the dialog was open: nothing was created.
                 _messages.tryEmit(UiText.of(R.string.deck_operation_changed))
             }
         }
@@ -629,77 +664,255 @@ class DecksViewModel(
         }
     }
 
+    // --------------------------------------------------------------------------------- the picker (B2.5b)
+
+    private val _picker = MutableStateFlow<DeckPickerUi?>(null)
+
+    /** The destination picker to show, or null. */
+    val picker: StateFlow<DeckPickerUi?> = _picker.asStateFlow()
+
+    /** Move to… tapped on a deck: the picker of every valid new parent, the top level included (B2.5b, R2). */
+    fun requestMove(deckId: Long) = openPicker(PickerPurpose.MOVE, deckId)
+
+    /** The delete dialog's "Move them to another deck…" for the sub-decks (R3). */
+    fun pickChildDestination() {
+        (_deletion.value as? DeckDeletionUi.Choose)?.let { openPicker(PickerPurpose.CHILDREN, it.choices.deckId) }
+    }
+
+    /** The delete dialog's "Move them to another deck…" for the deck's own cards (decision 1.3). */
+    fun pickCardDestination() {
+        (_deletion.value as? DeckDeletionUi.Choose)?.let { openPicker(PickerPurpose.CARDS, it.choices.deckId) }
+    }
+
+    private fun openPicker(purpose: PickerPurpose, deckId: Long) {
+        viewModelScope.launch(Dispatchers.Default) {
+            val m = shownModel() ?: return@launch
+            val forest = m.forest()
+            val record = forest.record(deckId) ?: return@launch
+            val ws = m.workspaceId
+            val parent = forest.parentOf(deckId)
+            val candidates = when (purpose) {
+                // Moving under the current parent changes nothing: it is shown as the current place, not offered.
+                PickerPurpose.MOVE -> DeckDestinations.outsideSubtree(forest, ws, deckId).filter { it != parent }
+                PickerPurpose.CHILDREN -> DeckDestinations.outsideSubtree(forest, ws, deckId)
+                PickerPurpose.CARDS -> DeckDestinations.allExcept(forest, ws, deckId)
+            }
+            _picker.value = DeckPickerUi(
+                purpose, deckId, record.name, DeckSearchIndex.build(forest, ws), candidates.toLongArray(),
+                allowTopLevel = purpose == PickerPurpose.MOVE && parent != null,
+                currentParentId = parent.takeIf { purpose == PickerPurpose.MOVE }
+            )
+        }
+    }
+
+    fun dismissPicker() {
+        _picker.value = null
+    }
+
+    /** A destination was picked. */
+    fun pick(choice: DeckPick) {
+        val p = _picker.value ?: return
+        _picker.value = null
+        val target = (choice as? DeckPick.Deck)?.deckId
+        when (p.purpose) {
+            PickerPurpose.MOVE -> previewMove(p.deckId, p.deckName, target)
+            PickerPurpose.CHILDREN -> target?.let { chooseChildren(ChildChoice.ToDeck(it, p.index.fullPath(it))) }
+            PickerPurpose.CARDS -> target?.let { chooseCards(CardChoice.MoveTo(it, p.index.fullPath(it))) }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------- moves (B2.5b, R2)
+
+    private val _move = MutableStateFlow<DeckMoveUi?>(null)
+
+    /** The move preview to confirm, or null. */
+    val move: StateFlow<DeckMoveUi?> = _move.asStateFlow()
+
+    private fun previewMove(deckId: Long, name: String, target: Long?) {
+        viewModelScope.launch(dataSession) {
+            when (val plan = operations.previewMove(deckId, target)) {
+                is MovePlan.Ready -> {
+                    val m = shownModel()
+                    val path = if (target == null) null else m?.forest()?.pathNamesOf(target).orEmpty()
+                    val taken = m != null && DeckSiblingNames.isTaken(m.forest(), m.workspaceId, target, name, deckId)
+                    _move.value = DeckMoveUi(name, plan.preview, path, taken)
+                }
+                MovePlan.Unchanged -> _messages.tryEmit(UiText.of(R.string.deck_move_unchanged, name))
+                is MovePlan.Refused -> _messages.tryEmit(UiText.of(R.string.deck_operation_changed))
+            }
+        }
+    }
+
+    fun dismissMove() {
+        _move.value = null
+    }
+
+    /**
+     * Carries out the confirmed move: exactly its preview, or nothing (if the decks changed since, the user is told to
+     * look again). The deck keeps its id, its whole subtree, every card, schedule, review and preference.
+     */
+    fun confirmMove(confirmed: DeckMoveUi) {
+        _move.value = null
+        viewModelScope.launch(dataSession) {
+            when (operations.move(confirmed.preview)) {
+                MoveOutcome.Moved -> {
+                    confirmed.preview.toParentId?.let { expandWhenShown(it) }
+                    _messages.tryEmit(UiText.of(R.string.deck_moved, confirmed.name))
+                }
+                is MoveOutcome.Stale -> _messages.tryEmit(UiText.of(R.string.deck_operation_changed))
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------ deletion (B2.5b, R3)
+
     private val _deletion = MutableStateFlow<DeckDeletionUi?>(null)
 
     /** The delete dialog to show, or null. */
     val deletion: StateFlow<DeckDeletionUi?> = _deletion.asStateFlow()
 
-    /**
-     * Delete tapped on a deck shown **without** sub-decks (a top-level deck without lessons, or a lesson). Its preview is
-     * its whole subtree: if that holds any other deck, those sub-decks are not on this screen, so the delete is blocked
-     * rather than silently removing more than the user can see (B2.2c). A deck without sub-decks is deleted as before.
-     */
-    fun requestDeleteDeck(deck: DeckStats) {
-        viewModelScope.launch(dataSession) {
-            _deletion.value = when (val plan = operations.previewSubtreeDeletion(deck.id)) {
-                is DeletionPlan.Ready ->
-                    if (plan.preview.descendantDeckCount > 0) DeckDeletionUi.Blocked(deck.name, DeletionBlock.HiddenSubDecks)
-                    else DeckDeletionUi.ConfirmDeck(deck.name, plan.preview)
-                is DeletionPlan.Refused ->
-                    if (plan.reason == DeletionPlan.Reason.UNKNOWN_DECK) null else DeckDeletionUi.Blocked(deck.name, DeletionBlock.OldLinks)
-            }
-        }
-    }
+    /** Where a focused view goes after the user deleted its own deck (instead of being rejected as stale). */
+    data class FocusExit(val parentId: Long?, val workspaceId: Long, val epoch: Long)
+
+    /** Set just before the focused deck itself is deleted (B2.5b); cleared again if the deletion did not happen. */
+    @Volatile
+    var exitAfterOwnDeletion: FocusExit? = null
+        private set
 
     /**
-     * Delete tapped on a book (a top-level deck with lessons, all shown under it). "Delete everything" is offered only
-     * when the whole subtree is what the screen shows (the book and its lessons); "Keep lessons" only when the book has
-     * no cards of its own (their destination cannot be chosen here yet) — each with its precise preview.
+     * Delete tapped on a deck, at any depth (B2.5b). A deck without sub-decks gets its precise preview ("… and its N
+     * cards will be permanently deleted"), as before. A deck with sub-decks gets the explicit choices of R3: delete
+     * everything; or keep the sub-decks, each with its whole subtree, under its parent, at the top level or under another
+     * deck, with a separate choice for its own cards. Nothing is chosen in advance, and every count is shown first.
      */
-    fun requestDeleteBook(group: DeckGroup) {
+    fun requestDelete(deckId: Long) {
         viewModelScope.launch(dataSession) {
-            val book = group.parent
-            val visible = group.children.map { it.id }.toSet() + book.id
-            val all = operations.previewSubtreeDeletion(book.id)
-            val keep = operations.previewDeletionKeepingDescendants(book.id, DirectCards.NoneExpected)
+            val m = shownModel() ?: return@launch
+            val forest = m.forest()
+            val record = forest.record(deckId) ?: return@launch
+            val all = operations.previewSubtreeDeletion(deckId)
             if (all is DeletionPlan.Refused && all.reason == DeletionPlan.Reason.UNKNOWN_DECK) {
                 _deletion.value = null
                 return@launch
             }
-            val allBlock = when (all) {
-                is DeletionPlan.Ready -> if (all.preview.deletedDecks.all { it.id in visible }) null else DeletionBlock.HiddenSubDecks
-                is DeletionPlan.Refused -> DeletionBlock.OldLinks
+            val keep = operations.previewDeletionKeepingDescendants(deckId, ChildDestination.DeletedDecksParent, DirectCards.NoneExpected)
+            // Keeping is possible unless older data refuses it; a missing choice for the own cards is asked, not refused.
+            val keepAvailable = keep is DeletionPlan.Ready ||
+                (keep is DeletionPlan.Refused && keep.reason == DeletionPlan.Reason.DIRECT_CARDS_NEED_A_CHOICE)
+            // The counts: from the whole-subtree preview, or (if older data refuses it) from a keeping one.
+            val counts = (all as? DeletionPlan.Ready)?.preview
+                ?: (keep as? DeletionPlan.Ready)?.preview
+                ?: (operations.previewDeletionKeepingDescendants(deckId, ChildDestination.DeletedDecksParent, DirectCards.Delete) as? DeletionPlan.Ready)?.preview
+            if (counts == null || (all !is DeletionPlan.Ready && !keepAvailable)) {
+                _deletion.value = DeckDeletionUi.Blocked(record.name, DeletionBlock.OldLinks)
+                return@launch
             }
-            val keepBlock = when (keep) {
-                is DeletionPlan.Ready -> null
-                is DeletionPlan.Refused ->
-                    if (keep.reason == DeletionPlan.Reason.DIRECT_CARDS_NEED_A_CHOICE) DeletionBlock.OwnCards(book.directCounts().total)
-                    else DeletionBlock.OldLinks
+            if (counts.descendantDeckCount == 0) {
+                _deletion.value = if (all is DeletionPlan.Ready) DeckDeletionUi.ConfirmDeck(record.name, all.preview)
+                else DeckDeletionUi.Blocked(record.name, DeletionBlock.OldLinks)
+                return@launch
             }
-            _deletion.value = if (allBlock != null && keepBlock != null) {
-                DeckDeletionUi.Blocked(book.name, allBlock)
-            } else {
-                DeckDeletionUi.ConfirmBook(
-                    book.name, group.children.size,
-                    deleteAll = (all as? DeletionPlan.Ready)?.preview?.takeIf { allBlock == null }, deleteAllBlock = allBlock,
-                    keepLessons = (keep as? DeletionPlan.Ready)?.preview?.takeIf { keepBlock == null }, keepLessonsBlock = keepBlock
+            _deletion.value = DeckDeletionUi.Choose(
+                DeletionChoices(
+                    deckId = deckId,
+                    name = record.name,
+                    parentName = forest.parentOf(deckId)?.let { forest.record(it)?.name },
+                    subDeckCount = counts.descendantDeckCount,
+                    subDeckCardCount = counts.descendantCardCount,
+                    childCount = forest.childrenOf(deckId).size,
+                    ownCardCount = counts.directCardCount,
+                    deleteAllAvailable = all is DeletionPlan.Ready,
+                    keepAvailable = keepAvailable
                 )
-            }
+            )
         }
     }
 
+    /** A choice for the sub-decks of the deck being deleted ([ChildChoice.ToDeck] comes from the picker). */
+    fun chooseChildren(choice: ChildChoice) = updateChoices { it.copy(children = choice) }
+
+    /** A choice for the own cards of the deck being deleted ([CardChoice.MoveTo] comes from the picker). */
+    fun chooseCards(choice: CardChoice) = updateChoices { it.copy(cards = choice) }
+
+    /** Counts the choice updates, so a preview computed for earlier choices is never shown for later ones. */
+    @Volatile
+    private var choiceRequest = 0
+
+    private fun updateChoices(change: (DeletionChoices) -> DeletionChoices) {
+        val current = (_deletion.value as? DeckDeletionUi.Choose)?.choices ?: return
+        val next = change(current).copy(preview = null, problem = null, nameConflicts = emptyList())
+        _deletion.value = DeckDeletionUi.Choose(next)
+        val request = ++choiceRequest
+        if (!next.complete) return
+        viewModelScope.launch(dataSession) {
+            val (plan, conflicts) = planFor(next)
+            val shown = (_deletion.value as? DeckDeletionUi.Choose)?.choices
+            if (request != choiceRequest || shown == null || shown.deckId != next.deckId) return@launch
+            _deletion.value = DeckDeletionUi.Choose(
+                when (plan) {
+                    is DeletionPlan.Ready -> shown.copy(preview = plan.preview, nameConflicts = conflicts)
+                    is DeletionPlan.Refused -> shown.copy(
+                        problem = when (plan.reason) {
+                            DeletionPlan.Reason.INVALID_CHILD_DESTINATION -> ChoiceProblem.CHILD_DESTINATION
+                            DeletionPlan.Reason.INVALID_DESTINATION -> ChoiceProblem.CARD_DESTINATION
+                            else -> ChoiceProblem.CHANGED
+                        }
+                    )
+                }
+            )
+        }
+    }
+
+    /** The precise plan for [c]'s choices, and the kept sub-decks whose names their new siblings already use. */
+    private suspend fun planFor(c: DeletionChoices): Pair<DeletionPlan, List<String>> {
+        val children = when (val ch = c.children) {
+            null, ChildChoice.DeleteAll -> return operations.previewSubtreeDeletion(c.deckId) to emptyList()
+            ChildChoice.ToParent -> ChildDestination.DeletedDecksParent
+            ChildChoice.ToTopLevel -> ChildDestination.TopLevel
+            is ChildChoice.ToDeck -> ChildDestination.Deck(ch.deckId)
+        }
+        val cards = when (val cc = c.cards) {
+            null -> DirectCards.NoneExpected
+            is CardChoice.MoveTo -> DirectCards.MoveTo(cc.deckId)
+            CardChoice.Delete -> DirectCards.Delete
+        }
+        val plan = operations.previewDeletionKeepingDescendants(c.deckId, children, cards)
+        val conflicts = (plan as? DeletionPlan.Ready)?.preview?.let { p ->
+            shownModel()?.let { m ->
+                DeckSiblingNames.conflicts(
+                    m.forest(), m.workspaceId, p.reparented.firstOrNull()?.toParentId, p.reparented.map { it.deckId }, leavingId = c.deckId
+                )
+            }
+        }.orEmpty()
+        return plan to conflicts
+    }
+
     fun dismissDeletion() {
+        ++choiceRequest
         _deletion.value = null
     }
 
     /**
      * Carries out the confirmed [preview] — exactly, or not at all: if the decks, cards or links changed since the dialog
-     * opened, nothing is deleted and the user is told to look again.
+     * opened, nothing is deleted and the user is told to look again. When a focused view deletes its own deck, it then
+     * returns to that deck's parent (or the list) instead of reporting its route as no longer available.
      */
     fun confirmDeletion(preview: DeckDeletionPreview) {
-        _deletion.value = null
+        dismissDeletion()
+        val own = focus?.takeIf { it.deckId == preview.deckId }
+        if (own != null) {
+            val parent = (state.value as? DecksUiState.Ready)?.focus?.parentId
+            exitAfterOwnDeletion = FocusExit(parent, own.workspaceId, own.epoch)
+        }
         viewModelScope.launch(dataSession) {
-            if (operations.delete(preview) is DeletionOutcome.Stale) _messages.tryEmit(UiText.of(R.string.deck_operation_changed))
+            var outcome: DeletionOutcome? = null
+            try {
+                outcome = operations.delete(preview)
+            } finally {
+                // Not deleted (changed meanwhile, or refused after a restore): the view must not leave as if it had been.
+                if (outcome != DeletionOutcome.Done) exitAfterOwnDeletion = null
+            }
+            if (outcome is DeletionOutcome.Stale) _messages.tryEmit(UiText.of(R.string.deck_operation_changed))
         }
     }
 

@@ -1,5 +1,6 @@
 package com.rahmanilab.yamora.data.repository
 
+import com.rahmanilab.yamora.domain.hierarchy.DeckDestinations
 import com.rahmanilab.yamora.domain.hierarchy.DeckForest
 import com.rahmanilab.yamora.domain.hierarchy.DeckRecord
 import com.rahmanilab.yamora.domain.hierarchy.HierarchyIssue
@@ -9,8 +10,26 @@ enum class DeletionKind {
     /** The deck and its whole subtree, at any depth, with all their cards. */
     SUBTREE,
 
-    /** The deck only: its children move up to its parent (or the top level); its own cards per [DirectCards]. */
+    /** The deck only: its children go to the [ChildDestination] chosen; its own cards per [DirectCards]. */
     KEEP_DESCENDANTS
+}
+
+/**
+ * Where the children of a deck deleted with [DeletionKind.KEEP_DESCENDANTS] go (B2.5a, R3). Always an explicit choice:
+ * it has no default. Each child keeps its whole subtree; only its own parent link changes.
+ */
+sealed interface ChildDestination {
+    /** Under the deleted deck's parent: the top level when the deleted deck is a top-level deck. */
+    data object DeletedDecksParent : ChildDestination
+
+    /** To the top level: independent top-level decks. */
+    data object TopLevel : ChildDestination
+
+    /**
+     * Under [deckId]: a deck of the same workspace that survives the deletion, outside the deleted deck's subtree (the
+     * deleted deck itself or below it would delete the children's new parent, or make a child its own descendant).
+     */
+    data class Deck(val deckId: Long) : ChildDestination
 }
 
 /** What happens to the selected deck's **own** cards when its descendants are kept. Never decided implicitly. */
@@ -18,7 +37,10 @@ sealed interface DirectCards {
     /** The deck has no cards of its own. If it has any, the deletion is refused: a choice is needed. */
     data object NoneExpected : DirectCards
 
-    /** Move them to [deckId] — a surviving deck of the same workspace. Ids, schedules, history and tags are kept. */
+    /**
+     * Move them to [deckId]: a surviving deck of the same workspace, possibly one of the deleted deck's own sub-decks
+     * (they survive). Ids, schedules, history and tags are kept.
+     */
     data class MoveTo(val deckId: Long) : DirectCards
 
     /** Delete them permanently — only after the user explicitly confirmed exactly that. */
@@ -41,6 +63,8 @@ data class DeckDeletionPreview(
     val deckId: Long,
     val workspaceId: Long,
     val directCards: DirectCards,
+    /** Where the children go ([DeletionKind.KEEP_DESCENDANTS]); null for [DeletionKind.SUBTREE]. */
+    val childDestination: ChildDestination?,
     /** The [com.rahmanilab.yamora.data.DatasetGeneration] the preview was computed in. */
     val generation: Long,
     /** Every deck removed: the selected one first, then (for [DeletionKind.SUBTREE]) its subtree in pre-order. */
@@ -50,7 +74,7 @@ data class DeckDeletionPreview(
     /** The selected deck's own cards moved to [destinationDeckId], ascending. */
     val movedCardIds: List<Long>,
     val destinationDeckId: Long?,
-    /** The selected deck's children re-attached to its parent, by ascending id (for [DeletionKind.KEEP_DESCENDANTS]). */
+    /** The selected deck's children re-attached per [childDestination], by ascending id ([DeletionKind.KEEP_DESCENDANTS]). */
     val reparented: List<Reparent>,
     /** Cards directly in the selected deck. */
     val directCardCount: Int,
@@ -84,7 +108,13 @@ sealed interface DeletionPlan {
         DIRECT_CARDS_NEED_A_CHOICE,
 
         /** The destination for the own cards is missing, the deleted deck itself, or in another workspace. */
-        INVALID_DESTINATION
+        INVALID_DESTINATION,
+
+        /**
+         * The destination for the children is missing, in another workspace, the deleted deck itself or inside its
+         * subtree, or would close a loop through the stored links (B2.5a, R3).
+         */
+        INVALID_CHILD_DESTINATION
     }
 }
 
@@ -102,7 +132,9 @@ object DeckDeletionPlanner {
         deckId: Long,
         kind: DeletionKind,
         directCards: DirectCards,
-        generation: Long
+        generation: Long,
+        /** Required for [DeletionKind.KEEP_DESCENDANTS] (no default: R3); ignored for [DeletionKind.SUBTREE]. */
+        childDestination: ChildDestination?
     ): DeletionPlan {
         val forest = DeckForest.build(decks)
         require(forest.issues.none { it is HierarchyIssue.DuplicateId }) { "stored deck ids are unique" }
@@ -121,7 +153,7 @@ object DeckDeletionPlanner {
                 if (pointingIn.isNotEmpty()) return DeletionPlan.Refused(DeletionPlan.Reason.SURVIVING_REFERENCE, pointingIn)
                 DeletionPlan.Ready(
                     DeckDeletionPreview(
-                        kind, deckId, target.workspaceId, directCards, generation,
+                        kind, deckId, target.workspaceId, directCards, childDestination = null, generation = generation,
                         deletedDecks = subtree.map(::deleted),
                         deletedCardIds = subtree.flatMap { cardIdsByDeck[it].orEmpty() }.sorted(),
                         movedCardIds = emptyList(), destinationDeckId = null, reparented = emptyList(),
@@ -138,11 +170,19 @@ object DeckDeletionPlanner {
                 val children = decks.filter { it.parentId == deckId && it.id != deckId }.sortedBy { it.id }
                 val foreign = children.filter { it.workspaceId != target.workspaceId }.map { it.id }
                 if (foreign.isNotEmpty()) return DeletionPlan.Refused(DeletionPlan.Reason.SURVIVING_REFERENCE, foreign)
-                // The parent the hierarchy shows: the stored one when valid, else the top level.
-                val newParent = forest.parentOf(deckId)
+                val destination = requireNotNull(childDestination) { "keeping the descendants needs an explicit destination for them (R3)" }
+                val newParent: Long? = when (destination) {
+                    // The parent the hierarchy shows: the stored one when valid, else the top level.
+                    ChildDestination.DeletedDecksParent -> forest.parentOf(deckId)
+                    ChildDestination.TopLevel -> null
+                    is ChildDestination.Deck -> destination.deckId
+                }
+                if (!DeckDestinations.childrenMayGoTo(forest, deckId, children.map { it.id }, newParent)) {
+                    return DeletionPlan.Refused(DeletionPlan.Reason.INVALID_CHILD_DESTINATION, listOfNotNull(newParent))
+                }
                 var moved = emptyList<Long>()
                 var removedCards = emptyList<Long>()
-                var destination: Long? = null
+                var cardsTo: Long? = null
                 if (own.isNotEmpty()) {
                     when (directCards) {
                         DirectCards.NoneExpected -> return DeletionPlan.Refused(DeletionPlan.Reason.DIRECT_CARDS_NEED_A_CHOICE)
@@ -152,16 +192,16 @@ object DeckDeletionPlanner {
                                 return DeletionPlan.Refused(DeletionPlan.Reason.INVALID_DESTINATION, listOf(directCards.deckId))
                             }
                             moved = own
-                            destination = to.id
+                            cardsTo = to.id
                         }
                         DirectCards.Delete -> removedCards = own
                     }
                 }
                 DeletionPlan.Ready(
                     DeckDeletionPreview(
-                        kind, deckId, target.workspaceId, directCards, generation,
+                        kind, deckId, target.workspaceId, directCards, childDestination = destination, generation = generation,
                         deletedDecks = listOf(deleted(deckId)),
-                        deletedCardIds = removedCards, movedCardIds = moved, destinationDeckId = destination,
+                        deletedCardIds = removedCards, movedCardIds = moved, destinationDeckId = cardsTo,
                         reparented = children.map { Reparent(it.id, deckId, newParent) },
                         directCardCount = own.size, descendantDeckCount = descendants.size, descendantCardCount = descendantCards
                     )

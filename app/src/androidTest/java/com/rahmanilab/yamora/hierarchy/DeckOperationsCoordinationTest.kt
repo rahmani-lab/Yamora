@@ -1,5 +1,6 @@
 package com.rahmanilab.yamora.hierarchy
 
+import com.rahmanilab.yamora.data.repository.ChildDestination
 import android.os.Handler
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
@@ -190,7 +191,7 @@ class DeckOperationsCoordinationTest {
         assertEquals(10L, env.allDecks().single { it.id == 13L }.parentId)
 
         // Own cards moved to deck 11 when deleting 10 but keeping its lessons, while 11 is being deleted.
-        val keep = (runBlocking { ops.previewDeletionKeepingDescendants(10, DirectCards.MoveTo(11)) } as DeletionPlan.Ready).preview
+        val keep = (runBlocking { ops.previewDeletionKeepingDescendants(10, ChildDestination.DeletedDecksParent, DirectCards.MoveTo(11)) } as DeletionPlan.Ready).preview
         held = holdWriteLock { db.openHelper.writableDatabase.execSQL("DELETE FROM decks WHERE id = 11") }
         val deletion = background { ops.delete(keep) }
         settle()

@@ -46,7 +46,6 @@
     <string name="deck_count_new">%d neu</string>
     <string name="deck_learned_progress">%1$d von %2$d gelernt</string>
     <string name="deck_study">Lernen</string>
-    <string name="deck_delete_all">Alles löschen</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">Die Stapel haben sich inzwischen geändert, daher wurde nichts ausgeführt. Bitte prüfen und erneut versuchen.</string>
     <string name="deck_delete_blocked_title">Hier noch nicht löschbar</string>
@@ -507,13 +506,8 @@
     <string name="recovery_replaces_all">Alle seitdem geänderten Lerndaten werden ersetzt: hinzugefügte, bearbeitete oder gelöschte Karten und Stapel, Lernfortschritt, Wiederholungsverlauf und die Lesebibliothek.</string>
 
     <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
-    <string name="deck_delete_blocked_hidden">„%1$s“ hat Unterstapel auf tieferen Ebenen. Einen so tiefen Baum zu löschen ist noch nicht möglich; zu ihrem Schutz kann er hier vorerst nicht gelöscht werden.</string>
     <string name="deck_add_sub_deck">Unterstapel hinzufügen</string>
     <string name="deck_new_sub_deck">Neuer Unterstapel</string>
-    <string name="deck_delete_with_sub_decks_title">Stapel und Unterstapel löschen?</string>
-    <string name="deck_delete_with_sub_decks_message">„%1$s“ hat %2$d Unterstapel. Sollen sie samt Karten auch gelöscht oder als eigene Stapel behalten werden?</string>
-    <string name="deck_delete_keep_sub_decks">Unterstapel behalten</string>
-    <string name="deck_delete_keep_sub_decks_unavailable_cards">Die Unterstapel zu behalten ist hier nicht möglich: „%1$s“ hat %2$d eigene Karte(n), und dieser Bildschirm kann noch nicht fragen, wohin sie sollen. Verschiebe sie zuerst in einen anderen Stapel.</string>
     <string name="decks_expand_all">Alle aufklappen</string>
     <string name="decks_collapse_all">Alle zuklappen</string>
     <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
@@ -597,5 +591,51 @@
     <plurals name="decks_search_count">
         <item quantity="one">%d Stapel gefunden</item>
         <item quantity="other">%d Stapel gefunden</item>
+    </plurals>
+
+    <!-- B2.5 hierarchy management: Move to…, the destination picker, deletion choices (R3), sibling names -->
+    <string name="deck_move_to">Verschieben nach…</string>
+    <string name="deck_move_picker_title">„%1$s“ verschieben nach…</string>
+    <string name="deck_picker_top_level">Oberste Ebene</string>
+    <string name="deck_picker_current_place">Jetzt in: %1$s</string>
+    <string name="deck_picker_search">Stapel suchen</string>
+    <string name="deck_picker_none">Hier kann kein passender Stapel gewählt werden.</string>
+    <string name="deck_picker_no_destinations">Es gibt keinen anderen Stapel zur Auswahl.</string>
+    <string name="deck_move_title">Stapel verschieben?</string>
+    <string name="deck_move_to_top_level_message">„%1$s“ wird ein Stapel auf oberster Ebene.</string>
+    <string name="deck_move_to_deck_message">„%1$s“ wird nach %2$s verschoben.</string>
+    <string name="deck_move_keeps">Alles darin wird mit verschoben: %1$s und %2$s. Lernfortschritt, Planung und Wiederholungsverlauf bleiben erhalten.</string>
+    <string name="deck_name_taken_there">Dort gibt es bereits einen Stapel namens „%1$s“. Beide bleiben erhalten.</string>
+    <string name="deck_move_confirm">Verschieben</string>
+    <string name="deck_moved">„%1$s“ wurde verschoben.</string>
+    <string name="deck_move_unchanged">„%1$s“ ist bereits dort.</string>
+    <string name="deck_name_taken_warning">Hier gibt es bereits einen Stapel mit diesem Namen. Beide bleiben erhalten.</string>
+    <string name="deck_delete_choose_title">„%1$s“ löschen?</string>
+    <string name="deck_delete_contains">„%1$s“ enthält %2$s mit %3$s.</string>
+    <string name="deck_delete_contains_own">Dazu kommen %1$s direkt in diesem Stapel.</string>
+    <string name="deck_delete_children_heading">Was geschieht mit den Unterstapeln?</string>
+    <string name="deck_delete_children_to_parent">Nach „%1$s“ verschieben</string>
+    <string name="deck_delete_children_to_top_level">Zu Stapeln auf oberster Ebene machen</string>
+    <string name="deck_delete_children_to_deck">In einen anderen Stapel verschieben…</string>
+    <string name="deck_delete_children_to_deck_chosen">Nach %1$s verschieben</string>
+    <string name="deck_delete_children_delete">Ebenfalls löschen, samt %1$s</string>
+    <string name="deck_delete_children_keep_note">Jeder Unterstapel bleibt vollständig erhalten: mit seinen Unterstapeln, Karten und seinem Lernfortschritt.</string>
+    <string name="deck_delete_cards_heading">Was geschieht mit den %2$s direkt in „%1$s“?</string>
+    <string name="deck_delete_cards_to_deck">In einen anderen Stapel verschieben…</string>
+    <string name="deck_delete_cards_to_deck_chosen">Nach %1$s verschieben</string>
+    <string name="deck_delete_cards_delete">%1$s samt Lernverlauf löschen</string>
+    <string name="deck_delete_children_destination_invalid">Dieser Stapel kann die Unterstapel nicht mehr aufnehmen. Bitte einen anderen Ort wählen.</string>
+    <string name="deck_delete_cards_destination_invalid">Dieser Stapel kann die Karten nicht mehr aufnehmen. Bitte einen anderen Stapel wählen.</string>
+    <string name="deck_delete_summary_all">Endgültig gelöscht werden: %1$s und %2$s.</string>
+    <string name="deck_delete_summary_keep">Nur „%1$s“ wird gelöscht; %2$s bleiben erhalten.</string>
+    <string name="deck_delete_summary_cards_moved">%1$s werden verschoben.</string>
+    <string name="deck_delete_summary_cards_deleted">%1$s werden endgültig gelöscht.</string>
+    <string name="deck_delete_name_conflicts">Dort gibt es bereits Stapel mit denselben Namen: %1$s. Alle bleiben erhalten.</string>
+    <string name="deck_list_separator">", "</string>
+    <string name="deck_delete_pick_children_title">Unterstapel verschieben nach…</string>
+    <string name="deck_delete_pick_cards_title">Karten verschieben nach…</string>
+    <plurals name="deck_summary_decks">
+        <item quantity="one">%d Stapel</item>
+        <item quantity="other">%d Stapel</item>
     </plurals>
 </resources>

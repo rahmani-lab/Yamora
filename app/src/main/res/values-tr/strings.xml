@@ -46,7 +46,6 @@
     <string name="deck_count_new">%d yeni</string>
     <string name="deck_learned_progress">%2$d karttan %1$d tanesi öğrenildi</string>
     <string name="deck_study">Çalış</string>
-    <string name="deck_delete_all">Tümünü sil</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">Desteler bu arada değişti, bu yüzden hiçbir şey yapılmadı. Kontrol edip yeniden deneyin.</string>
     <string name="deck_delete_blocked_title">Burada henüz silinemiyor</string>
@@ -507,13 +506,8 @@
     <string name="recovery_replaces_all">O zamandan beri değişen tüm öğrenme verileri değiştirilecek: eklenen, düzenlenen veya silinen kartlar ve desteler, öğrenme ilerlemesi, tekrar geçmişi ve okuma kitaplığı.</string>
 
     <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
-    <string name="deck_delete_blocked_hidden">“%1$s”, daha alt seviyelerde de alt desteler içeriyor. Bu kadar derin bir ağacı silmek henüz mümkün değil; onları korumak için şimdilik buradan silinemez.</string>
     <string name="deck_add_sub_deck">Alt deste ekle</string>
     <string name="deck_new_sub_deck">Yeni alt deste</string>
-    <string name="deck_delete_with_sub_decks_title">Deste ve alt desteler silinsin mi?</string>
-    <string name="deck_delete_with_sub_decks_message">“%1$s” içinde %2$d alt deste var. Onlar da kartlarıyla birlikte silinsin mi, yoksa alt desteler ayrı desteler olarak korunsun mu?</string>
-    <string name="deck_delete_keep_sub_decks">Alt desteleri koru</string>
-    <string name="deck_delete_keep_sub_decks_unavailable_cards">Alt desteleri korumak burada mümkün değil: “%1$s” destesinin kendine ait %2$d kartı var ve bu ekran henüz kartların nereye gideceğini soramıyor. Önce onları başka bir desteye taşıyın.</string>
     <string name="decks_expand_all">Tümünü genişlet</string>
     <string name="decks_collapse_all">Tümünü daralt</string>
     <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
@@ -597,5 +591,51 @@
     <plurals name="decks_search_count">
         <item quantity="one">%d deste bulundu</item>
         <item quantity="other">%d deste bulundu</item>
+    </plurals>
+
+    <!-- B2.5 hierarchy management: Move to…, the destination picker, deletion choices (R3), sibling names -->
+    <string name="deck_move_to">Taşı…</string>
+    <string name="deck_move_picker_title">“%1$s” şuraya taşınsın…</string>
+    <string name="deck_picker_top_level">En üst düzey</string>
+    <string name="deck_picker_current_place">Şu anda: %1$s</string>
+    <string name="deck_picker_search">Desteleri ara</string>
+    <string name="deck_picker_none">Burada seçilebilecek eşleşen deste yok.</string>
+    <string name="deck_picker_no_destinations">Seçilebilecek başka deste yok.</string>
+    <string name="deck_move_title">Deste taşınsın mı?</string>
+    <string name="deck_move_to_top_level_message">“%1$s” en üst düzey bir deste olacak.</string>
+    <string name="deck_move_to_deck_message">“%1$s”, %2$s içine taşınacak.</string>
+    <string name="deck_move_keeps">İçindeki her şey onunla birlikte taşınır: %1$s ve %2$s. Öğrenme ilerlemesi, planlama ve tekrar geçmişi korunur.</string>
+    <string name="deck_name_taken_there">Orada zaten “%1$s” adlı bir deste var. İkisi de korunacak.</string>
+    <string name="deck_move_confirm">Taşı</string>
+    <string name="deck_moved">“%1$s” taşındı.</string>
+    <string name="deck_move_unchanged">“%1$s” zaten orada.</string>
+    <string name="deck_name_taken_warning">Burada bu adda bir deste zaten var. İkisi de korunacak.</string>
+    <string name="deck_delete_choose_title">“%1$s” silinsin mi?</string>
+    <string name="deck_delete_contains">“%1$s” içinde %2$s ve %3$s var.</string>
+    <string name="deck_delete_contains_own">Ayrıca doğrudan kendisinde %1$s var.</string>
+    <string name="deck_delete_children_heading">Alt destelere ne olsun?</string>
+    <string name="deck_delete_children_to_parent">“%1$s” içine taşı</string>
+    <string name="deck_delete_children_to_top_level">En üst düzey deste yap</string>
+    <string name="deck_delete_children_to_deck">Başka bir desteye taşı…</string>
+    <string name="deck_delete_children_to_deck_chosen">%1$s içine taşı</string>
+    <string name="deck_delete_children_delete">Onları da %1$s ile birlikte sil</string>
+    <string name="deck_delete_children_keep_note">Her alt deste bütün olarak korunur: kendi alt desteleri, kartları ve öğrenme ilerlemesi onunla kalır.</string>
+    <string name="deck_delete_cards_heading">“%1$s” içindeki %2$s ne olsun?</string>
+    <string name="deck_delete_cards_to_deck">Başka bir desteye taşı…</string>
+    <string name="deck_delete_cards_to_deck_chosen">%1$s içine taşı</string>
+    <string name="deck_delete_cards_delete">%1$s öğrenme geçmişiyle birlikte sil</string>
+    <string name="deck_delete_children_destination_invalid">O deste artık alt desteleri alamaz. Başka bir yer seçin.</string>
+    <string name="deck_delete_cards_destination_invalid">O deste artık kartları alamaz. Başka bir deste seçin.</string>
+    <string name="deck_delete_summary_all">Kalıcı olarak silinecek: %1$s ve %2$s.</string>
+    <string name="deck_delete_summary_keep">Yalnızca “%1$s” silinecek; %2$s korunacak.</string>
+    <string name="deck_delete_summary_cards_moved">%1$s taşınacak.</string>
+    <string name="deck_delete_summary_cards_deleted">%1$s kalıcı olarak silinecek.</string>
+    <string name="deck_delete_name_conflicts">Orada aynı adlı desteler zaten var: %1$s. Hepsi korunacak.</string>
+    <string name="deck_list_separator">", "</string>
+    <string name="deck_delete_pick_children_title">Alt desteleri şuraya taşı…</string>
+    <string name="deck_delete_pick_cards_title">Kartları şuraya taşı…</string>
+    <plurals name="deck_summary_decks">
+        <item quantity="one">%d deste</item>
+        <item quantity="other">%d deste</item>
     </plurals>
 </resources>

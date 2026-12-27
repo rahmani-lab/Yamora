@@ -46,7 +46,6 @@
     <string name="deck_count_new">%d جديدة</string>
     <string name="deck_learned_progress">تعلّمت %1$d من %2$d</string>
     <string name="deck_study">دراسة</string>
-    <string name="deck_delete_all">حذف الكل</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">تغيّرت المجموعات في هذه الأثناء، لذلك لم يُنفَّذ شيء. تحقّق منها وحاول مرة أخرى.</string>
     <string name="deck_delete_blocked_title">لا يمكن الحذف من هنا بعد</string>
@@ -511,13 +510,8 @@
     <string name="recovery_replaces_all">ستُستبدل كل بيانات التعلّم التي تغيّرت منذ ذلك الحين: البطاقات والمجموعات المضافة أو المعدّلة أو المحذوفة، وتقدّم التعلّم، وسجل المراجعة، ومكتبة القراءة.</string>
 
     <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
-    <string name="deck_delete_blocked_hidden">تحتوي «%1$s» على مجموعات فرعية في مستويات أعمق. حذف شجرة بهذا العمق غير متاح بعد؛ حفاظًا عليها، لا يمكن حذفها من هنا حاليًا.</string>
     <string name="deck_add_sub_deck">إضافة مجموعة فرعية</string>
     <string name="deck_new_sub_deck">مجموعة فرعية جديدة</string>
-    <string name="deck_delete_with_sub_decks_title">حذف المجموعة ومجموعاتها الفرعية؟</string>
-    <string name="deck_delete_with_sub_decks_message">تحتوي «%1$s» على %2$d مجموعة فرعية. هل تريد حذفها مع بطاقاتها أيضًا، أم الاحتفاظ بالمجموعات الفرعية كمجموعات مستقلة؟</string>
-    <string name="deck_delete_keep_sub_decks">الاحتفاظ بالمجموعات الفرعية</string>
-    <string name="deck_delete_keep_sub_decks_unavailable_cards">لا يمكن الاحتفاظ بالمجموعات الفرعية هنا: لدى «%1$s» %2$d بطاقة خاصة بها، ولا تستطيع هذه الشاشة بعد أن تسأل إلى أين تُنقل. انقلها أولًا إلى مجموعة أخرى.</string>
     <string name="decks_expand_all">توسيع الكل</string>
     <string name="decks_collapse_all">طي الكل</string>
     <string name="decks_overview_totals">%1$s (%2$s)، %3$s</string>
@@ -641,5 +635,55 @@
         <item quantity="few">تم العثور على %d من المجموعات</item>
         <item quantity="many">تم العثور على %d من المجموعات</item>
         <item quantity="other">تم العثور على %d من المجموعات</item>
+    </plurals>
+
+    <!-- B2.5 hierarchy management: Move to…, the destination picker, deletion choices (R3), sibling names -->
+    <string name="deck_move_to">نقل إلى…</string>
+    <string name="deck_move_picker_title">نقل «%1$s» إلى…</string>
+    <string name="deck_picker_top_level">المستوى الأعلى</string>
+    <string name="deck_picker_current_place">حاليًا في: %1$s</string>
+    <string name="deck_picker_search">البحث في المجموعات</string>
+    <string name="deck_picker_none">لا توجد مجموعة مطابقة يمكن اختيارها هنا.</string>
+    <string name="deck_picker_no_destinations">لا توجد مجموعة أخرى للاختيار.</string>
+    <string name="deck_move_title">نقل المجموعة؟</string>
+    <string name="deck_move_to_top_level_message">ستصبح «%1$s» مجموعة في المستوى الأعلى.</string>
+    <string name="deck_move_to_deck_message">ستُنقل «%1$s» إلى داخل %2$s.</string>
+    <string name="deck_move_keeps">كل ما بداخلها يُنقل معها: %1$s و%2$s. يُحتفظ بتقدّم التعلّم والجداول وسجلّ المراجعة.</string>
+    <string name="deck_name_taken_there">توجد هناك مجموعة باسم «%1$s». سيُحتفظ بكلتيهما.</string>
+    <string name="deck_move_confirm">نقل</string>
+    <string name="deck_moved">نُقلت «%1$s».</string>
+    <string name="deck_move_unchanged">«%1$s» موجودة هناك بالفعل.</string>
+    <string name="deck_name_taken_warning">توجد هنا مجموعة بهذا الاسم. سيُحتفظ بكلتيهما.</string>
+    <string name="deck_delete_choose_title">حذف «%1$s»؟</string>
+    <string name="deck_delete_contains">تحتوي «%1$s» على %2$s فيها %3$s.</string>
+    <string name="deck_delete_contains_own">ولها أيضًا %1$s خاصة بها.</string>
+    <string name="deck_delete_children_heading">ماذا يحدث لمجموعاتها الفرعية؟</string>
+    <string name="deck_delete_children_to_parent">نقلها إلى «%1$s»</string>
+    <string name="deck_delete_children_to_top_level">جعلها مجموعات في المستوى الأعلى</string>
+    <string name="deck_delete_children_to_deck">نقلها إلى مجموعة أخرى…</string>
+    <string name="deck_delete_children_to_deck_chosen">نقلها إلى %1$s</string>
+    <string name="deck_delete_children_delete">حذفها أيضًا مع %1$s</string>
+    <string name="deck_delete_children_keep_note">يُحتفظ بكل مجموعة فرعية كاملة: تبقى معها مجموعاتها الفرعية وبطاقاتها وتقدّم تعلّمها.</string>
+    <string name="deck_delete_cards_heading">ماذا يحدث لـ%2$s الموجودة في «%1$s» نفسها؟</string>
+    <string name="deck_delete_cards_to_deck">نقلها إلى مجموعة أخرى…</string>
+    <string name="deck_delete_cards_to_deck_chosen">نقلها إلى %1$s</string>
+    <string name="deck_delete_cards_delete">حذف %1$s مع سجلّ تعلّمها</string>
+    <string name="deck_delete_children_destination_invalid">لم تعد تلك المجموعة تقبل المجموعات الفرعية. اختر مكانًا آخر.</string>
+    <string name="deck_delete_cards_destination_invalid">لم تعد تلك المجموعة تقبل البطاقات. اختر مجموعة أخرى.</string>
+    <string name="deck_delete_summary_all">سيُحذف نهائيًا: %1$s و%2$s.</string>
+    <string name="deck_delete_summary_keep">ستُحذف «%1$s» فقط؛ وسيُحتفظ بـ%2$s.</string>
+    <string name="deck_delete_summary_cards_moved">ستُنقل %1$s.</string>
+    <string name="deck_delete_summary_cards_deleted">ستُحذف %1$s نهائيًا.</string>
+    <string name="deck_delete_name_conflicts">توجد هناك مجموعات بالأسماء نفسها: %1$s. سيُحتفظ بالجميع.</string>
+    <string name="deck_list_separator">"، "</string>
+    <string name="deck_delete_pick_children_title">نقل المجموعات الفرعية إلى…</string>
+    <string name="deck_delete_pick_cards_title">نقل البطاقات إلى…</string>
+    <plurals name="deck_summary_decks">
+        <item quantity="zero">%d مجموعة</item>
+        <item quantity="one">%d مجموعة</item>
+        <item quantity="two">%d مجموعة</item>
+        <item quantity="few">%d مجموعات</item>
+        <item quantity="many">%d مجموعة</item>
+        <item quantity="other">%d مجموعة</item>
     </plurals>
 </resources>

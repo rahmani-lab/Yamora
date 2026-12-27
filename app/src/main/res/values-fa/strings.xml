@@ -46,7 +46,6 @@
     <string name="deck_count_new">%d جدید</string>
     <string name="deck_learned_progress">%1$d از %2$d آموخته‌شده</string>
     <string name="deck_study">مطالعه</string>
-    <string name="deck_delete_all">حذف همه</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">دسته‌ها در این فاصله تغییر کردند، پس کاری انجام نشد. آن‌ها را بررسی کنید و دوباره امتحان کنید.</string>
     <string name="deck_delete_blocked_title">فعلاً از اینجا حذف نمی‌شود</string>
@@ -507,13 +506,8 @@
     <string name="recovery_replaces_all">همهٔ داده‌های یادگیری که از آن زمان تغییر کرده‌اند جایگزین می‌شوند: کارت‌ها و دسته‌های افزوده، ویرایش یا حذف‌شده، پیشرفت یادگیری، سابقهٔ مرور و کتابخانهٔ خواندن.</string>
 
     <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
-    <string name="deck_delete_blocked_hidden">«%1$s» در سطح‌های پایین‌تر هم زیردسته دارد. حذف چنین درختی هنوز ممکن نیست؛ برای حفظ آن‌ها، فعلاً از اینجا حذف نمی‌شود.</string>
     <string name="deck_add_sub_deck">افزودن زیردسته</string>
     <string name="deck_new_sub_deck">زیردستهٔ جدید</string>
-    <string name="deck_delete_with_sub_decks_title">دسته و زیردسته‌ها حذف شوند؟</string>
-    <string name="deck_delete_with_sub_decks_message">«%1$s» %2$d زیردسته دارد. آن‌ها و کارت‌هایشان هم حذف شوند، یا زیردسته‌ها به‌صورت دسته‌های جداگانه نگه داشته شوند؟</string>
-    <string name="deck_delete_keep_sub_decks">نگه داشتن زیردسته‌ها</string>
-    <string name="deck_delete_keep_sub_decks_unavailable_cards">نگه داشتن زیردسته‌ها اینجا ممکن نیست: «%1$s» %2$d کارت مخصوص خودش دارد و این صفحه هنوز نمی‌تواند بپرسد آن‌ها به کجا بروند. ابتدا آن‌ها را به دستهٔ دیگری منتقل کنید.</string>
     <string name="decks_expand_all">باز کردن همه</string>
     <string name="decks_collapse_all">بستن همه</string>
     <string name="decks_overview_totals">%1$s (%2$s)، %3$s</string>
@@ -597,5 +591,51 @@
     <plurals name="decks_search_count">
         <item quantity="one">%d دسته پیدا شد</item>
         <item quantity="other">%d دسته پیدا شد</item>
+    </plurals>
+
+    <!-- B2.5 hierarchy management: Move to…, the destination picker, deletion choices (R3), sibling names -->
+    <string name="deck_move_to">انتقال به…</string>
+    <string name="deck_move_picker_title">انتقال «%1$s» به…</string>
+    <string name="deck_picker_top_level">سطح اصلی</string>
+    <string name="deck_picker_current_place">اکنون در: %1$s</string>
+    <string name="deck_picker_search">جست‌وجوی دسته‌ها</string>
+    <string name="deck_picker_none">دسته‌ای که بتوان اینجا انتخاب کرد پیدا نشد.</string>
+    <string name="deck_picker_no_destinations">دستهٔ دیگری برای انتخاب وجود ندارد.</string>
+    <string name="deck_move_title">دسته منتقل شود؟</string>
+    <string name="deck_move_to_top_level_message">«%1$s» به یک دستهٔ اصلی تبدیل می‌شود.</string>
+    <string name="deck_move_to_deck_message">«%1$s» به داخل %2$s منتقل می‌شود.</string>
+    <string name="deck_move_keeps">هرچه درون آن است همراهش منتقل می‌شود: %1$s و %2$s. پیشرفت یادگیری، زمان‌بندی‌ها و سابقهٔ مرور حفظ می‌شوند.</string>
+    <string name="deck_name_taken_there">دسته‌ای با نام «%1$s» از قبل آنجا هست. هر دو نگه داشته می‌شوند.</string>
+    <string name="deck_move_confirm">انتقال</string>
+    <string name="deck_moved">«%1$s» منتقل شد.</string>
+    <string name="deck_move_unchanged">«%1$s» همین حالا آنجاست.</string>
+    <string name="deck_name_taken_warning">دسته‌ای با همین نام اینجا هست. هر دو نگه داشته می‌شوند.</string>
+    <string name="deck_delete_choose_title">«%1$s» حذف شود؟</string>
+    <string name="deck_delete_contains">«%1$s» شامل %2$s با %3$s است.</string>
+    <string name="deck_delete_contains_own">خودش هم %1$s دارد.</string>
+    <string name="deck_delete_children_heading">زیردسته‌هایش چه شوند؟</string>
+    <string name="deck_delete_children_to_parent">انتقال به «%1$s»</string>
+    <string name="deck_delete_children_to_top_level">تبدیل به دسته‌های اصلی</string>
+    <string name="deck_delete_children_to_deck">انتقال به دستهٔ دیگری…</string>
+    <string name="deck_delete_children_to_deck_chosen">انتقال به %1$s</string>
+    <string name="deck_delete_children_delete">آن‌ها هم همراه با %1$s حذف شوند</string>
+    <string name="deck_delete_children_keep_note">هر زیردسته کامل نگه داشته می‌شود: زیردسته‌ها، کارت‌ها و پیشرفت یادگیری‌اش همراهش می‌مانند.</string>
+    <string name="deck_delete_cards_heading">%2$s خودِ «%1$s» چه شوند؟</string>
+    <string name="deck_delete_cards_to_deck">انتقال به دستهٔ دیگری…</string>
+    <string name="deck_delete_cards_to_deck_chosen">انتقال به %1$s</string>
+    <string name="deck_delete_cards_delete">حذف %1$s همراه با سابقهٔ یادگیری‌شان</string>
+    <string name="deck_delete_children_destination_invalid">آن دسته دیگر نمی‌تواند زیردسته‌ها را بپذیرد. جای دیگری انتخاب کنید.</string>
+    <string name="deck_delete_cards_destination_invalid">آن دسته دیگر نمی‌تواند کارت‌ها را بپذیرد. دستهٔ دیگری انتخاب کنید.</string>
+    <string name="deck_delete_summary_all">برای همیشه حذف می‌شود: %1$s و %2$s.</string>
+    <string name="deck_delete_summary_keep">فقط «%1$s» حذف می‌شود؛ %2$s نگه داشته می‌شوند.</string>
+    <string name="deck_delete_summary_cards_moved">%1$s منتقل می‌شوند.</string>
+    <string name="deck_delete_summary_cards_deleted">%1$s برای همیشه حذف می‌شوند.</string>
+    <string name="deck_delete_name_conflicts">دسته‌هایی با همین نام از قبل آنجا هستند: %1$s. همه نگه داشته می‌شوند.</string>
+    <string name="deck_list_separator">"، "</string>
+    <string name="deck_delete_pick_children_title">انتقال زیردسته‌ها به…</string>
+    <string name="deck_delete_pick_cards_title">انتقال کارت‌ها به…</string>
+    <plurals name="deck_summary_decks">
+        <item quantity="one">%d دسته</item>
+        <item quantity="other">%d دسته</item>
     </plurals>
 </resources>

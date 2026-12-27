@@ -46,7 +46,6 @@
     <string name="deck_count_new">%d nuevas</string>
     <string name="deck_learned_progress">%1$d de %2$d aprendidas</string>
     <string name="deck_study">Estudiar</string>
-    <string name="deck_delete_all">Eliminar todo</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">Los mazos cambiaron mientras tanto, así que no se hizo nada. Revísalos e inténtalo de nuevo.</string>
     <string name="deck_delete_blocked_title">Aún no se puede eliminar aquí</string>
@@ -507,13 +506,8 @@
     <string name="recovery_replaces_all">Se sustituirán todos los datos de aprendizaje modificados desde entonces: tarjetas y mazos añadidos, editados o eliminados, el progreso de aprendizaje, el historial de repasos y la biblioteca de lectura.</string>
 
     <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
-    <string name="deck_delete_blocked_hidden">«%1$s» tiene submazos en niveles más profundos. Aún no se puede eliminar un árbol tan profundo; para protegerlos, por ahora no se puede eliminar aquí.</string>
     <string name="deck_add_sub_deck">Añadir submazo</string>
     <string name="deck_new_sub_deck">Nuevo submazo</string>
-    <string name="deck_delete_with_sub_decks_title">¿Eliminar el mazo y sus submazos?</string>
-    <string name="deck_delete_with_sub_decks_message">«%1$s» tiene %2$d submazo(s). ¿Eliminarlos también con sus tarjetas, o conservar los submazos como mazos independientes?</string>
-    <string name="deck_delete_keep_sub_decks">Conservar submazos</string>
-    <string name="deck_delete_keep_sub_decks_unavailable_cards">Conservar los submazos no está disponible aquí: «%1$s» tiene %2$d tarjeta(s) propias y esta pantalla aún no puede preguntar adónde deben ir. Muévelas primero a otro mazo.</string>
     <string name="decks_expand_all">Expandir todo</string>
     <string name="decks_collapse_all">Contraer todo</string>
     <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
@@ -597,5 +591,51 @@
     <plurals name="decks_search_count">
         <item quantity="one">%d mazo encontrado</item>
         <item quantity="other">%d mazos encontrados</item>
+    </plurals>
+
+    <!-- B2.5 hierarchy management: Move to…, the destination picker, deletion choices (R3), sibling names -->
+    <string name="deck_move_to">Mover a…</string>
+    <string name="deck_move_picker_title">Mover «%1$s» a…</string>
+    <string name="deck_picker_top_level">Nivel superior</string>
+    <string name="deck_picker_current_place">Ahora en: %1$s</string>
+    <string name="deck_picker_search">Buscar mazos</string>
+    <string name="deck_picker_none">Aquí no se puede elegir ningún mazo que coincida.</string>
+    <string name="deck_picker_no_destinations">No hay otro mazo para elegir.</string>
+    <string name="deck_move_title">¿Mover el mazo?</string>
+    <string name="deck_move_to_top_level_message">«%1$s» pasará a ser un mazo de nivel superior.</string>
+    <string name="deck_move_to_deck_message">«%1$s» se moverá dentro de %2$s.</string>
+    <string name="deck_move_keeps">Todo lo que contiene se mueve con él: %1$s y %2$s. Se conservan el progreso, la programación y el historial de repaso.</string>
+    <string name="deck_name_taken_there">Ya hay allí un mazo llamado «%1$s». Se conservarán ambos.</string>
+    <string name="deck_move_confirm">Mover</string>
+    <string name="deck_moved">«%1$s» se ha movido.</string>
+    <string name="deck_move_unchanged">«%1$s» ya está allí.</string>
+    <string name="deck_name_taken_warning">Ya hay aquí un mazo con este nombre. Se conservarán ambos.</string>
+    <string name="deck_delete_choose_title">¿Eliminar «%1$s»?</string>
+    <string name="deck_delete_contains">«%1$s» contiene %2$s con %3$s.</string>
+    <string name="deck_delete_contains_own">También tiene %1$s propias.</string>
+    <string name="deck_delete_children_heading">¿Qué pasa con sus submazos?</string>
+    <string name="deck_delete_children_to_parent">Moverlos a «%1$s»</string>
+    <string name="deck_delete_children_to_top_level">Convertirlos en mazos de nivel superior</string>
+    <string name="deck_delete_children_to_deck">Moverlos a otro mazo…</string>
+    <string name="deck_delete_children_to_deck_chosen">Moverlos a %1$s</string>
+    <string name="deck_delete_children_delete">Eliminarlos también, con sus %1$s</string>
+    <string name="deck_delete_children_keep_note">Cada submazo se conserva completo: sus submazos, tarjetas y progreso siguen con él.</string>
+    <string name="deck_delete_cards_heading">¿Qué pasa con las %2$s del propio «%1$s»?</string>
+    <string name="deck_delete_cards_to_deck">Moverlas a otro mazo…</string>
+    <string name="deck_delete_cards_to_deck_chosen">Moverlas a %1$s</string>
+    <string name="deck_delete_cards_delete">Eliminar las %1$s, con su historial de aprendizaje</string>
+    <string name="deck_delete_children_destination_invalid">Ese mazo ya no puede recibir los submazos. Elige otro lugar.</string>
+    <string name="deck_delete_cards_destination_invalid">Ese mazo ya no puede recibir las tarjetas. Elige otro mazo.</string>
+    <string name="deck_delete_summary_all">Se eliminarán definitivamente: %1$s y %2$s.</string>
+    <string name="deck_delete_summary_keep">Solo se eliminará «%1$s»; se conservarán %2$s.</string>
+    <string name="deck_delete_summary_cards_moved">Se moverán %1$s.</string>
+    <string name="deck_delete_summary_cards_deleted">Se eliminarán definitivamente %1$s.</string>
+    <string name="deck_delete_name_conflicts">Ya hay allí mazos con los mismos nombres: %1$s. Se conservarán todos.</string>
+    <string name="deck_list_separator">", "</string>
+    <string name="deck_delete_pick_children_title">Mover los submazos a…</string>
+    <string name="deck_delete_pick_cards_title">Mover las tarjetas a…</string>
+    <plurals name="deck_summary_decks">
+        <item quantity="one">%d mazo</item>
+        <item quantity="other">%d mazos</item>
     </plurals>
 </resources>

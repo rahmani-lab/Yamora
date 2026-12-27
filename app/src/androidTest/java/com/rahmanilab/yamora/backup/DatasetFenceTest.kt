@@ -1,5 +1,6 @@
 package com.rahmanilab.yamora.backup
 
+import com.rahmanilab.yamora.data.repository.ChildDestination
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -170,7 +171,7 @@ class DatasetFenceTest {
         val oldWorkspace = runBlocking { workspaces.getPair(2) }!!
         // Deck operations previewed on the old data (B2.2c): a subtree deletion and a keep-the-lessons deletion.
         val oldSubtreeDeletion = (runBlocking { ops.previewSubtreeDeletion(2) } as DeletionPlan.Ready).preview
-        val oldKeepDeletion = (runBlocking { ops.previewDeletionKeepingDescendants(10, DirectCards.Delete) } as DeletionPlan.Ready).preview
+        val oldKeepDeletion = (runBlocking { ops.previewDeletionKeepingDescendants(10, ChildDestination.DeletedDecksParent, DirectCards.Delete) } as DeletionPlan.Ready).preview
         assertTrue(restoreIncoming())
         // The restored data has a chapter and a workspace 2 again, so stale writes would have targets.
         runBlocking {

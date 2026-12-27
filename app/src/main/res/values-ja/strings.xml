@@ -46,7 +46,6 @@
     <string name="deck_count_new">新規 %d</string>
     <string name="deck_learned_progress">%1$d / %2$d 習得</string>
     <string name="deck_study">学習</string>
-    <string name="deck_delete_all">すべて削除</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">その間にデッキが変更されたため、何も実行されませんでした。確認してからもう一度お試しください。</string>
     <string name="deck_delete_blocked_title">ここではまだ削除できません</string>
@@ -506,13 +505,8 @@
     <string name="recovery_replaces_all">それ以降に変更された学習データはすべて置き換えられます：追加・編集・削除したカードとデッキ、学習の進み具合、復習履歴、読書ライブラリ。</string>
 
     <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
-    <string name="deck_delete_blocked_hidden">「%1$s」には、さらに下の階層にもサブデッキがあります。そこまで深いツリーの削除にはまだ対応していないため、それらを守るために、ここでは今のところ削除できません。</string>
     <string name="deck_add_sub_deck">サブデッキを追加</string>
     <string name="deck_new_sub_deck">新しいサブデッキ</string>
-    <string name="deck_delete_with_sub_decks_title">デッキとサブデッキを削除しますか？</string>
-    <string name="deck_delete_with_sub_decks_message">「%1$s」には %2$d 個のサブデッキがあります。それらもカードごと削除しますか？それともサブデッキを別のデッキとして残しますか？</string>
-    <string name="deck_delete_keep_sub_decks">サブデッキを残す</string>
-    <string name="deck_delete_keep_sub_decks_unavailable_cards">ここではサブデッキを残せません：「%1$s」には独自のカードが %2$d 枚あり、この画面ではまだ移動先を選べません。先に別のデッキへ移動してください。</string>
     <string name="decks_expand_all">すべて展開</string>
     <string name="decks_collapse_all">すべて折りたたむ</string>
     <string name="decks_overview_totals">%1$s（%2$s）· %3$s</string>
@@ -586,5 +580,50 @@
     <string name="deck_search_full_path">完全なパス</string>
     <plurals name="decks_search_count">
         <item quantity="other">%d 件のデッキが見つかりました</item>
+    </plurals>
+
+    <!-- B2.5 hierarchy management: Move to…, the destination picker, deletion choices (R3), sibling names -->
+    <string name="deck_move_to">移動…</string>
+    <string name="deck_move_picker_title">「%1$s」の移動先</string>
+    <string name="deck_picker_top_level">最上位</string>
+    <string name="deck_picker_current_place">現在の場所: %1$s</string>
+    <string name="deck_picker_search">デッキを検索</string>
+    <string name="deck_picker_none">ここで選択できる一致するデッキはありません。</string>
+    <string name="deck_picker_no_destinations">選択できる他のデッキはありません。</string>
+    <string name="deck_move_title">デッキを移動しますか？</string>
+    <string name="deck_move_to_top_level_message">「%1$s」は最上位のデッキになります。</string>
+    <string name="deck_move_to_deck_message">「%1$s」を %2$s の中に移動します。</string>
+    <string name="deck_move_keeps">中身もすべて一緒に移動します（%1$s、%2$s）。学習の進捗、スケジュール、復習履歴は保持されます。</string>
+    <string name="deck_name_taken_there">移動先には「%1$s」という名前のデッキがすでにあります。両方とも残ります。</string>
+    <string name="deck_move_confirm">移動</string>
+    <string name="deck_moved">「%1$s」を移動しました。</string>
+    <string name="deck_move_unchanged">「%1$s」はすでにそこにあります。</string>
+    <string name="deck_name_taken_warning">ここには同じ名前のデッキがすでにあります。両方とも残ります。</string>
+    <string name="deck_delete_choose_title">「%1$s」を削除しますか？</string>
+    <string name="deck_delete_contains">「%1$s」には%2$s（%3$s）が含まれています。</string>
+    <string name="deck_delete_contains_own">このデッキ自体にもカードが %1$s あります。</string>
+    <string name="deck_delete_children_heading">サブデッキをどうしますか？</string>
+    <string name="deck_delete_children_to_parent">「%1$s」に移動</string>
+    <string name="deck_delete_children_to_top_level">最上位のデッキにする</string>
+    <string name="deck_delete_children_to_deck">別のデッキに移動…</string>
+    <string name="deck_delete_children_to_deck_chosen">%1$s に移動</string>
+    <string name="deck_delete_children_delete">カード（%1$s）ごと削除</string>
+    <string name="deck_delete_children_keep_note">各サブデッキはそのまま残ります。その中のサブデッキ、カード、学習の進捗も一緒です。</string>
+    <string name="deck_delete_cards_heading">「%1$s」自体のカード（%2$s）をどうしますか？</string>
+    <string name="deck_delete_cards_to_deck">別のデッキに移動…</string>
+    <string name="deck_delete_cards_to_deck_chosen">%1$s に移動</string>
+    <string name="deck_delete_cards_delete">学習履歴ごと削除（%1$s）</string>
+    <string name="deck_delete_children_destination_invalid">そのデッキにはサブデッキを移動できなくなりました。別の場所を選んでください。</string>
+    <string name="deck_delete_cards_destination_invalid">そのデッキにはカードを移動できなくなりました。別のデッキを選んでください。</string>
+    <string name="deck_delete_summary_all">%1$s と %2$s のカードが完全に削除されます。</string>
+    <string name="deck_delete_summary_keep">削除されるのは「%1$s」だけです。%2$s は残ります。</string>
+    <string name="deck_delete_summary_cards_moved">カード %1$s が移動されます。</string>
+    <string name="deck_delete_summary_cards_deleted">カード %1$s が完全に削除されます。</string>
+    <string name="deck_delete_name_conflicts">同じ名前のデッキがすでにあります: %1$s。すべて残ります。</string>
+    <string name="deck_list_separator">"、"</string>
+    <string name="deck_delete_pick_children_title">サブデッキの移動先</string>
+    <string name="deck_delete_pick_cards_title">カードの移動先</string>
+    <plurals name="deck_summary_decks">
+        <item quantity="other">デッキ %d 個</item>
     </plurals>
 </resources>
