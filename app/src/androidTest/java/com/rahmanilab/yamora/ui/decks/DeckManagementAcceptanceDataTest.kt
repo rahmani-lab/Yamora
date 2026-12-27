@@ -266,7 +266,8 @@ class DeckManagementAcceptanceDataTest {
         runBlocking { withTimeout(10_000) { focusInbox.state.filterIsInstance<DecksUiState.Rejected>().first() } }
         assertNull("back to the list", focusInbox.exitAfterOwnDeletion!!.parentId)
         s = vm.overview(decks = 10, top = 6, cards = 50, learned = 30, due = 20, new = 20)
-        assertEquals(listOf("Spanish", "Ser and estar", "Food", "Travel", "Phrases", "Verbs").sorted(), s.rows.map { it.name }.sorted())
+        // Newest first: Phrases was created during the run; the others keep their creation times.
+        assertEquals(listOf("Phrases", "Spanish", "Verbs", "Ser and estar", "Food", "Travel"), s.rows.filter { it.level == 0 }.map { it.name })
         assertEquals("Verbs, Inbox's 5 cards, Irregular", counts(15, 6, 6, 9), s.rows.single { it.name == "Verbs" }.subtree)
         // Study follows: Spanish's session covers Grammar's moved cards and Nouns.
         assertEquals(6 to 6, runBlocking { e.review.buildQueue(id("Spanish")).let { it.dueCount to it.newCount } })
