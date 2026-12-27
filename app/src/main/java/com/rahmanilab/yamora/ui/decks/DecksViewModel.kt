@@ -200,13 +200,18 @@ class DecksViewModel(
 
     // ------------------------------------------------------------------------------------------------ the snapshot
 
+    /** The settled dataset epoch as read: [epoch] is null while a restore is pending. */
+    private data class Settled(val epoch: Long?)
+
     /**
-     * The settled dataset epoch **now** (null while a restore is pending, or before it is first read), followed
-     * eagerly, whether or not the screen is shown: what a tap is checked against (B2.4d), so a state kept from before a
-     * restore or its Undo is never taken for the current one.
+     * The settled dataset epoch **now** (null before it is first read), followed eagerly, whether or not the screen is
+     * shown: what a tap is checked against (B2.4d), so a state kept from before a restore or its Undo is never taken
+     * for the current one. Followed off the main thread, and the screen state is built from it (B2.4e): no state is
+     * shown before it has been read, so a tap on what is shown is never checked against a value not yet read.
      */
-    private val settledNow: StateFlow<Long?> =
-        settings.settledDatasetEpoch.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val settledNow: StateFlow<Settled?> =
+        settings.settledDatasetEpoch.map { Settled(it) }
+            .stateIn(CoroutineScope(viewModelScope.coroutineContext + Dispatchers.Default), SharingStarted.Eagerly, null)
 
     /**
      * One `observeDeckStats` emission of one workspace: every deck's own counts (B2.2b), with the [dataset] it was read
@@ -393,7 +398,7 @@ class DecksViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val searchResults: Flow<SearchComputed?> =
-        combine(_search, settledQuery, searchIndex, settledNow) { input, q, ix, settled -> SearchStep(input, q, ix, settled) }
+        combine(_search, settledQuery, searchIndex, settledNow) { input, q, ix, settled -> SearchStep(input, q, ix, settled?.epoch) }
             .mapLatest { (input, q, ix, settled) ->
                 when {
                     input == null -> null
@@ -422,7 +427,7 @@ class DecksViewModel(
     fun canOpenSearchResult(shown: DecksUiState, deckId: Long): Boolean {
         val s = shown as? DecksUiState.Ready ?: return false
         val search = s.search ?: return false
-        val settled = settledNow.value ?: return false
+        val settled = settledNow.value?.epoch ?: return false
         return search.dataset == settled && s.epoch == settled && search.rows.any { it.deckId == deckId }
     }
 
@@ -436,7 +441,7 @@ class DecksViewModel(
      */
     fun canOpenDeck(shown: DecksUiState): Boolean {
         val s = shown as? DecksUiState.Ready ?: return false
-        val settled = settledNow.value ?: return false
+        val settled = settledNow.value?.epoch ?: return false
         return s.dataset == settled && s.epoch == settled
     }
 
@@ -465,7 +470,8 @@ class DecksViewModel(
             combine(taggedModel, expansion, _fontClass, workspace, daily) { t, (ws, epoch, ids), font, w, d ->
                 Inputs(t.model, ws, epoch, ids, font, w, d, t.dataset)
             },
-            settings.settledDatasetEpoch
+            // The same value a tap is checked against, once read (B2.4e).
+            settledNow.filterNotNull().map { it.epoch }
         ) { i, settled ->
             when (val verdict = focus?.let { focusVerdict(it, i, settled) }) {
                 is DecksUiState.Rejected, is DecksUiState.Loading -> verdict
