@@ -33,7 +33,8 @@ class DeckManagementModelTest {
         val p = picker(2) // Verbs under Spanish
         assertEquals(forest.preOrder(1L).filter { it !in setOf(1L, 2L, 3L) }, p.shown(""))
         assertEquals("the other Verbs, not the moving one or its sub-deck", listOf(6L), p.shown("verbs"))
-        assertEquals("a path term matches the decks below it", listOf(5L, 6L), p.shown("french"))
+        assertEquals(listOf(5L), p.shown("french"))
+        assertEquals("a path term narrows the match to the decks below it", listOf(6L), p.shown("french verbs"))
         assertTrue(p.shown("irregular").isEmpty())
         assertEquals(listOf("French", "Verbs"), index.fullPath(6))
     }

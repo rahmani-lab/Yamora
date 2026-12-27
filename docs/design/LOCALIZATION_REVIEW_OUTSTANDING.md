@@ -119,6 +119,8 @@ Any new strings proposed by later phases are listed in their proposal documents 
 The Decks screen's delete dialogs now state when an option is not available and why (B2.2c,
 `docs/engineering/HIERARCHY_REPOSITORY_OPERATIONS.md` §5.4). There are 5 keys. All nine translations are drafts
 awaiting native-speaker review; they use each locale's existing terms for "deck", "lesson" and "card".
+**B2.5:** `deck_delete_blocked_hidden` and the "keep" strings of the interim dialog are removed (section 11): every level
+can now be deleted, with explicit choices.
 
 | Key | en | fa (draft) |
 |---|---|---|
@@ -219,3 +221,56 @@ Added in every locale. `deck_deeper_not_shown` ("not shown yet", B2.4b) is remov
 
 The search normalization (Arabic/Persian letter forms, the zero-width non-joiner, diacritics) also awaits the
 localization review (design §11).
+
+## 11. B2.5 deck management strings (drafts in every locale except `en`) — Persian for review
+
+Move to…, the destination picker, the delete dialog's explicit choices (R3) and the sibling-name warning
+(`docs/engineering/B2.5_HIERARCHY_MANAGEMENT.md`). There are 41 keys (40 strings, 1 plural). All nine translations are
+drafts awaiting native-speaker review; they use each locale's existing terms for "deck", "sub-deck" and "card" (fa:
+دسته، زیردسته، کارت). Six B2.2c keys that no screen uses any more were removed from every locale:
+`deck_delete_blocked_hidden`, `deck_delete_keep_sub_decks_unavailable_cards`, `deck_delete_with_sub_decks_title`,
+`deck_delete_with_sub_decks_message`, `deck_delete_keep_sub_decks`, `deck_delete_all`.
+
+| Key | en | fa (draft) |
+|---|---|---|
+| `deck_move_to` | Move to… | انتقال به… |
+| `deck_move_picker_title` | Move “%1$s” to… | انتقال «%1$s» به… |
+| `deck_picker_top_level` | Top level | سطح اصلی |
+| `deck_picker_current_place` | Now in: %1$s | اکنون در: %1$s |
+| `deck_picker_search` | Search decks | جست‌وجوی دسته‌ها |
+| `deck_picker_none` | No matching deck can be chosen here. | دسته‌ای که بتوان اینجا انتخاب کرد پیدا نشد. |
+| `deck_picker_no_destinations` | There is no other deck to choose. | دستهٔ دیگری برای انتخاب وجود ندارد. |
+| `deck_move_title` | Move deck? | دسته منتقل شود؟ |
+| `deck_move_to_top_level_message` | “%1$s” will become a top-level deck. | «%1$s» به یک دستهٔ اصلی تبدیل می‌شود. |
+| `deck_move_to_deck_message` | “%1$s” will be moved into %2$s. | «%1$s» به داخل %2$s منتقل می‌شود. |
+| `deck_move_keeps` | Everything inside moves with it: %1$s and %2$s. Learning progress, schedules and review history are kept. | هرچه درون آن است همراهش منتقل می‌شود: %1$s و %2$s. پیشرفت یادگیری، زمان‌بندی‌ها و سابقهٔ مرور حفظ می‌شوند. |
+| `deck_name_taken_there` | A deck named “%1$s” is already there. Both will be kept. | دسته‌ای با نام «%1$s» از قبل آنجا هست. هر دو نگه داشته می‌شوند. |
+| `deck_move_confirm` | Move | انتقال |
+| `deck_moved` | “%1$s” was moved. | «%1$s» منتقل شد. |
+| `deck_move_unchanged` | “%1$s” is already there. | «%1$s» همین حالا آنجاست. |
+| `deck_name_taken_warning` | A deck with this name is already here. Both will be kept. | دسته‌ای با همین نام اینجا هست. هر دو نگه داشته می‌شوند. |
+| `deck_delete_choose_title` | Delete “%1$s”? | «%1$s» حذف شود؟ |
+| `deck_delete_contains` | “%1$s” contains %2$s with %3$s. | «%1$s» شامل %2$s با %3$s است. |
+| `deck_delete_contains_own` | It also has %1$s of its own. | خودش هم %1$s دارد. |
+| `deck_delete_children_heading` | What happens to its sub-decks? | زیردسته‌هایش چه شوند؟ |
+| `deck_delete_children_to_parent` | Move them to “%1$s” | انتقال به «%1$s» |
+| `deck_delete_children_to_top_level` | Make them top-level decks | تبدیل به دسته‌های اصلی |
+| `deck_delete_children_to_deck` | Move them to another deck… | انتقال به دستهٔ دیگری… |
+| `deck_delete_children_to_deck_chosen` | Move them to %1$s | انتقال به %1$s |
+| `deck_delete_children_delete` | Delete them too, with their %1$s | آن‌ها هم همراه با %1$s حذف شوند |
+| `deck_delete_children_keep_note` | Each sub-deck is kept whole: its own sub-decks, cards and learning progress stay with it. | هر زیردسته کامل نگه داشته می‌شود: زیردسته‌ها، کارت‌ها و پیشرفت یادگیری‌اش همراهش می‌مانند. |
+| `deck_delete_cards_heading` | What happens to the %2$s in “%1$s” itself? | %2$s خودِ «%1$s» چه شوند؟ |
+| `deck_delete_cards_to_deck` | Move them to another deck… | انتقال به دستهٔ دیگری… |
+| `deck_delete_cards_to_deck_chosen` | Move them to %1$s | انتقال به %1$s |
+| `deck_delete_cards_delete` | Delete the %1$s, with their learning history | حذف %1$s همراه با سابقهٔ یادگیری‌شان |
+| `deck_delete_children_destination_invalid` | That deck can no longer take the sub-decks. Choose another place. | آن دسته دیگر نمی‌تواند زیردسته‌ها را بپذیرد. جای دیگری انتخاب کنید. |
+| `deck_delete_cards_destination_invalid` | That deck can no longer take the cards. Choose another deck. | آن دسته دیگر نمی‌تواند کارت‌ها را بپذیرد. دستهٔ دیگری انتخاب کنید. |
+| `deck_delete_summary_all` | Will be permanently deleted: %1$s and %2$s. | برای همیشه حذف می‌شود: %1$s و %2$s. |
+| `deck_delete_summary_keep` | Only “%1$s” will be deleted; %2$s will be kept. | فقط «%1$s» حذف می‌شود؛ %2$s نگه داشته می‌شوند. |
+| `deck_delete_summary_cards_moved` | %1$s will be moved. | %1$s منتقل می‌شوند. |
+| `deck_delete_summary_cards_deleted` | %1$s will be permanently deleted. | %1$s برای همیشه حذف می‌شوند. |
+| `deck_delete_name_conflicts` | Decks with these names are already there: %1$s. All of them are kept. | دسته‌هایی با همین نام از قبل آنجا هستند: %1$s. همه نگه داشته می‌شوند. |
+| `deck_list_separator` | “, ” (between names in a list) | «، » |
+| `deck_delete_pick_children_title` | Move the sub-decks to… | انتقال زیردسته‌ها به… |
+| `deck_delete_pick_cards_title` | Move the cards to… | انتقال کارت‌ها به… |
+| `deck_summary_decks` (plurals) | one: %d deck / other: %d decks | %d دسته |

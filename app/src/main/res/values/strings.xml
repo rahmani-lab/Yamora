@@ -634,7 +634,7 @@
     <string name="deck_delete_summary_keep">Only “%1$s” will be deleted; %2$s will be kept.</string>
     <string name="deck_delete_summary_cards_moved">%1$s will be moved.</string>
     <string name="deck_delete_summary_cards_deleted">%1$s will be permanently deleted.</string>
-    <string name="deck_delete_name_conflicts">Decks with the same name are already there: %1$s. Both will be kept.</string>
+    <string name="deck_delete_name_conflicts">Decks with these names are already there: %1$s. All of them are kept.</string>
     <string name="deck_list_separator">", "</string>
     <string name="deck_delete_pick_children_title">Move the sub-decks to…</string>
     <string name="deck_delete_pick_cards_title">Move the cards to…</string>

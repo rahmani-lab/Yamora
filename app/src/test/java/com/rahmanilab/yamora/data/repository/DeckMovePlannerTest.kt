@@ -24,7 +24,8 @@ class DeckMovePlannerTest {
     @Test
     fun aMovePreviewNamesTheWholeSubtreeItsOldAndNewParentAndTheDataset() {
         val p = (plan(2, 5, cards = 12) as MovePlan.Ready).preview
-        assertEquals(MovePreview(2, 1, fromParentId = 1, toParentId = 5, subtreeDeckIds = listOf(2, 3, 4), cardCount = 12, generation = 3), p)
+        // The subtree in the hierarchy's order (siblings newest first: 4 was created after 3).
+        assertEquals(MovePreview(2, 1, fromParentId = 1, toParentId = 5, subtreeDeckIds = listOf(2, 4, 3), cardCount = 12, generation = 3), p)
         assertEquals(2, p.subDeckCount)
         assertEquals("promotion to the top level", null, (plan(3, null) as MovePlan.Ready).preview.toParentId)
         assertEquals("an independent deck moves under another", listOf(5L), (plan(5, 3) as MovePlan.Ready).preview.subtreeDeckIds)
