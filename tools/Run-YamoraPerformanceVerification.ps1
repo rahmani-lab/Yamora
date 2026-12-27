@@ -44,7 +44,7 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 # ------------------------------------------------------------------------------------------------------- constants
-$Commit        = '__COMMIT__'
+$Commit        = 'aacd6bacbd7ad3f42c5ab96b5d37a2d64fdfb7d7'
 $Branch        = 'docs/b2.4e-plan'
 $YamoraRemote  = 'https://github.com/rahmani-lab/Yamora.git'
 $DebugPkg      = 'com.rahmanilab.yamora.debug'
@@ -280,8 +280,10 @@ try {
     $metricsFile = Join-Path $WorkDir 'perf-metrics.txt'
     if (Test-Path $metricsFile) {
         $rows = @(
+            @{ n = 'Decks list alone, first run (screen ready)'; p = 'collapsed, 250 rows: screen ready from the emission, first run \(target \S{1,3} 300 ms on API 26\): ([0-9.]+) ms'; f = 'list' },
             @{ n = 'Decks list alone, first run (frame composed)'; p = 'collapsed, 250 rows: frame composed, first run: ([0-9.]+) ms'; f = 'list' },
             @{ n = 'Decks list alone, first run (presentation)'; p = 'collapsed, 250 rows \(250 rows\): presentation, first run: ([0-9.]+) ms'; f = 'list' },
+            @{ n = 'Focused view alone, first run (screen ready)'; p = 'focused view, collapsed: screen ready from the emission, first run \(target \S{1,3} 300 ms on API 26\): ([0-9.]+) ms'; f = 'focus' },
             @{ n = 'Focused view alone, first run (frame composed)'; p = 'focused view, collapsed: frame composed, first run: ([0-9.]+) ms'; f = 'focus' },
             @{ n = 'Focused view alone, first run (presentation)'; p = 'focused view, collapsed \(19 rows\): presentation, first run: ([0-9.]+) ms'; f = 'focus' },
             @{ n = 'In-app: Home to Decks list, first opening'; p = 'Home \S{1,3} Decks list, first opening \(target \S{1,3} 300 ms\): ([0-9.]+) ms'; f = 'inapp' },
