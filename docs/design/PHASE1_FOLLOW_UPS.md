@@ -27,7 +27,8 @@ Notes:
   * After B2.4c's final acceptance, FU-1 to FU-4 remain **open** as separate Phase 1 follow-ups.
 * **B2.4d acceptance (2026-12-21, commit `57c47bc`):** all 11 scenarios passed; no new follow-up was opened. FU-1 to
   FU-4 remain **open** (`docs/engineering/B2.4D_DECK_SEARCH.md` §6).
-* **B2.4e performance verification (2026-12-27, commit `aacd6ba`):** passed on the phone. FU-1 to FU-4 remain **open**.
-  Two candidates are **proposed, not opened**; the owner decides (`docs/engineering/B2.4_COMPLETION_REPORT.md` §6–§7):
-  * PL-1, the in-app Home → Decks first opening (320.8 ms against 300 ms);
+* **B2.4e final acceptance (2026-12-27, commit `aacd6ba`):** passed on the phone, the performance verification included.
+  FU-1 to FU-4 remain **open**.
+  Recorded, not opened as follow-ups (`docs/engineering/B2.4_COMPLETION_REPORT.md` §6–§7):
+  * PL-1, the in-app Home → Decks first opening (320.8 ms against 300 ms), accepted by the owner as non-blocking (X-1);
   * the intermittent `DecksStaleDatasetTest` assertion, which predates B2.4e.
