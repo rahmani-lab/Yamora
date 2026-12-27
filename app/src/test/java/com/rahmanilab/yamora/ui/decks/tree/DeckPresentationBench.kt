@@ -31,7 +31,18 @@ object DeckPresentationBench {
             queries = listOf("vocabulary", "unit 2 vocabulary")),
         Shape("Persian, 5,000 (Arabic and Persian letter forms)", (1L..5_000L).map { s(it, if (it <= 50) null else (it - 1) % 50 + 1, if (it % 2 == 0L) "واژگان كتاب $it" else "واژگان کتاب ي $it") },
             queries = listOf("کتاب", "واژگان كتاب", "ی"), labels = listOf("Persian kaf form", "two terms, Arabic kaf", "Persian yeh vs Arabic yeh")),
+        // B2.4e: the §8 target "a 100-level chain plus 2,000 siblings, first presentation ≤ 50 ms" (deep and wide in
+        // one tree): a 100-level chain whose top deck also holds 2,000 sibling sub-decks.
+        Shape(CHAIN_AND_SIBLINGS, (1L..100L).map { s(it, if (it == 1L) null else it - 1, "Level $it") } +
+            (101L..2_100L).map { s(it, 1, "Lesson $it" + if (it % 50 == 0L) " Vocabulary" else "") },
+            queries = listOf("vocab", "level 1 lesson", "zzx")),
     )
+
+    const val CHAIN_AND_SIBLINGS = "chain of 100 levels plus 2,000 siblings"
+
+    /** The first presentation: the model of a new snapshot and its rows, as the screen first shows them. */
+    const val FIRST_COLLAPSED = "first presentation, collapsed (model build + rows)"
+    const val FIRST_EXPANDED = "first presentation, all expanded (model build + rows)"
 
     data class Result(val label: String, val decks: Int, val metrics: LinkedHashMap<String, String>)
 
@@ -61,6 +72,8 @@ object DeckPresentationBench {
         m["model build (forest + roll-up)"] = ms(median(runs) { model = DeckTreeModel.build(shape.stats, ws, emptySet()) })
         val ids = shape.stats.map { it.id }
         val all = ids.toSet()
+        m[FIRST_COLLAPSED] = ms(median(runs) { DeckTreeModel.build(shape.stats, ws, emptySet()).rows(emptySet()) })
+        m[FIRST_EXPANDED] = ms(median(runs) { DeckTreeModel.build(shape.stats, ws, emptySet()).rows(all) })
         var rows = 0
         m["rows, all expanded"] = ms(median(runs) { rows = model.rows(all).size })
         m["visible rows"] = rows.toString()

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Benchmark build only (B2.4e): installs beside every other Yamora (applicationId suffix ".benchmark") under a distinct
+     name, with its own data. -->
+<resources>
+    <string name="app_name" translatable="false">Yamora Benchmark</string>
+</resources>
