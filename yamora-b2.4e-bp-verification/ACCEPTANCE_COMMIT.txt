@@ -1,0 +1,24 @@
+Verification commit (PR #73, branch docs/b2.4e-plan; draft, not merged). This is the PR's head:
+aacd6bacbd7ad3f42c5ab96b5d37a2d64fdfb7d7
+
+Since 066ea53 (the superseded package yamora-b2.4e-performance-verification.zip, which need not be run):
+  2ac9987  ProfileInstaller 1.4.1 (AndroidX, owner-approved); the Baseline Profile journeys and their generation;
+           DecksViewModel: the deck data collected off the main thread and started when the ViewModel is created;
+           the benchmark step in three compilation states (uncompiled, baseline-profile, full-aot)
+  3b3d7fc  Yamora's Baseline Profile (app/src/main/baseline-prof.txt, 30,880 rules)
+  08ac75d  the in-app benchmark logs its first openings' threads; the report
+  6afca6e  the screen state built from the settled dataset epoch taps are checked against, once read
+  aacd6ba  the report (documentation only since 6afca6e)
+Base: main 4bc1f20604e94de7e259b1cf9aaf5cc96f891909. PR #73 is up to date with main.
+
+CI on the code (6afca6e, runs 52034448627 and 52034448564):
+  Unit tests, lint and debug build (incl. the v10 schema check): passed (the required check)
+  Instrumented tests API 26: 323 tests, 0 failed, 2 skipped (the in-app benchmark and the profile journeys outside the
+    benchmark build). The job fails in the benchmark step: one uncompiled in-app run beyond the 600 ms gate (613.0 ms).
+    Baseline-profile state: every run passed; in-app first openings 267.2 / 238.0 ms.
+  Instrumented tests API 36: 323 tests, 0 failed, 2 skipped. The job fails in the benchmark step: in-app first
+    openings beyond 600 ms in 6 of 9 runs, in every state (the emulator's software rendering; see the report).
+  Reported, not relaxed: docs/engineering/B2.4_COMPLETION_REPORT.md §4 and §5.
+
+Yamora Debug is updated in place (same application id, same key, schema v10: no migration).
+The benchmark app com.rahmanilab.yamora.benchmark is a separate app with its own data; it is removed at the end.
