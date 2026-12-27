@@ -196,8 +196,22 @@ jobs:
       - name: Benchmark build (release-like), each benchmark alone in a fresh process
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"
-          ./gradlew -Pyamora.testBuildType=benchmark :app:assembleBenchmark :app:assembleBenchmarkAndroidTest \
-            --stacktrace --no-build-cache
+          # A registry rate limit (HTTP 429) or another pure download failure while building is retried, as in the test
+          # step above; a build error or any benchmark result is never retried.
+          wait=60
+          for attempt in 1 2 3 4 5; do
+            set +e
+            ./gradlew -Pyamora.testBuildType=benchmark :app:assembleBenchmark :app:assembleBenchmarkAndroidTest \
+              --stacktrace --no-build-cache 2>&1 | tee build.log
+            rc=${PIPESTATUS[0]}
+            set -e
+            [ "$rc" -eq 0 ] && break
+            grep -q "Could not resolve all files for configuration" build.log || exit "$rc"
+            [ "$attempt" -eq 5 ] && exit "$rc"
+            echo "::warning::Dependency download failed (attempt $attempt); retrying in $wait s."
+            sleep "$wait"
+            wait=$((wait * 2))
+          done
           # The Baseline Profile is packaged (assets/dexopt/baseline.prof and its metadata).
           unzip -l app/build/outputs/apk/benchmark/app-benchmark.apk | grep "assets/dexopt/"
           "$ADB" install -r -t app/build/outputs/apk/benchmark/app-benchmark.apk
