@@ -18,6 +18,7 @@ import com.rahmanilab.yamora.YamoraApplication
 import com.rahmanilab.yamora.testsupport.AwakeDeviceRule
 import com.rahmanilab.yamora.testsupport.BenchmarkDecks
 import com.rahmanilab.yamora.testsupport.DeviceConditions
+import com.rahmanilab.yamora.testsupport.ThreadCpu
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -89,10 +90,19 @@ class DecksInAppNavigationBenchmark {
                 compose.waitForIdle()
             }
 
+            // The first openings' threads (B2.4e): CPU near the elapsed time means the work itself; a long wait for a CPU
+            // means the device was busy elsewhere; RenderThread is the drawing of the frames. Read outside the timings.
+            val cpu = ThreadCpu.ofThisProcess()
+            cpu.start()
             val firstList = openList()
+            val listThreads = cpu.summary()
+            cpu.start()
             val firstFocus = openFocus()
+            val focusThreads = cpu.summary()
             metric("Home → Decks list, first opening (target ≤ 300 ms)", fmt(firstList))
             metric("Decks list → focused view, first opening (target ≤ 300 ms)", fmt(firstFocus))
+            metric("Home → Decks list, first opening, threads", listThreads)
+            metric("Decks list → focused view, first opening, threads", focusThreads)
             val lists = ArrayList<Double>()
             val focuses = ArrayList<Double>()
             repeat(5) {
