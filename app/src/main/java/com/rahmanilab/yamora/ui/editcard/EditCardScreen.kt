@@ -365,9 +365,10 @@ fun EditCardScreen(
     }
 }
 
+/** The card editor's deck field (internal for its tests, B2.5-UX-01). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DeckSelector(
+internal fun DeckSelector(
     decks: List<com.rahmanilab.yamora.data.local.entity.DeckEntity>,
     selectedId: Long,
     onSelect: (Long) -> Unit

@@ -8,7 +8,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,6 +66,12 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.window.DialogProperties
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.repository.DeckDeletionPreview
@@ -102,8 +112,18 @@ fun DeckPickerDialog(picker: DeckPickerUi, onPick: (DeckPick) -> Unit, onDismiss
         PickerPurpose.CARDS -> stringResource(R.string.deck_delete_pick_cards_title)
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        SystemBarIconsFor(MaterialTheme.colorScheme.background)
         Surface(modifier = Modifier.fillMaxSize().testTag("deck-picker"), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().imePadding()) {
+            // B2.5-UX-01: the picker's own window can be laid out edge to edge (Android 15 and later, for an app that
+            // targets API 35+): it then receives the system-bar insets itself. The top bar takes the status bar (its
+            // default insets); this column takes the rest — the navigation bar, the keyboard and a display cutout,
+            // whichever is larger at the bottom — so the list ends above the navigation bar and its last row can be
+            // scrolled fully into view. Where the window already fits inside the system bars, these insets are zero.
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            ) {
                 TopAppBar(
                     navigationIcon = {
                         IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).testTag("picker-close")) {
@@ -195,6 +215,24 @@ fun DeckPickerDialog(picker: DeckPickerUi, onPick: (DeckPick) -> Unit, onDismiss
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The picker's window draws behind the system bars where the platform lays it out edge to edge (B2.5-UX-01): its bar
+ * icons follow the picker's own background (the app's Light or Dark theme), as the app's main window does, so they
+ * stay legible with gesture and three-button navigation alike.
+ */
+@Composable
+private fun SystemBarIconsFor(background: Color) {
+    val view = LocalView.current
+    val light = background.luminance() > 0.5f
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).run {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
         }
     }
 }
