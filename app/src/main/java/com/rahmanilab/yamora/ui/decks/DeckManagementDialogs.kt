@@ -73,6 +73,14 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.window.DialogProperties
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.IntRect
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.repository.DeckDeletionPreview
 import com.rahmanilab.yamora.ui.theme.yamora
@@ -111,14 +119,19 @@ fun DeckPickerDialog(picker: DeckPickerUi, onPick: (DeckPick) -> Unit, onDismiss
         PickerPurpose.CHILDREN -> stringResource(R.string.deck_delete_pick_children_title)
         PickerPurpose.CARDS -> stringResource(R.string.deck_delete_pick_cards_title)
     }
+    // The screen the picker covers: the app window it is opened from, less its system bars (B2.5-UX-01).
+    val host = LocalView.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val area = remember(host, LocalConfiguration.current) { areaFreeOfSystemBars(host) }
+        KeepWindowIn(area)
         SystemBarIconsFor(MaterialTheme.colorScheme.background)
-        Surface(modifier = Modifier.fillMaxSize().testTag("deck-picker"), color = MaterialTheme.colorScheme.background) {
-            // B2.5-UX-01: the picker's own window can be laid out edge to edge (Android 15 and later, for an app that
-            // targets API 35+): it then receives the system-bar insets itself. The top bar takes the status bar (its
-            // default insets); this column takes the rest — the navigation bar, the keyboard and a display cutout,
-            // whichever is larger at the bottom — so the list ends above the navigation bar and its last row can be
-            // scrolled fully into view. Where the window already fits inside the system bars, these insets are zero.
+        Surface(
+            modifier = Modifier.atMost(area).fillMaxSize().testTag("deck-picker"),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            // The keyboard (Android 15 and later: the window receives its inset) and any system bar or cutout the
+            // window still overlaps: the top bar takes the top (its default insets), this column the rest, so the list
+            // always ends above them and its last row can be scrolled fully into view.
             Column(
                 Modifier
                     .fillMaxSize()
@@ -219,10 +232,80 @@ fun DeckPickerDialog(picker: DeckPickerUi, onPick: (DeckPick) -> Unit, onDismiss
     }
 }
 
+/*
+ * B2.5-UX-01: the picker's window, between the system bars.
+ *
+ * A full-width Compose dialog (`usePlatformDefaultWidth = false`, Compose 1.7) measures its content against the
+ * configuration's screen size, `screenWidthDp` × `screenHeightDp`, and then fixes its window to that size. Measured on
+ * the CI emulators:
+ * * Android 16 (API 36; from Android 15 for an app that targets API 35 or later): the configuration's screen size
+ *   **includes** the system bars. The window is as tall as the whole screen but placed below the status bar, so its
+ *   end — the last destinations — lies below the screen, behind the navigation bar, out of reach. The window fits the
+ *   system bars, so it receives no navigation-bar inset: padding cannot help.
+ * * Android 8 (API 26): the window has the right size but is centred on the whole screen, half the difference between
+ *   the navigation and status bars too low: its last 12 dp under a three-button bar.
+ *
+ * So the picker's content is limited to the area the host window's system bars (and a display cutout) leave free, and
+ * its window is moved into that area if the platform placed it elsewhere. Where the window already fills exactly that
+ * area (expected on Android 11–14, whose screen size excludes the bars), neither changes anything.
+ */
+
+/** The host window's screen area, less its system bars and display cutout, in screen pixels; null if not known yet. */
+private fun areaFreeOfSystemBars(host: View): IntRect? {
+    val root = host.rootView
+    val bars = ViewCompat.getRootWindowInsets(root)
+        ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        ?: return null
+    val at = IntArray(2).also { root.getLocationOnScreen(it) }
+    val area = IntRect(at[0] + bars.left, at[1] + bars.top, at[0] + root.width - bars.right, at[1] + root.height - bars.bottom)
+    return area.takeIf { it.width > 0 && it.height > 0 }
+}
+
+/** At most [area]'s size, exactly in pixels (the dialog's window then takes this size). */
+private fun Modifier.atMost(area: IntRect?): Modifier =
+    if (area == null) this else layout { measurable, constraints ->
+        val placeable = measurable.measure(
+            constraints.copy(
+                maxWidth = minOf(constraints.maxWidth, area.width).coerceAtLeast(constraints.minWidth),
+                maxHeight = minOf(constraints.maxHeight, area.height).coerceAtLeast(constraints.minHeight)
+            )
+        )
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
 /**
- * The picker's window draws behind the system bars where the platform lays it out edge to edge (B2.5-UX-01): its bar
- * icons follow the picker's own background (the app's Light or Dark theme), as the app's main window does, so they
- * stay legible with gesture and three-button navigation alike.
+ * Moves the dialog's window to [area]'s top-left corner when the platform placed it elsewhere. Measured after layout,
+ * so it does not depend on how a platform version positions dialogs. At most three moves for one area, and none while
+ * the window is resized (e.g. for the keyboard), so it never contends with the platform.
+ */
+@Composable
+private fun KeepWindowIn(area: IntRect?) {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    DisposableEffect(window, area) {
+        if (window == null || area == null) return@DisposableEffect onDispose {}
+        val decor = window.decorView
+        var moves = 0
+        val listener = ViewTreeObserver.OnGlobalLayoutListener {
+            val attrs = window.attributes
+            if (moves >= 3 || decor.width != attrs.width || decor.height != attrs.height) return@OnGlobalLayoutListener
+            val at = IntArray(2).also { decor.getLocationOnScreen(it) }
+            val dx = area.left - at[0]
+            val dy = area.top - at[1]
+            if (dx != 0 || dy != 0) {
+                moves++
+                attrs.x += dx
+                attrs.y += dy
+                window.attributes = attrs
+            }
+        }
+        decor.viewTreeObserver.addOnGlobalLayoutListener(listener)
+        onDispose { decor.viewTreeObserver.removeOnGlobalLayoutListener(listener) }
+    }
+}
+
+/**
+ * The picker's bar icons follow its own background (the app's Light or Dark theme), as the app's main window does
+ * (B2.5-UX-01), so they stay legible with gesture and three-button navigation alike.
  */
 @Composable
 private fun SystemBarIconsFor(background: Color) {

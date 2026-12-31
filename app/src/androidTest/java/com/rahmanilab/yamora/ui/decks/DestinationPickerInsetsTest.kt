@@ -11,6 +11,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.espresso.Espresso.onView
@@ -64,7 +66,9 @@ import java.util.concurrent.atomic.AtomicReference
  * * the card editor's and Quick Lookup's deck fields (Material dropdown menus).
  *
  * Positions are compared **on screen**: the row's bottom against the top of the navigation bar (the screen height
- * less the navigation-bar inset), or of the keyboard. The measurements are logged as `YamoraTestMetrics`.
+ * less the navigation-bar inset), or of the keyboard; and the picker against the area the activity window's system bars
+ * leave free, which it must fill exactly (not reaching behind or below the bars, as it did on Android 15+, nor sitting
+ * 12 dp low, as on Android 8). The measurements are logged as `YamoraTestMetrics`.
  */
 @RunWith(AndroidJUnit4::class)
 class DestinationPickerInsetsTest {
@@ -87,22 +91,38 @@ class DestinationPickerInsetsTest {
         return dm.heightPixels
     }
 
-    private fun bottomInset(view: View, type: Int): Int {
-        var px = 0
-        onMain { px = ViewCompat.getRootWindowInsets(view)?.getInsets(type)?.bottom ?: 0 }
-        return px
+    private fun insets(view: View, types: Int): Insets {
+        var insets = Insets.NONE
+        onMain { insets = ViewCompat.getRootWindowInsets(view)?.getInsets(types) ?: Insets.NONE }
+        return insets
     }
 
     /** The top of the navigation bar on screen, in pixels (the screen's bottom when there is none). */
-    private fun navigationBarTop(): Int = screenHeightPx() - bottomInset(activity.window.decorView, WindowInsetsCompat.Type.navigationBars())
+    private fun navigationBarTop(): Int = screenHeightPx() - insets(activity.window.decorView, WindowInsetsCompat.Type.navigationBars()).bottom
+
+    /** The activity window's screen area that its system bars and display cutout leave free: where the picker belongs. */
+    private fun areaFreeOfSystemBars(): Rect {
+        val decor = activity.window.decorView
+        val bars = insets(decor, WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val at = IntArray(2)
+        val size = IntArray(2)
+        onMain {
+            decor.getLocationOnScreen(at)
+            size[0] = decor.width
+            size[1] = decor.height
+        }
+        return Rect(
+            (at[0] + bars.left).toFloat(), (at[1] + bars.top).toFloat(),
+            (at[0] + size[0] - bars.right).toFloat(), (at[1] + size[1] - bars.bottom).toFloat()
+        )
+    }
 
     /**
-     * The root view of the one window the test opened over the activity: the picker's dialog, or a deck field's
-     * dropdown popup. ([type] documents which; any window other than the activity's matches, so the lookup does not
-     * depend on how a library chooses its window type.)
+     * The root view of the one window the test opened over the activity: the picker's dialog. (Any window other than
+     * the activity's matches, so the lookup does not depend on how a library chooses its window type.) Espresso waits
+     * for the main thread to be idle first, so a window move the picker asked for has been applied.
      */
-    @Suppress("UNUSED_PARAMETER")
-    private fun rootOfWindowType(type: Int): View {
+    private fun pickerWindowRoot(): View {
         val found = AtomicReference<View>()
         onView(isRoot()).inRoot(object : TypeSafeMatcher<Root>() {
             override fun describeTo(description: Description) {
@@ -122,6 +142,16 @@ class DestinationPickerInsetsTest {
     }
 
     private fun node(matcher: SemanticsMatcher): SemanticsNode = compose.onNode(matcher).fetchSemanticsNode()
+
+    /** Where [node] is on screen, unclipped, in pixels. */
+    private fun onScreen(node: SemanticsNode): Rect {
+        assertTrue("the node is laid out", node.layoutInfo.isAttached)
+        val at = node.positionOnScreen
+        return Rect(at.x, at.y, at.x + node.size.width, at.y + node.size.height)
+    }
+
+    /** Whether all of [node] is shown: none of it is clipped by a scrolling list or the edge of its window. */
+    private fun fullyShown(node: SemanticsNode): Boolean = node.boundsInRoot.height >= node.size.height - 1f
 
     private fun dp(px: Number): String = "%.1f".format(px.toFloat() / activity.resources.displayMetrics.density)
 
@@ -181,28 +211,39 @@ class DestinationPickerInsetsTest {
         )
     }
 
-    /** Scrolls the picker to its end and checks its last row against [limitTop] (a screen position, in pixels). */
-    private fun assertLastPickerRowClears(p: DeckPickerUi, limitTop: Int, what: String): Long {
+    /**
+     * Scrolls the picker to its end and checks its last row against [limitTop] (a screen position, in pixels), and, with
+     * [fillsArea], that the picker occupies exactly the area between the system bars: no part of it behind or below
+     * them, and no gap.
+     */
+    private fun assertLastPickerRowClears(p: DeckPickerUi, limitTop: Int, what: String, fillsArea: Boolean = true): Long {
         val last = p.candidates.last()
         assertEquals("the last destination in hierarchy order", 999L, last)
         compose.onNodeWithTag("picker-list").performScrollToKey(last)
         compose.waitForIdle()
-        val root = rootOfWindowType(WindowManager.LayoutParams.TYPE_APPLICATION)
-        val top = screenTopOf(root)
-        val row = node(hasTestTag("picker-deck-$last")).boundsInWindow
-        val list = node(hasTestTag("picker-list")).boundsInWindow
-        val rowBottom = top + row.bottom
+        val window = pickerWindowRoot()
+        val area = areaFreeOfSystemBars()
+        val picker = onScreen(node(hasTestTag("deck-picker")))
+        val list = onScreen(node(hasTestTag("picker-list")))
+        val rowNode = node(hasTestTag("picker-deck-$last"))
+        val row = onScreen(rowNode)
         metric(
-            "$what: picker window ${root.height} px tall at y $top of a ${screenHeightPx()} px screen; the window's own " +
-                "navigation-bar inset ${dp(bottomInset(root, WindowInsetsCompat.Type.navigationBars()))} dp; list bottom " +
-                "${dp(top + list.bottom)} dp, last row bottom ${dp(rowBottom)} dp, limit ${dp(limitTop)} dp"
+            "$what: screen ${screenHeightPx()} px; area between the bars ${area.top.toInt()}–${area.bottom.toInt()} px; " +
+                "picker window ${window.height} px tall at y ${screenTopOf(window)}; picker ${picker.top.toInt()}–" +
+                "${picker.bottom.toInt()} px; list bottom ${dp(list.bottom)} dp, last row ${dp(row.top)}–${dp(row.bottom)} dp " +
+                "(${dp(rowNode.boundsInRoot.height)} of ${dp(row.height)} dp shown), limit ${dp(limitTop)} dp"
         )
+        assertTrue("$what: the last row is shown whole", fullyShown(rowNode))
         assertTrue(
-            "$what: the last row ends at ${dp(rowBottom)} dp, below ${dp(limitTop)} dp (navigation bar or keyboard)",
-            rowBottom <= limitTop + 1f
+            "$what: the last row ends at ${dp(row.bottom)} dp, below ${dp(limitTop)} dp (navigation bar or keyboard)",
+            row.bottom <= limitTop + 1f
         )
-        assertTrue("$what: the list ends above the navigation bar", top + list.bottom <= navigationBarTop() + 1f)
-        assertTrue("$what: the last row has a height", row.height > 0f)
+        assertTrue("$what: the list ends at ${dp(list.bottom)} dp, below the navigation bar", list.bottom <= navigationBarTop() + 1f)
+        assertTrue("$what: the picker starts at ${dp(picker.top)} dp, under the status bar", picker.top >= area.top - 1f)
+        if (fillsArea) {
+            assertEquals("$what: the picker's top is the status bar's bottom", area.top, picker.top, 2f)
+            assertEquals("$what: the picker's bottom is the navigation bar's top", area.bottom, picker.bottom, 2f)
+        }
         return last
     }
 
@@ -238,18 +279,19 @@ class DestinationPickerInsetsTest {
         val p = picker(PickerPurpose.CARDS, 100)
         show { DeckPickerDialog(p, onPick = {}, onDismiss = {}) }
         compose.onNodeWithTag("picker-search").performClick()
-        val root = rootOfWindowType(WindowManager.LayoutParams.TYPE_APPLICATION)
+        val root = pickerWindowRoot()
         var ime = 0
         val deadline = System.currentTimeMillis() + 5_000
         while (System.currentTimeMillis() < deadline) {
-            ime = bottomInset(root, WindowInsetsCompat.Type.ime())
+            ime = insets(root, WindowInsetsCompat.Type.ime()).bottom
             if (ime > 0) break
             Thread.sleep(100)
         }
         assumeTrue("a soft keyboard is shown on this device", ime > 0)
         compose.waitForIdle()
         metric("keyboard ${dp(ime)} dp")
-        assertLastPickerRowClears(p, screenTopOf(root) + root.height - ime, "keyboard open")
+        // The keyboard's inset is measured from the picker window's bottom: its top on screen is that much higher.
+        assertLastPickerRowClears(p, screenTopOf(root) + root.height - ime, "keyboard open", fillsArea = false)
     }
 
     @Test
@@ -258,7 +300,7 @@ class DestinationPickerInsetsTest {
         val lightBars = 0x8 or 0x10 // WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | APPEARANCE_LIGHT_NAVIGATION_BARS
         for (dark in listOf(false, true)) {
             show(dark = dark) { DeckPickerDialog(picker(PickerPurpose.MOVE, 101), onPick = {}, onDismiss = {}) }
-            val root = rootOfWindowType(WindowManager.LayoutParams.TYPE_APPLICATION)
+            val root = pickerWindowRoot()
             var appearance = 0
             onMain { if (Build.VERSION.SDK_INT >= 30) appearance = root.windowInsetsController?.systemBarsAppearance ?: 0 }
             assertEquals(
@@ -270,6 +312,18 @@ class DestinationPickerInsetsTest {
 
     // ------------------------------------------------------------------------------------- the two deck fields
 
+    /** A deck field's last menu item, scrolled to: shown whole, and above the navigation bar on screen. */
+    private fun assertLastMenuItemClears(item: SemanticsNode, what: String) {
+        val box = onScreen(item)
+        metric(
+            "$what: last deck ${dp(box.top)}–${dp(box.bottom)} dp on screen (${dp(item.boundsInRoot.height)} of " +
+                "${dp(box.height)} dp shown; bounds in its window ${item.boundsInWindow}), navigation bar top " +
+                "${dp(navigationBarTop())} dp"
+        )
+        assertTrue("$what: the last deck is shown whole", fullyShown(item))
+        assertTrue("$what: the last deck ends at ${dp(box.bottom)} dp, below the navigation bar", box.bottom <= navigationBarTop() + 1f)
+    }
+
     @Test
     fun theCardEditorsDeckFieldShowsItsLastDeckAboveTheNavigationBar() {
         val decks = (1..60).map { DeckEntity(id = it.toLong(), name = "Deck %02d".format(it), createdAt = it.toLong(), languagePairId = 1) }
@@ -278,10 +332,7 @@ class DestinationPickerInsetsTest {
         compose.onNodeWithText("Select a deck").performClick()
         compose.onNodeWithText("Deck 60").performScrollTo()
         compose.waitForIdle()
-        val root = rootOfWindowType(WindowManager.LayoutParams.TYPE_APPLICATION_PANEL)
-        val bottom = screenTopOf(root) + node(hasText("Deck 60")).boundsInWindow.bottom
-        metric("card editor deck field: last deck bottom ${dp(bottom)} dp, navigation bar top ${dp(navigationBarTop())} dp")
-        assertTrue("the last deck ends at ${dp(bottom)} dp, below the navigation bar", bottom <= navigationBarTop() + 1f)
+        assertLastMenuItemClears(node(hasText("Deck 60")), "card editor deck field")
         compose.onNodeWithText("Deck 60").performClick()
         assertEquals(60L, selected)
     }
@@ -300,10 +351,7 @@ class DestinationPickerInsetsTest {
         compose.onNodeWithText("Workspace A › Deck 01").performClick()
         compose.onNodeWithText("Item 20").performScrollTo()
         compose.waitForIdle()
-        val root = rootOfWindowType(WindowManager.LayoutParams.TYPE_APPLICATION_PANEL)
-        val bottom = screenTopOf(root) + node(hasText("Item 20")).boundsInWindow.bottom
-        metric("Quick Lookup deck field: last deck bottom ${dp(bottom)} dp, navigation bar top ${dp(navigationBarTop())} dp")
-        assertTrue("the last deck ends at ${dp(bottom)} dp, below the navigation bar", bottom <= navigationBarTop() + 1f)
+        assertLastMenuItemClears(node(hasText("Item 20")), "Quick Lookup deck field")
         compose.onNodeWithText("Item 20").performClick()
         assertEquals(60L, selected)
     }
