@@ -9,6 +9,13 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
@@ -312,14 +319,44 @@ class DestinationPickerInsetsTest {
 
     // ------------------------------------------------------------------------------------- the two deck fields
 
-    /** A deck field's last menu item, scrolled to: shown whole, and above the navigation bar on screen. */
-    private fun assertLastMenuItemClears(item: SemanticsNode, what: String) {
+    /**
+     * A deck field as a screen shows it: the test rule's own content, inside the safe area (as the app's screens pad
+     * for the system bars). The fields are Material dropdown menus, in their own popup window.
+     */
+    private fun showField(content: @Composable () -> Unit) {
+        compose.setContent {
+            YamoraTheme(themeMode = ThemeMode.LIGHT, palette = BrandPalette.INDIGO_MIST) {
+                Box(Modifier.fillMaxSize().safeDrawingPadding()) { content() }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun describe(what: String, node: SemanticsNode): String {
+        val box = onScreen(node)
+        return "$what ${dp(box.top)}–${dp(box.bottom)} dp on screen, ${dp(node.boundsInRoot.height)} of ${dp(box.height)} dp shown"
+    }
+
+    /**
+     * Opens a deck field's menu with [open], scrolls it to [lastLabel] and checks that item: displayed, shown whole, and
+     * above the navigation bar on screen. Logs the field, the menu and its first item, so a menu that did not open to a
+     * usable size is visible as such.
+     */
+    private fun assertLastMenuItemClears(open: String, firstLabel: String, lastLabel: String, what: String) {
+        val field = node(hasText(open))
+        compose.onNodeWithText(open).performClick()
+        compose.waitForIdle()
+        val menu = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(lastLabel))).fetchSemanticsNode()
+        metric("$what, opened: ${describe("field", field)}; ${describe("menu", menu)}; ${describe("first item", node(hasText(firstLabel)))}")
+        compose.onNodeWithText(lastLabel).performScrollTo()
+        compose.waitForIdle()
+        val item = node(hasText(lastLabel))
         val box = onScreen(item)
         metric(
-            "$what: last deck ${dp(box.top)}–${dp(box.bottom)} dp on screen (${dp(item.boundsInRoot.height)} of " +
-                "${dp(box.height)} dp shown; bounds in its window ${item.boundsInWindow}), navigation bar top " +
-                "${dp(navigationBarTop())} dp"
+            "$what, scrolled to the end: ${describe("menu", compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(lastLabel))).fetchSemanticsNode())}; " +
+                "${describe("last item", item)}; navigation bar top ${dp(navigationBarTop())} dp"
         )
+        compose.onNodeWithText(lastLabel).assertIsDisplayed()
         assertTrue("$what: the last deck is shown whole", fullyShown(item))
         assertTrue("$what: the last deck ends at ${dp(box.bottom)} dp, below the navigation bar", box.bottom <= navigationBarTop() + 1f)
     }
@@ -328,11 +365,8 @@ class DestinationPickerInsetsTest {
     fun theCardEditorsDeckFieldShowsItsLastDeckAboveTheNavigationBar() {
         val decks = (1..60).map { DeckEntity(id = it.toLong(), name = "Deck %02d".format(it), createdAt = it.toLong(), languagePairId = 1) }
         var selected = -1L
-        show { DeckSelector(decks = decks, selectedId = -1L, onSelect = { selected = it }) }
-        compose.onNodeWithText("Select a deck").performClick()
-        compose.onNodeWithText("Deck 60").performScrollTo()
-        compose.waitForIdle()
-        assertLastMenuItemClears(node(hasText("Deck 60")), "card editor deck field")
+        showField { DeckSelector(decks = decks, selectedId = -1L, onSelect = { selected = it }) }
+        assertLastMenuItemClears(open = "Select a deck", firstLabel = "Deck 01", lastLabel = "Deck 60", what = "card editor deck field")
         compose.onNodeWithText("Deck 60").performClick()
         assertEquals(60L, selected)
     }
@@ -347,11 +381,8 @@ class DestinationPickerInsetsTest {
             selectedDeckId = 1L
         )
         var selected = -1L
-        show { GroupedDeckPicker(state, onSelect = { selected = it }) }
-        compose.onNodeWithText("Workspace A › Deck 01").performClick()
-        compose.onNodeWithText("Item 20").performScrollTo()
-        compose.waitForIdle()
-        assertLastMenuItemClears(node(hasText("Item 20")), "Quick Lookup deck field")
+        showField { GroupedDeckPicker(state, onSelect = { selected = it }) }
+        assertLastMenuItemClears(open = "Workspace A › Deck 01", firstLabel = "Deck 02", lastLabel = "Item 20", what = "Quick Lookup deck field")
         compose.onNodeWithText("Item 20").performClick()
         assertEquals(60L, selected)
     }
