@@ -1,7 +1,7 @@
 # Yamora 1.0 — remaining Phase 1 roadmap (proposal for approval)
 
-**Status:** **proposal**, revision 2 (2026-12-31), prepared after the merge of B2.5 (PR #74). It incorporates the
-owner's corrections of 2026-12-31 (§2). It assigns nothing, starts nothing and changes no approved decision until the
+**Status:** **proposal**, revision 3 (2026-12-31), prepared after the merge of B2.5 (PR #74). It incorporates the
+owner's corrections of 2026-12-31 (§2), and gives each milestone its dependencies and acceptance criteria (§5). It assigns nothing, starts nothing and changes no approved decision until the
 owner approves it. **No implementation milestone has started.**
 
 **Phase 1** = completing the existing product and roadmap, quality and release readiness, **plus onboarding**. This is
@@ -121,7 +121,8 @@ Nothing below is dropped or deferred. "Kept" means the requirement stands as rec
 
 ## 5. Proposed milestones
 
-Each milestone: one implementation PR; one consolidated device acceptance with a single checklist, synthetic data and
+**Nine integrated implementation milestones (M1–M9) and the release step M10**, which builds no feature. Each
+milestone: one implementation PR; one consolidated device acceptance with a single checklist, synthetic data and
 an in-place installation, as for B2.4e and B2.5; findings fixed within the PR; then the owner's merge approval. Each
 redesign milestone opens with a design proposal and a feature-parity inventory, approved inside the milestone before
 its implementation (OD-4).
@@ -140,6 +141,33 @@ into the active workspace.
 * Schema: none expected. A persistent repair record is stored as a small file, as roadmap §8.5 suggests. If a table
   proves necessary instead, it gets its own reviewed migration.
 
+**Depends on:** OD-9 (merge semantics). Nothing else; it can start once OD-1 is approved.
+
+**Acceptance criteria:**
+* **Merge (HD-18):**
+  * merging a full backup with several workspaces and nested decks recreates every deck at its path, in the matched
+    or chosen workspace;
+  * no existing card, schedule or review record changes (counts and checksums compared before and after);
+  * the preview's figures equal the committed result;
+  * tested with every historical backup format (v1a to v10 fixtures).
+* **Import/export:**
+  * CSV and JSON round trips keep deck paths, at depth ≥ 10 and with identical names in different branches;
+  * malformed, oversized or hostile files are refused before any write, with a clear localized message;
+  * nothing is ever partly written (transaction plus recovery backup).
+* **Restore-completion summary:**
+  * the committed counts (cards, decks, workspaces, review records) and the recovery backup's status, plus whether
+    Undo is available;
+  * plural-aware, in all ten UI locales;
+  * a test finds no hardcoded English operation result.
+* **Migration repair summary:**
+  * shown once after a migration that repaired something, never otherwise;
+  * kept under Settings → Data until dismissed;
+  * no deck names in logs.
+* **Stale datasets:** every new operation refuses a stale preview after Restore, Undo or a reused id.
+* **Redesigned Backup & Restore screens:** their feature-parity inventory is complete.
+* **CI:** green on API 26 and API 36, gates unchanged.
+* **Device acceptance:** passes as an in-place update; the owner's data is restored at the end.
+
 ### M2 — B2.7: advanced deck operations, completing the hierarchy
 
 * **Merge and Group Decks** (register row 13), with every requirement recorded there:
@@ -156,6 +184,25 @@ into the active workspace.
 * **FU-4**, with its design proposed within the PR.
 * The hierarchy's integration, migration and performance validation (the approved B2.7 scope) in its acceptance. The
   whole app is validated in M9.
+
+**Depends on:** M1 merged (the hierarchy's data paths are final); OD-11.
+
+**Acceptance criteria:**
+* **Merge and Group Decks:** each requirement of register row 13 is verified by a test:
+  * an ancestor selected with its descendants processes each card exactly once;
+  * card ids, schedules and review logs are unchanged (counts and checksums compared);
+  * the source decks' disposition is explicit, and nothing is deleted implicitly;
+  * the preview equals the result, and a stale preview is refused;
+  * execution is atomic, and an interruption leaves the data unchanged;
+  * the top-level or nested target and the new deck's name are respected.
+* **Study this deck only:** the session holds exactly the deck's own cards (`DeckScope.DIRECT`), and its counts match.
+* **Actions from search results:** edit, add sub-deck, move and delete have the same previews, guards and stale
+  protection as on the list, and the results refresh afterwards.
+* **FU-4:** resolved as the approved design says.
+* **Hierarchy validation:**
+  * the existing performance targets and gates are met on the large datasets;
+  * migration from v10 is unchanged;
+  * the device acceptance covers the B2.5 synthetic data plus a merge-and-group dataset.
 
 ### M3 — Toolchain migration (dedicated; approval after the assessment)
 
@@ -175,6 +222,22 @@ component behaviour (B2.5-UX-01 came from Compose 1.7's dialog sizing). M5's pos
 final Room. Google Play is expected to require target API 37 in about August 2027 (`INFRASTRUCTURE_CLOSURE.md` §5; not
 verified).
 
+**Depends on:** OD-3 (authorising the assessment, then the migration). It runs after M2 and before M4.
+
+**Acceptance criteria:**
+* **The assessment report**, before any approval, shows on the spike branch's CI (API 26 and API 36):
+  * build, unit tests, lint and instrumented tests green;
+  * every benchmark within its gate;
+  * the release APK and AAB built, signed with a disposable key, 16 KB aligned;
+  * the alerts it closes (#55 first);
+  * the schema JSON `10.json` byte-identical, or any difference explained;
+  * the risks and the rollback plan.
+* **The migration PR**, only after approval:
+  * the same results on its final head;
+  * identical test outcomes (no functional change);
+  * the intermittent `DecksStaleDatasetTest` assertion fixed at its cause;
+  * a device regression pass as an in-place update: certificates match, the owner's data is intact.
+
 ### M4 — App shell, core learning and card management
 
 * **The app shell:**
@@ -192,6 +255,25 @@ verified).
 
 The card's whole life (capture, management, review) is accepted in one cycle. The shell's inset fix, which moves every
 screen, is verified once.
+
+**Depends on:** M3 (the final toolchain); OD-4 and OD-10.
+
+**Acceptance criteria:**
+* **Shell:**
+  * on every screen, content starts right below the status bar and ends right above the navigation bar, with no
+    duplicated inset (measured on screen, as in B2.5-UX-01);
+  * FU-1: bottom-navigation labels are legible at 200 %.
+* **Review:**
+  * rating fills reach ≥ 3:1 against every light surface, and labels ≥ 4.5:1 (`ThemeContrastTest`,
+    `SemanticContrastTest`);
+  * grading outcomes are identical to before (a golden test of schedules), and history is unchanged.
+* **Add/Edit Card, the card viewer, Browse:** each feature-parity inventory is complete; every existing action is still
+  reachable.
+* **Subtree filtering:** returns exactly the subtree's cards, each once, and its counts equal the deck's subtree count.
+* **FU-3:** Browse is usable at 200 %.
+* **OD-10:** implemented as decided, with tests.
+* **Visual matrix:** the 20 theme combinations, RTL and 200 % checked on screenshots; the device acceptance covers the
+  card's whole life.
 
 ### M5 — Learning languages, workspaces and the Standalone Offline Dictionary
 
@@ -226,12 +308,54 @@ screen, is verified once.
   * fully offline once a pack is installed;
   * built on the Quick Lookup infrastructure, with its data source as decided in OD-2.
 
+**Depends on:** M4; OD-2 (the Dictionary's data source).
+
+**Acceptance criteria:**
+* **Catalog:**
+  * searchable by name, in the UI language and in the language itself, and by BCP 47 tag;
+  * the identifiers are stable (round-trip tests);
+  * script and region variants are present.
+* **Custom languages:**
+  * created, edited and deleted (refused or guarded while in use);
+  * kept across backup and restore;
+  * if a migration (v11) is needed: tested from v10 and every historical version, with the schema exported.
+* **Independence:**
+  * target and reference languages are set independently;
+  * changing the UI locale changes no learning language (a test);
+  * fields follow each language's direction, RTL or LTR.
+* **No precondition:**
+  * a language with no resource at all can be selected and used;
+  * every feature shows its resource's real state, and none crashes or fails silently.
+* **Existing workspaces** are unchanged after the update (stored codes preserved).
+* **Offline translation management:**
+  * the available, downloading, downloaded and failed states, with Retry;
+  * no fabricated percentage, and sizes marked as approximate;
+  * removal with a confirmation.
+* **Dictionary:**
+  * Language Learning workspaces only;
+  * a lookup works with a pack installed and the network off;
+  * saving as a card is explicit, and a lookup never creates one;
+  * never offered in General Learning workspaces.
+* **Workspaces and Quick Lookup:** their feature-parity inventories are complete.
+
 ### M6 — Applied learning tools (redesign and stabilization)
 
 * **Reader** and the reading library.
 * **Smart Practice** and **Writing Practice**.
 * Clear tasks and feedback, offline and AI-failure recovery, no lost edits.
 * Strictly the existing features (§3): no Phase 2 functionality.
+
+**Depends on:** M5 (the language and lookup layer).
+
+**Acceptance criteria:**
+* **Feature parity:** the inventories of the Reader, the library, the chapter editor, Smart Practice and Writing
+  Practice are complete.
+* **The Phase 2 boundary:** checked against §3; no Phase 2 feature or new exercise type.
+* **Failures:**
+  * offline and AI-failure paths show a clear message and offer a retry;
+  * unsaved chapter edits and the writing text survive an interruption (tests).
+* **Learning behaviour:** Smart Practice and Writing results reach the review schedule exactly as before (the existing
+  tests).
 
 ### M7 — Progress and preferences
 
@@ -244,6 +368,21 @@ screen, is verified once.
 
   It indexes the final settings, those added by M5 included.
 * **Help**.
+
+**Depends on:** M5, whose settings the search must index; M6, if it adds settings.
+
+**Acceptance criteria:**
+* **Statistics:**
+  * every metric is defined in the UI;
+  * the numbers equal today's calculations;
+  * FU-2 is fixed.
+* **Settings search:**
+  * offline, it finds titles, descriptions, sections and keywords in every UI locale;
+  * it opens the section, scrolls to the setting and highlights it;
+  * Language-Learning-only settings are absent from General Learning workspaces;
+  * TalkBack focus moves to the result;
+  * RTL works.
+* **Settings and Help:** their feature-parity inventories are complete.
 
 ### M8 — Onboarding and contextual guidance
 
@@ -263,6 +402,22 @@ screen, is verified once.
   * existing users never forced into onboarding;
   * no Phase 2 promise.
 * The binding clarification (register): the onboarding choice decides only the **initial** workspace.
+
+**Depends on:**
+* the M5 catalog, availability model and Workspaces screen;
+* M7, so that Settings is final;
+* M1's Restore path;
+* OD-12 and the approved gap analysis.
+
+**Acceptance criteria:** the onboarding document's AC-01 to AC-15, as approved after the gap analysis, including:
+* fresh install to the main app with no account and no network (AC-01);
+* Back, Skip and resume never lose valid answers (AC-05, AC-06);
+* the real "new cards per day" setting is written (AC-07);
+* creating the workspace and sample decks is idempotent (AC-08);
+* restore never deletes data or creates unwanted workspaces (AC-09);
+* existing users are never forced into it (AC-10);
+* no Phase 2 or AI/CEFR promise (AC-12);
+* unit and UI tests for every path, interruption and accessibility (AC-14).
 
 ### M9 — Final localization, language-support and accessibility validation; polish
 
@@ -292,6 +447,23 @@ The last milestone that changes code: a string freeze follows it.
   * backup and restore;
   * the whole-app part of B2.7.
 
+**Depends on:** M8 (every string exists); OD-5 (reviewers).
+
+**Acceptance criteria:**
+* **UI locales:**
+  * every string of the ten UI locales is reviewed, and the result recorded in `LOCALIZATION_REVIEW_OUTSTANDING.md`;
+  * a lint or test check finds no hardcoded user-facing text;
+  * plurals are correct;
+  * every screen passes in Persian and Arabic RTL.
+* **Learning languages:** the catalog, custom languages, scripts, directions and resource-free languages are validated.
+* **Accessibility:**
+  * TalkBack passes every flow, with touch targets, contrast and 200 %;
+  * reduced motion is respected;
+  * Phase A's device validation passes.
+* **Performance:** every redesigned screen meets its target (gates unchanged), and PL-1 is re-measured and recorded.
+* **The full release matrix of roadmap §7** passes on the phone, including upgrades from every historical version and
+  from the installed app.
+
 ### M10 — Release readiness and Yamora 1.0
 
 Nothing new is built here.
@@ -312,6 +484,17 @@ Nothing new is built here.
   already run the full matrix.
 * **1.0.0** is tagged after the owner's approval.
 
+**Depends on:** M9; OD-6, OD-7 and OD-8.
+
+**Acceptance criteria:**
+* **The signed release AAB:** verified (`apksigner`, 16 KB alignment).
+* **Play pre-launch report:** no blocking issue.
+* **Store and legal:** the listing, data-safety form and privacy policy are complete and accurate; the licence notices
+  are present; the advisories have been re-checked.
+* **The signed build:** installs, and upgrades from the M9 build without data loss.
+* **The beta:** if held, its blocking findings are fixed.
+* **Release:** the owner's approval, then the tag 1.0.0.
+
 ## 6. Consolidation review
 
 The goal: fewer builds and device cycles, without coupling unrelated failure modes or making a milestone too large to
@@ -328,7 +511,8 @@ accept in one pass.
 | M5 + M8 (languages; onboarding) | **No** | Onboarding must be designed on the accepted language foundation, which may include a migration. |
 | M9 + M10 | **Acceptance consolidated, PRs kept apart** | M9's acceptance is the full release matrix. M10 changes no feature code and only verifies the signed release build briefly, so the full matrix is not run twice. |
 
-**Result:** ten milestones, nine full acceptance cycles and one short release-build verification (M10). With M6 and M7
+**Result:** nine integrated implementation milestones (M1–M9), each with one full acceptance cycle, and the release step
+M10 with a short verification of the signed build. With M6 and M7
 combined, eight full cycles. The same scope without these consolidations would need about twelve full cycles: Browse
 apart from core learning, the language foundation, Workspaces and Quick Lookup apart from the Dictionary and the
 translation manager, and the full matrix repeated at the release.
