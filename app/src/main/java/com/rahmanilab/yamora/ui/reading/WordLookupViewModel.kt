@@ -13,6 +13,9 @@ import com.rahmanilab.yamora.data.repository.CardRepository
 import com.rahmanilab.yamora.data.repository.DeckRepository
 import com.rahmanilab.yamora.data.repository.LanguagePairRepository
 import com.rahmanilab.yamora.data.repository.displayTitle
+import com.rahmanilab.yamora.data.repository.toDeckRecord
+import com.rahmanilab.yamora.domain.hierarchy.DeckForest
+import com.rahmanilab.yamora.domain.hierarchy.SiblingOrder
 import com.rahmanilab.yamora.data.translate.OfflineTranslator
 import com.rahmanilab.yamora.data.repository.workspaceMode
 import com.rahmanilab.yamora.domain.autofill.AutoFillEngine
@@ -169,8 +172,12 @@ class WordLookupViewModel(
     }
 
     /** Language workspaces first, then General ones; decks named "Book › Lesson" when nested. */
+    /**
+     * Each workspace's decks in hierarchy order (by name), labelled with their whole path ("A › B › C"), so decks at any
+     * depth, and identically named ones in different places, can be told apart (B2.5a).
+     */
     private fun buildGroups(): List<DeckGroup> {
-        val byId = decks.associateBy { it.id }
+        val forest = DeckForest.build(decks.map { it.toDeckRecord() }, SiblingOrder.BY_NAME)
         return pairs
             .sortedBy { if (it.workspaceMode == WorkspaceMode.LANGUAGE) 0 else 1 }
             .map { pair ->
@@ -178,11 +185,7 @@ class WordLookupViewModel(
                     workspaceId = pair.id,
                     title = pair.displayTitle,
                     mode = pair.workspaceMode,
-                    decks = decks.filter { it.languagePairId == pair.id }
-                        .sortedBy { (byId[it.parentId]?.name.orEmpty() + "\u0000" + it.name).lowercase() }
-                        .map { d ->
-                            DeckOption(d.id, byId[d.parentId]?.let { "${it.name} › ${d.name}" } ?: d.name)
-                        }
+                    decks = forest.preOrder(pair.id).map { id -> DeckOption(id, forest.pathNamesOf(id).joinToString(" › ")) }
                 )
             }
             .filter { it.decks.isNotEmpty() }

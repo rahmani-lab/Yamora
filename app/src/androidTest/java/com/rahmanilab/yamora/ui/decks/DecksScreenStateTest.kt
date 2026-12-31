@@ -1,5 +1,6 @@
 package com.rahmanilab.yamora.ui.decks
 
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rahmanilab.yamora.data.repository.DailyReviewEligibility
@@ -15,6 +16,7 @@ import com.rahmanilab.yamora.ui.decks.tree.RowLead
 import com.rahmanilab.yamora.util.DateUtils
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -265,26 +267,32 @@ class DecksScreenStateTest {
     // -------------------------------------------------------------------------------------------------- deletion
 
     @Test
-    fun theDeletionSafeguardsAreReachedFromTheNewRowsUnchanged() = rig { e, _ ->
+    fun theDeletionDialogsAreReachedFromTheRowsAtEveryLevel() = rig { e, _ ->
         val book = e.deck("Book")
         val unit = e.deck("Unit", book)
         e.deck("Vocab", unit)
         val leaf = e.deck("Leaf"); e.fill(leaf)
         val vm = e.decksViewModel()
         try {
-            runBlocking { withTimeout(10_000) { vm.state.filterIsInstance<DecksUiState.Ready>().first() } }
+            runBlocking {
+                // Shown, as the screen shows it: the management actions act on what is on screen (B2.5b).
+                vm.viewModelScope.launch { vm.state.collect {} }
+                withTimeout(10_000) { vm.state.first { it is DecksUiState.Ready && vm.canOpenDeck(it) } }
+            }
             fun dialog(id: Long): DeckDeletionUi = runBlocking {
                 vm.requestDelete(id)
                 withTimeout(10_000) { vm.deletion.first { it != null } }!!.also { vm.dismissDeletion() }
             }
-            // A sub-deck with sub-decks of its own: blocked (deep deletion arrives with B2.5b).
-            assertEquals(DeckDeletionUi.Blocked("Unit", DeletionBlock.HiddenSubDecks), dialog(unit))
-            // A top-level deck whose subtree is deeper than one level: "delete everything" is not offered; keeping the
-            // sub-decks is (the deck has no cards of its own), with its precise preview.
-            val top = dialog(book) as DeckDeletionUi.ConfirmBook
-            assertNull(top.deleteAll)
-            assertEquals(DeletionBlock.HiddenSubDecks, top.deleteAllBlock)
-            assertEquals(listOf(book), top.keepLessons!!.deletedDecks.map { it.id })
+            // A sub-deck with sub-decks of its own: the R3 choices, nothing chosen (B2.5b).
+            val sub = (dialog(unit) as DeckDeletionUi.Choose).choices
+            assertEquals("Book", sub.parentName)
+            assertEquals(1, sub.subDeckCount)
+            assertNull(sub.children)
+            // A top-level deck with a deeper subtree: the same choices, every count shown.
+            val top = (dialog(book) as DeckDeletionUi.Choose).choices
+            assertNull(top.parentName)
+            assertEquals(2, top.subDeckCount)
+            assertTrue(top.deleteAllAvailable && top.keepAvailable)
             // A deck without sub-decks: its precise preview, as before.
             assertEquals(5, (dialog(leaf) as DeckDeletionUi.ConfirmDeck).preview.deletedCardIds.size)
         } finally {

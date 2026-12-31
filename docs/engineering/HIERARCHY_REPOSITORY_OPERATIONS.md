@@ -357,6 +357,11 @@ Key: ✔ supported as is; ◐ partly (gap named); ✘ missing.
 
 ### 7.2 What remains, by kind of work
 
+> **B2.5 (2026-12-27):** implemented as planned below, in PR #74 (`B2.5_HIERARCHY_MANAGEMENT.md`): `ChildDestination`
+> (required, no default), `previewMove`/`move` with `MovePreview`, `DeckDestinations`, `DeckSiblingNames`. `move` returns
+> `Moved` or `Stale(fresh plan)`; a refused request is reported by `previewMove` as `MovePlan.Refused`. "Study this deck only"
+> is not part of B2.5 (`B2.5_HIERARCHY_MANAGEMENT.md` §8).
+
 **Repository and domain work (no schema change).** I propose it as **B2.5a**, ahead of the management UI.
 * **R3: an explicit destination for preserved descendants.**
   * Yes, the B2.2 operation needs one. Add `ChildDestination { DeletedDecksParent, TopLevel, Deck(id) }` to

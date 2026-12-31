@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -70,6 +71,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -137,10 +139,12 @@ class DeckRowActions(
     /** Study a deck and everything below it. */
     val onStudy: (Long) -> Unit,
     val onEdit: (Long) -> Unit,
-    /** Add a sub-deck: offered on top-level decks only (O-4, today's creation scope). */
+    /** Add a sub-deck: offered on every deck, at any depth (B2.5a, R1). */
     val onAddSubDeck: (Long) -> Unit,
     val onExport: (Long) -> Unit,
-    val onDelete: (Long) -> Unit
+    val onDelete: (Long) -> Unit,
+    /** Move a deck, with its whole subtree, under another deck or to the top level (B2.5b, R2). */
+    val onMove: (Long) -> Unit = {}
 )
 
 /**
@@ -168,6 +172,8 @@ fun DecksScreen(
     val searchText by viewModel.searchText.collectAsStateWithLifecycle()
     val latest by rememberUpdatedState(state)
     val deletion by viewModel.deletion.collectAsStateWithLifecycle()
+    val picker by viewModel.picker.collectAsStateWithLifecycle()
+    val move by viewModel.move.collectAsStateWithLifecycle()
 
     // Inline indentation follows the font size: three levels, one at ≥ 130 % (§3.3).
     val fontScale = LocalDensity.current.fontScale
@@ -198,10 +204,15 @@ fun DecksScreen(
     }
 
     // A rejected route (§6.3): a short notice, then back to the list. Nothing of the stale deck is shown or acted on.
+    // When the user deleted this very deck here (B2.5b), the view goes up to where the deck was instead, without the notice.
     if (focused && state is DecksUiState.Rejected) {
         LaunchedEffect(Unit) {
-            Toast.makeText(context, context.getString(R.string.deck_route_rejected), Toast.LENGTH_SHORT).show()
-            onBackToList()
+            val exit = viewModel.exitAfterOwnDeletion
+            if (exit != null) onFocusUp(exit.parentId, exit.workspaceId, exit.epoch)
+            else {
+                Toast.makeText(context, context.getString(R.string.deck_route_rejected), Toast.LENGTH_SHORT).show()
+                onBackToList()
+            }
         }
     }
     // Back in a focused view goes one level up (§5.2).
@@ -245,10 +256,12 @@ fun DecksScreen(
                 (latest as? DecksUiState.Ready)?.takeIf { viewModel.canOpenDeck(it) }?.let { onOpenFocus(id, it.workspaceId, it.epoch) }
             },
             onStudy = { id -> if (viewModel.canOpenDeck(latest)) onStudyDeck(id) },
-            onEdit = { id -> editing = viewModel.deck(id) },
-            onAddSubDeck = { id -> addingSubDeckTo = viewModel.deck(id) },
+            // Managing a deck (B2.5) likewise starts only from a state of the current dataset.
+            onEdit = { id -> if (viewModel.canOpenDeck(latest)) editing = viewModel.deck(id) },
+            onAddSubDeck = { id -> if (viewModel.canOpenDeck(latest)) addingSubDeckTo = viewModel.deck(id) },
+            onMove = { id -> if (viewModel.canOpenDeck(latest)) viewModel.requestMove(id) },
             onExport = { id -> exportOptionsFor = viewModel.deck(id) },
-            onDelete = viewModel::requestDelete
+            onDelete = { id -> if (viewModel.canOpenDeck(latest)) viewModel.requestDelete(id) }
         )
     }
 
@@ -293,6 +306,7 @@ fun DecksScreen(
             title = stringResource(R.string.decks_new),
             initialName = "",
             initialDescription = "",
+            nameTaken = { viewModel.siblingNameTaken(null, it) },
             onConfirm = { name, description ->
                 viewModel.createDeck(name, description)
                 creating = false
@@ -306,6 +320,7 @@ fun DecksScreen(
             title = stringResource(R.string.deck_new_sub_deck),
             initialName = "",
             initialDescription = "",
+            nameTaken = { viewModel.siblingNameTaken(parent.id, it) },
             onConfirm = { name, description ->
                 viewModel.createDeck(name, description, parentId = parent.id)
                 addingSubDeckTo = null
@@ -319,6 +334,7 @@ fun DecksScreen(
             title = stringResource(R.string.deck_edit),
             initialName = deck.name,
             initialDescription = deck.description,
+            nameTaken = { viewModel.siblingNameTaken(deck.parentId, it, ignoreDeckId = deck.id) },
             onConfirm = { name, description ->
                 viewModel.updateDeck(deck.id, name, description)
                 editing = null
@@ -342,26 +358,14 @@ fun DecksScreen(
                 TextButton(onClick = viewModel::dismissDeletion) { Text(stringResource(R.string.action_cancel)) }
             }
         )
-        is DeckDeletionUi.ConfirmBook -> AlertDialog(
-            onDismissRequest = viewModel::dismissDeletion,
-            title = { Text(stringResource(R.string.deck_delete_with_sub_decks_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.deck_delete_with_sub_decks_message, d.name, d.lessons))
-                    listOfNotNull(d.deleteAllBlock, d.keepLessonsBlock).forEach { Text(deletionBlockText(d.name, it)) }
-                }
-            },
-            confirmButton = {
-                Row {
-                    TextButton(onClick = viewModel::dismissDeletion) { Text(stringResource(R.string.action_cancel)) }
-                    d.keepLessons?.let { keep ->
-                        TextButton(onClick = { viewModel.confirmDeletion(keep) }) { Text(stringResource(R.string.deck_delete_keep_sub_decks)) }
-                    }
-                    d.deleteAll?.let { all ->
-                        TextButton(onClick = { viewModel.confirmDeletion(all) }) { Text(stringResource(R.string.deck_delete_all)) }
-                    }
-                }
-            }
+        is DeckDeletionUi.Choose -> DeckDeletionChoicesDialog(
+            choices = d.choices,
+            onChildren = viewModel::chooseChildren,
+            onPickChildDeck = viewModel::pickChildDestination,
+            onCards = viewModel::chooseCards,
+            onPickCardDeck = viewModel::pickCardDestination,
+            onConfirm = viewModel::confirmDeletion,
+            onDismiss = viewModel::dismissDeletion
         )
         is DeckDeletionUi.Blocked -> AlertDialog(
             onDismissRequest = viewModel::dismissDeletion,
@@ -372,6 +376,9 @@ fun DecksScreen(
             }
         )
     }
+    // B2.5b: the destination picker (Move to…, and the delete dialog's "another deck…"), then the move's confirmation.
+    picker?.let { p -> DeckPickerDialog(p, onPick = viewModel::pick, onDismiss = viewModel::dismissPicker) }
+    move?.let { m -> DeckMoveDialog(m, onConfirm = { viewModel.confirmMove(m) }, onDismiss = viewModel::dismissMove) }
 }
 
 
@@ -671,9 +678,7 @@ internal fun DeckRow(
     large: Boolean,
     studyEnabled: Boolean,
     actions: DeckRowActions,
-    modifier: Modifier = Modifier,
-    /** "Add sub-deck" is offered on top-level decks only (O-4); a focused view's first level is not top-level. */
-    canAddSubDeck: Boolean = topLevelDeck
+    modifier: Modifier = Modifier
 ) {
     val c = MaterialTheme.yamora
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -755,7 +760,7 @@ internal fun DeckRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             StudyButton(row, labelled = topLevelDeck && !compactStudy, enabled = studyEnabled, onClick = { actions.onStudy(row.deckId) })
-            DeckMoreMenu(row, canAddSubDeck, actions)
+            DeckMoreMenu(row, actions)
         }
     }
 }
@@ -1013,7 +1018,7 @@ internal fun StudyButton(row: DeckRowUi, labelled: Boolean, enabled: Boolean, on
 }
 
 @Composable
-internal fun DeckMoreMenu(row: DeckRowUi, topLevelDeck: Boolean, actions: DeckRowActions) {
+internal fun DeckMoreMenu(row: DeckRowUi, actions: DeckRowActions) {
     var expanded by remember { mutableStateOf(false) }
     // The menu is composed from its first opening on, then kept (its animations unchanged). Until then a row composes
     // no menu at all: one per row on a screen's first frame (B2.4e).
@@ -1047,13 +1052,20 @@ internal fun DeckMoreMenu(row: DeckRowUi, topLevelDeck: Boolean, actions: DeckRo
                 leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
                 onClick = { expanded = false; actions.onEdit(id) }
             )
-            if (topLevelDeck) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.deck_add_sub_deck)) },
-                    leadingIcon = { Icon(Icons.Filled.LibraryAdd, contentDescription = null) },
-                    onClick = { expanded = false; actions.onAddSubDeck(id) }
-                )
-            }
+            // Every deck may have sub-decks, at any depth (B2.5a, R1).
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.deck_add_sub_deck)) },
+                leadingIcon = { Icon(Icons.Filled.LibraryAdd, contentDescription = null) },
+                onClick = { expanded = false; actions.onAddSubDeck(id) },
+                modifier = Modifier.testTag("deck-add-sub-deck-$id")
+            )
+            // With its whole subtree: under another deck, or to the top level (B2.5b, R2).
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.deck_move_to)) },
+                leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null) },
+                onClick = { expanded = false; actions.onMove(id) },
+                modifier = Modifier.testTag("deck-move-$id")
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_export)) },
                 leadingIcon = { Icon(Icons.Filled.IosShare, contentDescription = null) },
@@ -1062,7 +1074,8 @@ internal fun DeckMoreMenu(row: DeckRowUi, topLevelDeck: Boolean, actions: DeckRo
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_delete)) },
                 leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
-                onClick = { expanded = false; actions.onDelete(id) }
+                onClick = { expanded = false; actions.onDelete(id) },
+                modifier = Modifier.testTag("deck-delete-$id")
             )
         }
     }
@@ -1106,11 +1119,22 @@ private fun DeckDialog(
     title: String,
     initialName: String,
     initialDescription: String,
+    /** Whether a sibling already has this name (decision 1.7): a warning only, the deck is still saved as typed. */
+    nameTaken: suspend (String) -> Boolean = { false },
     onConfirm: (String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
     var description by remember { mutableStateOf(initialDescription) }
+    var taken by remember { mutableStateOf(false) }
+    LaunchedEffect(name) {
+        if (name.isBlank() || name.trim() == initialName.trim()) {
+            taken = false
+            return@LaunchedEffect
+        }
+        delay(150)
+        taken = nameTaken(name)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1122,7 +1146,10 @@ private fun DeckDialog(
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.deck_name)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    supportingText = if (taken) {
+                        { Text(stringResource(R.string.deck_name_taken_warning), modifier = Modifier.testTag("deck-name-taken")) }
+                    } else null,
+                    modifier = Modifier.fillMaxWidth().testTag("deck-name-field")
                 )
                 OutlinedTextField(
                     value = description,
@@ -1147,7 +1174,5 @@ private fun DeckDialog(
 /** Why a delete is not offered here, in the user's words (B2.2c). */
 @Composable
 private fun deletionBlockText(name: String, block: DeletionBlock): String = when (block) {
-    DeletionBlock.HiddenSubDecks -> stringResource(R.string.deck_delete_blocked_hidden, name)
     DeletionBlock.OldLinks -> stringResource(R.string.deck_delete_blocked_links, name)
-    is DeletionBlock.OwnCards -> stringResource(R.string.deck_delete_keep_sub_decks_unavailable_cards, name, block.count)
 }

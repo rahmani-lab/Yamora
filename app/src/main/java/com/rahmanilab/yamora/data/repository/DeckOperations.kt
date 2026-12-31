@@ -25,8 +25,8 @@ sealed interface DeletionOutcome {
 }
 
 /**
- * **Hierarchy-aware deck operations (B2.2c)**: deletion of a whole subtree, deletion that keeps the descendants (with an
- * explicit choice for the deck's own cards), and moving a deck. Each runs in **one** write transaction that starts with
+ * **Hierarchy-aware deck operations (B2.2c, B2.5a)**: deletion of a whole subtree, deletion that keeps the descendants
+ * (with explicit choices for where its children and its own cards go), and previewed moves of a deck with its subtree. Each runs in **one** write transaction that starts with
  * the dataset check ([DatasetGeneration.checkCaller]) and recomputes the operation from fresh rows, so a stale screen,
  * a concurrent change or a restore can never make it do something other than what was previewed and confirmed. A
  * failure part-way rolls everything back.
@@ -51,27 +51,34 @@ class DeckOperations(private val db: YamoraDatabase) {
     private val cardDao get() = db.cardDao()
 
     /** Plans on the rows as they are now; call inside a transaction (one snapshot). */
-    private suspend fun planNow(deckId: Long, kind: DeletionKind, directCards: DirectCards, generation: Long): DeletionPlan {
+    private suspend fun planNow(
+        deckId: Long,
+        kind: DeletionKind,
+        directCards: DirectCards,
+        generation: Long,
+        childDestination: ChildDestination?
+    ): DeletionPlan {
         // Every deck (all workspaces: the safety rules look at every stored link pointing in) and the cards of the
         // deck's subtree — the recursive query gives the same subtree as the planner's engine.
         val decks = deckDao.getAll().map { it.toDeckRecord() }
         val cards = cardDao.cardsInSubtree(deckId).groupBy({ it.deckId }, { it.id })
-        return DeckDeletionPlanner.plan(decks, cards, deckId, kind, directCards, generation)
+        return DeckDeletionPlanner.plan(decks, cards, deckId, kind, directCards, generation, childDestination)
     }
 
     /** The preview of deleting [deckId] and its whole subtree, at any depth (read as one snapshot). */
     suspend fun previewSubtreeDeletion(deckId: Long): DeletionPlan = db.withTransaction {
-        planNow(deckId, DeletionKind.SUBTREE, DirectCards.NoneExpected, DatasetGeneration.inTransaction())
+        planNow(deckId, DeletionKind.SUBTREE, DirectCards.NoneExpected, DatasetGeneration.inTransaction(), childDestination = null)
     }
 
     /**
-     * The preview of deleting [deckId] only: its children move up to its parent (the top level when it has none in
-     * the hierarchy), and its own cards are handled as [directCards] says — refused when it has cards and the choice is
-     * [DirectCards.NoneExpected].
+     * The preview of deleting [deckId] only: its children, each with its whole subtree, go to [children] (an explicit
+     * choice with no default, R3: the deleted deck's parent, the top level, or another valid deck), and its own cards
+     * are handled as [directCards] says — refused when it has cards and the choice is [DirectCards.NoneExpected].
      */
-    suspend fun previewDeletionKeepingDescendants(deckId: Long, directCards: DirectCards): DeletionPlan = db.withTransaction {
-        planNow(deckId, DeletionKind.KEEP_DESCENDANTS, directCards, DatasetGeneration.inTransaction())
-    }
+    suspend fun previewDeletionKeepingDescendants(deckId: Long, children: ChildDestination, directCards: DirectCards): DeletionPlan =
+        db.withTransaction {
+            planNow(deckId, DeletionKind.KEEP_DESCENDANTS, directCards, DatasetGeneration.inTransaction(), children)
+        }
 
     /**
      * Test seam (as `ImportExportRepository.restoreObserver`): called inside the write transaction once the operation is
@@ -119,7 +126,7 @@ class DeckOperations(private val db: YamoraDatabase) {
      * rolls the whole deletion back too.
      */
     suspend fun delete(preview: DeckDeletionPreview): DeletionOutcome = writeTransaction { beforeChanges ->
-        val fresh = planNow(preview.deckId, preview.kind, preview.directCards, DatasetGeneration.inTransaction())
+        val fresh = planNow(preview.deckId, preview.kind, preview.directCards, DatasetGeneration.inTransaction(), preview.childDestination)
         if (fresh !is DeletionPlan.Ready || fresh.preview != preview) return@writeTransaction DeletionOutcome.Stale(fresh)
 
         val missingBefore = deckDao.countMissingParents()
@@ -153,11 +160,40 @@ class DeckOperations(private val db: YamoraDatabase) {
         DeletionOutcome.Done
     }
 
+    /** Plans on the rows as they are now; call inside a transaction (one snapshot). */
+    private suspend fun movePlanNow(deckId: Long, newParentId: Long?, generation: Long): MovePlan =
+        DeckMovePlanner.plan(deckDao.getAll().map { it.toDeckRecord() }, cardDao.cardsInSubtree(deckId).size, deckId, newParentId, generation)
+
+    /**
+     * The preview of moving [deckId], with its whole subtree, under [newParentId] (null: the top level), read as one
+     * snapshot (B2.5a, R2).
+     */
+    suspend fun previewMove(deckId: Long, newParentId: Long?): MovePlan = db.withTransaction {
+        movePlanNow(deckId, newParentId, DatasetGeneration.inTransaction())
+    }
+
+    /**
+     * Carries out exactly [preview], atomically, or nothing (B2.5a, R2). Inside the write transaction: the dataset check,
+     * then the same move recomputed from fresh rows must equal [preview] (the deck, its old and new parent, every deck
+     * moving with it, their card count, the dataset); otherwise [MoveOutcome.Stale] and nothing changes. Only the moving
+     * deck's own parent link changes: the subtree comes along, every id, card, schedule, review and preference is kept.
+     * Afterwards no more decks may point at a missing parent than before (a violation rolls back).
+     */
+    suspend fun move(preview: MovePreview): MoveOutcome = writeTransaction { beforeChanges ->
+        val fresh = movePlanNow(preview.deckId, preview.toParentId, DatasetGeneration.inTransaction())
+        if (fresh !is MovePlan.Ready || fresh.preview != preview) return@writeTransaction MoveOutcome.Stale(fresh)
+        val missingBefore = deckDao.countMissingParents()
+        beforeChanges() // the last point at which cancellation is honoured: nothing has been changed yet
+        check(deckDao.setParent(preview.deckId, preview.toParentId) == 1) { "deck ${preview.deckId} vanished inside the transaction" }
+        check(deckDao.countMissingParents() <= missingBefore) { "a move must never leave a deck pointing at a missing parent" }
+        MoveOutcome.Moved
+    }
+
     /**
      * Moves [deckId] under [newParentId] (null: the top level), validated against the **stored** links read inside the
      * write transaction ([DeckForest.checkMove]): never into its own subtree, never onto itself, never into another
      * workspace, never under a missing deck. Two moves racing to form a loop are serialised by the write lock, so the
-     * second sees the first and is rejected. Not offered by the UI yet (B2.5).
+     * second sees the first and is rejected. The primitive under [move]; the UI uses the previewed [move] (B2.5).
      */
     suspend fun moveDeck(deckId: Long, newParentId: Long?): MoveCheck = writeTransaction { beforeChanges ->
         val check = DeckForest.build(deckDao.getAll().map { it.toDeckRecord() }).checkMove(deckId, newParentId)

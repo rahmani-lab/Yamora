@@ -50,7 +50,6 @@
     <string name="deck_count_new">%d new</string>
     <string name="deck_learned_progress">%1$d of %2$d learned</string>
     <string name="deck_study">Study</string>
-    <string name="deck_delete_all">Delete everything</string>
     <string name="deck_operation_changed">The decks changed in the meantime, so nothing was done. Check them and try again.</string>
     <string name="deck_delete_blocked_title">Can’t delete this here yet</string>
     <string name="deck_delete_blocked_links">“%1$s” is still linked to other decks by data from an older version. It can’t be deleted until that is repaired. Nothing was changed.</string>
@@ -511,13 +510,8 @@
 
     <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
     <string name="deck_number" translatable="false">%d</string>
-    <string name="deck_delete_blocked_hidden">“%1$s” has sub-decks further down. Deleting a tree that deep isn’t available yet, so to keep them safe it can’t be deleted here for now.</string>
     <string name="deck_add_sub_deck">Add sub-deck</string>
     <string name="deck_new_sub_deck">New sub-deck</string>
-    <string name="deck_delete_with_sub_decks_title">Delete deck and sub-decks?</string>
-    <string name="deck_delete_with_sub_decks_message">“%1$s” has %2$d sub-deck(s). Delete them and their cards too, or keep the sub-decks as separate decks?</string>
-    <string name="deck_delete_keep_sub_decks">Keep sub-decks</string>
-    <string name="deck_delete_keep_sub_decks_unavailable_cards">Keeping the sub-decks isn’t available here: “%1$s” has %2$d card(s) of its own, and this screen can’t yet ask where they should go. Move them to another deck first.</string>
     <string name="decks_expand_all">Expand all</string>
     <string name="decks_collapse_all">Collapse all</string>
     <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
@@ -601,5 +595,51 @@
     <plurals name="decks_search_count">
         <item quantity="one">%d deck found</item>
         <item quantity="other">%d decks found</item>
+    </plurals>
+
+    <!-- B2.5 hierarchy management: Move to…, the destination picker, deletion choices (R3), sibling names -->
+    <string name="deck_move_to">Move to…</string>
+    <string name="deck_move_picker_title">Move “%1$s” to…</string>
+    <string name="deck_picker_top_level">Top level</string>
+    <string name="deck_picker_current_place">Now in: %1$s</string>
+    <string name="deck_picker_search">Search decks</string>
+    <string name="deck_picker_none">No matching deck can be chosen here.</string>
+    <string name="deck_picker_no_destinations">There is no other deck to choose.</string>
+    <string name="deck_move_title">Move deck?</string>
+    <string name="deck_move_to_top_level_message">“%1$s” will become a top-level deck.</string>
+    <string name="deck_move_to_deck_message">“%1$s” will be moved into %2$s.</string>
+    <string name="deck_move_keeps">Everything inside moves with it: %1$s and %2$s. Learning progress, schedules and review history are kept.</string>
+    <string name="deck_name_taken_there">A deck named “%1$s” is already there. Both will be kept.</string>
+    <string name="deck_move_confirm">Move</string>
+    <string name="deck_moved">“%1$s” was moved.</string>
+    <string name="deck_move_unchanged">“%1$s” is already there.</string>
+    <string name="deck_name_taken_warning">A deck with this name is already here. Both will be kept.</string>
+    <string name="deck_delete_choose_title">Delete “%1$s”?</string>
+    <string name="deck_delete_contains">“%1$s” contains %2$s with %3$s.</string>
+    <string name="deck_delete_contains_own">It also has %1$s of its own.</string>
+    <string name="deck_delete_children_heading">What happens to its sub-decks?</string>
+    <string name="deck_delete_children_to_parent">Move them to “%1$s”</string>
+    <string name="deck_delete_children_to_top_level">Make them top-level decks</string>
+    <string name="deck_delete_children_to_deck">Move them to another deck…</string>
+    <string name="deck_delete_children_to_deck_chosen">Move them to %1$s</string>
+    <string name="deck_delete_children_delete">Delete them too, with their %1$s</string>
+    <string name="deck_delete_children_keep_note">Each sub-deck is kept whole: its own sub-decks, cards and learning progress stay with it.</string>
+    <string name="deck_delete_cards_heading">What happens to the %2$s in “%1$s” itself?</string>
+    <string name="deck_delete_cards_to_deck">Move them to another deck…</string>
+    <string name="deck_delete_cards_to_deck_chosen">Move them to %1$s</string>
+    <string name="deck_delete_cards_delete">Delete the %1$s, with their learning history</string>
+    <string name="deck_delete_children_destination_invalid">That deck can no longer take the sub-decks. Choose another place.</string>
+    <string name="deck_delete_cards_destination_invalid">That deck can no longer take the cards. Choose another deck.</string>
+    <string name="deck_delete_summary_all">Will be permanently deleted: %1$s and %2$s.</string>
+    <string name="deck_delete_summary_keep">Only “%1$s” will be deleted; %2$s will be kept.</string>
+    <string name="deck_delete_summary_cards_moved">%1$s will be moved.</string>
+    <string name="deck_delete_summary_cards_deleted">%1$s will be permanently deleted.</string>
+    <string name="deck_delete_name_conflicts">Decks with these names are already there: %1$s. All of them are kept.</string>
+    <string name="deck_list_separator">", "</string>
+    <string name="deck_delete_pick_children_title">Move the sub-decks to…</string>
+    <string name="deck_delete_pick_cards_title">Move the cards to…</string>
+    <plurals name="deck_summary_decks">
+        <item quantity="one">%d deck</item>
+        <item quantity="other">%d decks</item>
     </plurals>
 </resources>

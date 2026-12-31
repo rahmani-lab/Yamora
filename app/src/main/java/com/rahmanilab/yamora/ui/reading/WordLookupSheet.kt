@@ -232,7 +232,7 @@ private fun OfflineTranslationBlock(lookup: WordLookup, onDownload: () -> Unit) 
 /** Deck dropdown listing every workspace's decks under a workspace heading. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GroupedDeckPicker(state: WordLookupUiState, onSelect: (Long) -> Unit) {
+internal fun GroupedDeckPicker(state: WordLookupUiState, onSelect: (Long) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         OutlinedTextField(

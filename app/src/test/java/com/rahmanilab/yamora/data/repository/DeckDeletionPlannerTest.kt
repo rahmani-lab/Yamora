@@ -24,7 +24,7 @@ class DeckDeletionPlannerTest {
     private val v9Cards: Map<Long, List<Long>> = v9.associate { it.id to listOf(it.id * 100, it.id * 100 + 1) }
 
     private fun plan(id: Long, kind: DeletionKind = DeletionKind.SUBTREE, cards: DirectCards = DirectCards.NoneExpected, decks: List<DeckRecord> = v9, byDeck: Map<Long, List<Long>> = v9Cards) =
-        DeckDeletionPlanner.plan(decks, byDeck, id, kind, cards, generation = 7)
+        DeckDeletionPlanner.plan(decks, byDeck, id, kind, cards, generation = 7, childDestination = if (kind == DeletionKind.KEEP_DESCENDANTS) ChildDestination.DeletedDecksParent else null)
 
     private fun ready(p: DeletionPlan) = (p as? DeletionPlan.Ready)?.preview ?: throw AssertionError("expected a plan, got $p")
 
@@ -157,10 +157,56 @@ class DeckDeletionPlannerTest {
         val moved = v9.map { if (it.id == 6L) deck(6, 3) else it }
         assertNotEquals(base, ready(plan(2, decks = moved)))
         // Another dataset.
-        assertNotEquals(base, ready(DeckDeletionPlanner.plan(v9, v9Cards, 2, DeletionKind.SUBTREE, DirectCards.NoneExpected, generation = 8)))
+        assertNotEquals(base, ready(DeckDeletionPlanner.plan(v9, v9Cards, 2, DeletionKind.SUBTREE, DirectCards.NoneExpected, generation = 8, childDestination = null)))
         // Another destination or another choice for the own cards.
         val toTwo = ready(plan(3, DeletionKind.KEEP_DESCENDANTS, DirectCards.MoveTo(2)))
         assertNotEquals(toTwo, ready(plan(3, DeletionKind.KEEP_DESCENDANTS, DirectCards.MoveTo(1))))
         assertNotEquals(toTwo, ready(plan(3, DeletionKind.KEEP_DESCENDANTS, DirectCards.Delete)))
+    }
+
+    // ---------------------------------------------------------------- where the kept sub-decks go (B2.5b, R3)
+
+    private fun keep(id: Long, to: ChildDestination, cards: DirectCards = DirectCards.Delete, decks: List<DeckRecord> = v9) =
+        DeckDeletionPlanner.plan(decks, v9Cards, id, DeletionKind.KEEP_DESCENDANTS, cards, generation = 7, childDestination = to)
+
+    @Test
+    fun keptSubDecksGoToTheParentTheTopLevelOrAnotherValidDeckEachWhole() {
+        val toParent = ready(keep(2, ChildDestination.DeletedDecksParent))
+        assertEquals(listOf(Reparent(3, 2, 1)), toParent.reparented)
+        assertEquals(ChildDestination.DeletedDecksParent, toParent.childDestination)
+        assertEquals(listOf(Reparent(3, 2, null)), ready(keep(2, ChildDestination.TopLevel)).reparented)
+        val elsewhere = ready(keep(2, ChildDestination.Deck(11)))
+        assertEquals(listOf(Reparent(3, 2, 11)), elsewhere.reparented)
+        assertEquals("only the deleted deck goes", listOf(2L), elsewhere.deletedDecks.map { it.id })
+        assertEquals("its sub-decks keep their own sub-decks and cards", 4, elsewhere.descendantDeckCount)
+        // Every child of a wide deck goes to the same place.
+        assertEquals(listOf(11L, 12L, 13L), ready(keep(10, ChildDestination.Deck(1))).reparented.map { it.deckId })
+    }
+
+    @Test
+    fun invalidPlacesForTheKeptSubDecksAreRefused() {
+        val invalid = DeletionPlan.Reason.INVALID_CHILD_DESTINATION
+        assertEquals("the deleted deck itself", DeletionPlan.Refused(invalid, listOf(2L)), keep(2, ChildDestination.Deck(2)))
+        assertEquals("inside the deleted subtree", DeletionPlan.Refused(invalid, listOf(3L)), keep(2, ChildDestination.Deck(3)))
+        assertEquals("deeper inside", DeletionPlan.Refused(invalid, listOf(6L)), keep(2, ChildDestination.Deck(6)))
+        assertEquals("another workspace", DeletionPlan.Refused(invalid, listOf(30L)), keep(2, ChildDestination.Deck(30)))
+        assertEquals("a missing deck", DeletionPlan.Refused(invalid, listOf(999L)), keep(2, ChildDestination.Deck(999)))
+    }
+
+    @Test
+    fun theChosenPlaceIsPartOfThePreviewSoChangingItGivesAnotherOne() {
+        assertNotEquals(ready(keep(2, ChildDestination.TopLevel)), ready(keep(2, ChildDestination.Deck(11))))
+        assertNotEquals(ready(keep(2, ChildDestination.Deck(11))), ready(keep(2, ChildDestination.Deck(12))))
+        // A top-level deck: "its parent" is the top level, the same reattachment as choosing the top level.
+        assertEquals(ready(keep(10, ChildDestination.TopLevel)).reparented, ready(keep(10, ChildDestination.DeletedDecksParent)).reparented)
+    }
+
+    @Test
+    fun keepingTheSubDecksWorksAtAnyDepth() {
+        val n = 10_000L
+        val chain = (1L..n).map { deck(it, if (it == 1L) null else it - 1) } + deck(n + 1)
+        val p = ready(DeckDeletionPlanner.plan(chain, emptyMap(), n / 2, DeletionKind.KEEP_DESCENDANTS, DirectCards.NoneExpected, 7, ChildDestination.Deck(n + 1)))
+        assertEquals(listOf(Reparent(n / 2 + 1, n / 2, n + 1)), p.reparented)
+        assertEquals((n - n / 2).toInt(), p.descendantDeckCount)
     }
 }

@@ -67,6 +67,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.LaunchedEffect
 import coil.compose.AsyncImage
 import com.rahmanilab.yamora.data.local.entity.CardEntity
+import com.rahmanilab.yamora.data.repository.toDeckRecord
+import com.rahmanilab.yamora.domain.hierarchy.DeckForest
+import com.rahmanilab.yamora.domain.hierarchy.SiblingOrder
 import com.rahmanilab.yamora.data.preferences.model.AppSettings
 import com.rahmanilab.yamora.data.preferences.model.TtsAccent
 import com.rahmanilab.yamora.domain.model.CardType
@@ -362,15 +365,22 @@ fun EditCardScreen(
     }
 }
 
+/** The card editor's deck field (internal for its tests, B2.5-UX-01). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DeckSelector(
+internal fun DeckSelector(
     decks: List<com.rahmanilab.yamora.data.local.entity.DeckEntity>,
     selectedId: Long,
     onSelect: (Long) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val selectedName = decks.firstOrNull { it.id == selectedId }?.name ?: stringResource(R.string.card_select_deck)
+    // Hierarchy order (by name), each deck with its whole path, so decks at any depth — and identically named ones in
+    // different places — can be told apart (B2.5a).
+    val options = remember(decks) {
+        val forest = DeckForest.build(decks.map { it.toDeckRecord() }, SiblingOrder.BY_NAME)
+        forest.preOrder().map { id -> id to forest.pathNamesOf(id).joinToString(" › ") }
+    }
+    val selectedName = options.firstOrNull { it.first == selectedId }?.second ?: stringResource(R.string.card_select_deck)
 
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         OutlinedTextField(
@@ -384,11 +394,11 @@ private fun DeckSelector(
                 .fillMaxWidth()
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            decks.forEach { deck ->
+            options.forEach { (id, label) ->
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(deck.name) },
+                    text = { Text(label) },
                     onClick = {
-                        onSelect(deck.id)
+                        onSelect(id)
                         expanded = false
                     }
                 )

@@ -1,5 +1,6 @@
 package com.rahmanilab.yamora.hierarchy
 
+import com.rahmanilab.yamora.data.repository.ChildDestination
 import android.database.sqlite.SQLiteException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rahmanilab.yamora.backup.DatabaseSnapshot
@@ -40,7 +41,7 @@ class DeckOperationsTest {
 
     private fun HierarchyTestEnv.snapshot() = DatabaseSnapshot.take(db.openHelper.readableDatabase)
     private fun HierarchyTestEnv.subtree(id: Long): DeletionPlan = runBlocking { operations.previewSubtreeDeletion(id) }
-    private fun HierarchyTestEnv.keep(id: Long, cards: DirectCards): DeletionPlan = runBlocking { operations.previewDeletionKeepingDescendants(id, cards) }
+    private fun HierarchyTestEnv.keep(id: Long, cards: DirectCards): DeletionPlan = runBlocking { operations.previewDeletionKeepingDescendants(id, ChildDestination.DeletedDecksParent, cards) }
     private fun HierarchyTestEnv.run(p: DeletionPlan): DeletionOutcome = runBlocking { operations.delete(ready(p)) }
     private fun HierarchyTestEnv.run(p: DeckDeletionPreview): DeletionOutcome = runBlocking { operations.delete(p) }
     private fun ready(p: DeletionPlan) = (p as? DeletionPlan.Ready)?.preview ?: throw AssertionError("expected a plan, got $p")

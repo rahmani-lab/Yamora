@@ -46,7 +46,6 @@
     <string name="deck_count_new">%d nouvelles</string>
     <string name="deck_learned_progress">%1$d sur %2$d apprises</string>
     <string name="deck_study">Étudier</string>
-    <string name="deck_delete_all">Tout supprimer</string>
     <!-- B2.2c: drafts awaiting native-speaker review (LOCALIZATION_REVIEW_OUTSTANDING.md §7) -->
     <string name="deck_operation_changed">Les paquets ont changé entre-temps, rien n’a donc été fait. Vérifiez-les et réessayez.</string>
     <string name="deck_delete_blocked_title">Suppression impossible ici pour l’instant</string>
@@ -507,13 +506,8 @@
     <string name="recovery_replaces_all">Toutes les données d\'apprentissage modifiées depuis seront remplacées : cartes et paquets ajoutés, modifiés ou supprimés, progression, historique des révisions et bibliothèque de lecture.</string>
 
     <!-- Recursive Decks screen (B2.4b): Deck / Sub-deck terms, overview, indicators, accessibility -->
-    <string name="deck_delete_blocked_hidden">« %1$s » contient des sous-paquets à des niveaux plus profonds. Supprimer une arborescence aussi profonde n’est pas encore possible ; pour les protéger, il ne peut pas être supprimé ici pour le moment.</string>
     <string name="deck_add_sub_deck">Ajouter un sous-paquet</string>
     <string name="deck_new_sub_deck">Nouveau sous-paquet</string>
-    <string name="deck_delete_with_sub_decks_title">Supprimer le paquet et ses sous-paquets ?</string>
-    <string name="deck_delete_with_sub_decks_message">« %1$s » a %2$d sous-paquet(s). Les supprimer aussi avec leurs cartes, ou garder les sous-paquets comme paquets séparés ?</string>
-    <string name="deck_delete_keep_sub_decks">Garder les sous-paquets</string>
-    <string name="deck_delete_keep_sub_decks_unavailable_cards">Garder les sous-paquets n’est pas possible ici : « %1$s » a %2$d carte(s) en propre, et cet écran ne peut pas encore demander où les placer. Déplacez-les d’abord vers un autre paquet.</string>
     <string name="decks_expand_all">Tout développer</string>
     <string name="decks_collapse_all">Tout réduire</string>
     <string name="decks_overview_totals">%1$s (%2$s) · %3$s</string>
@@ -597,5 +591,51 @@
     <plurals name="decks_search_count">
         <item quantity="one">%d paquet trouvé</item>
         <item quantity="other">%d paquets trouvés</item>
+    </plurals>
+
+    <!-- B2.5 hierarchy management: Move to…, the destination picker, deletion choices (R3), sibling names -->
+    <string name="deck_move_to">Déplacer vers…</string>
+    <string name="deck_move_picker_title">Déplacer « %1$s » vers…</string>
+    <string name="deck_picker_top_level">Niveau supérieur</string>
+    <string name="deck_picker_current_place">Actuellement dans : %1$s</string>
+    <string name="deck_picker_search">Rechercher des paquets</string>
+    <string name="deck_picker_none">Aucun paquet correspondant ne peut être choisi ici.</string>
+    <string name="deck_picker_no_destinations">Il n’y a aucun autre paquet à choisir.</string>
+    <string name="deck_move_title">Déplacer le paquet ?</string>
+    <string name="deck_move_to_top_level_message">« %1$s » deviendra un paquet de niveau supérieur.</string>
+    <string name="deck_move_to_deck_message">« %1$s » sera déplacé dans %2$s.</string>
+    <string name="deck_move_keeps">Tout son contenu le suit : %1$s et %2$s. La progression, la planification et l’historique de révision sont conservés.</string>
+    <string name="deck_name_taken_there">Un paquet nommé « %1$s » s’y trouve déjà. Les deux seront conservés.</string>
+    <string name="deck_move_confirm">Déplacer</string>
+    <string name="deck_moved">« %1$s » a été déplacé.</string>
+    <string name="deck_move_unchanged">« %1$s » s’y trouve déjà.</string>
+    <string name="deck_name_taken_warning">Un paquet portant ce nom existe déjà ici. Les deux seront conservés.</string>
+    <string name="deck_delete_choose_title">Supprimer « %1$s » ?</string>
+    <string name="deck_delete_contains">« %1$s » contient %2$s avec %3$s.</string>
+    <string name="deck_delete_contains_own">Il contient aussi %1$s en propre.</string>
+    <string name="deck_delete_children_heading">Que deviennent ses sous-paquets ?</string>
+    <string name="deck_delete_children_to_parent">Les déplacer vers « %1$s »</string>
+    <string name="deck_delete_children_to_top_level">En faire des paquets de niveau supérieur</string>
+    <string name="deck_delete_children_to_deck">Les déplacer vers un autre paquet…</string>
+    <string name="deck_delete_children_to_deck_chosen">Les déplacer vers %1$s</string>
+    <string name="deck_delete_children_delete">Les supprimer aussi, avec leurs %1$s</string>
+    <string name="deck_delete_children_keep_note">Chaque sous-paquet est conservé en entier : ses sous-paquets, ses cartes et sa progression restent avec lui.</string>
+    <string name="deck_delete_cards_heading">Que deviennent les %2$s de « %1$s » lui-même ?</string>
+    <string name="deck_delete_cards_to_deck">Les déplacer vers un autre paquet…</string>
+    <string name="deck_delete_cards_to_deck_chosen">Les déplacer vers %1$s</string>
+    <string name="deck_delete_cards_delete">Supprimer les %1$s, avec leur historique d’apprentissage</string>
+    <string name="deck_delete_children_destination_invalid">Ce paquet ne peut plus accueillir les sous-paquets. Choisissez un autre emplacement.</string>
+    <string name="deck_delete_cards_destination_invalid">Ce paquet ne peut plus accueillir les cartes. Choisissez un autre paquet.</string>
+    <string name="deck_delete_summary_all">Seront supprimés définitivement : %1$s et %2$s.</string>
+    <string name="deck_delete_summary_keep">Seul « %1$s » sera supprimé ; %2$s seront conservés.</string>
+    <string name="deck_delete_summary_cards_moved">%1$s seront déplacées.</string>
+    <string name="deck_delete_summary_cards_deleted">%1$s seront supprimées définitivement.</string>
+    <string name="deck_delete_name_conflicts">Des paquets portant les mêmes noms s’y trouvent déjà : %1$s. Tous seront conservés.</string>
+    <string name="deck_list_separator">", "</string>
+    <string name="deck_delete_pick_children_title">Déplacer les sous-paquets vers…</string>
+    <string name="deck_delete_pick_cards_title">Déplacer les cartes vers…</string>
+    <plurals name="deck_summary_decks">
+        <item quantity="one">%d paquet</item>
+        <item quantity="other">%d paquets</item>
     </plurals>
 </resources>

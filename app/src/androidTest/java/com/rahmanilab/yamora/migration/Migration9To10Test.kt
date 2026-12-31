@@ -1,5 +1,6 @@
 package com.rahmanilab.yamora.migration
 
+import com.rahmanilab.yamora.data.repository.ChildDestination
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -400,7 +401,7 @@ class Migration9To10Test {
                 assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L, 26L).sorted(), subtree.preview.deletedDecks.map { it.id }.sorted())
                 assertEquals(DeletionOutcome.Done, ops.delete(subtree.preview))
                 // The former loop: 22 is a top-level deck holding 23 › 24; keep its descendants.
-                val keep = ops.previewDeletionKeepingDescendants(22, DirectCards.MoveTo(10)) as DeletionPlan.Ready
+                val keep = ops.previewDeletionKeepingDescendants(22, ChildDestination.DeletedDecksParent, DirectCards.MoveTo(10)) as DeletionPlan.Ready
                 assertEquals(DeletionOutcome.Done, ops.delete(keep.preview))
                 assertEquals(null, parents(db)[23])
                 assertEquals(MoveCheck.Allowed, ops.moveDeck(24, 10))

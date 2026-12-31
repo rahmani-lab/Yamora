@@ -54,6 +54,7 @@ class DeckFocusScreenUiTest {
     private val focused = ArrayList<Long>()
     private val studied = ArrayList<Long>()
     private val subDeckAdded = ArrayList<Long>()
+    private val moved = ArrayList<Long>()
     private var ups = 0
     private var toList = 0
 
@@ -77,7 +78,8 @@ class DeckFocusScreenUiTest {
                             onOpenCards = { opened += it },
                             onOpenFocus = { focused += it },
                             onStudy = { studied += it },
-                            onEdit = {}, onAddSubDeck = { subDeckAdded += it }, onExport = {}, onDelete = {}
+                            onEdit = {}, onAddSubDeck = { subDeckAdded += it }, onExport = {}, onDelete = {},
+                            onMove = { moved += it }
                         ),
                         onUp = { ups++ },
                         onBackToList = { toList++ },
@@ -167,31 +169,36 @@ class DeckFocusScreenUiTest {
     }
 
     @Test
-    fun theMenusKeepCardsInThisDeckAndOfferAddSubDeckOnlyForATopLevelDeck() {
+    fun theMenusKeepCardsInThisDeckAndOfferAddSubDeckAndMoveOnEveryDeck() {
         val c = DecksSamples.nested
         show(c, "Go for it! B1")
-        // The header of a top-level deck: Add sub-deck is offered, as on the list (O-4).
+        // The header of a top-level deck: Add sub-deck and Move to… are offered, as on the list.
         compose.onNodeWithTag("deck-more-${c.id("Go for it! B1")}").assertHeightIsAtLeast(48.dp).performClick()
         compose.onNodeWithText("Add sub-deck").performClick()
         assertEquals(listOf(c.id("Go for it! B1")), subDeckAdded)
-        // A sub-deck's row: "Cards in this deck" (P-4) but not "Add sub-deck" — it is not a top-level deck.
+        // A sub-deck's row: "Cards in this deck" (P-4), and since B2.5a "Add sub-deck" too (any depth, R1).
         compose.onNodeWithTag("focus-list").performScrollToKey(c.id("Unit 1"))
         compose.onNodeWithTag("deck-more-${c.id("Unit 1")}").performClick()
         // In the menu (the deck's own-cards row above carries the same words).
         val menuItem = compose.onNode(hasText("Cards in this deck") and hasAnyAncestor(isPopup()))
         menuItem.assertIsDisplayed()
-        compose.onNodeWithText("Add sub-deck").assertDoesNotExist()
+        compose.onNodeWithTag("deck-add-sub-deck-${c.id("Unit 1")}").assertIsDisplayed()
+        compose.onNodeWithTag("deck-move-${c.id("Unit 1")}").assertIsDisplayed()
         menuItem.performClick()
         assertEquals(listOf(c.id("Unit 1")), opened)
     }
 
     @Test
-    fun aSubDecksHeaderHasNoAddSubDeck() {
+    fun aSubDecksHeaderOffersAddSubDeckAndMove() {
         val c = DecksSamples.nested
         show(c, "Unit 1")
         compose.onNodeWithTag("deck-more-${c.id("Unit 1")}").performClick()
         compose.onNodeWithText("Cards in this deck").assertIsDisplayed()
-        compose.onNodeWithText("Add sub-deck").assertDoesNotExist()
+        compose.onNodeWithTag("deck-add-sub-deck-${c.id("Unit 1")}").assertIsDisplayed().performClick()
+        assertEquals(listOf(c.id("Unit 1")), subDeckAdded)
+        compose.onNodeWithTag("deck-more-${c.id("Unit 1")}").performClick()
+        compose.onNodeWithTag("deck-move-${c.id("Unit 1")}").assert(hasText("Move to…")).assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf(c.id("Unit 1")), moved)
     }
 
     @Test
