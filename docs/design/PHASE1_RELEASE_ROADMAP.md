@@ -1,12 +1,14 @@
-# Yamora 1.0 — remaining Phase 1 roadmap (proposal for approval)
+# Yamora 1.0 — remaining Phase 1 roadmap
 
-**Status:** **proposal**, revision 3 (2026-12-31), prepared after the merge of B2.5 (PR #74). It incorporates the
-owner's corrections of 2026-12-31 (§2), and gives each milestone its dependencies and acceptance criteria (§5). It assigns nothing, starts nothing and changes no approved decision until the
-owner approves it. **No implementation milestone has started.**
+**Status:** **approved** by the owner on 2026-12-31 (revision 4), with the decisions OD-1 to OD-12 and the final
+corrections recorded in §8 and §10. Prepared after the merge of B2.5 (PR #74), it incorporates the owner's corrections
+of 2026-12-31 (§2) and gives each milestone its dependencies and acceptance criteria (§5). **M1 (B2.6) is authorised to
+start**; each later milestone starts in the approved order (§7).
 
 **Phase 1** = completing the existing product and roadmap, quality and release readiness, **plus onboarding**. This is
-the owner's binding scope in the onboarding and phase-scope document (`Yamora_Onboarding_and_Phase_Scope_v0.1_FA.md`,
-v0.1, 2026-12-19, §3). The document's ten Phase 2 features, P2-01 to P2-10, stay out of Phase 1 and must not block the
+the owner's binding scope in the onboarding and phase-scope document
+([`docs/product/Yamora_Onboarding_and_Phase_Scope_v0.1_FA.md`](../product/Yamora_Onboarding_and_Phase_Scope_v0.1_FA.md), v0.1,
+2026-12-19, §3). The document's ten Phase 2 features, P2-01 to P2-10, stay out of Phase 1 and must not block the
 release (its §4). The wider product streams the roadmap keeps separate also stay outside: Learning Analytics, FSRS
 personalization, Personalized Intelligence and iOS (`UI_UX_ROADMAP.md` §8).
 
@@ -15,9 +17,16 @@ personalization, Personalized Intelligence and iOS (`UI_UX_ROADMAP.md` §8).
   practical (§6 reviews where milestones can safely be combined);
 * no Kotlin, AGP, Gradle, dependency or toolchain upgrade without the owner's explicit approval;
 * no schema change without its own reviewed migration (v10 today);
-* no learning-algorithm, branding or licence change without the owner's decision;
-* every performance target, gate and assertion kept; the exceptions X-1 to X-5 and the decision D-9 stand as recorded;
+* no learning-algorithm change, no rebranding, no relicensing (MIT for 1.0, OD-6), and no Phase 2 functionality or
+  other expansion of the release-critical scope;
+* **every existing benchmark target and gate is kept, with exactly its approved exception scope**: X-1 to X-3 as
+  recorded; X-4 for PR #73 only; X-5 for PR #74 only. This roadmap introduces no stricter or weaker gate; a new gate
+  needs the owner's approval. D-9 stands;
 * green CI on API 26 and API 36 on every final head;
+* **historical migrations and upgrades are tested only with isolated test installations and fixtures.** The owner's
+  personal Yamora Debug installation is never downgraded, uninstalled or cleared; device packages use `adb install -r`
+  only;
+* a schema migration is reviewed by the owner before it is implemented;
 * merges only with the owner's approval.
 
 ---
@@ -33,7 +42,7 @@ personalization, Personalized Intelligence and iOS (`UI_UX_ROADMAP.md` §8).
 | Register rows 1, 3, 4, 5 (deep navigation; nested creation; move and promotion; parent deletion) and the deck-search part of row 2 | **delivered** |
 | Everything in §4 | open |
 
-## 2. The owner's corrections of 2026-12-31 (binding for this proposal)
+## 2. The owner's corrections of 2026-12-31 (binding)
 
 1. The **Standalone Offline Dictionary** is an approved, **mandatory Phase 1** requirement for Language Learning
    workspaces. Users look words up without creating cards, and may save them as cards.
@@ -327,6 +336,13 @@ screen, is verified once.
   * a language with no resource at all can be selected and used;
   * every feature shows its resource's real state, and none crashes or fails silently.
 * **Existing workspaces** are unchanged after the update (stored codes preserved).
+* **Duplicates:** a custom language that duplicates a catalog entry or another custom language (the same tag, or the same
+  name and direction) is detected and handled explicitly; nothing is created twice.
+* **Writing direction:** each language's direction is persisted and applied in every field that shows it.
+* **Historical backups:** backups of every earlier version restore unchanged, and backups made with custom languages
+  restore them faithfully.
+* **Schema:** if custom languages need a migration, it is presented to the owner for review **before** it is
+  implemented (working rules).
 * **Offline translation management:**
   * the available, downloading, downloaded and failed states, with Retry;
   * no fabricated percentage, and sizes marked as approximate;
@@ -421,7 +437,9 @@ screen, is verified once.
 
 ### M9 — Final localization, language-support and accessibility validation; polish
 
-The last milestone that changes code: a string freeze follows it.
+The last feature milestone. A feature and string freeze follows it, which **does not prevent release-blocking fixes**:
+those found in M9 or in the beta are fixed with a targeted regression, and the affected acceptance is renewed where
+needed.
 * **The ten UI locales:**
   * native review of every draft (OD-5), Persian included;
   * no hardcoded user-facing text (a lint or test check);
@@ -440,10 +458,13 @@ The last milestone that changes code: a string freeze follows it.
   * motion with reduced-motion alternatives;
   * optional haptics;
   * DS-06 to DS-09.
-* **Performance:** baselines of every redesigned screen against their targets; PL-1 re-measured.
+* **Performance:** the existing targets and gates, unchanged, with their approved exception scopes; each redesigned
+  screen's performance measured and reported against the baseline (roadmap §7); PL-1 re-measured. No new gate without
+  the owner's approval.
 * **Its acceptance is the full release matrix** of roadmap §7:
   * functionality, the 20 theme combinations, the ten locales, accessibility, reliability, performance;
-  * upgrades from every historical version and from the installed app;
+  * upgrades from every historical version, on **isolated test installations and fixtures** (never the owner's
+    personal installation);
   * backup and restore;
   * the whole-app part of B2.7.
 
@@ -460,17 +481,27 @@ The last milestone that changes code: a string freeze follows it.
   * TalkBack passes every flow, with touch targets, contrast and 200 %;
   * reduced motion is respected;
   * Phase A's device validation passes.
-* **Performance:** every redesigned screen meets its target (gates unchanged), and PL-1 is re-measured and recorded.
-* **The full release matrix of roadmap §7** passes on the phone, including upgrades from every historical version and
-  from the installed app.
+* **Performance:** the existing gates pass with their approved exception scopes, no gate changed; each redesigned
+  screen's measurement is reported against the baseline; PL-1 is re-measured and recorded.
+* **The full release matrix of roadmap §7** passes on the phone. Historical upgrades are tested on isolated test
+  installations and fixtures; the owner's personal Yamora Debug installation is only ever updated in place.
+* **Release-blocking fixes** found here or in the beta pass a targeted regression, and their acceptance is renewed
+  where the fix requires it.
 
 ### M10 — Release readiness and Yamora 1.0
 
-Nothing new is built here.
+Nothing new is built here, apart from release-blocking fixes (M9).
 * **Release engineering:**
-  * production signing (Play App Signing; an upload key held by the owner);
-  * the release AAB;
-  * 16 KB alignment;
+  * **production signing**, distinct from debug signing:
+    * the production app (`com.rahmanilab.yamora`) is signed with the release identity;
+    * Yamora Debug (`com.rahmanilab.yamora.debug`) keeps its debug key;
+  * **one signing identity for both channels (OD-7):** Play App Signing with the app signing key that the GitHub
+    Releases APKs are also signed with, so that either channel's build updates the other's (verified before
+    publication);
+  * the release AAB validated with `bundletool`, and the APKs it generates checked with `apksigner verify` and
+    `zipalign -c -P 16`;
+  * 16 KB page-size compatibility verified: ELF segment alignment of the 64-bit native libraries, and a 16 KB
+    emulator run;
   * the advisory re-check.
 * **The SDK 36 item-by-item device checklist.**
 * **Distribution (OD-7):**
@@ -479,20 +510,30 @@ Nothing new is built here.
   * the privacy policy and data-safety form;
   * open-source licence notices in About;
   * release notes.
-* **The optional closed beta** (OD-8).
-* **A short verification of the signed release build:** installation, upgrade from the M9 build, a smoke pass. M9 has
-  already run the full matrix.
+* **The closed beta** (OD-8, approved), on the Play closed-testing track, with the testers recruited early (§7).
+* **A short verification of the signed release build:**
+  * installation;
+  * a **production-to-production upgrade**: an earlier build with the same identity and signing, updated to the
+    release, in both channels and across them;
+  * a smoke pass (M9 has already run the full matrix).
+* **No in-place update from Yamora Debug to the production app is attempted:** they have different application ids
+  and signing. Moving data from Debug to the production app is verified separately, by **backup and restore**.
 * **1.0.0** is tagged after the owner's approval.
 
 **Depends on:** M9; OD-6, OD-7 and OD-8.
 
 **Acceptance criteria:**
-* **The signed release AAB:** verified (`apksigner`, 16 KB alignment).
+* **The release AAB:** validated with `bundletool`; the generated APKs pass `apksigner verify` (the production
+  certificate, not the debug one) and `zipalign -c -P 16`; 16 KB compatibility is verified.
+* **Channels:** the Play and GitHub Releases builds carry the same signing certificate, and each updates the other.
 * **Play pre-launch report:** no blocking issue.
 * **Store and legal:** the listing, data-safety form and privacy policy are complete and accurate; the licence notices
   are present; the advisories have been re-checked.
-* **The signed build:** installs, and upgrades from the M9 build without data loss.
-* **The beta:** if held, its blocking findings are fixed.
+* **The signed build:** installs; production-to-production upgrades keep every piece of data; Debug-to-production
+  data transfer works by backup and restore; the owner's personal Yamora Debug installation is untouched.
+* **The beta:** completed before the production release, with its blocking findings fixed and regression-tested.
+* **Play account:** the account-specific requirements verified in the Play Console (§7) are met, production access
+  included.
 * **Release:** the owner's approval, then the tag 1.0.0.
 
 ## 6. Consolidation review
@@ -505,7 +546,7 @@ accept in one pass.
 | The shell, core learning and card management (previously two milestones) | **Consolidated into M4** | The shell's inset fix moves every screen. Browse, Add/Edit and Review share card components and are verified as one lifecycle. **Saves one cycle.** |
 | The language foundation, offline translation management, Workspaces, Quick Lookup and the Dictionary | **Consolidated into M5** | One availability model serves all of them. The Workspaces screen hosts the language pickers. Quick Lookup and the Dictionary share lookup and "save as card". **Saves one or two cycles.** |
 | Offline translation management with Settings (previously planned there) | **Moved to M5** | It is a language-resource manager. Settings search then indexes it from M7. |
-| M6 + M7 (applied tools; progress and preferences) | **Possible, not proposed by default** | No shared data path, so the risk is the size, not the coupling. Recommendation: decide after M6's design proposal (OD-1). Combining them saves one cycle, and Settings search would then index every final setting at once. |
+| M6 + M7 (applied tools; progress and preferences) | **Kept separate; reconsidered when appropriate** (OD-1) | No shared data path, so the risk is the size, not the coupling. Reconsidered after M6's design proposal. Combining them saves one cycle, and Settings search would then index every final setting at once. |
 | M1 + M2 (backup/merge; deck operations) | **Not recommended** | Both mutate data transactionally, with different failure modes and synthetic datasets. One blocking finding would also delay the HD-18 fix. B2.5 combined two halves of *one* feature; this would be two features. |
 | M3 with any feature milestone | **No** | The owner requires a dedicated milestone, approved after its assessment. |
 | M5 + M8 (languages; onboarding) | **No** | Onboarding must be designed on the accepted language foundation, which may include a migration. |
@@ -538,28 +579,40 @@ M1 B2.6 ─▶ M2 B2.7 ─▶ M3 toolchain (assessment ▶ approval ▶ migratio
 * **M9:** after M8, when every string exists. Native reviews can start earlier for milestones already merged.
 * **M10 last.**
 
-**Parallel work for the owner, early on:**
-* the Dictionary data-source decision (OD-2);
-* reviewers for the UI locales (OD-5);
-* the licence and channels (OD-6, OD-7);
-* the onboarding gap-analysis review (OD-12).
+**Parallel work, started early rather than in M10:**
+* **Release-account preparation (owner, from now):**
+  * check, in the Play Console, the requirements that apply to this developer account: its type, identity
+    verification, whether a closed test is required, its tester count and duration, and how production access is
+    applied for and approved;
+  * set up the closed-testing track and recruit testers early, so that a required testing period is complete before
+    M10;
+  * decide the signing-key strategy for Play and GitHub Releases (OD-7).
 
-## 8. The owner's decisions
+  The public Play Console Help pages could not be reached from the development session on 2026-12-31, so the general
+  policy was not re-read there. The last version known to the development session, **not verified**: a new
+  *personal* developer account must run a closed test with at least 12 opted-in testers for at least 14 consecutive
+  days before it can apply for production access, and organization accounts are exempt. The account's own Play Console
+  is authoritative.
+* **Language reviews:** the reviewers for the ten UI locales (OD-5), reviewing each milestone once it is merged.
+* **Dictionary sources:** the assessment of the offline data sources (OD-2), before M5.
+* **Toolchain:** the isolated assessment (OD-3), alongside M1 and M2.
 
-| # | Decision | Status | Recommendation | Depends on | Concrete deliverable | Needed before |
-|---|---|---|---|---|---|---|
-| **OD-1** | The milestone plan: the set, the order, the naming (B2.7 redefined as M2) and the consolidation of §6 | open | Approve §5–§7; decide on M6 + M7 after M6's design proposal | — | This document approved; the register's "where planned" column and the B2 table updated; M1's plan document | M1 |
-| **OD-2** | The **Standalone Offline Dictionary** | **decided** 2026-12-31: Phase 1, mandatory, Language Learning workspaces. **Open:** the data source and offline packs, licences, sizes, the languages covered, where it sits in the UI, the save flow | Openly licensed data with attribution. Downloadable per-language packs, managed beside the translation models with truthful availability. Lookups work fully offline once a pack is installed. Reuse Quick Lookup's result view and "save as card". No network dependency | M5's availability model | A short architecture note comparing candidate sources (licence, coverage, size, format, update path), approved before M5's implementation | M5 |
-| **OD-3** | The **toolchain migration** | **decided** 2026-12-31: a dedicated milestone, approved after its assessment. **Open:** authorising the assessment, then the migration | Authorise the assessment now (unmerged, no production change). Decide the migration on its report, before M4 | — | `TOOLCHAIN_MIGRATION_ASSESSMENT.md` with verified CI results, the compatibility matrix, the alerts it closes, the risks and a rollback plan (§5, M3). Then, if approved, the migration PR and its regression acceptance | M4 |
-| **OD-4** | The **redesign** | **decided** 2026-12-31: complete the Modern Premium redesign of the remaining screens, preserving functionality. **Open:** the working method, motion and haptics | Each redesign milestone opens with a design proposal: purpose, feature-parity inventory, states, RTL, 200 %, theme examples and screenshots. It is approved inside the milestone before implementation, as for B2.4. Motion stays subtle and respects reduced motion. Haptics are optional and **off by default** | OD-1 | One design proposal per redesign milestone (M1, M4, M5, M6, M7, M8); parity checklists in each acceptance | M4 |
-| **OD-5** | The **ten UI locales** | **decided** 2026-12-31: kept; quality review planned; the UI is not translated into every learning language. **Open:** reviewers and the quality bar | The owner approves Persian. Native reviewers for `de`, `es`, `fr`, `tr`, `ja`, `ko`, `zh` and `ar` work from a glossary and screenshots in context. A string freeze follows M8. The review of merged milestones may start earlier | M8 (all strings exist) | A terminology glossary; one review package per locale (strings plus screenshots); the results recorded in `LOCALIZATION_REVIEW_OUTSTANDING.md` | M9 |
-| **OD-6** | The **licence**: MIT stays, or the GPLv3 move under consideration (§8.1) | open | **Keep MIT for 1.0.** A GPLv3 move would first need a compatibility review: ML Kit, which Yamora depends on, is not open source | — | A decision record in the roadmap; `LICENSE` and `NOTICE` confirmed; licence notices in About | M10 |
-| **OD-7** | The **distribution channels** | open | **Google Play** (Play App Signing; closed testing, then production). Optionally, signed APKs on GitHub Releases. **Not F-Droid for 1.0:** its policy excludes non-free libraries such as ML Kit, so it would need a separate build | — | The Play Console setup (owner); the upload key; the store listing and assets; the privacy policy; the data-safety form | M10 |
-| **OD-8** | A **closed beta** before 1.0 | open | **Yes**: a short Play closed-testing round on the M9 build. It also measures onboarding time and friction with real users (the document's AC-15) | OD-7 | A beta plan; a feedback log; triage into the release-candidate fixes | M10 |
-| **OD-9** | **Hierarchical merge semantics** (HD-18; roadmap §8.3 item 2) | open | Match a backup's workspace by mode and target and reference languages (and name for General Learning). Ask for a target when there is no single match. Recreate the hierarchy by path. Add only cards not already present (today's duplicate rule). Never change an existing card. Carry each added card's schedule and review history with it. Show a preview before the commit | — | The semantics in M1's plan; tests over every historical backup format | M1 |
-| **OD-10** | **Home counts** versus study-deck exclusions (roadmap §8.3 item 1) | open | Home counts what *Start review* would queue (exclusions applied), with a short note when decks are excluded | — | The decision recorded; the change and its tests in M4 | M4 |
-| **OD-11** | **Undo for deck operations** (none today) | open | **Not required for 1.0.** Every deck operation already has a precise preview and a confirmation, and recovery backups protect restore and merge. Re-evaluate after the beta | M2 | The decision recorded; if yes, its scope in M2 | M2 |
-| **OD-12** | **Onboarding** | **open**: the document v0.1 has now been shared with the development session (the copy of 2026-12-31, SHA-256 `fe704d5d…25a5bd1`). Its open points (§12): the screens, a mascot, the profile options, the mapping to the data model (reference language, level, the global or per-workspace new-card limit, workspace structure), the General and Both paths, sample decks, existing and restored users, reminders, the milestone number | M8. Keep the main flow to the required steps (§5, M8). Ask the optional profile questions after entry, and store them only where Phase 1 uses them (document §7). No mascot for 1.0. Keep the new-card limit global unless a reviewed migration is approved. Offer the existing reminder as opt-in. Existing users are never forced through onboarding | M5, M7 | The document added to the repository (by the owner, or by the development session with approval); M8's gap analysis; the approved flow specification | M8 |
+## 8. The owner's decisions (all decided, 2026-12-31)
+
+| # | Decision (owner, 2026-12-31) | Depends on | Concrete deliverable | Needed before |
+|---|---|---|---|---|
+| **OD-1** | **Approved.** M1–M10 retained. Combining M6 and M7 is reconsidered when appropriate (after M6's design proposal). | — | This document approved; the register's "where planned" column and the B2 table updated; M1's plan in its implementation report | M1 |
+| **OD-2** | The **Standalone Offline Dictionary** stays **mandatory**. Before M5: assess **openly licensed offline data sources**, their language coverage, attribution, pack sizes and update mechanisms. Language selection stays **independent of resource availability**. | M5's availability model | A dictionary-sources assessment (licence, coverage, attribution, size, format, update path), presented before M5's implementation | M5 |
+| **OD-3** | **The isolated toolchain assessment is approved now; the production migration is not.** The migration is requested only after verified compatibility, security impact, CI and benchmark results, and rollback risks have been presented. | — | `TOOLCHAIN_MIGRATION_ASSESSMENT.md` from an unmerged spike branch (§5, M3); then, only if approved, the migration PR and its regression acceptance | M4 |
+| **OD-4** | **Approved.** The Modern Premium redesign is completed with **all existing functionality preserved**. **One integrated design proposal per milestone.** Reduced motion is respected; **haptics are optional and off by default.** | OD-1 | One design proposal per redesign milestone; feature-parity checklists in each acceptance | M4 (M1 for the Backup & Restore screens) |
+| **OD-5** | **All ten current UI locales are kept**, with a **documented translation-quality review**. Reviews of completed milestones **start early**. | — | A terminology glossary; one review package per locale; results recorded in `LOCALIZATION_REVIEW_OUTSTANDING.md`, milestone by milestone | M9 (final) |
+| **OD-6** | **MIT is retained for Yamora 1.0. No relicensing.** | — | The decision recorded in the roadmap (§8.1); licence notices in About | M10 |
+| **OD-7** | Distribution: **Google Play** and **signed GitHub Releases**. **Signing and cross-channel update compatibility are verified before publication.** F-Droid is **outside** the 1.0 release-critical scope. | — | The signing-key strategy (one app signing certificate for both channels); the Play Console setup; the store listing and assets; the privacy policy; the data-safety form; the GitHub release procedure | M10 (account preparation from now, §7) |
+| **OD-8** | **Approved:** a **closed beta** before the production release. | OD-7 | A beta plan on the closed-testing track; testers recruited early; a feedback log; triage into release-blocking fixes | M10 (recruitment from now, §7) |
+| **OD-9** | **Approved: the proposed hierarchical backup merge**, with **explicit destination selection** whenever a workspace or deck match is ambiguous. Hierarchies are **never silently flattened**; existing cards are **never overwritten**; scheduling and review history are **never discarded**. **The preview and the committed result agree.** | — | The merge semantics in M1's implementation report; tests over every historical backup format | M1 |
+| **OD-10** | **Approved.** Home's review counts represent the **actual review queue** and respect the exclusions. The raw deck and subtree counts stay, **clearly labelled**, and are distinguished from daily eligibility and limits. | — | The change and its tests in M4 | M4 |
+| **OD-11** | A **general-purpose Undo** for deck operations is **not required for 1.0**. Explicit destructive choices, previews, transactional integrity and recovery safeguards are preserved. | — | — (recorded) | — |
+| **OD-12** | **Approved: the proposed onboarding direction.** The onboarding and phase-scope document is added to the repository as a product reference (`docs/product/`). **No mascot for 1.0.** Kept: existing users (never forced into onboarding), optional reminders, a restore-first entry, and the onboarding choice selecting only the initial workspace. **No unused profile data is collected.** | M5, M7 | The document in `docs/product/`; M8's gap analysis; the approved flow specification | M8 |
 
 ## 9. Out of Phase 1
 
@@ -570,3 +623,34 @@ M1 B2.6 ─▶ M2 B2.7 ─▶ M3 toolchain (assessment ▶ approval ▶ migratio
   plan sets the existing "new cards per day" setting.
 * Any learning-algorithm change.
 * Translating the UI into further languages (§2 item 3).
+
+## 10. Approval record (owner, 2026-12-31)
+
+The owner approved this roadmap in PR #75 with the decisions in §8 and these final corrections, recorded in the
+sections named:
+
+1. **Google Play requirements and early preparation.** The account-specific release requirements are verified in the
+   Play Console, closed testing and production access included. Release-account preparation and tester recruitment
+   start early, not in M10 (§7, M10).
+2. **Release engineering.**
+   * The AAB and its generated APKs are validated with their proper tools; 16 KB compatibility is verified.
+   * Production signing is distinguished from debug signing.
+   * No incompatible in-place update from Yamora Debug to the production app is attempted. Production-to-production
+     upgrades are tested with a compatible identity and signing; backup-based data transfer is verified separately
+     (M10).
+3. **Historical migrations and upgrades** are tested with isolated test installations and fixtures. The owner's
+   personal Yamora Debug installation is never downgraded, uninstalled or cleared (working rules, M9).
+4. **Release-blocking fixes** found in M9 or in the beta are allowed, with a targeted regression and renewed
+   acceptance where required; the freeze does not prevent them (M9).
+5. **Benchmark gates:** every existing gate is kept with its approved exception scope; the reconciliation introduces
+   no stricter or weaker gate (working rules, M9).
+6. **Languages:** comprehensive language support, custom-language persistence, duplicate handling, writing direction
+   and historical backup compatibility are verified. Any required schema migration is reviewed before implementation
+   (M5).
+7. **Scope:** no Phase 2 functionality, no learning-algorithm change, no rebranding, no expansion of the
+   release-critical scope (working rules, §3).
+
+**Next:** M1 (B2.6) as one integrated milestone: one implementation PR, one consolidated implementation report, full CI
+and one device-acceptance package; repository and UI work are not split into separate acceptance cycles. It stops only
+for decisions involving material data-loss risk, schema changes, security, incompatible dependencies or significant
+product-design ambiguity. It stays unmerged until the owner's final device acceptance and explicit merge approval.
