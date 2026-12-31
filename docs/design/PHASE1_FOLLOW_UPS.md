@@ -32,3 +32,6 @@ Notes:
   Recorded, not opened as follow-ups (`docs/engineering/B2.4_COMPLETION_REPORT.md` §6–§7):
   * PL-1, the in-app Home → Decks first opening (320.8 ms against 300 ms), accepted by the owner as non-blocking (X-1);
   * the intermittent `DecksStaleDatasetTest` assertion, which predates B2.4e.
+* **B2.5 final acceptance (2026-12-31, commit `8898f7c`):** passed on the phone, the targeted B2.5-UX-01 checks
+  included. B2.5-UX-01 was fixed within PR #74 and is **closed**; it is not a follow-up. No new follow-up was opened.
+  FU-1 to FU-4 remain **open** (`docs/engineering/B2.5_HIERARCHY_MANAGEMENT.md` §9.2, §10.6).
