@@ -1,4 +1,6 @@
 name: Android instrumented tests
+# VERIFICATION ONLY (verify/m3a-stale-ab, never merged): DecksStaleDatasetTest (with its M3a check) repeated on A = main's
+# toolchain and main's DecksViewModel (before the fix) and B = M3a (the fix).
 
 # Runs the androidTest suite (Room schema baseline, hierarchy integrity reproductions and invariants, the smoke test)
 # on emulators: the minimum supported API level (minSdk 26) and the current target (36). These tests need a device:
@@ -7,10 +9,6 @@ name: Android instrumented tests
 # Test-only tooling: no new dependencies or third-party actions; the emulator comes from the runner's Android SDK.
 # Not a required check: an emulator job is slower and can be flaky for infrastructure reasons.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -57,10 +55,21 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build the app and test APKs
+      - name: Build B (M3a with the fix) and A (main's toolchain and DecksViewModel), the same test
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace --no-build-cache
+          ./gradlew -q :app:assembleDebug :app:assembleDebugAndroidTest --no-build-cache
+          mkdir -p ab && cp app/build/outputs/apk/debug/app-debug.apk ab/B.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ab/B-test.apk
+          git fetch -q --depth=1 origin b8fdb5fe15c2b16c93a5f50e13a9941afa2aeff8
+          for f in gradle/libs.versions.toml app/build.gradle.kts app/schemas/com.rahmanilab.yamora.data.local.YamoraDatabase/10.json \
+            app/src/androidTest/java/com/rahmanilab/yamora/migration/HistoricalSchemas.kt \
+            app/src/main/java/com/rahmanilab/yamora/ui/decks/DecksViewModel.kt; do git show b8fdb5fe15c2b16c93a5f50e13a9941afa2aeff8:$f > $f; done
+          git diff --stat
+          ./gradlew -q :app:assembleDebug :app:assembleDebugAndroidTest --no-build-cache
+          cp app/build/outputs/apk/debug/app-debug.apk ab/A.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ab/A-test.apk
+          git checkout -- .
 
       - name: Create and boot the emulator
         timeout-minutes: 25
@@ -85,271 +94,28 @@ jobs:
           for k in window_animation_scale transition_animation_scale animator_duration_scale; do "$ADB" shell settings put global $k 0; done
           "$ADB" shell input keyevent 82 || true
 
-      # The test runner's own artifacts are downloaded at this point. A registry rate limit (HTTP 429) or another
-      # download failure is retried; a test failure is never retried.
-      - name: Run the instrumented tests
-        run: |
-          wait=60
-          for attempt in 1 2 3 4 5; do
-            set +e
-            # The APKs stay installed after the run so the screenshot step can still pull the files the tests wrote.
-            ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-build-cache \
-              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true 2>&1 | tee run.log
-            rc=${PIPESTATUS[0]}
-            set -e
-            [ "$rc" -eq 0 ] && exit 0
-            # Never retry once any test has run (a failure, or results on disk): only a pure download failure qualifies.
-            if grep -qE "Tests on .* failed|There w(as|ere) [0-9]+ failure" run.log \
-              || [ -n "$(find app/build/outputs/androidTest-results -name '*.xml' 2> /dev/null | head -1)" ]; then
-              exit "$rc"
-            fi
-            grep -q "Could not resolve all files for configuration" run.log || exit "$rc"
-            echo "::warning::Dependency download failed (attempt $attempt); retrying in $wait s."
-            sleep "$wait"
-            wait=$((wait * 2))
-          done
-          exit 1
-
-      - name: Summarise the results
-        if: always()
-        run: |
-          # Measurements some tests report (e.g. how long a restore holds the database write lock). Only when an emulator
-          # is attached: without one, `adb logcat` waits for a device until the job times out (e.g. after a build failure).
-          ADB="$ANDROID_HOME/platform-tools/adb"
-          if [ "$("$ADB" get-state 2> /dev/null)" = device ]; then
-            timeout 60 "$ADB" logcat -d -s YamoraTestMetrics:I 2> /dev/null | grep YamoraTestMetrics || true
-          fi
-          python3 - <<'PY'
-          import glob, xml.etree.ElementTree as ET
-          files = glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True)
-          total = failed = skipped = 0
-          for f in files:
-              for case in ET.parse(f).getroot().iter('testcase'):
-                  total += 1
-                  name = case.get('classname', '').split('.')[-1] + '.' + case.get('name', '')
-                  if case.find('failure') is not None or case.find('error') is not None:
-                      failed += 1
-                      node = case.find('failure') if case.find('failure') is not None else case.find('error')
-                      print('FAILED', name, '\n   ', (node.text or '').strip().splitlines()[0][:300])
-                  elif case.find('skipped') is not None:
-                      skipped += 1
-                      print('SKIPPED', name)
-          print(f'{total} tests, {failed} failed, {skipped} skipped')
-          PY
-
-      # UI screenshots that tests write for review (e.g. the Recovery backups screens in light, dark and Persian RTL).
-      - name: Collect the UI screenshots
-        if: always()
+      - name: The stale-dataset tests, repeated, A (before the fix) and B (M3a, the fix) alternating
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"
-          mkdir -p ui-screenshots
-          if [ "$("$ADB" get-state 2> /dev/null)" = device ]; then
-            timeout 120 "$ADB" pull /sdcard/Android/data/com.rahmanilab.yamora.debug/files/screenshots ui-screenshots/ || true
-          fi
-
-      # The Decks screenshots (B2.4b) are also printed to the log as base64, API 36 only, so they can be reviewed
-      # where artifacts cannot be downloaded. Reconstruct with: sed -n '/^BEGIN-SCREENSHOT/,/^END-SCREENSHOT/p'.
-      - name: Print the Decks screenshots
-        if: always() && matrix.api == 36
-        run: |
-          for f in ui-screenshots/screenshots/decks-*.png; do
-            [ -f "$f" ] || continue
-            echo "BEGIN-SCREENSHOT $(basename "$f")"
-            base64 -w 60000 "$f"
-            echo "END-SCREENSHOT"
-          done
-
-      # B2.4e: the phone's timing run, repeated here three times, each in a fresh process. In the full suite above,
-      # earlier UI tests have already run (and so compiled) the same drawing code; on a phone, these benchmark classes
-      # run alone, and the first drawing test meets that code cold. Same classes and runner as the phone's checklist,
-      # the APKs left installed by the suite; every run's gates apply (a failing run fails the step).
-      - name: Benchmarks in a fresh process, three runs (as on the phone)
-        run: |
-          ADB="$ANDROID_HOME/platform-tools/adb"
-          CLASSES=com.rahmanilab.yamora.ui.decks.tree.DeckPresentationOnDeviceTest,com.rahmanilab.yamora.ui.decks.DeckSearchBenchmark,com.rahmanilab.yamora.ui.decks.DecksScreenReadyBenchmark,com.rahmanilab.yamora.hierarchy.DeckForestOnDeviceTest
-          failed=0
-          for run in 1 2 3; do
-            "$ADB" shell am force-stop com.rahmanilab.yamora.debug
-            "$ADB" logcat -c || true # not allowed on every emulator image; the lines below are filtered by time anyway
-            since=$("$ADB" shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')
-            timeout 900 "$ADB" shell am instrument -w -e class "$CLASSES" \
-              com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner > cold.log 2>&1 || true
-            echo "== fresh-process run $run: $(grep -E '^(OK|FAILURES|Tests run)' cold.log | tr '\n' ' ')"
-            grep -q "^OK (" cold.log || { failed=1; cat cold.log; }
-            timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I \
-              | grep -E "B2\.4[bc] .*(first run|median of 5)|device conditions before" || true
-          done
-          exit $failed
-
-      # B2.4e, Option B (the primary performance verification): the release-like benchmark build (not debuggable; its
-      # own application id `com.rahmanilab.yamora.benchmark`, so its data is its own), in three compilation states:
-      #   * `uncompiled`: a freshly installed APK before Android has compiled anything (`verify`: ART's interpreter and
-      #     JIT). A sideloaded install's first launches run like this until Android's background optimization.
-      #   * `baseline-profile`: the app's Baseline Profile (src/main/baseline-prof.txt with the libraries' profiles),
-      #     installed by ProfileInstaller and compiled (`speed-profile`): what an install from Google Play, or Android's
-      #     background optimization of a sideloaded install, produces. The state Yamora ships for.
-      #   * `full-aot` (reference only, not what users get): everything compiled ahead of time (`speed`).
-      # The test package (the harness: JUnit, Espresso, the Compose test framework, which run inside the measured time)
-      # is always compiled `speed`, so it adds as little as it can to the app's figures. Each benchmark runs alone in its
-      # own fresh process, three times per state, so no test's order or warm-up affects another. Every run's gates apply
-      # (a failing run fails the step), with one exception, approved by the owner on 2026-12-27 (X-2, see
-      # docs/engineering/B2.4_COMPLETION_REPORT.md §7): on these emulators, a run of the complementary in-app benchmark
-      # whose only failure is its timing gate does not fail the step. It stays visible: its output is printed, it is
-      # annotated as a warning and listed in the job summary. Any other in-app failure (an exception, a timeout, a
-      # failed wait) still fails the step, as does every run of the primary benchmarks (the list and the focused view
-      # alone). The tests, their targets and gates, and the phone's procedure are unchanged.
-      - name: Benchmark build (release-like), each benchmark alone in a fresh process
-        env:
-          API: ${{ matrix.api }}
-        run: |
-          ADB="$ANDROID_HOME/platform-tools/adb"
-          # A registry rate limit (HTTP 429) or another pure download failure while building is retried, as in the test
-          # step above; a build error or any benchmark result is never retried.
-          wait=60
-          for attempt in 1 2 3 4 5; do
-            set +e
-            ./gradlew -Pyamora.testBuildType=benchmark :app:assembleBenchmark :app:assembleBenchmarkAndroidTest \
-              --stacktrace --no-build-cache 2>&1 | tee build.log
-            rc=${PIPESTATUS[0]}
-            set -e
-            [ "$rc" -eq 0 ] && break
-            grep -q "Could not resolve all files for configuration" build.log || exit "$rc"
-            [ "$attempt" -eq 5 ] && exit "$rc"
-            echo "::warning::Dependency download failed (attempt $attempt); retrying in $wait s."
-            sleep "$wait"
-            wait=$((wait * 2))
-          done
-          # The Baseline Profile is packaged (assets/dexopt/baseline.prof and its metadata).
-          unzip -l app/build/outputs/apk/benchmark/app-benchmark.apk | grep "assets/dexopt/"
-          "$ADB" install -r -t app/build/outputs/apk/benchmark/app-benchmark.apk
-          "$ADB" install -r -t app/build/outputs/apk/androidTest/benchmark/app-benchmark-androidTest.apk
-          "$ADB" shell dumpsys package com.rahmanilab.yamora.benchmark | grep -E "flags=|pkgFlags=" | head -2 || true
-          APP=com.rahmanilab.yamora.benchmark
-          RUNNER=$APP.test/androidx.test.runner.AndroidJUnitRunner
-          READY=com.rahmanilab.yamora.ui.decks.DecksScreenReadyBenchmark
-          INAPP=com.rahmanilab.yamora.ui.decks.DecksInAppNavigationBenchmark
-          failed=0
-          inapp_runs=0
-          inapp_beyond=0
-          beyond_rows=""
-          compiled() { "$ADB" shell dumpsys package $APP | grep -o -E "\[status=[^]]*\]" | head -1 || true; }
-          one() {
-            state="$1"; label="$2"; cls="$3"
-            "$ADB" shell am force-stop $APP
-            # The in-app benchmark starts from a freshly installed app's data (the benchmark build's own, never a user's).
-            # Clearing the data keeps the compiled code (shown below for each run).
-            [ "$cls" = "$INAPP" ] && "$ADB" shell pm clear $APP > /dev/null
-            since=$("$ADB" shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')
-            timeout 900 "$ADB" shell am instrument -w -e class "$cls" $RUNNER > bench.log 2>&1 || true
-            r=$(grep -E '^(OK|FAILURES)' bench.log | head -1)
-            echo "== benchmark build, $state, $label: $r (app $(compiled))"
-            [ "$cls" = "$INAPP" ] && inapp_runs=$((inapp_runs + 1))
-            if ! echo "$r" | grep -q "^OK (1 test)"; then
-              cat bench.log
-              if [ "$cls" = "$INAPP" ] && grep -q "^Tests run: 1,  Failures: 1" bench.log \
-                && grep -q "java.lang.AssertionError: in-app timings beyond twice the target" bench.log \
-                && [ "$(grep -c '^[0-9]*) ' bench.log)" -eq 1 ]; then
-                # Exception X-2: the complementary in-app benchmark's timing gate, on an emulator. Visible, not gating.
-                inapp_beyond=$((inapp_beyond + 1))
-                which=$(grep -A4 "in-app timings beyond twice the target" bench.log | grep -E "^(list|focus), " | awk '!seen[$0]++' | head -4 | tr '\n' ';' | sed 's/;$//; s/;/; /g')
-                echo "::warning title=In-app benchmark beyond its 600 ms gate (API $API emulator, $state, $label)::$which. Not gating on emulators (owner exception X-2); the phone's procedure gates it."
-                beyond_rows="$beyond_rows| $API | $state | $label | $which |"$'\n'
-              else
-                failed=1
+          T=com.rahmanilab.yamora.ui.decks.DecksStaleDatasetTest
+          fails_A=0; fails_B=0
+          for i in $(seq 1 20); do
+            for v in A B; do
+              "$ADB" install -r -t ab/$v.apk > /dev/null
+              "$ADB" install -r -t ab/$v-test.apk > /dev/null
+              "$ADB" logcat -c || true
+              timeout 600 "$ADB" shell am instrument -w -e class "$T#afterAnUndoTheReplacedDecksNeverOpen,$T#afterARestoreTheReplacedDecksNeverOpen" \
+                com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner > t.log 2>&1 || true
+              r=$(grep -E '^(OK|FAILURES|Tests run)' t.log | tr '\n' ' ')
+              s=""
+              echo "== $i $v: $r | $s"
+              if ! grep -q "^OK (" t.log; then
+                eval "fails_$v=\$((fails_$v + 1))"
+                grep -A6 -E "^[0-9]+\) " t.log | cut -c1-900 | head -40
               fi
-            fi
-            timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I \
-              | grep -E "(B2\.4[bc] .*(first run|median of 5))|B2\.4e in-app|device conditions" | sed 's/^.*YamoraTestMetrics: /   /' || true
-          }
-          "$ADB" shell cmd package compile -m speed -f $APP.test
-          for state in uncompiled baseline-profile full-aot; do
-            case $state in
-              uncompiled) "$ADB" shell cmd package compile -m verify -f $APP ;;
-              baseline-profile)
-                # As AndroidX Macrobenchmark does: ProfileInstaller writes the APK's profile (result 1: installed), then
-                # Android compiles what it lists.
-                "$ADB" shell pm clear $APP > /dev/null
-                "$ADB" shell am broadcast -f 32 -a androidx.profileinstaller.action.INSTALL_PROFILE \
-                  -n $APP/androidx.profileinstaller.ProfileInstallReceiver | tee install-profile.log
-                grep -q "result=1" install-profile.log || { echo "::error::ProfileInstaller did not install the profile"; failed=1; }
-                sleep 2
-                "$ADB" shell am force-stop $APP
-                "$ADB" shell cmd package compile -m speed-profile -f $APP ;;
-              full-aot) "$ADB" shell cmd package compile -m speed -f $APP ;;
-            esac
-            echo "== $state: app $(compiled)"
-            for run in 1 2 3; do
-              one $state "list alone, run $run" "$READY#fiveThousandDecks"
-              one $state "focused view alone, run $run" "$READY#fiveThousandDecksFocusedView"
-              one $state "in-app navigation, run $run" "$INAPP"
             done
           done
-          # Exception X-2, made visible: every in-app run beyond its gate, in the log and in the job summary.
-          echo "In-app benchmark (complementary): $inapp_beyond of $inapp_runs runs beyond the 600 ms gate on this emulator (not gating here, X-2)."
-          {
-            echo "### Benchmark build, API $API emulator"
-            echo "Complementary in-app benchmark: **$inapp_beyond of $inapp_runs runs beyond the 600 ms gate** (shown, not gating on emulators: owner exception X-2). Primary benchmarks: gating; this step fails if any of their runs fails."
-            if [ -n "$beyond_rows" ]; then
-              echo ""
-              echo "| API | State | Run | Beyond the gate |"
-              echo "|---|---|---|---|"
-              printf '%s' "$beyond_rows"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
-          [ "$inapp_beyond" -gt 0 ] && echo "::warning title=In-app benchmark (API $API emulator)::$inapp_beyond of $inapp_runs runs beyond the 600 ms gate; listed in the job summary."
-          exit $failed
-
-      # B2.4e: regenerates the Baseline Profile on request (a manual run of this workflow), API 36 only: profile dumps
-      # need Android 13+. The journeys of BaselineProfileJourneys run in the benchmark build; ART records the code they
-      # run, and `pm dump-profiles` writes it out, as AndroidX's Baseline Profile tooling does. The result is uploaded
-      # for review; it replaces app/src/main/baseline-prof.txt only by a normal commit.
-      - name: Generate the Baseline Profile (manual runs only)
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && matrix.api == 36 }}
-        run: |
-          ADB="$ANDROID_HOME/platform-tools/adb"
-          APP=com.rahmanilab.yamora.benchmark
-          "$ADB" shell am force-stop $APP
-          "$ADB" shell pm clear $APP > /dev/null
-          "$ADB" shell cmd package compile --reset $APP
-          # ProfileInstaller must not write the APK's packaged profile over what ART records (as AndroidX tooling does).
-          "$ADB" shell am broadcast -f 32 -a androidx.profileinstaller.action.SKIP_FILE \
-            --es EXTRA_SKIP_FILE_OPERATION WRITE_SKIP_FILE -n $APP/androidx.profileinstaller.ProfileInstallReceiver
-          sleep 1
-          "$ADB" shell am force-stop $APP
-          timeout 900 "$ADB" shell am instrument -w -e yamora.generateBaselineProfile true \
-            -e class com.rahmanilab.yamora.baselineprofile.BaselineProfileJourneys \
-            $APP.test/androidx.test.runner.AndroidJUnitRunner | tee generate.log
-          grep -q "^OK (1 test)" generate.log
-          "$ADB" shell pm dump-profiles --dump-classes-and-methods $APP
-          mkdir -p baseline-profile
-          "$ADB" shell cat /data/misc/profman/$APP-primary.prof.txt > baseline-profile/raw.txt
-          # Only the app's own code and its libraries, never the test tooling's; as plain rules: the runtime's inline-cache
-          # annotations (`+]…`) and array classes (`[L…`) are dropped, then the rules sorted and deduplicated.
-          grep -v -E '^[HSP]*L(androidx/test/|org/junit/|junit/|org/hamcrest/|androidx/compose/ui/test/|kotlinx/coroutines/test/|com/rahmanilab/yamora/testing/)' \
-            baseline-profile/raw.txt | sed 's/+\].*$//' | grep -E '^(H?S?P?)L[^;]+;(->[^ ]+)?$' | LC_ALL=C sort -u > baseline-profile/baseline-prof.txt
-          wc -l baseline-profile/raw.txt baseline-profile/baseline-prof.txt
-          [ -s baseline-profile/baseline-prof.txt ]
-          # Also printed (gzip, base64) where artifacts cannot be downloaded. Reconstruct from the raw job log with:
-          # awk '/^[^ ]+ BEGIN-PROFILE$/{f=1;next}/^[^ ]+ END-PROFILE$/{f=0}f' job.log | sed 's/^[^ ]* //' \
-          #   | base64 -d | gunzip > baseline-prof.txt   (then compare with the sha256sum printed here)
-          sha256sum baseline-profile/baseline-prof.txt
-          echo "BEGIN-PROFILE"
-          gzip -9 -c baseline-profile/baseline-prof.txt | base64 -w 60000
-          echo "END-PROFILE"
-          if [ -f app/src/main/baseline-prof.txt ]; then
-            echo "Compared with the committed profile: lines only in the committed one, only in the new one:"
-            LC_ALL=C comm -23 app/src/main/baseline-prof.txt baseline-profile/baseline-prof.txt | wc -l
-            LC_ALL=C comm -13 app/src/main/baseline-prof.txt baseline-profile/baseline-prof.txt | wc -l
-          fi
-
-      - name: Upload the generated Baseline Profile
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && matrix.api == 36 }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: baseline-profile
-          path: baseline-profile/baseline-prof.txt
-          if-no-files-found: error
-          retention-days: 14
+          echo "FAILS: A=$fails_A B=$fails_B (of 20 runs each, 2 tests per run)"
 
       - name: Upload the UI screenshots
         if: always()
