@@ -33,6 +33,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import android.os.SystemClock
+import android.util.Log
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -96,6 +98,18 @@ class DecksStaleDatasetTest {
         runBlocking { repo.restoreBackupJson(dataset(name), safety) }.also { assertTrue(it.message, it.success) }
 
     private fun DecksUiState.names(): List<String> = (this as? DecksUiState.Ready)?.rows?.map { it.name }.orEmpty()
+
+    // ---- DIAGNOSTIC (verify/m3a-stale-diag, never merged): what the state is around the final check.
+    private fun DecksViewModel.peek(name: String): String = runCatching {
+        val v = DecksViewModel::class.java.getDeclaredField(name).apply { isAccessible = true }.get(this)
+        ((v as? kotlinx.coroutines.flow.StateFlow<*>)?.value ?: v).toString()
+    }.getOrElse { "?" }
+
+    private fun d(s: DecksUiState): String = when (s) {
+        is DecksUiState.Ready -> "Ready(epoch=${s.epoch} dataset=${s.dataset} names=${s.names()} search=" +
+            (s.search?.let { "q='${it.query}' pending=${it.pending} ds=${it.dataset} rows=${it.rows.map { r -> r.deckId }}" } ?: "null") + ")"
+        else -> s.javaClass.simpleName
+    }
 
     @Test
     fun afterARestoreTheReplacedDecksNeverOpen() = rig {
@@ -224,17 +238,49 @@ class DecksStaleDatasetTest {
                     release.countDown()
                     holder.join(10_000)
                 }
+                val t0 = SystemClock.elapsedRealtimeNanos()
+                fun ms() = "%.2f".format((SystemClock.elapsedRealtimeNanos() - t0) / 1e6)
+                val timeline = java.util.Collections.synchronizedList(mutableListOf<String>())
+                fun note(what: String) { timeline += "${ms()} $what | _search=${vm.peek("_search")} settled=${vm.peek("settledNow")}" }
+                val recorder = launch(Dispatchers.Default) {
+                    vm.state.collect { s -> note("emit ${d(s)} openDeck=${vm.canOpenDeck(s)} open10=${vm.canOpenSearchResult(s, 10)}") }
+                }
 
                 // The restored data is read: its decks show and open.
                 val after = vm.state.first { it.names() == listOf("$to book") }
+                note("after: ${d(after)}")
                 assertTrue(vm.canOpenDeck(after))
                 vm.openSearch()
+                note("openSearch called")
                 vm.setSearchQuery("book")
-                val results = vm.state.mapNotNull { (it as? DecksUiState.Ready)?.search }
+                note("setSearchQuery called")
+                var shownWithResults: DecksUiState? = null
+                val results = vm.state.mapNotNull { st -> (st as? DecksUiState.Ready)?.search?.also { shownWithResults = st } }
                     .first { it.query == "book" && !it.pending && it.rows.isNotEmpty() }
+                note("results: ${d(shownWithResults!!)} open10(shown)=${vm.canOpenSearchResult(shownWithResults!!, 10)}")
                 assertEquals(listOf("$to book"), results.rows.map { it.row.name })
                 assertEquals(listOf(10L), results.rows.map { it.deckId })
-                assertTrue(vm.canOpenSearchResult(10))
+                val immediate = vm.state.value
+                val immediateOk = vm.canOpenSearchResult(immediate, 10)
+                note("check: ${d(immediate)} open10=$immediateOk same=${immediate === shownWithResults}")
+                // Then, for 3 s: is the current state ever one whose result 10 would not open?
+                val bad = mutableListOf<String>()
+                val end = SystemClock.elapsedRealtime() + 3_000
+                var polls = 0
+                while (SystemClock.elapsedRealtime() < end) {
+                    val now = vm.state.value
+                    polls++
+                    if (!vm.canOpenSearchResult(now, 10) && bad.size < 20) bad += "${ms()} ${d(now)} | _search=${vm.peek("_search")} settled=${vm.peek("settledNow")}"
+                    Thread.sleep(0, 200_000)
+                }
+                recorder.cancel()
+                val summary = "STALE-DIAG ${if (immediateOk && bad.isEmpty()) "OK" else "BAD"} immediateOk=$immediateOk badPolls=${bad.size} polls=$polls"
+                Log.i("StaleDiag", summary)
+                if (!immediateOk || bad.isNotEmpty()) {
+                    timeline.forEach { Log.i("StaleDiag", "T $it") }
+                    bad.forEach { Log.i("StaleDiag", "B $it") }
+                }
+                assertTrue("$summary\nbad: ${bad.take(5)}\ntimeline: ${timeline.takeLast(25)}", immediateOk && bad.isEmpty())
                 shown.cancel()
             }
         } finally {
