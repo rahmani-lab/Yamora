@@ -470,6 +470,7 @@
     <string name="recovery_empty">تُنشأ واحدة تلقائيًا قبل استعادة نسخة احتياطية أو دمجها، ما لم توقف ذلك.</string>
     <string name="recovery_op_before_restore">قبل الاستعادة</string>
     <string name="recovery_op_before_merge">قبل الدمج</string>
+    <string name="recovery_op_before_import">قبل الاستيراد</string>
     <string name="recovery_op_before_recovery">قبل استعادة نسخة استرداد</string>
     <string name="recovery_contents">البطاقات: %1$d · المجموعات: %2$d · المراجعات: %3$d</string>
     <string name="recovery_contents_unknown">المحتوى غير متاح</string>
@@ -494,6 +495,7 @@
     <string name="progress_saving">جارٍ حفظ نسخة استرداد من بياناتك الحالية…</string>
     <string name="progress_replacing">جارٍ استبدال بياناتك…</string>
     <string name="progress_merging">جارٍ إضافة بيانات النسخة الاحتياطية…</string>
+    <string name="progress_importing">جارٍ إضافة البطاقات…</string>
     <string name="progress_finishing">جارٍ الإنهاء…</string>
     <string name="progress_no_cancel">لا يمكن إلغاء هذه الخطوة. إذا فشل أي شيء، تبقى بياناتك كما هي.</string>
     <string name="operation_cancelled">أُلغي. لم تتغير بياناتك.</string>
@@ -738,6 +740,7 @@
     <string name="transfer_stale">تغيّرت بياناتك أو الملف بعد المعاينة، لذلك لم يُنفَّذ شيء. افتح الملف مرة أخرى لترى معاينة جديدة.</string>
     <string name="transfer_unresolved">ما زالت بعض الخيارات في المعاينة بلا قرار.</string>
     <string name="transfer_restored_choose_workspace">اختر مساحة العمل المستعادة من الإعدادات.</string>
+    <string name="transfer_restored_also">تمت أيضًا استعادة: %1$s.</string>
     <string name="transfer_summary_merged">دُمج: %1$s.</string>
     <string name="transfer_summary_imported">استُورد: %1$s.</string>
     <string name="transfer_nothing_added">لم يُضَف شيء: كل ما في الملف موجود بالفعل.</string>
@@ -854,6 +857,14 @@
         <item quantity="few">أُنشئت %d مساحة عمل</item>
         <item quantity="many">أُنشئت %d مساحة عمل</item>
         <item quantity="other">أُنشئت %d مساحة عمل</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces">
+        <item quantity="zero">%d مساحة عمل</item>
+        <item quantity="one">%d مساحة عمل</item>
+        <item quantity="two">%d مساحة عمل</item>
+        <item quantity="few">%d مساحة عمل</item>
+        <item quantity="many">%d مساحة عمل</item>
+        <item quantity="other">%d مساحة عمل</item>
     </plurals>
     <plurals name="transfer_count_card_links">
         <item quantity="zero">%d من روابط البطاقات</item>

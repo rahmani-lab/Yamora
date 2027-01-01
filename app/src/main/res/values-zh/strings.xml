@@ -465,6 +465,7 @@
     <string name="recovery_empty">除非你关闭此功能，否则在恢复或合并备份之前会自动创建一个。</string>
     <string name="recovery_op_before_restore">恢复之前</string>
     <string name="recovery_op_before_merge">合并之前</string>
+    <string name="recovery_op_before_import">导入之前</string>
     <string name="recovery_op_before_recovery">恢复某个恢复备份之前</string>
     <string name="recovery_contents">%1$d 张卡片 · %2$d 个卡组 · %3$d 次复习</string>
     <string name="recovery_contents_unknown">无法显示内容</string>
@@ -489,6 +490,7 @@
     <string name="progress_saving">正在保存当前数据的恢复备份…</string>
     <string name="progress_replacing">正在替换你的数据…</string>
     <string name="progress_merging">正在添加备份中的数据…</string>
+    <string name="progress_importing">正在添加卡片…</string>
     <string name="progress_finishing">正在完成…</string>
     <string name="progress_no_cancel">此步骤无法取消。如果出现任何问题，你的数据将保持不变。</string>
     <string name="operation_cancelled">已取消。你的数据没有变化。</string>
@@ -678,6 +680,7 @@
     <string name="transfer_stale">预览之后你的数据或文件发生了变化，因此没有执行任何操作。请重新打开文件查看新的预览。</string>
     <string name="transfer_unresolved">预览中还有未做的选择。</string>
     <string name="transfer_restored_choose_workspace">请在设置中选择恢复的工作区。</string>
+    <string name="transfer_restored_also">同时恢复：%1$s。</string>
     <string name="transfer_summary_merged">已合并：%1$s。</string>
     <string name="transfer_summary_imported">已导入：%1$s。</string>
     <string name="transfer_nothing_added">没有添加任何内容：文件中的内容都已存在。</string>
@@ -754,6 +757,9 @@
     </plurals>
     <plurals name="transfer_count_workspaces_created">
         <item quantity="other">新建 %d 个工作区</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces">
+        <item quantity="other">%d 个工作区</item>
     </plurals>
     <plurals name="transfer_count_card_links">
         <item quantity="other">%d 个卡片关联</item>

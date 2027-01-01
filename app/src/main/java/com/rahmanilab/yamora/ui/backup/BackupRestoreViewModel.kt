@@ -282,8 +282,10 @@ class BackupRestoreViewModel(
                 val safety = if (state.safetyBackup) ImportExportRepository.SafetyBackup.CREATE else ImportExportRepository.SafetyBackup.SKIP
                 operations.run { progress -> importExport.mergeBackup(BackupSource { file.open() }, file.sizeBytes, safety, preview, progress) }
             }
-            TransferOperation.IMPORT_SELECTION -> operations.run { bundles.commit(preview) }
-            else -> operations.run { importExport.importCardFile(preview) }
+            else -> {
+                val safety = if (state.safetyBackup) ImportExportRepository.SafetyBackup.CREATE else ImportExportRepository.SafetyBackup.SKIP
+                operations.run { progress -> importExport.importCardFile(preview, safety, progress) }
+            }
         }
     }
 

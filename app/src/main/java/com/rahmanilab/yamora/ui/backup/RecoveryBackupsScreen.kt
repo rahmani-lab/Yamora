@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.MoreVert
@@ -303,5 +304,6 @@ private fun BackupCard(backup: RecoveryBackup, onRestore: () -> Unit, onSaveCopy
 private fun operationIcon(operation: RecoveryOperation): ImageVector = when (operation) {
     RecoveryOperation.RESTORE -> Icons.Filled.SettingsBackupRestore
     RecoveryOperation.MERGE -> Icons.Filled.MergeType
+    RecoveryOperation.IMPORT -> Icons.Filled.Description
     RecoveryOperation.RECOVERY -> Icons.Filled.History
 }

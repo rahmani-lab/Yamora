@@ -1,0 +1,287 @@
+{
+ "version": 3,
+ "exportedAt": 1767225600000,
+ "languagePairs": [
+  {
+   "id": 1,
+   "sourceCode": "fa",
+   "targetCode": "en",
+   "createdAt": 1767225600000,
+   "name": "",
+   "mode": "LANGUAGE"
+  }
+ ],
+ "decks": [
+  {
+   "id": 1,
+   "name": "English File",
+   "description": "",
+   "createdAt": 1767225600001,
+   "languagePairId": 1,
+   "parentId": null
+  },
+  {
+   "id": 2,
+   "name": "Unit 1",
+   "description": "",
+   "createdAt": 1767225600002,
+   "languagePairId": 1,
+   "parentId": 1
+  },
+  {
+   "id": 3,
+   "name": "Vocabulary",
+   "description": "",
+   "createdAt": 1767225600003,
+   "languagePairId": 1,
+   "parentId": 2
+  },
+  {
+   "id": 4,
+   "name": "Unit 2",
+   "description": "",
+   "createdAt": 1767225600004,
+   "languagePairId": 1,
+   "parentId": 1
+  },
+  {
+   "id": 5,
+   "name": "Travel",
+   "description": "",
+   "createdAt": 1767225600005,
+   "languagePairId": 1,
+   "parentId": null
+  },
+  {
+   "id": 6,
+   "name": "Airport",
+   "description": "",
+   "createdAt": 1767225600006,
+   "languagePairId": 1,
+   "parentId": 5
+  }
+ ],
+ "cards": [
+  {
+   "id": 101,
+   "deckId": 3,
+   "word": "resilient",
+   "meaning": "مقاوم",
+   "createdAt": 1767225600101,
+   "updatedAt": 1767225600101
+  },
+  {
+   "id": 102,
+   "deckId": 3,
+   "word": "brave",
+   "meaning": "شجاع",
+   "createdAt": 1767225600102,
+   "updatedAt": 1767225600102
+  },
+  {
+   "id": 103,
+   "deckId": 3,
+   "word": "calm",
+   "meaning": "آرام",
+   "createdAt": 1767225600103,
+   "updatedAt": 1767225600103
+  },
+  {
+   "id": 104,
+   "deckId": 4,
+   "word": "curious",
+   "meaning": "کنجکاو",
+   "createdAt": 1767225600104,
+   "updatedAt": 1767225600104
+  },
+  {
+   "id": 105,
+   "deckId": 5,
+   "word": "ticket",
+   "meaning": "بلیت",
+   "createdAt": 1767225600105,
+   "updatedAt": 1767225600105
+  },
+  {
+   "id": 106,
+   "deckId": 5,
+   "word": "luggage",
+   "meaning": "چمدان",
+   "createdAt": 1767225600106,
+   "updatedAt": 1767225600106
+  },
+  {
+   "id": 107,
+   "deckId": 5,
+   "word": "passport",
+   "meaning": "گذرنامه",
+   "createdAt": 1767225600107,
+   "updatedAt": 1767225600107
+  },
+  {
+   "id": 108,
+   "deckId": 6,
+   "word": "gate",
+   "meaning": "گیت",
+   "createdAt": 1767225600108,
+   "updatedAt": 1767225600108
+  },
+  {
+   "id": 109,
+   "deckId": 6,
+   "word": "boarding pass",
+   "meaning": "کارت پرواز",
+   "createdAt": 1767225600109,
+   "updatedAt": 1767225600109
+  }
+ ],
+ "schedules": [
+  {
+   "cardId": 101,
+   "state": "REVIEW",
+   "dueAt": 1767657600000,
+   "repetitions": 4,
+   "lapses": 0,
+   "intervalDays": 12,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 102,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 103,
+   "state": "REVIEW",
+   "dueAt": 1767312000000,
+   "repetitions": 2,
+   "lapses": 0,
+   "intervalDays": 4,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 104,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 105,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 106,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 107,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 108,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 109,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  }
+ ],
+ "tags": [
+  {
+   "id": 1,
+   "name": "adjective"
+  }
+ ],
+ "cardTags": [
+  {
+   "cardId": 101,
+   "tagId": 1
+  },
+  {
+   "cardId": 102,
+   "tagId": 1
+  },
+  {
+   "cardId": 103,
+   "tagId": 1
+  }
+ ],
+ "cardLinks": [],
+ "reviewLogs": [
+  {
+   "id": 1,
+   "cardId": 101,
+   "rating": 3,
+   "reviewedAt": 1764633600000,
+   "previousIntervalDays": 0,
+   "nextIntervalDays": 1
+  },
+  {
+   "id": 2,
+   "cardId": 101,
+   "rating": 3,
+   "reviewedAt": 1764720000000,
+   "previousIntervalDays": 1,
+   "nextIntervalDays": 4
+  },
+  {
+   "id": 3,
+   "cardId": 101,
+   "rating": 3,
+   "reviewedAt": 1765065600000,
+   "previousIntervalDays": 4,
+   "nextIntervalDays": 12
+  },
+  {
+   "id": 4,
+   "cardId": 103,
+   "rating": 3,
+   "reviewedAt": 1766880000000,
+   "previousIntervalDays": 1,
+   "nextIntervalDays": 4
+  }
+ ],
+ "readingBooks": [],
+ "readingChapters": []
+}

@@ -469,6 +469,7 @@
     <string name="recovery_empty">One is made automatically before you restore or merge a backup, unless you turn it off.</string>
     <string name="recovery_op_before_restore">Before restore</string>
     <string name="recovery_op_before_merge">Before merge</string>
+    <string name="recovery_op_before_import">Before import</string>
     <string name="recovery_op_before_recovery">Before restoring a recovery backup</string>
     <string name="recovery_contents">Cards: %1$d · Decks: %2$d · Reviews: %3$d</string>
     <string name="recovery_contents_unknown">Contents not available</string>
@@ -493,6 +494,7 @@
     <string name="progress_saving">Saving a recovery backup of your current data…</string>
     <string name="progress_replacing">Replacing your data…</string>
     <string name="progress_merging">Adding the backup’s data…</string>
+    <string name="progress_importing">Adding the cards…</string>
     <string name="progress_finishing">Finishing…</string>
     <string name="progress_no_cancel">This step can’t be cancelled. If anything fails, your data stays as it was.</string>
     <string name="operation_cancelled">Cancelled. Your data was not changed.</string>
@@ -694,6 +696,7 @@
     <string name="transfer_stale">Your data or the file changed after the preview, so nothing was done. Open the file again to see a new preview.</string>
     <string name="transfer_unresolved">Some choices in the preview are still open.</string>
     <string name="transfer_restored_choose_workspace">Choose the restored workspace in Settings.</string>
+    <string name="transfer_restored_also">Also restored: %1$s.</string>
     <string name="transfer_summary_merged">Merged: %1$s.</string>
     <string name="transfer_summary_imported">Imported: %1$s.</string>
     <string name="transfer_nothing_added">Nothing was added: everything in the file is already here.</string>
@@ -778,6 +781,10 @@
     <plurals name="transfer_count_workspaces_created">
         <item quantity="one">%d workspace created</item>
         <item quantity="other">%d workspaces created</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces">
+        <item quantity="one">%d workspace</item>
+        <item quantity="other">%d workspaces</item>
     </plurals>
     <plurals name="transfer_count_card_links">
         <item quantity="one">%d card link</item>

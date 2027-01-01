@@ -274,3 +274,149 @@ drafts awaiting native-speaker review; they use each locale's existing terms for
 | `deck_delete_pick_children_title` | Move the sub-decks to… | انتقال زیردسته‌ها به… |
 | `deck_delete_pick_cards_title` | Move the cards to… | انتقال کارت‌ها به… |
 | `deck_summary_decks` (plurals) | one: %d deck / other: %d decks | %d دسته |
+
+## 12. B2.6 (M1) backup, import and merge strings (drafts in every locale except `en`) — Persian for review
+
+The Backup & Restore screen, the merge and import previews and their questions, the structured results (restore,
+merge, import, refusals, stale and busy states, recovery-backup failures), the completion summary and the migration
+repair summary (`docs/engineering/B2.6_HIERARCHICAL_BACKUP.md`). There are 131 new keys (114 strings, 17 plurals) and one
+changed string. All nine translations are drafts awaiting native-speaker review. Plurals have every quantity each
+language needs (Arabic: six; Japanese, Korean and Chinese: one), checked by `LocalizationCompletenessTest`. They use each
+locale's existing terms for "deck", "sub-deck", "card", "workspace", "backup" and "recovery backup" (fa: دسته، زیردسته،
+کارت، فضای کاری، پشتیبان، پشتیبان بازیابی). Three keys that no screen uses any more were removed from every locale:
+`import_confirm`, `import_done`, `settings_restore_backup`. Plurals are shown by their `other` form.
+
+| Key | en | fa (draft) |
+|---|---|---|
+| `recovery_op_before_import` | Before import | پیش از وارد کردن |
+| `progress_importing` | Adding the cards… | در حال افزودن کارت‌ها… |
+| `transfer_not_changed` | Your current data was not changed. | داده‌های فعلی شما تغییری نکرد. |
+| `transfer_technical` | Technical detail: %1$s | جزئیات فنی: %1$s |
+| `transfer_failed_restore` | The restore failed. | بازیابی ناموفق بود. |
+| `transfer_failed_merge` | The merge failed. Nothing was added. | ادغام ناموفق بود. چیزی اضافه نشد. |
+| `transfer_failed_recovery` | The recovery backup could not be restored. | پشتیبان بازیابی بازگردانده نشد. |
+| `transfer_failed_import` | The import failed. Nothing was added. | ورود ناموفق بود. چیزی اضافه نشد. |
+| `transfer_problem_not_backup` | This file is not a Yamora full backup. | این فایل پشتیبان کامل Yamora نیست. |
+| `transfer_problem_selective` | This file is a selective export, not a full backup: use Import a selection. | این فایل خروجی انتخابی است، نه پشتیبان کامل: از «ورود موارد انتخابی» استفاده کنید. |
+| `transfer_problem_card_export` | This file is a card export, not a full backup: use Import cards. | این فایل خروجی کارت است، نه پشتیبان کامل: از «ورود کارت‌ها» استفاده کنید. |
+| `transfer_problem_newer` | This backup was made by a newer version of Yamora (format %1$d). Update the app to use it. | این پشتیبان با نسخهٔ جدیدتری از Yamora ساخته شده است (قالب %1$d). برای استفاده، برنامه را به‌روز کنید. |
+| `transfer_problem_unknown_format` | This file is not a Yamora full backup (unknown format %1$d). | این فایل پشتیبان کامل Yamora نیست (قالب ناشناختهٔ %1$d). |
+| `transfer_problem_damaged` | The file is damaged and cannot be read. | فایل آسیب دیده است و خوانده نمی‌شود. |
+| `transfer_problem_legacy_two` | The card “%1$s” has two different meanings (in “meaning” and in the older “persianMeaning”). Keep one of them in the file and try again. | کارت «%1$s» دو معنای متفاوت دارد (در «meaning» و در «persianMeaning» قدیمی‌تر). فقط یکی را در فایل نگه دارید و دوباره تلاش کنید. |
+| `transfer_problem_legacy_two_at` | The card “%1$s” (card %2$d in the file) has two different meanings (in “meaning” and in the older “persianMeaning”). Keep one of them in the file and try again. | کارت «%1$s» (کارت %2$d در فایل) دو معنای متفاوت دارد (در «meaning» و در «persianMeaning» قدیمی‌تر). فقط یکی را در فایل نگه دارید و دوباره تلاش کنید. |
+| `transfer_problem_legacy_not_text` | The card “%1$s” has a “%2$s” that is not text. | «%2$s» در کارت «%1$s» متن نیست. |
+| `transfer_problem_repeated` | This backup is damaged: some records would silently replace others, so nothing can be restored or merged from it. Use another backup. | این پشتیبان آسیب دیده است: برخی رکوردها بی‌صدا جای رکوردهای دیگر را می‌گیرند، پس نمی‌توان چیزی از آن بازیابی یا ادغام کرد. از پشتیبان دیگری استفاده کنید. |
+| `transfer_problem_item` | %1$s: %2$d (%3$s) | %1$s: %2$d (%3$s) |
+| `transfer_problem_count` | %1$s: %2$d | %1$s: %2$d |
+| `transfer_identity_workspace_id` | Repeated workspace ids | شناسه‌های تکراری فضای کاری |
+| `transfer_identity_workspace_languages` | Workspaces with the same languages and name | فضاهای کاری با زبان‌ها و نام یکسان |
+| `transfer_identity_deck_id` | Repeated deck ids | شناسه‌های تکراری دسته |
+| `transfer_identity_card_id` | Repeated card ids | شناسه‌های تکراری کارت |
+| `transfer_identity_card_schedule` | Cards with more than one schedule | کارت‌هایی با بیش از یک زمان‌بندی |
+| `transfer_identity_tag_id` | Repeated tag ids | شناسه‌های تکراری برچسب |
+| `transfer_identity_tag_name` | Tag names used by more than one tag | نام‌های برچسبی که چند برچسب از آن استفاده می‌کنند |
+| `transfer_identity_tag_link` | Repeated tag links | پیوندهای تکراری برچسب |
+| `transfer_identity_card_link` | Repeated card links | پیوندهای تکراری کارت |
+| `transfer_identity_review_log_id` | Repeated review record ids | شناسه‌های تکراری سابقهٔ مرور |
+| `transfer_identity_book_id` | Repeated reading book ids | شناسه‌های تکراری کتاب مطالعه |
+| `transfer_identity_chapter_id` | Repeated chapter ids | شناسه‌های تکراری فصل |
+| `transfer_problem_missing_refs` | This backup can't be restored: some records refer to records it does not contain. | این پشتیبان بازیابی نمی‌شود: برخی رکوردها به رکوردهایی اشاره می‌کنند که در آن نیستند. |
+| `transfer_problem_zero_refs` | This backup can't be merged: some records refer to the id 0, which identifies no record. | این پشتیبان ادغام نمی‌شود: برخی رکوردها به شناسهٔ ۰ اشاره می‌کنند که هیچ رکوردی را مشخص نمی‌کند. |
+| `transfer_ref_card_deck` | Cards whose deck is missing | کارت‌هایی که دسته‌شان وجود ندارد |
+| `transfer_ref_schedule_card` | Schedules whose card is missing | زمان‌بندی‌هایی که کارتشان وجود ندارد |
+| `transfer_ref_review_card` | Review records whose card is missing | سابقه‌های مروری که کارتشان وجود ندارد |
+| `transfer_ref_tag_link` | Tag links whose card or tag is missing | پیوندهای برچسبی که کارت یا برچسبشان وجود ندارد |
+| `transfer_ref_card_link` | Card links whose card is missing | پیوندهای کارتی که کارتشان وجود ندارد |
+| `transfer_ref_chapter_book` | Chapters whose book is missing | فصل‌هایی که کتابشان وجود ندارد |
+| `transfer_problem_too_large` | This file is too large to import on this device (%1$s; the limit is %2$s). | این فایل برای ورود در این دستگاه بیش از حد بزرگ است (%1$s؛ حداکثر %2$s). |
+| `transfer_problem_not_card_file` | This file is not a card file Yamora can read (JSON, CSV or Anki text). | این فایل، فایل کارتی نیست که Yamora بتواند بخواند (JSON، CSV یا متن Anki). |
+| `transfer_problem_unreadable` | The file could not be read. | فایل خوانده نشد. |
+| `transfer_empty_backup` | This backup contains no decks, cards or reading books. Restoring it would delete all your current data. | این پشتیبان هیچ دسته، کارت یا کتاب مطالعه‌ای ندارد. بازیابی آن همهٔ داده‌های فعلی شما را حذف می‌کند. |
+| `transfer_recovery_unavailable` | Recovery backups are not available on this device, so nothing was done. | پشتیبان‌های بازیابی در این دستگاه در دسترس نیستند، پس کاری انجام نشد. |
+| `transfer_recovery_failed` | The recovery backup could not be saved, so nothing was done. | پشتیبان بازیابی ذخیره نشد، پس کاری انجام نشد. |
+| `transfer_recovery_reason_space` | There is not enough free space on this device. | فضای خالی کافی در این دستگاه نیست. |
+| `transfer_recovery_reason_write` | It could not be written. | نوشته نشد. |
+| `transfer_recovery_reason_verify` | It could not be verified after writing. | پس از نوشتن، بررسی نشد. |
+| `transfer_recovery_reason_publish` | It could not be stored. | نگه‌داری نشد. |
+| `transfer_recovery_damaged` | This recovery backup is damaged or incomplete (its checksum does not match). | این پشتیبان بازیابی آسیب دیده یا ناقص است (مجموع بررسی آن مطابقت ندارد). |
+| `transfer_settings_unavailable` | The restore did not run: the app's settings could not be saved. | بازیابی انجام نشد: تنظیمات برنامه ذخیره نشد. |
+| `transfer_stale` | Your data or the file changed after the preview, so nothing was done. Open the file again to see a new preview. | داده‌های شما یا فایل پس از پیش‌نمایش تغییر کرد، پس کاری انجام نشد. برای پیش‌نمایش تازه، فایل را دوباره باز کنید. |
+| `transfer_unresolved` | Some choices in the preview are still open. | هنوز برخی انتخاب‌های پیش‌نمایش انجام نشده است. |
+| `transfer_restored_choose_workspace` | Choose the restored workspace in Settings. | فضای کاری بازیابی‌شده را در تنظیمات انتخاب کنید. |
+| `transfer_restored_also` | Also restored: %1$s. | همچنین بازیابی شد: %1$s. |
+| `transfer_summary_merged` | Merged: %1$s. | ادغام شد: %1$s. |
+| `transfer_summary_imported` | Imported: %1$s. | وارد شد: %1$s. |
+| `transfer_nothing_added` | Nothing was added: everything in the file is already here. | چیزی اضافه نشد: همهٔ محتوای فایل از قبل اینجاست. |
+| `transfer_list_separator` | ,  | ،  |
+| `transfer_preview_merge_title` | Merge this backup? | این پشتیبان ادغام شود؟ |
+| `transfer_preview_import_title` | Import these cards? | این کارت‌ها وارد شوند؟ |
+| `transfer_preview_selection_title` | Import this selection? | این موارد انتخابی وارد شوند؟ |
+| `transfer_preview_nothing_changes` | Nothing you have now is changed or deleted. Cards already here stay exactly as they are; the file's copies of them are not added. | هیچ‌چیز از آنچه اکنون دارید تغییر نمی‌کند یا حذف نمی‌شود. کارت‌هایی که از قبل هستند همان‌طور می‌مانند و نسخهٔ آن‌ها در فایل اضافه نمی‌شود. |
+| `transfer_preview_adds` | This adds: | این موارد اضافه می‌شود: |
+| `transfer_preview_into` | Into: %1$s | به: %1$s |
+| `transfer_preview_new_workspace` | New workspace: %1$s | فضای کاری تازه: %1$s |
+| `transfer_preview_choices` | Choose where these go: | جای این موارد را انتخاب کنید: |
+| `transfer_preview_depth` | Some decks will be more than %1$d levels deep. | برخی دسته‌ها بیش از %1$d سطح عمق خواهند داشت. |
+| `transfer_q_workspace` | Workspace “%1$s” from the file | فضای کاری «%1$s» از فایل |
+| `transfer_q_workspace_none` | No workspace here matches it. | هیچ فضای کاری اینجا با آن مطابقت ندارد. |
+| `transfer_q_workspace_several` | More than one workspace here matches it. | بیش از یک فضای کاری اینجا با آن مطابقت دارد. |
+| `transfer_q_workspace_new` | A new workspace | یک فضای کاری تازه |
+| `transfer_q_deck` | “%1$s” matches more than one deck in %2$s. | «%1$s» با بیش از یک دسته در %2$s مطابقت دارد. |
+| `transfer_q_deck_into` | Into %1$s | در %1$s |
+| `transfer_q_deck_separate` | As a separate new deck | به‌صورت یک دستهٔ تازهٔ جداگانه |
+| `transfer_preview_continue` | Continue | ادامه |
+| `transfer_preview_import` | Import | وارد کردن |
+| `transfer_workspace_languages` | %1$s → %2$s | %1$s ← %2$s |
+| `transfer_workspace_named` | %1$s · %2$s | %1$s · %2$s |
+| `transfer_workspace_untitled` | Untitled workspace | فضای کاری بی‌نام |
+| `backup_title` | Backup & restore | پشتیبان‌گیری و بازیابی |
+| `backup_open` | Backup & restore | پشتیبان‌گیری و بازیابی |
+| `backup_open_desc` | Back up, restore, merge, import and export your learning data. | پشتیبان‌گیری، بازیابی، ادغام، ورود و خروج داده‌های یادگیری. |
+| `backup_full_desc` | A full backup holds everything: workspaces, decks, cards, learning progress, review history and the reading library. | پشتیبان کامل همه‌چیز را دارد: فضاهای کاری، دسته‌ها، کارت‌ها، پیشرفت یادگیری، سابقهٔ مرور و کتابخانهٔ مطالعه. |
+| `backup_restore_or_merge` | Restore or merge a backup… | بازیابی یا ادغام پشتیبان… |
+| `backup_cards_desc` | Card files hold cards with their deck paths, without learning progress. | فایل‌های کارت، کارت‌ها را با مسیر دسته‌شان و بدون پیشرفت یادگیری دارند. |
+| `backup_selection_desc` | Export or import chosen decks and reading books. | دسته‌ها و کتاب‌های مطالعهٔ انتخابی را خروجی یا ورودی بگیرید. |
+| `backup_last_title` | Last operation | آخرین عملیات |
+| `backup_last_finished` | Finished %1$s | پایان: %1$s |
+| `backup_last_undo_available` | Undo is available: a recovery backup was made just before. | قابل واگرد است: درست پیش از آن یک پشتیبان بازیابی ساخته شد. |
+| `backup_last_undo_gone` | The recovery backup made just before it is no longer on this device. | پشتیبان بازیابیِ پیش از آن دیگر در این دستگاه نیست. |
+| `backup_last_no_recovery` | No recovery backup was made before it. | پیش از آن پشتیبان بازیابی ساخته نشد. |
+| `backup_dismiss` | Dismiss | بستن |
+| `backup_op_restore` | Restore | بازیابی |
+| `backup_op_merge` | Merge | ادغام |
+| `backup_op_recovery` | Recovery backup restored | پشتیبان بازیابی بازگردانده شد |
+| `backup_op_import_cards` | Card import | ورود کارت‌ها |
+| `backup_op_import_selection` | Selection import | ورود انتخابی |
+| `backup_repair_title` | Repairs after the update | ترمیم‌های پس از به‌روزرسانی |
+| `backup_repair_missing` | Pointed to a deck that no longer exists | به دسته‌ای اشاره می‌کرد که دیگر وجود ندارد |
+| `backup_repair_self` | Was its own parent | والد خودش بود |
+| `backup_repair_cycle` | Was in a loop with other decks | با دسته‌های دیگر در یک حلقه بود |
+| `backup_repair_workspace` | Was linked to a deck in another workspace | به دسته‌ای در فضای کاری دیگر پیوند داشت |
+| `backup_repair_moved` | These decks are now top-level decks: %1$s | این دسته‌ها اکنون در سطح بالا هستند: %1$s |
+| `backup_repair_kept` | Your cards, learning progress, review history, tags and links were kept: the update checked them before it finished. | کارت‌ها، پیشرفت یادگیری، سابقهٔ مرور، برچسب‌ها و پیوندهای شما حفظ شد: به‌روزرسانی پیش از پایان آن‌ها را بررسی کرد. |
+| `backup_repair_notice_title` | Deck links repaired | پیوند دسته‌ها ترمیم شد |
+| `backup_repair_notice_text` | While updating, Yamora repaired some deck links that could not be right. Your learning data was kept. | Yamora هنگام به‌روزرسانی چند پیوند نادرست دسته‌ها را ترمیم کرد. داده‌های یادگیری شما حفظ شد. |
+| `backup_repair_view` | View details | دیدن جزئیات |
+| `backup_exported` | Cards exported. | کارت‌ها خروجی گرفته شد. |
+| `backup_export_failed` | The export failed. | خروجی گرفتن ناموفق بود. |
+| `backup_saved` | Backup saved. | پشتیبان ذخیره شد. |
+| `backup_save_failed` | The backup could not be saved. | پشتیبان ذخیره نشد. |
+| `transfer_preview_new_for_all` | A new workspace for each unmatched one | برای هر موردِ بدون تطابق، یک فضای کاری تازه |
+| `transfer_restored` (plural) | Restored %d cards from the backup. | %d کارت از پشتیبان بازیابی شد. |
+| `transfer_restored_repaired` (plural) | %d deck links from older data were repaired: those decks are now top-level decks. | %d پیوند دسته از داده‌های قدیمی‌تر ترمیم شد: آن دسته‌ها اکنون در سطح بالا هستند. |
+| `transfer_count_cards_added` (plural) | %d cards added | %d کارت اضافه شد |
+| `transfer_count_schedules` (plural) | %d with their learning progress | %d کارت با پیشرفت یادگیری |
+| `transfer_count_reviews` (plural) | %d review records | %d سابقهٔ مرور |
+| `transfer_count_decks_created` (plural) | %d decks created | %d دسته ساخته شد |
+| `transfer_count_decks_merged` (plural) | %d decks joined with existing decks | %d دسته به دسته‌های موجود پیوست |
+| `transfer_count_workspaces_created` (plural) | %d workspaces created | %d فضای کاری ساخته شد |
+| `transfer_count_workspaces` (plural) | %d workspaces | %d فضای کاری |
+| `transfer_count_card_links` (plural) | %d card links | %d پیوند کارت |
+| `transfer_count_books` (plural) | %d reading books | %d کتاب مطالعه |
+| `transfer_count_chapters` (plural) | %d chapters | %d فصل |
+| `transfer_count_cards_kept` (plural) | %d cards already here kept as they are | %d کارتِ موجود همان‌طور ماند |
+| `transfer_count_cards_repeated` (plural) | %d cards repeated in the file added once | %d کارتِ تکراری در فایل یک بار اضافه شد |
+| `transfer_count_blank` (plural) | %d rows without a word skipped | %d ردیفِ بی‌واژه رد شد |
+| `transfer_count_repaired` (plural) | %d deck links repaired | %d پیوند دسته ترمیم شد |
+| `backup_repair_intro` (plural) | While updating, Yamora repaired %d deck links that could not be right. | Yamora هنگام به‌روزرسانی %d پیوند نادرست دسته را ترمیم کرد. |
+| `settings_restore_choice_message` (changed) | Merge adds the backup's workspaces, decks and cards to your current data; you see a preview first, and nothing you have is changed. Replace deletes ALL current decks, cards and history first. | ادغام، فضاهای کاری، دسته‌ها و کارت‌های پشتیبان را به داده‌های فعلی اضافه می‌کند؛ ابتدا پیش‌نمایش را می‌بینید و چیزی از داده‌های شما تغییر نمی‌کند. جایگزینی، ابتدا همهٔ دسته‌ها، کارت‌ها و سابقهٔ فعلی را حذف می‌کند. |

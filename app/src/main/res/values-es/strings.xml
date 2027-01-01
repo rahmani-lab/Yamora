@@ -466,6 +466,7 @@
     <string name="recovery_empty">Se crea una automáticamente antes de restaurar o combinar una copia de seguridad, salvo que lo desactives.</string>
     <string name="recovery_op_before_restore">Antes de restaurar</string>
     <string name="recovery_op_before_merge">Antes de combinar</string>
+    <string name="recovery_op_before_import">Antes de importar</string>
     <string name="recovery_op_before_recovery">Antes de restaurar una copia de recuperación</string>
     <string name="recovery_contents">Tarjetas: %1$d · Mazos: %2$d · Repasos: %3$d</string>
     <string name="recovery_contents_unknown">Contenido no disponible</string>
@@ -490,6 +491,7 @@
     <string name="progress_saving">Guardando una copia de recuperación de tus datos actuales…</string>
     <string name="progress_replacing">Sustituyendo tus datos…</string>
     <string name="progress_merging">Añadiendo los datos de la copia…</string>
+    <string name="progress_importing">Añadiendo las tarjetas…</string>
     <string name="progress_finishing">Finalizando…</string>
     <string name="progress_no_cancel">Este paso no se puede cancelar. Si algo falla, tus datos quedan como estaban.</string>
     <string name="operation_cancelled">Cancelado. Tus datos no cambiaron.</string>
@@ -690,6 +692,7 @@
     <string name="transfer_stale">Tus datos o el archivo cambiaron después de la vista previa, así que no se hizo nada. Abre el archivo de nuevo para ver una vista previa nueva.</string>
     <string name="transfer_unresolved">Aún quedan decisiones pendientes en la vista previa.</string>
     <string name="transfer_restored_choose_workspace">Elige el espacio de trabajo restaurado en Ajustes.</string>
+    <string name="transfer_restored_also">También se restauraron: %1$s.</string>
     <string name="transfer_summary_merged">Combinado: %1$s.</string>
     <string name="transfer_summary_imported">Importado: %1$s.</string>
     <string name="transfer_nothing_added">No se añadió nada: todo lo del archivo ya está aquí.</string>
@@ -774,6 +777,10 @@
     <plurals name="transfer_count_workspaces_created">
         <item quantity="one">%d espacio de trabajo creado</item>
         <item quantity="other">%d espacios de trabajo creados</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces">
+        <item quantity="one">%d espacio de trabajo</item>
+        <item quantity="other">%d espacios de trabajo</item>
     </plurals>
     <plurals name="transfer_count_card_links">
         <item quantity="one">%d enlace de tarjeta</item>

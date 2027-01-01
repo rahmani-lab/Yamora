@@ -138,6 +138,9 @@ its implementation (OD-4).
 
 ### M1 — B2.6: hierarchical backup, import/export, merge and Backup & Restore
 
+**Status (2027-01-01):** implemented in PR #76 (draft), awaiting device acceptance and merge approval; report:
+`docs/engineering/B2.6_HIERARCHICAL_BACKUP.md`.
+
 **Why first:** HD-18 is a correctness gap in an existing data path: merging a full backup today flattens its hierarchy
 into the active workspace.
 

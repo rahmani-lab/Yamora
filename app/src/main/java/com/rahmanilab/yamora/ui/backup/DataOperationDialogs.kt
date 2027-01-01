@@ -62,6 +62,7 @@ fun operationLabel(operation: RecoveryOperation): String = stringResource(
     when (operation) {
         RecoveryOperation.RESTORE -> R.string.recovery_op_before_restore
         RecoveryOperation.MERGE -> R.string.recovery_op_before_merge
+        RecoveryOperation.IMPORT -> R.string.recovery_op_before_import
         RecoveryOperation.RECOVERY -> R.string.recovery_op_before_recovery
     }
 )
@@ -209,6 +210,7 @@ private fun phaseText(phase: Phase): String = stringResource(
         Phase.SAVING_RECOVERY_BACKUP -> R.string.progress_saving
         Phase.REPLACING -> R.string.progress_replacing
         Phase.MERGING -> R.string.progress_merging
+        Phase.IMPORTING -> R.string.progress_importing
         Phase.FINISHING -> R.string.progress_finishing
     }
 )
@@ -306,9 +308,8 @@ private fun TransferPreviewDialog(
                         }
                     }
                 }
-                if (preview.operation == TransferOperation.MERGE) {
-                    SafetyBackupOption(state.safetyBackup, stringResource(R.string.safety_option), onSafetyChange)
-                }
+                // A merge or an import: the recovery backup is offered for both (B2.6; Undo then restores it).
+                SafetyBackupOption(state.safetyBackup, stringResource(R.string.safety_option), onSafetyChange)
             }
         },
         confirmButton = {

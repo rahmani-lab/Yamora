@@ -465,6 +465,7 @@
     <string name="recovery_empty">オフにしない限り、バックアップの復元や統合の前に自動で作成されます。</string>
     <string name="recovery_op_before_restore">復元の前</string>
     <string name="recovery_op_before_merge">統合の前</string>
+    <string name="recovery_op_before_import">インポートの前</string>
     <string name="recovery_op_before_recovery">復旧用バックアップの復元の前</string>
     <string name="recovery_contents">カード %1$d 枚 · デッキ %2$d 個 · 復習 %3$d 回</string>
     <string name="recovery_contents_unknown">内容を表示できません</string>
@@ -489,6 +490,7 @@
     <string name="progress_saving">現在のデータの復旧用バックアップを保存しています…</string>
     <string name="progress_replacing">データを置き換えています…</string>
     <string name="progress_merging">バックアップのデータを追加しています…</string>
+    <string name="progress_importing">カードを追加しています…</string>
     <string name="progress_finishing">仕上げています…</string>
     <string name="progress_no_cancel">この手順は取り消せません。失敗した場合、データは元のままです。</string>
     <string name="operation_cancelled">キャンセルしました。データは変更されていません。</string>
@@ -678,6 +680,7 @@
     <string name="transfer_stale">プレビューの後にデータまたはファイルが変わったため、何も行いませんでした。もう一度ファイルを開いて新しいプレビューを確認してください。</string>
     <string name="transfer_unresolved">プレビューにまだ選んでいない項目があります。</string>
     <string name="transfer_restored_choose_workspace">復元したワークスペースを設定で選んでください。</string>
+    <string name="transfer_restored_also">あわせて復元: %1$s。</string>
     <string name="transfer_summary_merged">マージしました: %1$s。</string>
     <string name="transfer_summary_imported">インポートしました: %1$s。</string>
     <string name="transfer_nothing_added">何も追加されませんでした。ファイルの内容はすべてすでにあります。</string>
@@ -754,6 +757,9 @@
     </plurals>
     <plurals name="transfer_count_workspaces_created">
         <item quantity="other">ワークスペース %d 個を作成</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces">
+        <item quantity="other">ワークスペース %d 個</item>
     </plurals>
     <plurals name="transfer_count_card_links">
         <item quantity="other">カードの関連付け %d 件</item>

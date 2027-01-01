@@ -466,6 +466,7 @@
     <string name="recovery_empty">Une sauvegarde est créée automatiquement avant de restaurer ou de fusionner une sauvegarde, sauf si vous la désactivez.</string>
     <string name="recovery_op_before_restore">Avant la restauration</string>
     <string name="recovery_op_before_merge">Avant la fusion</string>
+    <string name="recovery_op_before_import">Avant l’importation</string>
     <string name="recovery_op_before_recovery">Avant la restauration d\'une sauvegarde de récupération</string>
     <string name="recovery_contents">Cartes : %1$d · Paquets : %2$d · Révisions : %3$d</string>
     <string name="recovery_contents_unknown">Contenu indisponible</string>
@@ -490,6 +491,7 @@
     <string name="progress_saving">Enregistrement d\'une sauvegarde de récupération de vos données…</string>
     <string name="progress_replacing">Remplacement de vos données…</string>
     <string name="progress_merging">Ajout des données de la sauvegarde…</string>
+    <string name="progress_importing">Ajout des cartes…</string>
     <string name="progress_finishing">Finalisation…</string>
     <string name="progress_no_cancel">Cette étape ne peut pas être annulée. En cas d\'échec, vos données restent inchangées.</string>
     <string name="operation_cancelled">Annulé. Vos données n\'ont pas été modifiées.</string>
@@ -690,6 +692,7 @@
     <string name="transfer_stale">Vos données ou le fichier ont changé après l\'aperçu : rien n\'a été fait. Ouvrez de nouveau le fichier pour voir un nouvel aperçu.</string>
     <string name="transfer_unresolved">Certains choix de l\'aperçu restent à faire.</string>
     <string name="transfer_restored_choose_workspace">Choisissez l\'espace de travail restauré dans les Paramètres.</string>
+    <string name="transfer_restored_also">Également restaurés : %1$s.</string>
     <string name="transfer_summary_merged">Fusionné : %1$s.</string>
     <string name="transfer_summary_imported">Importé : %1$s.</string>
     <string name="transfer_nothing_added">Rien n\'a été ajouté : tout le contenu du fichier est déjà là.</string>
@@ -774,6 +777,10 @@
     <plurals name="transfer_count_workspaces_created">
         <item quantity="one">%d espace de travail créé</item>
         <item quantity="other">%d espaces de travail créés</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces">
+        <item quantity="one">%d espace de travail</item>
+        <item quantity="other">%d espaces de travail</item>
     </plurals>
     <plurals name="transfer_count_card_links">
         <item quantity="one">%d lien de carte</item>

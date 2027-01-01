@@ -78,6 +78,8 @@ class ImportExportRepository(
         REPLACING,
         /** Merge: adding the backup's data (rolled back if anything fails). */
         MERGING,
+        /** Import of a card file or a selection: adding its cards (rolled back if anything fails). */
+        IMPORTING,
         /** Restore: committed; updating preferences. Cannot be cancelled. */
         FINISHING
     }
@@ -293,11 +295,17 @@ class ImportExportRepository(
         return preview(preview.operation, source, choices, retain = true, digest = null, sizeBytes = null)
     }
 
-    /** Imports what [preview] showed; refused ([TransferOutcome.Stale]) if the data changed since. */
-    suspend fun importCardFile(preview: TransferPreview): ImportResult =
-        exclusive(DataOperations.Kind.IMPORT, TransferOperation.IMPORT_CARDS) {
-            val source = checkNotNull(preview.retained) { "a card-file preview keeps its file" }
-            commitAdding(TransferOperation.IMPORT_CARDS, source, preview, SafetyBackup.SKIP, currentCoroutineContext()[Job]) {}
+    /**
+     * Imports what [preview] showed (a card file, or a selection of a selective export): atomically, and — with
+     * [SafetyBackup.CREATE] — after saving a recovery backup of the data inside the same transaction, as a merge does.
+     * Refused ([TransferOutcome.Stale]) if the data changed since the preview.
+     */
+    suspend fun importCardFile(preview: TransferPreview, safetyBackup: SafetyBackup = SafetyBackup.SKIP, progress: (Phase) -> Unit = {}): ImportResult =
+        exclusive(DataOperations.Kind.IMPORT, preview.operation) {
+            val source = checkNotNull(preview.retained) { "a card-file or selection preview keeps its source" }
+            if (safetyBackup == SafetyBackup.CREATE && recoveryBackups == null) return@exclusive ImportResult(preview.operation, TransferOutcome.RecoveryUnavailable)
+            val caller = currentCoroutineContext()[Job]
+            runToCompletion { commitAdding(preview.operation, source, preview, safetyBackup, caller, progress) }
         }
 
     /** Imports a JSON card export with the default choices (tests and simple callers). */
@@ -474,10 +482,10 @@ class ImportExportRepository(
                 if (!fresh.isResolved || fresh != preview.computation) throw StalePreviewException()
                 if (safetyBackup == SafetyBackup.CREATE) {
                     progress(Phase.SAVING_RECOVERY_BACKUP)
-                    recovery = createRecoveryBackupInTransaction(RecoveryOperation.MERGE)
+                    recovery = createRecoveryBackupInTransaction(if (operation == TransferOperation.MERGE) RecoveryOperation.MERGE else RecoveryOperation.IMPORT)
                 }
                 caller?.ensureActive()
-                progress(Phase.MERGING)
+                progress(if (operation == TransferOperation.MERGE) Phase.MERGING else Phase.IMPORTING)
                 val counts = engine.execute(source, fresh) { index ->
                     observe?.invoke(index)
                     caller?.ensureActive() // checkpoint: cancelling here rolls the whole operation back

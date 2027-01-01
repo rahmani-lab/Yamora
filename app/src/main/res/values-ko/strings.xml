@@ -465,6 +465,7 @@
     <string name="recovery_empty">끄지 않는 한, 백업을 복원하거나 병합하기 전에 자동으로 만들어집니다.</string>
     <string name="recovery_op_before_restore">복원 전</string>
     <string name="recovery_op_before_merge">병합 전</string>
+    <string name="recovery_op_before_import">가져오기 전</string>
     <string name="recovery_op_before_recovery">복구용 백업 복원 전</string>
     <string name="recovery_contents">카드 %1$d장 · 덱 %2$d개 · 복습 %3$d회</string>
     <string name="recovery_contents_unknown">내용을 표시할 수 없음</string>
@@ -489,6 +490,7 @@
     <string name="progress_saving">현재 데이터의 복구용 백업을 저장하는 중…</string>
     <string name="progress_replacing">데이터를 바꾸는 중…</string>
     <string name="progress_merging">백업 데이터를 추가하는 중…</string>
+    <string name="progress_importing">카드를 추가하는 중…</string>
     <string name="progress_finishing">마무리하는 중…</string>
     <string name="progress_no_cancel">이 단계는 취소할 수 없습니다. 문제가 생기면 데이터는 그대로 유지됩니다.</string>
     <string name="operation_cancelled">취소했습니다. 데이터는 바뀌지 않았습니다.</string>
@@ -678,6 +680,7 @@
     <string name="transfer_stale">미리보기 후 데이터나 파일이 바뀌어 아무것도 하지 않았습니다. 파일을 다시 열어 새 미리보기를 확인하세요.</string>
     <string name="transfer_unresolved">미리보기에 아직 선택하지 않은 항목이 있습니다.</string>
     <string name="transfer_restored_choose_workspace">설정에서 복원한 작업 공간을 선택하세요.</string>
+    <string name="transfer_restored_also">함께 복원됨: %1$s.</string>
     <string name="transfer_summary_merged">병합했습니다: %1$s.</string>
     <string name="transfer_summary_imported">가져왔습니다: %1$s.</string>
     <string name="transfer_nothing_added">아무것도 추가되지 않았습니다. 파일의 내용이 모두 이미 있습니다.</string>
@@ -754,6 +757,9 @@
     </plurals>
     <plurals name="transfer_count_workspaces_created">
         <item quantity="other">작업 공간 %d개 생성</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces">
+        <item quantity="other">작업 공간 %d개</item>
     </plurals>
     <plurals name="transfer_count_card_links">
         <item quantity="other">카드 연결 %d개</item>

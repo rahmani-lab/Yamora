@@ -3,6 +3,7 @@ package com.rahmanilab.yamora.backup
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rahmanilab.yamora.data.backup.AndroidFileSync
 import com.rahmanilab.yamora.data.backup.CardExportDto
 import com.rahmanilab.yamora.data.backup.CardsExport
 import com.rahmanilab.yamora.data.backup.FileProblem
@@ -10,6 +11,8 @@ import com.rahmanilab.yamora.data.backup.FullBackupJson
 import com.rahmanilab.yamora.data.backup.ImportExportRepository
 import com.rahmanilab.yamora.data.backup.ImportExportRepository.CardFileFormat
 import com.rahmanilab.yamora.data.backup.ImportExportRepository.PreviewResult
+import com.rahmanilab.yamora.data.backup.RecoveryBackupStore
+import com.rahmanilab.yamora.data.backup.RecoveryOperation
 import com.rahmanilab.yamora.data.backup.TransferOutcome
 import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
@@ -24,6 +27,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.util.UUID
 
 /**
  * **Card files keep the hierarchy (B2.6, M1).** JSON and CSV exports carry each card's deck path; importing them
@@ -145,6 +150,34 @@ class CardFileTransferTest {
         assertTrue(preview.isResolved)
         assertTrue("advisory: beyond the soft level limit", preview.computation.plan.beyondSoftLevelLimit)
         assertEquals(3_000, preview.counts!!.decksCreated)
+    }
+
+    /** With a recovery backup (as a merge offers): the backup is the data from before, and Undo gives it back exactly. */
+    @Test
+    fun anImportWithARecoveryBackupIsUndoneExactly() = rig {
+        val dir = File(ctx.noBackupFilesDir, "test-cardfile-${UUID.randomUUID()}")
+        try {
+            val store = RecoveryBackupStore(dir, FullBackupJson, AndroidFileSync::syncDirectory)
+            val safe = ImportExportRepository(env.db, env.decks, env.cards, env.settings, store)
+            buildTree()
+            val text = runBlocking { safe.exportCardsJson() }
+            sql.execSQL("DELETE FROM cards WHERE word LIKE 'French%'")
+            val before = snapshot()
+            val preview = (runBlocking { safe.previewCardFile(text, CardFileFormat.CARDS) } as PreviewResult.Ready).preview
+            val phases = mutableListOf<ImportExportRepository.Phase>()
+            val result = runBlocking { safe.importCardFile(preview, ImportExportRepository.SafetyBackup.CREATE) { phases += it } }
+            assertTrue(result.message, result.success)
+            assertEquals(2, result.added.cardsAdded)
+            assertEquals(listOf(ImportExportRepository.Phase.SAVING_RECOVERY_BACKUP, ImportExportRepository.Phase.IMPORTING), phases)
+            val recovery = result.recoveryBackup ?: error("no recovery backup")
+            assertEquals(RecoveryOperation.IMPORT, recovery.operation)
+            val undo = runBlocking { safe.restoreBackupJson(recovery.file.readText(), ImportExportRepository.SafetyBackup.SKIP) }
+            assertTrue(undo.message, undo.success)
+            val after = snapshot()
+            for (t in before.tables.keys.filter { it != "dictionary_cache" }) assertEquals("undo: $t", before.tables[t], after.tables[t])
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     /** An import that fails part-way writes nothing. */

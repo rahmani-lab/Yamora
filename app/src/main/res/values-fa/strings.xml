@@ -466,6 +466,7 @@
     <string name="recovery_empty">پیش از بازیابی یا ادغام یک پشتیبان، اگر این گزینه را خاموش نکنید، به‌طور خودکار یکی ساخته می‌شود.</string>
     <string name="recovery_op_before_restore">پیش از بازیابی</string>
     <string name="recovery_op_before_merge">پیش از ادغام</string>
+    <string name="recovery_op_before_import">پیش از وارد کردن</string>
     <string name="recovery_op_before_recovery">پیش از بازیابی یک پشتیبان بازیابی</string>
     <string name="recovery_contents">%1$d کارت · %2$d دسته · %3$d مرور</string>
     <string name="recovery_contents_unknown">محتوا در دسترس نیست</string>
@@ -490,6 +491,7 @@
     <string name="progress_saving">در حال ذخیرهٔ پشتیبان بازیابی از داده‌های فعلی…</string>
     <string name="progress_replacing">در حال جایگزینی داده‌ها…</string>
     <string name="progress_merging">در حال افزودن داده‌های پشتیبان…</string>
+    <string name="progress_importing">در حال افزودن کارت‌ها…</string>
     <string name="progress_finishing">در حال پایان دادن…</string>
     <string name="progress_no_cancel">این مرحله قابل لغو نیست. اگر مشکلی پیش بیاید، داده‌های شما دست‌نخورده می‌ماند.</string>
     <string name="operation_cancelled">لغو شد. داده‌های شما تغییری نکرد.</string>
@@ -690,6 +692,7 @@
     <string name="transfer_stale">داده‌های شما یا فایل پس از پیش‌نمایش تغییر کرد، پس کاری انجام نشد. برای پیش‌نمایش تازه، فایل را دوباره باز کنید.</string>
     <string name="transfer_unresolved">هنوز برخی انتخاب‌های پیش‌نمایش انجام نشده است.</string>
     <string name="transfer_restored_choose_workspace">فضای کاری بازیابی‌شده را در تنظیمات انتخاب کنید.</string>
+    <string name="transfer_restored_also">همچنین بازیابی شد: %1$s.</string>
     <string name="transfer_summary_merged">ادغام شد: %1$s.</string>
     <string name="transfer_summary_imported">وارد شد: %1$s.</string>
     <string name="transfer_nothing_added">چیزی اضافه نشد: همهٔ محتوای فایل از قبل اینجاست.</string>
@@ -774,6 +777,10 @@
     <plurals name="transfer_count_workspaces_created">
         <item quantity="one">%d فضای کاری ساخته شد</item>
         <item quantity="other">%d فضای کاری ساخته شد</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces">
+        <item quantity="one">%d فضای کاری</item>
+        <item quantity="other">%d فضای کاری</item>
     </plurals>
     <plurals name="transfer_count_card_links">
         <item quantity="one">%d پیوند کارت</item>

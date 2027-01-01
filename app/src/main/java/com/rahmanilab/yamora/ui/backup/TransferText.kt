@@ -40,6 +40,15 @@ object TransferText {
     /** What a restore did, sentence by sentence. */
     fun restored(o: TransferOutcome.Restored): List<UiText> = buildList {
         add(UiText.plural(R.plurals.transfer_restored, o.cards, o.cards))
+        // The rest of what was restored (M1: the summary gives decks, workspaces and review records too).
+        val also = buildList {
+            if (o.decks > 0) add(UiText.plural(R.plurals.decks_count, o.decks, o.decks))
+            if (o.workspaces > 0) add(UiText.plural(R.plurals.transfer_count_workspaces, o.workspaces, o.workspaces))
+            if (o.reviewRecords > 0) add(UiText.plural(R.plurals.transfer_count_reviews, o.reviewRecords, o.reviewRecords))
+            if (o.books > 0) add(UiText.plural(R.plurals.transfer_count_books, o.books, o.books))
+            if (o.chapters > 0) add(UiText.plural(R.plurals.transfer_count_chapters, o.chapters, o.chapters))
+        }
+        if (also.isNotEmpty()) add(UiText.of(R.string.transfer_restored_also, UiText.list(R.string.transfer_list_separator, also)))
         if (o.repairedLinks > 0) add(UiText.plural(R.plurals.transfer_restored_repaired, o.repairedLinks, o.repairedLinks))
         if (!o.workspaceSelected) add(UiText.of(R.string.transfer_restored_choose_workspace))
     }

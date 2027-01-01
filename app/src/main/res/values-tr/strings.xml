@@ -466,6 +466,7 @@
     <string name="recovery_empty">Kapatmadığınız sürece, bir yedeği geri yüklemeden veya birleştirmeden önce otomatik olarak bir tane oluşturulur.</string>
     <string name="recovery_op_before_restore">Geri yüklemeden önce</string>
     <string name="recovery_op_before_merge">Birleştirmeden önce</string>
+    <string name="recovery_op_before_import">İçe aktarmadan önce</string>
     <string name="recovery_op_before_recovery">Bir kurtarma yedeğini geri yüklemeden önce</string>
     <string name="recovery_contents">%1$d kart · %2$d deste · %3$d tekrar</string>
     <string name="recovery_contents_unknown">İçerik kullanılamıyor</string>
@@ -490,6 +491,7 @@
     <string name="progress_saving">Mevcut verilerinizin kurtarma yedeği kaydediliyor…</string>
     <string name="progress_replacing">Verileriniz değiştiriliyor…</string>
     <string name="progress_merging">Yedeğin verileri ekleniyor…</string>
+    <string name="progress_importing">Kartlar ekleniyor…</string>
     <string name="progress_finishing">Tamamlanıyor…</string>
     <string name="progress_no_cancel">Bu adım iptal edilemez. Bir sorun olursa verileriniz olduğu gibi kalır.</string>
     <string name="operation_cancelled">İptal edildi. Verileriniz değişmedi.</string>
@@ -690,6 +692,7 @@
     <string name="transfer_stale">Önizlemeden sonra verileriniz veya dosya değişti, bu yüzden hiçbir şey yapılmadı. Yeni bir önizleme için dosyayı yeniden açın.</string>
     <string name="transfer_unresolved">Önizlemede hâlâ yapılmamış seçimler var.</string>
     <string name="transfer_restored_choose_workspace">Geri yüklenen çalışma alanını Ayarlar\'dan seçin.</string>
+    <string name="transfer_restored_also">Ayrıca geri yüklendi: %1$s.</string>
     <string name="transfer_summary_merged">Birleştirildi: %1$s.</string>
     <string name="transfer_summary_imported">İçe aktarıldı: %1$s.</string>
     <string name="transfer_nothing_added">Hiçbir şey eklenmedi: dosyadaki her şey zaten burada.</string>
@@ -774,6 +777,10 @@
     <plurals name="transfer_count_workspaces_created">
         <item quantity="one">%d çalışma alanı oluşturuldu</item>
         <item quantity="other">%d çalışma alanı oluşturuldu</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces">
+        <item quantity="one">%d çalışma alanı</item>
+        <item quantity="other">%d çalışma alanı</item>
     </plurals>
     <plurals name="transfer_count_card_links">
         <item quantity="one">%d kart bağlantısı</item>
