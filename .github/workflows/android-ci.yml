@@ -177,7 +177,7 @@ jobs:
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1); AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1)
           "$BT/apksigner" verify --verbose --print-certs "$APK" | grep -E "Verifies|Verified using|Signer #1 certificate DN" || { "$BT/apksigner" verify -v "$APK"; exit 1; }
-          jarsigner -verify "$AAB" | tail -1
+          jarsigner -verify "$AAB" | grep -E "jar verified|unsigned|not signed" || { echo "::error::the AAB is not signed"; exit 1; }
           "$BT/zipalign" -c -P 16 -v 4 "$APK" | grep -E "\.so|Verification"
           python3 .github/m3/elf_align.py "$APK" "$AAB"
           curl -sfL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
