@@ -12,14 +12,14 @@ Phase **B2.0** of the hierarchical deck system (decision record: `docs/design/HI
 **Register status (2026-12-12):**
 * B2.2 is complete and device-accepted (`a044aa1`). B2.3 is complete and device-accepted: PR #58, merged `57c346a`.
 * HD-02 to HD-07, HD-10, HD-12, HD-13, HD-16 and HD-17 are fixed. HD-14 is fixed for the tree helpers (B2.2a) and,
-  with HD-15, for the import planner in B2.6 (PR #76, awaiting device acceptance).
+  with HD-15, for the import planner in B2.6 (PR #76, device-accepted 2027-01-01, awaiting merge approval).
 * HD-01 (two-level screen) and HD-11 (deep imported hierarchies not shown) are **fixed in B2.4**: inline levels in
   B2.4b (PR #66), focused deck views in B2.4c (PR #69, device-accepted 2026-12-20; `B2.4C_FOCUSED_DECK_VIEW.md`). Their
   reproductions are retired; the regression tests are `DeepReachabilityTest`.
 * HD-08 and HD-09 (no parent foreign key; malformed links stored by restore) are fixed by B2.3 (PR #58, merged;
   `V10_MIGRATION.md`).
-* HD-18 (full-backup merge flattens the hierarchy) is fixed in B2.6 (PR #76, awaiting device acceptance;
-  `B2.6_HIERARCHICAL_BACKUP.md`).
+* HD-18 (full-backup merge flattens the hierarchy) is fixed in B2.6 (PR #76, device-accepted 2027-01-01, awaiting
+  merge approval; `B2.6_HIERARCHICAL_BACKUP.md`).
 * NAV-01, a navigation defect outside this register, is fixed and device-accepted (PR #60; `UI_UX_ROADMAP.md`
   §8.6).
 

@@ -138,7 +138,8 @@ its implementation (OD-4).
 
 ### M1 — B2.6: hierarchical backup, import/export, merge and Backup & Restore
 
-**Status (2027-01-01):** implemented in PR #76 (draft), awaiting device acceptance and merge approval; report:
+**Status (2027-01-01):** implemented in PR #76 (draft). **Device acceptance passed** (owner, 2027-01-01, acceptance
+commit `491ecc8`). It awaits the owner's decisions (report §12) and merge approval; report:
 `docs/engineering/B2.6_HIERARCHICAL_BACKUP.md`.
 
 **Why first:** HD-18 is a correctness gap in an existing data path: merging a full backup today flattens its hierarchy
@@ -193,6 +194,14 @@ into the active workspace.
   * a preview, transactional execution and stale-dataset protection.
 * **Study this deck only** (row 10).
 * **Deck actions from search results** (row 11).
+* **Inline tree expansion without a fixed depth limit** (register row 16; owner, 2027-01-01, from the M1 device
+  acceptance):
+  * inline expansion without a fixed depth limit;
+  * the **visual indentation capped**, not the navigation depth;
+  * focused views still available by explicit deck selection;
+  * performance (the B2.4 targets and gates), RTL, accessibility and the existing deck operations preserved.
+
+  It replaces the B2.4 inline-limit decision; M2's design proposal states the new rule.
 * **FU-4**, with its design proposed within the PR.
 * The hierarchy's integration, migration and performance validation (the approved B2.7 scope) in its acceptance. The
   whole app is validated in M9.
@@ -211,6 +220,13 @@ into the active workspace.
 * **Actions from search results:** edit, add sub-deck, move and delete have the same previews, guards and stale
   protection as on the list, and the results refresh afterwards.
 * **FU-4:** resolved as the approved design says.
+* **Inline expansion without a fixed depth limit (row 16):**
+  * a chain deeper than the former inline limit expands inline, at every level;
+  * the indentation stops growing at its cap, at every font size and in RTL;
+  * the focused view still opens by explicit deck selection;
+  * the B2.4 list targets and gates are met with the deep chains expanded;
+  * TalkBack reads each row's level;
+  * every deck operation works on rows below the former limit.
 * **Hierarchy validation:**
   * the existing performance targets and gates are met on the large datasets;
   * migration from v10 is unchanged;
