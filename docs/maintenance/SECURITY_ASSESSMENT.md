@@ -152,6 +152,16 @@ in our build.
   but the advisory may also concern Kotlin's own incremental-compilation or build-history files under `build/`, which
   `org.gradle.caching` does not control. Treat it as defence in depth, not as a fix. No exploitation path was found, so it
   is **not** an emergency; the actual fix is Kotlin >= 2.4.20 in the toolchain migration.
+- **Update (2027-01-01):**
+  - **Annotation processing is KSP only** (the Room compiler). No module applies KAPT, so KAPT's stubs and caches do
+    not exist here. KSP's and Kotlin's incremental data stay under `app/build/`.
+  - With the owner's approval, the **local Gradle build cache is off** (`org.gradle.caching=false`) as a temporary
+    mitigation. This is exception E-1 in `DEPENDENCY_POLICY.md` section 2-bis, with its end conditions and the
+    maintainer's manual steps.
+  - No remote build cache is configured, and the configuration cache is not enabled.
+  - Stable patched Kotlin releases exist on Maven Central: 2.4.20, 2.4.21 and 2.5.0. They are assessed in M3, and the
+    upgrade needs the owner's separate approval.
+  - Alert #55 stays open until the remediation is verified.
 
 ### 5.4 Conclusion
 

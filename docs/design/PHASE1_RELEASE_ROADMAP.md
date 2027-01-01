@@ -138,9 +138,9 @@ its implementation (OD-4).
 
 ### M1 — B2.6: hierarchical backup, import/export, merge and Backup & Restore
 
-**Status (2027-01-01):** implemented in PR #76 (draft). **Device acceptance passed** (owner, 2027-01-01, acceptance
-commit `491ecc8`). It awaits the owner's decisions (report §12) and merge approval; report:
-`docs/engineering/B2.6_HIERARCHICAL_BACKUP.md`.
+**Status (2027-01-01):** implemented in PR #76. **Device acceptance passed** (owner, 2027-01-01, acceptance commit
+`491ecc8`). The owner resolved the open decisions (report §12) and approved the merge, subject to a green final head
+and confirmed production-code equivalence; report: `docs/engineering/B2.6_HIERARCHICAL_BACKUP.md`.
 
 **Why first:** HD-18 is a correctness gap in an existing data path: merging a full backup today flattens its hierarchy
 into the active workspace.
@@ -233,6 +233,13 @@ into the active workspace.
   * the device acceptance covers the B2.5 synthetic data plus a merge-and-group dataset.
 
 ### M3 — Toolchain migration (dedicated; approval after the assessment)
+
+**Security driver (owner, 2027-01-01):** Dependabot alert #55 (GHSA-r937-wjx7-w2jp, CVE-2026-53914) is fixed only by
+Kotlin ≥ 2.4.20. Until then, exception E-1 (`docs/maintenance/DEPENDENCY_POLICY.md` §2-bis) keeps the local build
+cache off; it expires on 2027-03-31 at the latest. After M1 closes, the approved isolated assessment follows promptly.
+It assesses the compatible **stable** Kotlin versions, 2.5.0 included, with the matching KSP, Compose compiler, Room
+and AGP, and recommends **whether the migration should come before M2**. Implementation needs the owner's separate
+approval.
 
 1. **Assessment, first and on its own** (OD-3). An unmerged spike branch shows, on CI (API 26 and API 36):
    * the build, unit and instrumented tests;
