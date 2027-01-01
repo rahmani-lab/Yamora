@@ -63,9 +63,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 
     buildFeatures {
         compose = true
@@ -93,6 +90,13 @@ android {
         // The benchmark build carries the debug build's process-termination test service, which the instrumented
         // sources reference (never started by the app itself); see src/benchmark/AndroidManifest.xml.
         getByName("benchmark").java.srcDir("$projectDir/src/debug/java")
+    }
+}
+
+// Kotlin 2.2+ makes the android { kotlinOptions } DSL an error; the same JVM target, through compilerOptions (M3).
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
