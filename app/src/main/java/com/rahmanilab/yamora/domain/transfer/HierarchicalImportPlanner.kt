@@ -17,7 +17,8 @@ import com.rahmanilab.yamora.domain.hierarchy.HierarchyRepair
  * Rules (owner, 2026-12-31, OD-9; HIERARCHICAL_DECKS_CONSULTATION.md §11.7):
  * * an imported hierarchy is never flattened: every deck keeps its parent, at any depth, empty and mixed decks included;
  * * a source workspace goes to the existing workspace of the same kind (mode, and languages or name), when exactly one
- *   exists; to a new workspace when none does; and **must be chosen** when several do;
+ *   exists; otherwise it **must be chosen** (a new workspace, or an existing one of the same mode): "ask for a target
+ *   when there is no single match" (OD-9, approved 2026-12-31);
  * * a source deck lands at its path: into the existing deck of the same name under the same (mapped) parent, when
  *   exactly one exists and no other source deck claims it; as a new deck when none exists; and **must be chosen** when
  *   several exist or several source decks would meet in one existing deck. A deck below a new deck is always new;
@@ -76,7 +77,10 @@ data class WorkspacePlan(
     val sourceWorkspaceId: Long,
     /** The source workspace, or null when the source does not describe it (a legacy backup, a card file, a bundle). */
     val source: TransferWorkspace?,
-    /** Existing workspaces of the same kind, best first. */
+    /**
+     * Existing workspaces it may go into: of the same kind (mode, and languages or name) when there are any, otherwise
+     * every workspace of the same mode. Ascending ids.
+     */
     val candidates: List<Long>,
     /** Where it goes; null while it must be chosen. */
     val target: WorkspaceTarget?,
@@ -86,8 +90,8 @@ data class WorkspacePlan(
 enum class WorkspaceReason {
     /** Exactly one existing workspace of the same kind. */
     MATCHED,
-    /** No existing workspace of the same kind: a new one. */
-    NO_MATCH_NEW,
+    /** No existing workspace of the same kind: the user chooses a new one or an existing one of the same mode. */
+    NO_MATCH,
     /** The source does not describe its workspace: the destination's default (the active workspace). */
     DEFAULT_WORKSPACE,
     /** The user chose. */
@@ -178,14 +182,16 @@ object HierarchicalImportPlanner {
     fun nameKey(name: String): String = DeckSiblingNames.key(name)
 
     /**
-     * Plans [sourceWorkspaces] and [sourceDecks] against [destination] with [choices]. Iterative at any depth (HD-14) and
-     * cycle-safe; never emits a deck as its own parent (HD-15).
+     * Plans [sourceWorkspaces] and [sourceDecks] against [destination] with [choices]. [alsoWorkspaces] are source
+     * workspaces that hold no deck but other content (reading books): they are planned too. Iterative at any depth
+     * (HD-14) and cycle-safe; never emits a deck as its own parent (HD-15).
      */
     fun plan(
         sourceWorkspaces: List<TransferWorkspace>,
         sourceDecks: List<TransferDeck>,
         destination: TransferDestination,
-        choices: TransferChoices = TransferChoices()
+        choices: TransferChoices = TransferChoices(),
+        alsoWorkspaces: Collection<Long> = emptyList()
     ): TransferPlan {
         // ---- The source hierarchy, repaired as a restore repairs it: missing, self, cross-workspace or looping parents
         //      become top level. Its pre-order lists every parent before its children.
@@ -211,6 +217,7 @@ object HierarchicalImportPlanner {
         // ---- Workspaces: every source workspace a deck belongs to, in the order the decks first name them.
         val workspaceOrder = LinkedHashSet<Long>()
         for (id in source.preOrder()) source.record(id)?.let { workspaceOrder += it.workspaceId }
+        workspaceOrder += alsoWorkspaces
         val workspacePlans = workspaceOrder.map { wsId -> planWorkspace(wsId, describedWorkspaces[wsId], destination, targetWorkspaces, choices) }
         val workspacePlanById = workspacePlans.associateBy { it.sourceWorkspaceId }
 
@@ -335,7 +342,9 @@ object HierarchicalImportPlanner {
         targetWorkspaces: Map<Long, TransferWorkspace>,
         choices: TransferChoices
     ): WorkspacePlan {
-        val candidates = described?.let { sameKind(it, destination.workspaces) }.orEmpty()
+        val sameKind = described?.let { sameKind(it, destination.workspaces) }.orEmpty()
+        val candidates = if (described == null || sameKind.isNotEmpty()) sameKind
+        else destination.workspaces.filter { it.mode == described.mode }.map { it.id }.sorted()
         val choice = choices.workspaces[sourceWorkspaceId]
         if (choice != null) {
             val valid = when (choice) {
@@ -350,9 +359,9 @@ object HierarchicalImportPlanner {
             return if (default != null) WorkspacePlan(sourceWorkspaceId, null, emptyList(), WorkspaceTarget.Existing(default), WorkspaceReason.DEFAULT_WORKSPACE)
             else WorkspacePlan(sourceWorkspaceId, null, emptyList(), null, WorkspaceReason.AMBIGUOUS)
         }
-        return when (candidates.size) {
-            0 -> WorkspacePlan(sourceWorkspaceId, described, candidates, WorkspaceTarget.New, WorkspaceReason.NO_MATCH_NEW)
-            1 -> WorkspacePlan(sourceWorkspaceId, described, candidates, WorkspaceTarget.Existing(candidates[0]), WorkspaceReason.MATCHED)
+        return when (sameKind.size) {
+            0 -> WorkspacePlan(sourceWorkspaceId, described, candidates, null, WorkspaceReason.NO_MATCH)
+            1 -> WorkspacePlan(sourceWorkspaceId, described, candidates, WorkspaceTarget.Existing(sameKind[0]), WorkspaceReason.MATCHED)
             else -> WorkspacePlan(sourceWorkspaceId, described, candidates, null, WorkspaceReason.AMBIGUOUS)
         }
     }
@@ -362,7 +371,7 @@ object HierarchicalImportPlanner {
      * same name (General Learning). For Language Learning, a same-named one is preferred when the source has a name.
      */
     fun sameKind(source: TransferWorkspace, existing: List<TransferWorkspace>): List<Long> {
-        val sameMode = existing.filter { it.mode == source.mode }
+        val sameMode = existing.filter { it.mode == source.mode }.sortedBy { it.id }
         if (source.mode == GENERAL) return sameMode.filter { nameKey(it.name) == nameKey(source.name) }.map { it.id }
         val sameLanguages = sameMode.filter { it.sourceCode == source.sourceCode && it.targetCode == source.targetCode }
         if (sameLanguages.size <= 1 || source.name.isBlank()) return sameLanguages.map { it.id }

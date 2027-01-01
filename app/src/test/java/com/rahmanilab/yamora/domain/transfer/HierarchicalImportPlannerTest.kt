@@ -130,12 +130,27 @@ class HierarchicalImportPlannerTest {
     // ---------------------------------------------------------------- workspaces
 
     @Test
-    fun aWorkspaceWithoutAMatchGoesToANewWorkspaceWhereEverythingIsNew() {
-        val plan = HierarchicalImportPlanner.plan(listOf(lang(10, "en", "de")), spanish, destination(listOf(dst(1, "Book"))))
+    fun aWorkspaceWithoutAMatchMustBeChosenAndANewOneHoldsEverythingAsNew() {
+        val workspaces = listOf(lang(1), general(2, "Biology"), lang(3, "fa", "en"))
+        val open = HierarchicalImportPlanner.plan(listOf(lang(10, "en", "de")), spanish, destination(listOf(dst(1, "Book")), workspaces))
+        val ws = open.workspaces.single()
+        assertEquals(WorkspaceReason.NO_MATCH, ws.reason)
+        assertEquals(null, ws.target)
+        assertEquals("every workspace of the same mode is offered", listOf(1L, 3L), ws.candidates)
+        assertFalse(open.isResolved)
+        assertTrue(open.decks.all { it.action == DeckAction.Blocked })
+
+        val plan = HierarchicalImportPlanner.plan(
+            listOf(lang(10, "en", "de")), spanish, destination(listOf(dst(1, "Book")), workspaces), TransferChoices(mapOf(10L to WorkspaceTarget.New))
+        )
         assertEquals(WorkspaceTarget.New, plan.workspaces.single().target)
-        assertEquals(WorkspaceReason.NO_MATCH_NEW, plan.workspaces.single().reason)
         assertEquals("nothing to match in a new workspace", DeckAction.Create(NewParent.TopLevel), plan.action(100))
         assertEquals(1, plan.workspacesCreated)
+
+        val into = HierarchicalImportPlanner.plan(
+            listOf(lang(10, "en", "de")), spanish, destination(listOf(dst(1, "Book")), workspaces), TransferChoices(mapOf(10L to WorkspaceTarget.Existing(1)))
+        )
+        assertEquals("chosen: matched like any other", DeckAction.MergeInto(1, chosen = false), into.action(100))
     }
 
     @Test
@@ -193,6 +208,15 @@ class HierarchicalImportPlannerTest {
         assertEquals(DeckAction.Create(NewParent.TopLevel), plan.action(100))
     }
 
+    @Test
+    fun aWorkspaceWithOnlyBooksIsPlannedToo() {
+        val plan = HierarchicalImportPlanner.plan(
+            listOf(lang(10), lang(20, "en", "fr")), spanish, destination(workspaces = listOf(lang(1))), alsoWorkspaces = listOf(20L, 10L)
+        )
+        assertEquals(listOf(10L, 20L), plan.workspaces.map { it.sourceWorkspaceId })
+        assertEquals(WorkspaceReason.NO_MATCH, plan.workspaces[1].reason)
+    }
+
     // ---------------------------------------------------------------- malformed sources and depth
 
     @Test
@@ -217,6 +241,7 @@ class HierarchicalImportPlannerTest {
         )
         val plan = HierarchicalImportPlanner.plan(listOf(lang(10), lang(20, "en", "fr")), decks, destination(workspaces = listOf(lang(1), lang(2, "en", "fr"))))
         assertEquals(3, plan.repairedLinks)
+        assertEquals(listOf(WorkspaceTarget.Existing(1), WorkspaceTarget.Existing(2)), plan.workspaces.map { it.target })
         assertTrue(plan.isResolved)
         assertEquals(DeckAction.Create(NewParent.TopLevel), plan.action(3))
         assertEquals(DeckAction.Create(NewParent.TopLevel), plan.action(4))

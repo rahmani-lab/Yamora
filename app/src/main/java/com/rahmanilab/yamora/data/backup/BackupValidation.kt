@@ -34,7 +34,8 @@ import java.io.InputStream
  * log's / tag link's / card link's card, a tag link's tag, a chapter's book), so it rejects only backups that the
  * restore could never insert — every backup that restored before still restores — plus repeated deck ids (HD-16),
  * which the REPLACE insert would otherwise resolve silently. Soft references that the database does not enforce (a
- * deck's workspace, a reading book's or chapter's deck) are deliberately not checked here.
+ * deck's workspace, a reading book's or chapter's deck) are deliberately not checked here. Structured (B2.6): the UI
+ * words each [ReferenceProblem].
  *
  * A deck's **parent** is enforced since schema v10 (B2.3), but a malformed one is not a reason to refuse an older
  * backup: the restore repairs it exactly as the v9 → v10 migration does (`HierarchyRepair`) and says so. Messages hold
@@ -45,22 +46,22 @@ import java.io.InputStream
  * to a record that is not in the backup: refused here like any other, before anything is written. (Before B2.3 such a
  * backup also failed, only later and less clearly, at the foreign key.) A deck's parent 0 is a missing parent, repaired.
  */
-fun BackupData.restoreProblems(): List<String> {
+fun BackupData.restoreProblems(): List<ReferenceProblem> {
     fun Iterable<Long>.identities(): Set<Long> = filterTo(HashSet()) { it != 0L }
     val deckIds = decks.map { it.id }.identities()
     val repeatedDecks = repeatedDeckIds()
     val cardIds = cards.map { it.id }.identities()
     val tagIds = tags.map { it.id }.identities()
     val bookIds = readingBooks.map { it.id }.identities()
-    val problems = ArrayList<String>()
-    fun check(count: Int, what: String) { if (count > 0) problems += "$count $what" }
-    check(repeatedDecks.size, "deck id(s) appear more than once")
-    check(cards.count { it.deckId !in deckIds }, "card(s) refer to a deck that is not in the backup")
-    check(schedules.count { it.cardId !in cardIds }, "schedule(s) refer to a card that is not in the backup")
-    check(reviewLogs.count { it.cardId !in cardIds }, "review log(s) refer to a card that is not in the backup")
-    check(cardTags.count { it.cardId !in cardIds || it.tagId !in tagIds }, "tag link(s) refer to a card or tag that is not in the backup")
-    check(cardLinks.count { it.cardId !in cardIds || it.linkedCardId !in cardIds }, "card link(s) refer to a card that is not in the backup")
-    check(readingChapters.count { it.bookId !in bookIds }, "reading chapter(s) refer to a book that is not in the backup")
+    val problems = ArrayList<ReferenceProblem>()
+    fun check(count: Int, kind: ReferenceKind) { if (count > 0) problems += ReferenceProblem(kind, count) }
+    check(repeatedDecks.size, ReferenceKind.REPEATED_DECK_ID)
+    check(cards.count { it.deckId !in deckIds }, ReferenceKind.CARD_TO_DECK)
+    check(schedules.count { it.cardId !in cardIds }, ReferenceKind.SCHEDULE_TO_CARD)
+    check(reviewLogs.count { it.cardId !in cardIds }, ReferenceKind.REVIEW_LOG_TO_CARD)
+    check(cardTags.count { it.cardId !in cardIds || it.tagId !in tagIds }, ReferenceKind.TAG_LINK_TO_CARD_OR_TAG)
+    check(cardLinks.count { it.cardId !in cardIds || it.linkedCardId !in cardIds }, ReferenceKind.CARD_LINK_TO_CARD)
+    check(readingChapters.count { it.bookId !in bookIds }, ReferenceKind.CHAPTER_TO_BOOK)
     return problems
 }
 
@@ -72,15 +73,15 @@ fun BackupData.restoreProblems(): List<String> {
  * references. Non-zero references to records missing from the file keep their established merge handling (cards go to
  * an "Imported" deck; a schedule or tag link for a card not in the file is not used). Counts only.
  */
-fun BackupData.zeroIdReferenceProblems(): List<String> {
-    val problems = ArrayList<String>()
-    fun check(count: Int, what: String) { if (count > 0) problems += "$count $what" }
-    check(cards.count { it.deckId == 0L }, "card(s) refer to deck id 0")
-    check(schedules.count { it.cardId == 0L }, "schedule(s) refer to card id 0")
-    check(reviewLogs.count { it.cardId == 0L }, "review log(s) refer to card id 0")
-    check(cardTags.count { it.cardId == 0L || it.tagId == 0L }, "tag link(s) refer to card or tag id 0")
-    check(cardLinks.count { it.cardId == 0L || it.linkedCardId == 0L }, "card link(s) refer to card id 0")
-    check(readingChapters.count { it.bookId == 0L }, "reading chapter(s) refer to book id 0")
+fun BackupData.zeroIdReferenceProblems(): List<ReferenceProblem> {
+    val problems = ArrayList<ReferenceProblem>()
+    fun check(count: Int, kind: ReferenceKind) { if (count > 0) problems += ReferenceProblem(kind, count) }
+    check(cards.count { it.deckId == 0L }, ReferenceKind.CARD_TO_DECK)
+    check(schedules.count { it.cardId == 0L }, ReferenceKind.SCHEDULE_TO_CARD)
+    check(reviewLogs.count { it.cardId == 0L }, ReferenceKind.REVIEW_LOG_TO_CARD)
+    check(cardTags.count { it.cardId == 0L || it.tagId == 0L }, ReferenceKind.TAG_LINK_TO_CARD_OR_TAG)
+    check(cardLinks.count { it.cardId == 0L || it.linkedCardId == 0L }, ReferenceKind.CARD_LINK_TO_CARD)
+    check(readingChapters.count { it.bookId == 0L }, ReferenceKind.CHAPTER_TO_BOOK)
     return problems
 }
 
@@ -109,7 +110,7 @@ private val FULL_BACKUP_KEYS = listOf("decks", "cards", "schedules", "tags", "ca
 /** Result of recognising a full-backup file before anything is restored. */
 sealed interface FullBackupCheck {
     data class Valid(val backup: BackupData) : FullBackupCheck
-    data class Invalid(val reason: String) : FullBackupCheck
+    data class Invalid(val problem: FileProblem) : FullBackupCheck
 }
 
 /**
@@ -119,32 +120,27 @@ sealed interface FullBackupCheck {
  * Other Yamora / LingoDo files are named in the reason so the user can pick the right import.
  */
 fun checkFullBackup(text: String, json: Json): FullBackupCheck {
-    val notABackup = "This file is not a Yamora full backup"
     val root = runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
-        ?: return FullBackupCheck.Invalid("$notABackup.")
-    if (root["format"].let { it is JsonPrimitive && it.isString }) {
-        return FullBackupCheck.Invalid("$notABackup; it is a selective export (use Import selection).")
-    }
+        ?: return FullBackupCheck.Invalid(FileProblem.NotAFullBackup)
+    if (root["format"].let { it is JsonPrimitive && it.isString }) return FullBackupCheck.Invalid(FileProblem.SelectiveExport)
     val missing = FULL_BACKUP_KEYS.filter { root[it] !is JsonArray }
     if (missing.isNotEmpty()) {
-        val reason = if (root["cards"] is JsonArray && root["decks"] == null) "; it is a card export (use Import cards)." else "."
-        return FullBackupCheck.Invalid(notABackup + reason)
+        val cardExport = root["cards"] is JsonArray && root["decks"] == null
+        return FullBackupCheck.Invalid(if (cardExport) FileProblem.CardExport else FileProblem.NotAFullBackup)
     }
     val version = (root["version"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull
-        ?: return FullBackupCheck.Invalid("$notABackup.")
-    if (version > CURRENT_FULL_BACKUP_VERSION) {
-        return FullBackupCheck.Invalid("This backup was made by a newer version of the app (format $version); update the app to restore it.")
-    }
-    if (version < 1) return FullBackupCheck.Invalid("$notABackup (unknown format $version).")
+        ?: return FullBackupCheck.Invalid(FileProblem.NotAFullBackup)
+    if (version > CURRENT_FULL_BACKUP_VERSION) return FullBackupCheck.Invalid(FileProblem.NewerFormat(version))
+    if (version < 1) return FullBackupCheck.Invalid(FileProblem.UnknownFormat(version))
     // Decoded with the same reader as the streaming path (Lexico 1a's `persianMeaning` included), so both agree.
     val backup = try {
         json.decodeFromJsonElement(StrictFullBackup.serializer(), root).toBackupData(version)
     } catch (e: LegacyMeaningException) {
-        return FullBackupCheck.Invalid(e.message ?: "The backup file is damaged and cannot be read.")
+        return FullBackupCheck.Invalid(e.problem)
     } catch (e: Exception) {
-        return FullBackupCheck.Invalid("The backup file is damaged and cannot be read.")
+        return FullBackupCheck.Invalid(FileProblem.Damaged)
     }
-    backup.identityConflictsReason()?.let { return FullBackupCheck.Invalid(it) }
+    backup.identityProblem()?.let { return FullBackupCheck.Invalid(it) }
     return FullBackupCheck.Valid(backup)
 }
 
@@ -219,28 +215,24 @@ fun readFullBackup(source: BackupSource, json: Json, sizeBytes: Long?): FullBack
     val strict = try {
         source.open().buffered().use { json.decodeFromStream(StrictFullBackup.serializer(), it) }
     } catch (e: Exception) {
-        // A Lexico 1a card with two different meanings: the reason names the card, whatever the file size.
-        if (e is LegacyMeaningException) return FullBackupCheck.Invalid(e.message ?: "This file is not a Yamora full backup, or it is damaged.")
+        // A Lexico 1a card with two different meanings: the refusal names the card, whatever the file size.
+        if (e is LegacyMeaningException) return FullBackupCheck.Invalid(e.problem)
         // Cancellation (and anything unexpected) is not a verdict on the file: let it propagate.
         if (e !is SerializationException && e !is IllegalArgumentException && e !is IOException) throw e
         val detailed = if (sizeBytes != null && sizeBytes <= DETAILED_REASON_MAX_BYTES) {
             runCatching { source.open().use { it.readBytes().decodeToString() } }.getOrNull()
-                ?.let { (checkFullBackup(it, json) as? FullBackupCheck.Invalid)?.reason }
+                ?.let { (checkFullBackup(it, json) as? FullBackupCheck.Invalid)?.problem }
         } else null
-        return FullBackupCheck.Invalid(detailed ?: "This file is not a Yamora full backup, or it is damaged.")
+        return FullBackupCheck.Invalid(detailed ?: FileProblem.NotAFullBackup)
     }
-    if (strict.format.let { it is JsonPrimitive && it.isString }) {
-        return FullBackupCheck.Invalid("This file is not a Yamora full backup; it is a selective export (use Import selection).")
-    }
+    if (strict.format.let { it is JsonPrimitive && it.isString }) return FullBackupCheck.Invalid(FileProblem.SelectiveExport)
     val version = strict.version.takeUnless { it.isString }?.intOrNull
-        ?: return FullBackupCheck.Invalid("This file is not a Yamora full backup.")
-    if (version > CURRENT_FULL_BACKUP_VERSION) {
-        return FullBackupCheck.Invalid("This backup was made by a newer version of the app (format $version); update the app to restore it.")
-    }
-    if (version < 1) return FullBackupCheck.Invalid("This file is not a Yamora full backup (unknown format $version).")
+        ?: return FullBackupCheck.Invalid(FileProblem.NotAFullBackup)
+    if (version > CURRENT_FULL_BACKUP_VERSION) return FullBackupCheck.Invalid(FileProblem.NewerFormat(version))
+    if (version < 1) return FullBackupCheck.Invalid(FileProblem.UnknownFormat(version))
     val backup = strict.toBackupData(version)
     // The same check, in the same place in the order, as checkFullBackup: both readers keep giving one verdict. Every
     // table's identities, not only the decks' (BackupIdentity.kt).
-    backup.identityConflictsReason()?.let { return FullBackupCheck.Invalid(it) }
+    backup.identityProblem()?.let { return FullBackupCheck.Invalid(it) }
     return FullBackupCheck.Valid(backup)
 }

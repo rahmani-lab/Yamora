@@ -4,8 +4,8 @@ import androidx.annotation.VisibleForTesting
 import androidx.room.withTransaction
 import com.rahmanilab.yamora.data.DataOperations
 import com.rahmanilab.yamora.data.DatasetGeneration
+import com.rahmanilab.yamora.data.StaleDatasetException
 import com.rahmanilab.yamora.data.local.YamoraDatabase
-import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.data.local.entity.LanguagePairEntity
 import com.rahmanilab.yamora.data.local.relation.CardWithDetails
@@ -13,10 +13,12 @@ import com.rahmanilab.yamora.data.preferences.SettingsRepository
 import com.rahmanilab.yamora.data.repository.CardRepository
 import com.rahmanilab.yamora.data.repository.DeckRepository
 import com.rahmanilab.yamora.data.repository.toDeckRecord
+import com.rahmanilab.yamora.domain.hierarchy.DeckForest
 import com.rahmanilab.yamora.domain.hierarchy.HierarchyRepair
 import com.rahmanilab.yamora.domain.model.CardType
 import com.rahmanilab.yamora.domain.model.Example
 import com.rahmanilab.yamora.domain.model.WorkspaceMode
+import com.rahmanilab.yamora.domain.transfer.TransferChoices
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,6 +31,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
+import java.security.DigestInputStream
+import java.security.MessageDigest
 
 /**
  * Imports and exports card data and full backups.
@@ -36,6 +40,12 @@ import kotlinx.serialization.json.decodeFromJsonElement
  * The UI drives all file access through the Storage Access Framework, so exports can be written to
  * (and imports read from) any location the user picks — including cloud providers such as Google
  * Drive or Dropbox, which is how Yamora offers "cloud backup" without bundling any account SDK.
+ *
+ * **Adding data from a file (B2.6, M1)** — a full-backup merge, or a card file — is previewed first ([previewMerge],
+ * [previewCardFile]): the file is planned against the current data ([TransferEngine]) and the preview states exactly
+ * what will be written, with the choices to make when a workspace or a deck has no single match (OD-9). The commit
+ * plans again inside its write transaction and refuses ([TransferOutcome.Stale]) unless the plan is the preview's, so
+ * the preview and the result agree. Results are structured ([TransferOutcome]); the UI words them.
  */
 class ImportExportRepository(
     private val db: YamoraDatabase,
@@ -52,19 +62,12 @@ class ImportExportRepository(
      */
     enum class SafetyBackup { CREATE, SKIP }
 
+    private val engine = TransferEngine(db)
+
     // ---------------------------------------------------------------- one bulk operation at a time
 
-    private suspend fun exclusive(kind: DataOperations.Kind, block: suspend () -> ImportResult): ImportResult =
-        DataOperations.runExclusive(kind, { ImportResult(0, 0, DataOperations.BUSY_MESSAGE, success = false) }, block)
-
-    /** Imports cards from a JSON card export (see [importJsonNow]); refused while another data operation runs. */
-    suspend fun importJson(text: String): ImportResult = exclusive(DataOperations.Kind.IMPORT) { importJsonNow(text) }
-
-    /** Imports cards from CSV (see [importCsvNow]); refused while another data operation runs. */
-    suspend fun importCsv(text: String): ImportResult = exclusive(DataOperations.Kind.IMPORT) { importCsvNow(text) }
-
-    /** Imports an Anki text export (see [importAnkiTsvNow]); refused while another data operation runs. */
-    suspend fun importAnkiTsv(text: String): ImportResult = exclusive(DataOperations.Kind.IMPORT) { importAnkiTsvNow(text) }
+    private suspend fun exclusive(kind: DataOperations.Kind, operation: TransferOperation, block: suspend () -> ImportResult): ImportResult =
+        DataOperations.runExclusive(kind, { ImportResult(operation, TransferOutcome.Busy) }, block)
 
     /** The real stages of a restore or merge, reported as they start (for an honest progress display). */
     enum class Phase {
@@ -79,13 +82,6 @@ class ImportExportRepository(
         FINISHING
     }
 
-    /** Merges a full backup read from [source] (see [mergeBackupNow]); refused while another data operation runs. */
-    suspend fun mergeBackup(source: BackupSource, sizeBytes: Long?, safetyBackup: SafetyBackup, progress: (Phase) -> Unit = {}): ImportResult =
-        exclusive(DataOperations.Kind.MERGE) { mergeBackupNow(source, sizeBytes, safetyBackup, progress) }
-
-    suspend fun mergeBackupJson(text: String, safetyBackup: SafetyBackup): ImportResult =
-        mergeBackup(BackupSource.of(text), text.length.toLong(), safetyBackup)
-
     /** Replaces the database with a full backup read from [source] (see [restoreBackupNow]); refused while another data operation runs. */
     suspend fun restoreBackup(
         source: BackupSource,
@@ -93,7 +89,7 @@ class ImportExportRepository(
         safetyBackup: SafetyBackup,
         allowEmptyBackup: Boolean = false,
         progress: (Phase) -> Unit = {}
-    ): ImportResult = exclusive(DataOperations.Kind.RESTORE) {
+    ): ImportResult = exclusive(DataOperations.Kind.RESTORE, TransferOperation.RESTORE) {
         restoreBackupNow(source, sizeBytes, safetyBackup, allowEmptyBackup, progress, RecoveryOperation.RESTORE)
     }
 
@@ -101,9 +97,23 @@ class ImportExportRepository(
      * Reads [source] as a full backup without changing anything (for the confirmation dialog, and as the first step of
      * every restore and merge). Runs on the IO dispatcher; a cancelled caller stops it between reads.
      */
-    suspend fun inspectBackup(source: BackupSource, sizeBytes: Long?): FullBackupCheck = withContext(Dispatchers.IO) {
+    suspend fun inspectBackup(source: BackupSource, sizeBytes: Long?): FullBackupCheck = inspectDigested(source, sizeBytes).first
+
+    /** [inspectBackup], with the SHA-256 of the bytes read (to recognise the same file again at the commit). */
+    private suspend fun inspectDigested(source: BackupSource, sizeBytes: Long?): Pair<FullBackupCheck, String> = withContext(Dispatchers.IO) {
         val job = currentCoroutineContext()[Job]
-        readFullBackup(BackupSource { CancellableInputStream(source.open(), job) }, json, sizeBytes)
+        val digest = MessageDigest.getInstance("SHA-256")
+        var reads = 0
+        val check = readFullBackup(
+            BackupSource {
+                // The first read is the one that decodes; a second one (naming a rejected file) must not change the digest.
+                val stream = CancellableInputStream(source.open(), job)
+                if (reads++ == 0) DigestInputStream(stream, digest) else stream
+            },
+            json,
+            sizeBytes
+        )
+        check to digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     suspend fun restoreBackupJson(text: String, safetyBackup: SafetyBackup, allowEmptyBackup: Boolean = false): ImportResult =
@@ -116,15 +126,12 @@ class ImportExportRepository(
      * asks before calling). Its SHA-256 is checked against the metadata first.
      */
     suspend fun restoreRecoveryBackup(backup: RecoveryBackup, safetyBackup: SafetyBackup, progress: (Phase) -> Unit = {}): ImportResult =
-        exclusive(DataOperations.Kind.RESTORE) {
+        exclusive(DataOperations.Kind.RESTORE, TransferOperation.RECOVERY_RESTORE) {
             progress(Phase.CHECKING)
             // The file must still be exactly what was published: a damaged byte inside a word would otherwise parse.
             val expected = backup.sha256
             if (expected != null && withContext(Dispatchers.IO) { runCatching { sha256Of(backup.file) }.getOrNull() } != expected) {
-                return@exclusive ImportResult(
-                    0, 0, "This recovery backup is damaged or incomplete (its checksum does not match). Your current data was not changed.",
-                    success = false
-                )
+                return@exclusive ImportResult(TransferOperation.RECOVERY_RESTORE, TransferOutcome.RecoveryBackupDamaged)
             }
             restoreBackupNow(BackupSource.of(backup.file), backup.file.length(), safetyBackup, true, progress, RecoveryOperation.RECOVERY)
         }
@@ -142,41 +149,44 @@ class ImportExportRepository(
     private suspend fun isGeneralActive(): Boolean =
         activeWorkspace()?.mode == WorkspaceMode.GENERAL.name
 
-    /** Cards to export: everything in language mode, only the active workspace's cards in general mode. */
-    private suspend fun cardsToExport(general: Boolean): Pair<List<CardWithDetails>, Map<Long, DeckEntity>> {
+    /** Cards to export: everything in language mode, only the active workspace's cards in general mode; with every deck's path. */
+    private suspend fun cardsToExport(general: Boolean): Pair<List<CardWithDetails>, Map<Long, List<String>>> {
         val allDecks = db.deckDao().getAll()
+        val forest = DeckForest.build(allDecks.map { it.toDeckRecord() })
         val all = db.cardDao().getAllWithDetails()
-        if (!general) return all to allDecks.associateBy { it.id }
         val pairId = activeWorkspace()?.id
-        val decks = allDecks.filter { it.languagePairId == pairId }.associateBy { it.id }
-        return all.filter { it.card.deckId in decks } to decks
+        val decks = (if (general) allDecks.filter { it.languagePairId == pairId } else allDecks)
+            .associate { it.id to forest.pathNamesOf(it.id).ifEmpty { listOf(it.name) } }
+        return (if (general) all.filter { it.card.deckId in decks } else all) to decks
     }
 
     suspend fun exportCardsJson(): String {
         val general = isGeneralActive()
-        val (cards, decks) = cardsToExport(general)
+        val (cards, paths) = cardsToExport(general)
         val now = System.currentTimeMillis()
         if (general) {
             // Clean Front/Back; cardType is kept so the file round-trips.
             val dtos = cards.map {
+                val path = paths[it.card.deckId].orEmpty()
                 GeneralCardDto(
                     front = it.card.word,
                     back = it.card.meaning,
-                    deck = decks[it.card.deckId]?.name.orEmpty(),
+                    deck = path.lastOrNull().orEmpty(),
+                    deckPath = path,
                     tags = it.tags.map { t -> t.name },
                     cardType = it.card.cardType
                 )
             }
             return json.encodeToString(GeneralCardsExport(exportedAt = now, cards = dtos))
         }
-        val dtos = cards.map { it.toExportDto(decks[it.card.deckId]?.name.orEmpty()) }
+        val dtos = cards.map { it.toExportDto(paths[it.card.deckId].orEmpty()) }
         return json.encodeToString(CardsExport(exportedAt = now, cards = dtos))
     }
 
     suspend fun exportCardsCsv(): String {
         val general = isGeneralActive()
-        val (cards, decks) = cardsToExport(general)
-        return if (general) Csv.exportGeneral(cards, decks) else Csv.export(cards, decks)
+        val (cards, paths) = cardsToExport(general)
+        return if (general) Csv.exportGeneral(cards, paths) else Csv.export(cards, paths)
     }
 
     suspend fun exportBackupJson(): String = json.encodeToString(currentBackupData())
@@ -217,53 +227,117 @@ class ImportExportRepository(
         2_000L * b.cards.size + 300L * (b.schedules.size + b.reviewLogs.size + b.cardTags.size + b.cardLinks.size + b.tags.size + b.decks.size) +
             b.readingChapters.sumOf { 2L * it.content.length + 500 } + 64 * 1024
 
-    // ---------------------------------------------------------------- imports
+    // ---------------------------------------------------------------- previews (B2.6)
 
-    private suspend fun importJsonNow(text: String): ImportResult {
-        val cards = try {
-            parseCardsJson(text, json)
-        } catch (e: LegacyMeaningException) {
-            return ImportResult(0, 0, "${e.message} Nothing was imported.", success = false)
-        } ?: return ImportResult(0, 0, "Could not parse the JSON file.", success = false)
-        return addCards(cards)
+    /** A preview, or why there is none. */
+    sealed interface PreviewResult {
+        data class Ready(val preview: TransferPreview) : PreviewResult
+        data class Refused(val problem: FileProblem) : PreviewResult
+        /** Another restore, merge or import is running: a preview would wait for it, so none is made. */
+        data object Busy : PreviewResult
     }
 
-    private suspend fun importCsvNow(text: String): ImportResult {
-        val cards = try {
-            Csv.parse(text)
-        } catch (e: LegacyMeaningException) {
-            return ImportResult(0, 0, "${e.message} Nothing was imported.", success = false)
-        } catch (e: Exception) {
-            null
-        } ?: return ImportResult(0, 0, "Could not parse the CSV file.", success = false)
-        return addCards(cards)
+    private val busyNow: Boolean get() = DataOperations.running.value != null
+
+    private suspend fun preview(
+        operation: TransferOperation,
+        source: TransferSource,
+        choices: TransferChoices,
+        retain: Boolean,
+        digest: String?,
+        sizeBytes: Long?
+    ): TransferPreview = db.withTransaction {
+        val workspace = settingsRepository.currentActivePairId()
+        val computation = engine.compute(source, choices, workspace)
+        val overview = engine.overview(source, computation, workspace)
+        TransferPreview(operation, choices, computation, overview, if (retain) source else null, digest, sizeBytes)
+    }
+
+    // ---------------------------------------------------------------- card files
+
+    /** What a card file is read as. */
+    enum class CardFileFormat {
+        /** A JSON card export (or a bare list of cards) — or, when it is not JSON, CSV. */
+        CARDS,
+        /** Anki's "Notes in Plain Text": `front <tab> back [<tab> tags]`, `#` header lines ignored, HTML stripped. */
+        ANKI_TEXT
     }
 
     /**
-     * Imports Anki's "Notes in Plain Text" export: tab-separated `front <tab> back [<tab> tags]`,
-     * with `#`-prefixed header lines ignored and basic HTML stripped from fields.
+     * Previews importing the card file [text] into the active workspace (see [cardFileSource]): its decks at their paths,
+     * cards already there kept as they are. Nothing is written.
      */
-    private suspend fun importAnkiTsvNow(text: String): ImportResult {
-        val cards = text.lineSequence()
-            .map { it.trimEnd('\r') }
-            .filter { it.isNotBlank() && !it.startsWith("#") }
-            .mapNotNull { line ->
-                val cols = line.split('\t')
-                val front = stripHtml(cols.getOrElse(0) { "" })
-                if (front.isBlank()) return@mapNotNull null
-                CardExportDto(
-                    deck = "Anki Import",
-                    word = front,
-                    meaning = stripHtml(cols.getOrElse(1) { "" }),
-                    tags = cols.getOrElse(2) { "" }
-                        .split(' ', ',')
-                        .map { it.trim() }
-                        .filter { it.isNotEmpty() }
-                )
+    suspend fun previewCardFile(text: String, format: CardFileFormat, choices: TransferChoices = TransferChoices()): PreviewResult =
+        if (busyNow) PreviewResult.Busy else previewCardFileNow(text, format, choices)
+
+    private suspend fun previewCardFileNow(text: String, format: CardFileFormat, choices: TransferChoices): PreviewResult {
+        val rows = when (format) {
+            CardFileFormat.ANKI_TEXT -> parseAnkiText(text)
+            CardFileFormat.CARDS -> try {
+                val trimmed = text.trimStart()
+                if (trimmed.startsWith("{") || trimmed.startsWith("[")) parseCardsJson(text, json) else Csv.parse(text)
+            } catch (e: LegacyMeaningException) {
+                return PreviewResult.Refused(e.problem)
+            } catch (e: Exception) {
+                null
             }
-            .toList()
-        return addCards(cards)
+        } ?: return PreviewResult.Refused(FileProblem.NotACardFile)
+        val defaultType = if (isGeneralActive()) CardType.FREEFORM else CardType.VOCABULARY
+        val source = cardFileSource(rows, defaultType)
+        return PreviewResult.Ready(preview(TransferOperation.IMPORT_CARDS, source, choices, retain = true, digest = null, sizeBytes = null))
     }
+
+    /** The same card file with other [choices] (the parsed file is kept by the preview). */
+    suspend fun previewAgain(preview: TransferPreview, choices: TransferChoices): TransferPreview {
+        val source = checkNotNull(preview.retained) { "only a card file or a selection is kept by its preview" }
+        return preview(preview.operation, source, choices, retain = true, digest = null, sizeBytes = null)
+    }
+
+    /** Imports what [preview] showed; refused ([TransferOutcome.Stale]) if the data changed since. */
+    suspend fun importCardFile(preview: TransferPreview): ImportResult =
+        exclusive(DataOperations.Kind.IMPORT, TransferOperation.IMPORT_CARDS) {
+            val source = checkNotNull(preview.retained) { "a card-file preview keeps its file" }
+            commitAdding(TransferOperation.IMPORT_CARDS, source, preview, SafetyBackup.SKIP, currentCoroutineContext()[Job]) {}
+        }
+
+    /** Imports a JSON card export with the default choices (tests and simple callers). */
+    suspend fun importJson(text: String): ImportResult = importWithDefaults(text, CardFileFormat.CARDS)
+
+    /** Imports CSV with the default choices (tests and simple callers). */
+    suspend fun importCsv(text: String): ImportResult = importWithDefaults(text, CardFileFormat.CARDS)
+
+    /** Imports an Anki text export with the default choices (tests and simple callers). */
+    suspend fun importAnkiTsv(text: String): ImportResult = importWithDefaults(text, CardFileFormat.ANKI_TEXT)
+
+    private suspend fun importWithDefaults(text: String, format: CardFileFormat): ImportResult =
+        exclusive(DataOperations.Kind.IMPORT, TransferOperation.IMPORT_CARDS) {
+            when (val p = previewCardFileNow(text, format, TransferChoices())) {
+                is PreviewResult.Refused -> ImportResult(TransferOperation.IMPORT_CARDS, TransferOutcome.Refused(p.problem))
+                PreviewResult.Busy -> ImportResult(TransferOperation.IMPORT_CARDS, TransferOutcome.Busy)
+                is PreviewResult.Ready ->
+                    if (!p.preview.isResolved) ImportResult(TransferOperation.IMPORT_CARDS, TransferOutcome.Unresolved)
+                    else commitAdding(TransferOperation.IMPORT_CARDS, checkNotNull(p.preview.retained), p.preview, SafetyBackup.SKIP, currentCoroutineContext()[Job]) {}
+            }
+        }
+
+    private fun parseAnkiText(text: String): List<CardExportDto> = text.lineSequence()
+        .map { it.trimEnd('\r') }
+        .filter { it.isNotBlank() && !it.startsWith("#") }
+        .mapNotNull { line ->
+            val cols = line.split('\t')
+            val front = stripHtml(cols.getOrElse(0) { "" })
+            if (front.isBlank()) return@mapNotNull null
+            CardExportDto(
+                deck = "Anki Import",
+                word = front,
+                meaning = stripHtml(cols.getOrElse(1) { "" }),
+                tags = cols.getOrElse(2) { "" }
+                    .split(' ', ',')
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+            )
+        }
+        .toList()
 
     private fun stripHtml(value: String): String = value
         .replace(Regex("<[^>]*>"), " ")
@@ -276,44 +350,11 @@ class ImportExportRepository(
         .replace(Regex("\\s+"), " ")
         .trim()
 
-    private suspend fun addCards(dtos: List<CardExportDto>): ImportResult {
-        var imported = 0
-        var skipped = 0
-        // Import into the active workspace; match existing decks by name within it. In a GENERAL
-        // workspace rows become plain Front/Back (free-form) cards unless the file says otherwise.
-        val pairId = settingsRepository.currentActivePairId()
-        val defaultType = if (isGeneralActive()) CardType.FREEFORM else CardType.VOCABULARY
-        val decksByName = db.deckDao().getAll()
-            .filter { it.languagePairId == pairId }
-            .associateBy { it.name.lowercase() }
-            .toMutableMap()
-
-        for (dto in dtos) {
-            if (dto.word.isBlank()) {
-                skipped++
-                continue
-            }
-            val deckName = dto.deck.ifBlank { "Imported" }
-            val deckId = decksByName[deckName.lowercase()]?.id ?: run {
-                val id = deckRepository.createDeck(deckName, "", pairId)
-                deckRepository.getDeck(id)?.let { decksByName[deckName.lowercase()] = it }
-                id
-            }
-            // Duplicate = same deck + word + part of speech; another part of speech is a new card.
-            if (cardRepository.addCardIfNew(dto.toEntity(deckId, defaultType), dto.tags) == null) {
-                skipped++
-                continue
-            }
-            imported++
-        }
-        return ImportResult(imported, skipped, "Imported $imported card(s); skipped $skipped (blank or duplicate word + part of speech).")
-    }
-
-    // ---------------------------------------------------------------- restore
+    // ---------------------------------------------------------------- merge (B2.6: hierarchical, HD-18)
 
     /**
-     * Test seam only: called after each card a merge processes (with its 0-based index), so tests can inject a failure or
-     * a cancellation part-way through. Always null in the app.
+     * Test seam only: called after each card a merge adds (with its 0-based index among the added cards), so tests can
+     * inject a failure or a cancellation part-way through. Always null in the app.
      */
     @VisibleForTesting
     internal var mergeObserver: (suspend (Int) -> Unit)? = null
@@ -330,145 +371,135 @@ class ImportExportRepository(
     internal var mergeCommittedObserver: (suspend () -> Unit)? = null
 
     /**
-     * Merges a full backup into the current data — **atomically**: every card, schedule, deck and reading chapter it adds
-     * is written in one transaction, so a failure or cancellation part-way leaves the data exactly as it was (before
-     * B2.0.2 a failure left a partial merge). Semantics are unchanged: cards go to decks of the same name in the active
-     * workspace (created when missing), a card whose word + part of speech is already in that deck is skipped (never
-     * overwritten), new cards get new ids, their schedule comes along, review history is not merged, and reading
-     * chapters are added by title.
+     * Previews merging the full backup read from [source] into the current data. Nothing is written. Every workspace and
+     * deck of the backup lands at its place (its matching workspace; its path, empty and mixed decks included), cards
+     * already in their deck are kept as they are (never overwritten), and added cards bring their schedule, review
+     * history, tags and links. A workspace or deck without a single match waits for [choices].
+     */
+    suspend fun previewMerge(source: BackupSource, sizeBytes: Long?, choices: TransferChoices = TransferChoices()): PreviewResult =
+        if (busyNow) PreviewResult.Busy else previewMergeNow(source, sizeBytes, choices)
+
+    private suspend fun previewMergeNow(source: BackupSource, sizeBytes: Long?, choices: TransferChoices): PreviewResult {
+        val (check, digest) = inspectDigested(source, sizeBytes)
+        val backup = when (check) {
+            is FullBackupCheck.Invalid -> return PreviewResult.Refused(check.problem)
+            is FullBackupCheck.Valid -> check.backup
+        }
+        val zeroReferences = backup.zeroIdReferenceProblems()
+        if (zeroReferences.isNotEmpty()) return PreviewResult.Refused(FileProblem.ZeroIdReferences(zeroReferences))
+        // The backup is not kept: it is read again at the commit (and recognised by its digest).
+        return PreviewResult.Ready(preview(TransferOperation.MERGE, backup.toTransferSource(), choices, retain = false, digest = digest, sizeBytes = sizeBytes))
+    }
+
+    /**
+     * Merges the full backup read from [source] exactly as [preview] showed it — **atomically**: every workspace, deck,
+     * card, schedule, review record, tag, link and reading chapter it adds is written in one transaction, so a failure or
+     * cancellation part-way leaves the data exactly as it was. Refused ([TransferOutcome.Stale]) when the file or the
+     * data changed since the preview (it is planned again inside the transaction and compared).
      *
      * With [SafetyBackup.CREATE] the recovery backup is taken inside the same transaction, so it is exactly the data the
      * merge started from. Like a restore, the transaction runs to its end once started; cancellation is honoured at a
      * checkpoint after each card, and a merge that committed is never reported as failed or cancelled.
      */
-    private suspend fun mergeBackupNow(source: BackupSource, sizeBytes: Long?, safetyBackup: SafetyBackup, progress: (Phase) -> Unit): ImportResult {
-        progress(Phase.CHECKING)
-        // Validate first (as a full restore does), so no recovery backup is made for a file that is not a backup.
-        val backup = when (val check = inspectBackup(source, sizeBytes)) {
-            is FullBackupCheck.Invalid -> return ImportResult(0, 0, "${check.reason} Your current data was not changed.", success = false)
-            is FullBackupCheck.Valid -> check.backup
-        }
-        val zeroReferences = backup.zeroIdReferenceProblems()
-        if (zeroReferences.isNotEmpty()) {
-            return ImportResult(
-                0, 0,
-                "This backup can't be merged: ${zeroReferences.joinToString("; ")}, and an id of 0 identifies no record. Your current data was not changed.",
-                success = false
-            )
-        }
-        if (safetyBackup == SafetyBackup.CREATE && recoveryBackups == null) {
-            return ImportResult(0, 0, "The merge did not run: recovery backups are not available. Your current data was not changed.", success = false)
-        }
-        val caller = currentCoroutineContext()[Job]
-        return runToCompletion { mergeAtomically(backup, safetyBackup, caller, progress) }
+    suspend fun mergeBackup(
+        source: BackupSource,
+        sizeBytes: Long?,
+        safetyBackup: SafetyBackup,
+        preview: TransferPreview,
+        progress: (Phase) -> Unit = {}
+    ): ImportResult = exclusive(DataOperations.Kind.MERGE, TransferOperation.MERGE) {
+        mergeBackupNow(source, sizeBytes, safetyBackup, preview, progress)
     }
 
-    private class MergeCounts(val imported: Int, val skipped: Int, val chapters: Int)
+    /** Previews and merges [text] with [choices] (tests and simple callers); [TransferOutcome.Unresolved] if choices are missing. */
+    suspend fun mergeBackupJson(text: String, safetyBackup: SafetyBackup, choices: TransferChoices = TransferChoices()): ImportResult =
+        exclusive(DataOperations.Kind.MERGE, TransferOperation.MERGE) {
+            val source = BackupSource.of(text)
+            when (val p = previewMergeNow(source, text.length.toLong(), choices)) {
+                is PreviewResult.Refused -> ImportResult(TransferOperation.MERGE, TransferOutcome.Refused(p.problem))
+                PreviewResult.Busy -> ImportResult(TransferOperation.MERGE, TransferOutcome.Busy)
+                is PreviewResult.Ready ->
+                    if (!p.preview.isResolved) ImportResult(TransferOperation.MERGE, TransferOutcome.Unresolved)
+                    else mergeBackupNow(source, text.length.toLong(), safetyBackup, p.preview) {}
+            }
+        }
 
-    private suspend fun mergeAtomically(backup: BackupData, safetyBackup: SafetyBackup, caller: Job?, progress: (Phase) -> Unit): ImportResult {
+    private suspend fun mergeBackupNow(
+        source: BackupSource,
+        sizeBytes: Long?,
+        safetyBackup: SafetyBackup,
+        preview: TransferPreview,
+        progress: (Phase) -> Unit
+    ): ImportResult {
+        progress(Phase.CHECKING)
+        if (!preview.isResolved) return ImportResult(TransferOperation.MERGE, TransferOutcome.Unresolved)
+        // Validate first (as a full restore does), so no recovery backup is made for a file that is not a backup.
+        val (check, digest) = inspectDigested(source, sizeBytes)
+        val backup = when (check) {
+            is FullBackupCheck.Invalid -> return ImportResult(TransferOperation.MERGE, TransferOutcome.Refused(check.problem))
+            is FullBackupCheck.Valid -> check.backup
+        }
+        if (digest != preview.digest) return ImportResult(TransferOperation.MERGE, TransferOutcome.Stale)
+        val zeroReferences = backup.zeroIdReferenceProblems()
+        if (zeroReferences.isNotEmpty()) return ImportResult(TransferOperation.MERGE, TransferOutcome.Refused(FileProblem.ZeroIdReferences(zeroReferences)))
+        if (safetyBackup == SafetyBackup.CREATE && recoveryBackups == null) {
+            return ImportResult(TransferOperation.MERGE, TransferOutcome.RecoveryUnavailable)
+        }
+        val caller = currentCoroutineContext()[Job]
+        return runToCompletion { commitAdding(TransferOperation.MERGE, backup.toTransferSource(), preview, safetyBackup, caller, progress) }
+    }
+
+    /** The preview no longer describes what the commit would write. */
+    private class StalePreviewException : IllegalStateException("the preview is stale")
+
+    /**
+     * The commit of a merge or an import: plans [source] again inside the write transaction, refuses unless it is
+     * [preview]'s plan, then (optionally) saves the recovery backup and writes. Everything or nothing.
+     */
+    private suspend fun commitAdding(
+        operation: TransferOperation,
+        source: TransferSource,
+        preview: TransferPreview,
+        safetyBackup: SafetyBackup,
+        caller: Job?,
+        progress: (Phase) -> Unit
+    ): ImportResult {
         val observe = mergeObserver
         var recovery: RecoveryBackup? = null
         val counts = try {
             db.withTransaction {
+                DatasetGeneration.checkCaller()
                 caller?.ensureActive()
+                val fresh = engine.compute(source, preview.choices, settingsRepository.currentActivePairId())
+                if (!fresh.isResolved || fresh != preview.computation) throw StalePreviewException()
                 if (safetyBackup == SafetyBackup.CREATE) {
                     progress(Phase.SAVING_RECOVERY_BACKUP)
                     recovery = createRecoveryBackupInTransaction(RecoveryOperation.MERGE)
                 }
                 caller?.ensureActive()
                 progress(Phase.MERGING)
-
-                val pairId = settingsRepository.currentActivePairId()
-                val decksById = backup.decks.associateBy { it.id }
-                val schedulesByCard = backup.schedules.associateBy { it.cardId }
-                val tagNamesById = backup.tags.associate { it.id to it.name }
-                val tagNamesByCard: Map<Long, List<String>> = backup.cardTags
-                    .groupBy { it.cardId }
-                    .mapValues { (_, refs) -> refs.mapNotNull { tagNamesById[it.tagId] } }
-
-                val existingDecks = db.deckDao().getAll()
-                    .filter { it.languagePairId == pairId }
-                    .associateBy { it.name.lowercase() }
-                    .toMutableMap()
-
-                var imported = 0
-                var skipped = 0
-                backup.cards.forEachIndexed { index, card ->
-                    if (card.word.isBlank()) {
-                        skipped++
-                    } else {
-                        val deckName = decksById[card.deckId]?.name?.takeIf { it.isNotBlank() } ?: "Imported"
-                        val deckId = existingDecks[deckName.lowercase()]?.id ?: run {
-                            val id = deckRepository.createDeck(deckName, "", pairId)
-                            deckRepository.getDeck(id)?.let { existingDecks[deckName.lowercase()] = it }
-                            id
-                        }
-                        // Already present (same word + part of speech in the deck) — merge never overwrites.
-                        val newId = cardRepository.addCardIfNew(
-                            card.copy(id = 0, deckId = deckId),
-                            tagNamesByCard[card.id].orEmpty()
-                        )
-                        if (newId == null) {
-                            skipped++
-                        } else {
-                            // Carry the card's progress across, pointing the schedule at the new row.
-                            schedulesByCard[card.id]?.let { db.cardScheduleDao().upsert(it.copy(cardId = newId)) }
-                            imported++
-                        }
-                    }
+                val counts = engine.execute(source, fresh) { index ->
                     observe?.invoke(index)
-                    caller?.ensureActive() // checkpoint: cancelling here rolls the whole merge back
+                    caller?.ensureActive() // checkpoint: cancelling here rolls the whole operation back
                 }
-                val chapters = mergeReading(backup)
                 caller?.ensureActive()
                 pointOfNoReturnObserver?.invoke()
-                MergeCounts(imported, skipped, chapters)
+                counts
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e // rolled back
-            val message = if (e is RecoveryBackupException) "The merge did not run: ${e.message} Your current data was not changed."
-            else "Merge failed (${e::class.java.simpleName}). Nothing was added; your current data was not changed."
-            return ImportResult(0, 0, message, success = false, recoveryBackup = recovery)
+            val outcome = when (e) {
+                is StalePreviewException, is StaleDatasetException -> TransferOutcome.Stale
+                is RecoveryBackupException -> TransferOutcome.RecoveryBackupFailed(e.reason)
+                else -> TransferOutcome.Failed(e::class.java.simpleName)
+            }
+            return ImportResult(operation, outcome, recovery)
         }
         runCatching { mergeCommittedObserver?.invoke() }
-        return ImportResult(
-            counts.imported, counts.skipped,
-            "Merged ${counts.imported} card(s); skipped ${counts.skipped} duplicate(s)." +
-                if (counts.chapters > 0) " Added ${counts.chapters} reading chapter(s)." else "",
-            recoveryBackup = recovery
-        )
+        return ImportResult(operation, TransferOutcome.Added(counts), recovery)
     }
 
-    private suspend fun mergeReading(backup: BackupData): Int {
-        if (backup.readingBooks.isEmpty()) return 0
-        val dao = db.readingDao()
-        val now = System.currentTimeMillis()
-        var added = 0
-        db.withTransaction {
-            // Merged books land in the active workspace and are matched against its own library only.
-            val workspaceId = settingsRepository.currentActivePairId()
-            val booksByTitle = dao.getAllBooks().filter { it.workspaceId == workspaceId }
-                .associateBy { it.title.trim().lowercase() }.toMutableMap()
-            for (book in backup.readingBooks) {
-                val key = book.title.trim().lowercase()
-                val bookId = booksByTitle[key]?.id ?: dao.insertBook(
-                    book.copy(id = 0, createdAt = now, updatedAt = now, deckId = null, workspaceId = workspaceId)
-                ).also { booksByTitle[key] = book.copy(id = it) }
-                val existingTitles = dao.getChapters(bookId).map { it.title.trim().lowercase() }.toMutableSet()
-                var next = dao.maxOrderIndex(bookId) + 1
-                backup.readingChapters
-                    .filter { it.bookId == book.id }
-                    .sortedBy { it.orderIndex }
-                    .forEach { chapter ->
-                        if (existingTitles.add(chapter.title.trim().lowercase())) {
-                            dao.insertChapter(chapter.copy(id = 0, bookId = bookId, orderIndex = next++, createdAt = now, updatedAt = now, deckId = null))
-                            added++
-                        }
-                    }
-            }
-        }
-        return added
-    }
+    // ---------------------------------------------------------------- restore
 
     /**
      * Runs [block] (a restore or a merge, which checks its caller's cancellation only at its own checkpoints) to its end
@@ -532,8 +563,8 @@ class ImportExportRepository(
      *    A committed restore is always reported as a success — also when that write fails (the marker then keeps the
      *    old exclusions ignored, and the next launch finishes the step).
      *
-     * Failures return an unsuccessful [ImportResult] stating that the current data was not changed; cancellation before
-     * the commit is rethrown.
+     * Failures return an unsuccessful [ImportResult] (the current data was not changed); cancellation before the commit is
+     * rethrown.
      */
     private suspend fun restoreBackupNow(
         source: BackupSource,
@@ -544,37 +575,23 @@ class ImportExportRepository(
         operation: RecoveryOperation
     ): ImportResult {
         progress(Phase.CHECKING)
+        val op = if (operation == RecoveryOperation.RECOVERY) TransferOperation.RECOVERY_RESTORE else TransferOperation.RESTORE
         val backup = when (val check = inspectBackup(source, sizeBytes)) {
-            is FullBackupCheck.Invalid -> return ImportResult(0, 0, "${check.reason} Your current data was not changed.", success = false)
+            is FullBackupCheck.Invalid -> return ImportResult(op, TransferOutcome.Refused(check.problem))
             is FullBackupCheck.Valid -> check.backup
         }
         val problems = backup.restoreProblems()
-        if (problems.isNotEmpty()) {
-            return ImportResult(
-                0, 0,
-                "This backup can't be restored: ${problems.joinToString("; ")}. Your current data was not changed.",
-                success = false
-            )
-        }
-        if (!backup.hasLearningData && !allowEmptyBackup) {
-            return ImportResult(
-                0, 0,
-                "This backup contains no decks, cards or reading books. Restoring it would delete all your current data.",
-                success = false,
-                needsEmptyBackupConfirmation = true
-            )
-        }
+        if (problems.isNotEmpty()) return ImportResult(op, TransferOutcome.Refused(FileProblem.MissingReferences(problems)))
+        if (!backup.hasLearningData && !allowEmptyBackup) return ImportResult(op, TransferOutcome.EmptyBackup)
 
         // Guarantee at least one language pair so restored decks always have a valid workspace.
         val pairs = backup.languagePairs.ifEmpty {
             listOf(LanguagePairEntity(id = 1, sourceCode = "fa", targetCode = "en", createdAt = System.currentTimeMillis()))
         }
-        if (safetyBackup == SafetyBackup.CREATE && recoveryBackups == null) {
-            return ImportResult(0, 0, "The restore did not run: recovery backups are not available. Your current data was not changed.", success = false)
-        }
+        if (safetyBackup == SafetyBackup.CREATE && recoveryBackups == null) return ImportResult(op, TransferOutcome.RecoveryUnavailable)
         val decks = repairedDecks(backup.decks)
         val caller = currentCoroutineContext()[Job]
-        return runToCompletion { replaceDatabase(backup, pairs, decks, caller, safetyBackup, progress, operation) }
+        return runToCompletion { replaceDatabase(backup, pairs, decks, caller, safetyBackup, progress, operation, op) }
     }
 
     /**
@@ -611,16 +628,16 @@ class ImportExportRepository(
         caller: Job?,
         safetyBackup: SafetyBackup,
         progress: (Phase) -> Unit,
-        operation: RecoveryOperation
+        operation: RecoveryOperation,
+        op: TransferOperation
     ): ImportResult {
         val observe = restoreObserver
-        val notChanged = "Your current data was not changed."
         try {
             caller?.ensureActive()
             settingsRepository.beginFullRestore()
         } catch (e: Exception) {
             if (e is CancellationException) throw e // nothing written that matters: the marker only hides exclusions
-            return ImportResult(0, 0, "Restore failed: the app's settings could not be saved. $notChanged", success = false)
+            return ImportResult(op, TransferOutcome.SettingsUnavailable)
         }
 
         var recovery: RecoveryBackup? = null
@@ -678,10 +695,10 @@ class ImportExportRepository(
             // marker stays and the exclusions are dropped at the next launch (safe direction; no learning data affected).
             runCatching { settingsRepository.abortFullRestore() }
             if (failure is CancellationException) throw failure
-            val message = if (failure is RecoveryBackupException) "The restore did not run: ${failure.message} $notChanged"
-            else "Restore failed (${failure::class.java.simpleName}). $notChanged"
+            val outcome = if (failure is RecoveryBackupException) TransferOutcome.RecoveryBackupFailed(failure.reason)
+            else TransferOutcome.Failed(failure::class.java.simpleName)
             // A recovery backup published before the failure stays: it is a valid copy of the (unchanged) data.
-            return ImportResult(0, 0, message, success = false, recoveryBackup = recovery)
+            return ImportResult(op, outcome, recovery)
         }
 
         // Committed. From here on the restore is a success, whatever happens to the caller or the preference write.
@@ -689,9 +706,20 @@ class ImportExportRepository(
         runCatching { observe?.invoke(RestoreStage.COMMITTED) }
         progress(Phase.FINISHING)
         val preferencesDone = runCatching { settingsRepository.completeFullRestore(pairs.first().id) }.isSuccess
-        val repaired = if (decks.repairedLinks == 0) "" else " Repaired ${decks.repairedLinks} deck link(s) from older data: those decks are now top-level decks."
-        val note = if (preferencesDone) "" else " Choose the restored workspace in Settings."
-        return ImportResult(backup.cards.size, 0, "Restored ${backup.cards.size} card(s) from backup.$repaired$note", recoveryBackup = recovery)
+        return ImportResult(
+            op,
+            TransferOutcome.Restored(
+                cards = backup.cards.size,
+                decks = backup.decks.size,
+                workspaces = pairs.size,
+                reviewRecords = backup.reviewLogs.size,
+                books = backup.readingBooks.size,
+                chapters = backup.readingChapters.size,
+                repairedLinks = decks.repairedLinks,
+                workspaceSelected = preferencesDone
+            ),
+            recovery
+        )
     }
 
     /**
@@ -709,8 +737,9 @@ class ImportExportRepository(
     }
 }
 
-private fun CardWithDetails.toExportDto(deckName: String): CardExportDto = CardExportDto(
-    deck = deckName,
+private fun CardWithDetails.toExportDto(deckPath: List<String>): CardExportDto = CardExportDto(
+    deck = deckPath.lastOrNull().orEmpty(),
+    deckPath = deckPath,
     cardType = card.cardType,
     word = card.word,
     partOfSpeech = card.partOfSpeech,
@@ -728,29 +757,6 @@ private fun CardWithDetails.toExportDto(deckName: String): CardExportDto = CardE
     imageUri = card.imageUri,
     languageCode = card.languageCode,
     tags = tags.map { it.name }
-)
-
-private fun CardExportDto.toEntity(deckId: Long, defaultType: CardType): CardEntity = CardEntity(
-    deckId = deckId,
-    cardType = CardType.entries.firstOrNull { it.name.equals(cardType.trim(), ignoreCase = true) }
-        ?.name ?: defaultType.name,
-    word = word.trim(),
-    partOfSpeech = partOfSpeech,
-    phonetic = phonetic,
-    pronunciationHint = pronunciationHint,
-    meaning = meaning,
-    englishDefinition = englishDefinition,
-    examples = examples,
-    synonyms = synonyms,
-    antonyms = antonyms,
-    collocations = collocations,
-    wordForms = wordForms,
-    notes = notes,
-    source = source,
-    imageUri = imageUri,
-    languageCode = languageCode,
-    createdAt = 0L,
-    updatedAt = 0L
 )
 
 /**
@@ -780,35 +786,38 @@ private object Csv {
     private val HEADER = listOf(
         "deck", "word", "partOfSpeech", "phonetic", "pronunciationHint", "meaning",
         "englishDefinition", "examples", "synonyms", "antonyms", "collocations", "notes",
-        "source", "tags", "cardType"
+        "source", "tags", "cardType", "deckPath"
     )
 
     /** Clean Front/Back export for GENERAL workspaces (re-importable as-is). */
-    private val GENERAL_HEADER = listOf("Front", "Back", "Deck", "Tags")
+    private val GENERAL_HEADER = listOf("Front", "Back", "Deck", "Tags", "Deck path")
 
-    fun exportGeneral(cards: List<CardWithDetails>, decks: Map<Long, DeckEntity>): String {
+    fun exportGeneral(cards: List<CardWithDetails>, paths: Map<Long, List<String>>): String {
         val sb = StringBuilder()
         sb.append(GENERAL_HEADER.joinToString(",") { escape(it) }).append('\n')
         for (cwd in cards) {
             val c = cwd.card
+            val path = paths[c.deckId].orEmpty()
             val row = listOf(
                 c.word,
                 c.meaning,
-                decks[c.deckId]?.name.orEmpty(),
-                cwd.tags.joinToString("; ") { it.name }
+                path.lastOrNull().orEmpty(),
+                cwd.tags.joinToString("; ") { it.name },
+                DeckPathText.encode(path)
             )
             sb.append(row.joinToString(",") { escape(it) }).append('\n')
         }
         return sb.toString()
     }
 
-    fun export(cards: List<CardWithDetails>, decks: Map<Long, DeckEntity>): String {
+    fun export(cards: List<CardWithDetails>, paths: Map<Long, List<String>>): String {
         val sb = StringBuilder()
         sb.append(HEADER.joinToString(",") { escape(it) }).append('\n')
         for (cwd in cards) {
             val c = cwd.card
+            val path = paths[c.deckId].orEmpty()
             val row = listOf(
-                decks[c.deckId]?.name.orEmpty(),
+                path.lastOrNull().orEmpty(),
                 c.word,
                 c.partOfSpeech,
                 c.phonetic,
@@ -822,7 +831,8 @@ private object Csv {
                 c.notes,
                 c.source,
                 cwd.tags.joinToString("; ") { it.name },
-                c.cardType
+                c.cardType,
+                DeckPathText.encode(path)
             )
             sb.append(row.joinToString(",") { escape(it) }).append('\n')
         }
@@ -854,6 +864,7 @@ private object Csv {
         val defi = index("englishDefinition"); val exi = index("examples"); val syi = index("synonyms")
         val ai = index("antonyms"); val ci = index("collocations"); val ni = index("notes")
         val si = index("source"); val ti = index("tags"); val cti = index("cardType")
+        val dpi = index("deckPath", "deck path")
         // Lexico 1a's name for the meaning column (B2.0.3); read only, resolved with the current one (resolveMeaning).
         val li = if (hasHeader) header.indexOf(LEGACY_MEANING.lowercase()) else -1
 
@@ -862,9 +873,10 @@ private object Csv {
             val word = col(wi).trim()
             if (word.isBlank()) return@mapIndexedNotNull null
             val meaning = if (li < 0) col(mi).trim()
-            else resolveMeaning(word, if (mi >= 0) col(mi).trim() else null, col(li).trim(), where = " (card ${n + 1} in the file)")
+            else resolveMeaning(word, if (mi >= 0) col(mi).trim() else null, col(li).trim(), position = n + 1)
             CardExportDto(
                 deck = col(di).trim(),
+                deckPath = if (dpi >= 0) DeckPathText.decode(col(dpi)) else emptyList(),
                 cardType = col(cti).trim(),
                 word = word,
                 partOfSpeech = col(pi).trim(),
@@ -930,5 +942,36 @@ private object Csv {
             rows.add(row)
         }
         return rows.filter { cols -> cols.any { it.isNotBlank() } }
+    }
+}
+
+/**
+ * A deck path in one CSV cell (B2.6): the names, top level first, joined by " › ". A "›" or "\\" inside a name is
+ * written "\\›" or "\\\\", so any name round-trips. Spreadsheet-friendly: "Spanish › Grammar › Verbs".
+ */
+internal object DeckPathText {
+    private const val SEPARATOR = " › "
+
+    fun encode(path: List<String>): String =
+        path.joinToString(SEPARATOR) { it.replace("\\", "\\\\").replace("›", "\\›") }
+
+    fun decode(text: String): List<String> {
+        val names = ArrayList<String>()
+        val current = StringBuilder()
+        var i = 0
+        while (i < text.length) {
+            val ch = text[i]
+            when {
+                ch == '\\' && i + 1 < text.length -> { current.append(text[i + 1]); i += 2; continue }
+                ch == '›' -> {
+                    names += current.toString()
+                    current.clear()
+                }
+                else -> current.append(ch)
+            }
+            i++
+        }
+        names += current.toString()
+        return names.map { it.trim() }.filter { it.isNotEmpty() }
     }
 }
