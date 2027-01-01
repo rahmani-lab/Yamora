@@ -51,7 +51,8 @@ internal object HistoricalSchemas {
         fun writeOneRowPerTable(db: SQLiteDatabase) {
             for (table in tablesParentsFirst()) {
                 val fields = entities.single { it.getString("tableName") == table }.getJSONArray("fields").objects()
-                val values = fields.map { f ->
+                // An explicit element type: Kotlin 2.4 rejects reifying the inferred intersection (Comparable & Serializable).
+                val values: List<Any?> = fields.map { f ->
                     if (!f.optBoolean("notNull", false)) null
                     else when (f.getString("affinity")) {
                         "INTEGER" -> 1L
