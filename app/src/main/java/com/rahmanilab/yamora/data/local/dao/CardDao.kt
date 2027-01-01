@@ -243,6 +243,10 @@ interface CardDao {
     @Query("SELECT COUNT(*) FROM cards WHERE word = :word COLLATE NOCASE")
     suspend fun countByWord(word: String): Int
 
+    /** The cards directly in [deckId] (not its sub-decks). */
+    @Query("SELECT COUNT(*) FROM cards WHERE deckId = :deckId")
+    suspend fun countInDeck(deckId: Long): Int
+
     /**
      * Every card of [deckId] with the fields of its duplicate key. The key itself (`CardKey`: the word and the part of
      * speech, trimmed, spaces collapsed, lower-cased in any script) is compared in Kotlin: SQLite's `NOCASE` folds

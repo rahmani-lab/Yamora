@@ -1,5 +1,8 @@
 package com.rahmanilab.yamora.backup
 
+import com.rahmanilab.yamora.data.backup.TransferOutcome
+import com.rahmanilab.yamora.testsupport.message
+import com.rahmanilab.yamora.data.backup.RecoveryBackupException
 import android.content.Context
 import android.util.Log
 import androidx.room.Room
@@ -134,7 +137,7 @@ class RecoveryBackupEngineTest {
         val before = snapshot()
         val result = runBlocking { repo.restoreBackupJson(incoming().encoded(), SafetyBackup.CREATE) }
         assertFalse(result.success)
-        assertTrue(result.message, result.message.startsWith("The restore did not run: Not enough free storage"))
+        assertEquals(result.message, TransferOutcome.RecoveryBackupFailed(RecoveryBackupException.Reason.INSUFFICIENT_SPACE), result.outcome)
         assertNull(result.recoveryBackup)
         assertUnchanged(before, "no space")
         assertEquals(setOf(4L), exclusions())

@@ -110,8 +110,11 @@ data class TransferComputation(
 /** A workspace as the preview names it (the UI words it). */
 data class WorkspaceLabel(val id: Long, val mode: String, val sourceCode: String, val targetCode: String, val name: String)
 
-/** An existing deck the user may choose, with its path. */
-data class DeckCandidate(val deckId: Long, val path: List<String>)
+/**
+ * An existing deck the user may choose, with its path — and, so that decks of the same name at the same place can be
+ * told apart, its own cards and sub-decks.
+ */
+data class DeckCandidate(val deckId: Long, val path: List<String>, val cards: Int, val subDecks: Int)
 
 /** A choice the user must make before the import can run. */
 sealed interface TransferQuestion {
@@ -321,7 +324,7 @@ internal class TransferEngine(private val db: YamoraDatabase) {
                 d.sourceDeckId,
                 plan.sourcePathOf(d.sourceDeckId),
                 target?.let { labels[it] },
-                ambiguous.candidates.map { DeckCandidate(it, forest.pathNamesOf(it)) }
+                ambiguous.candidates.map { DeckCandidate(it, forest.pathNamesOf(it), db.cardDao().countInDeck(it), forest.childrenOf(it).size) }
             )
         }
         val newWorkspaces = plan.workspaces.filter { it.target == WorkspaceTarget.New }.mapNotNull { sourceLabel(it.source) }

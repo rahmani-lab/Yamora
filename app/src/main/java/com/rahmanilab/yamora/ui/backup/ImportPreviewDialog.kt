@@ -79,7 +79,7 @@ fun ImportPreviewDialog(viewModel: BundleImportViewModel) {
         },
         confirmButton = {
             TextButton(onClick = viewModel::confirm, enabled = ui.canImport) {
-                Text(stringResource(R.string.import_confirm))
+                Text(stringResource(R.string.transfer_preview_continue))
             }
         },
         dismissButton = {

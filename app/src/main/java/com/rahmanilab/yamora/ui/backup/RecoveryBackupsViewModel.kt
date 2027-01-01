@@ -9,19 +9,26 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.DataOperationBusyException
 import com.rahmanilab.yamora.data.DatasetGeneration
+import com.rahmanilab.yamora.data.backup.CompletedTransferStore
 import com.rahmanilab.yamora.data.backup.ImportExportRepository.SafetyBackup
+import com.rahmanilab.yamora.data.backup.completedTransferOf
 import com.rahmanilab.yamora.data.backup.RecoveryBackup
 import com.rahmanilab.yamora.data.backup.RecoveryBackupRepository
 import com.rahmanilab.yamora.ui.UiText
 import com.rahmanilab.yamora.ui.appContainer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** The Recovery backups screen (B2.0.2b): list, storage, restore, Save a copy…, delete, Undo. */
-class RecoveryBackupsViewModel(private val repository: RecoveryBackupRepository) : ViewModel() {
+class RecoveryBackupsViewModel(
+    private val repository: RecoveryBackupRepository,
+    /** B2.6: a restore from here becomes the last operation's summary on Backup & Restore. */
+    private val completed: CompletedTransferStore? = null
+) : ViewModel() {
 
     data class State(
         val loading: Boolean = true,
@@ -32,7 +39,10 @@ class RecoveryBackupsViewModel(private val repository: RecoveryBackupRepository)
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
-    val operations = DataOperationRunner(viewModelScope)
+    val operations = DataOperationRunner(viewModelScope) { result ->
+        val record = completedTransferOf(result, System.currentTimeMillis())
+        if (record != null && completed != null) viewModelScope.launch(Dispatchers.IO) { runCatching { completed.record(record) } }
+    }
 
     init {
         viewModelScope.launch {
@@ -106,7 +116,7 @@ class RecoveryBackupsViewModel(private val repository: RecoveryBackupRepository)
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { RecoveryBackupsViewModel(appContainer.recoveryBackupRepository) }
+            initializer { RecoveryBackupsViewModel(appContainer.recoveryBackupRepository, appContainer.completedTransferStore) }
         }
     }
 }

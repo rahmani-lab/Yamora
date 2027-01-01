@@ -142,7 +142,6 @@
     <string name="settings_import_anki">Anki\'den içe aktar (.txt)</string>
     <string name="settings_full_backup">Tam yedek</string>
     <string name="settings_backup_all">Her şeyi yedekle</string>
-    <string name="settings_restore_backup">Yedekten geri yükle</string>
     <string name="settings_backup_note">Yedekler tüm öğrenme geçmişinizi içerir. Bulut yedeği için bir bulut klasörüne (ör. Google Drive) kaydedin.</string>
     <string name="settings_about">Hakkında</string>
     <string name="settings_about_version">Yamora %s</string>
@@ -164,7 +163,7 @@
     <string name="settings_study_decks">Çalışma desteleri</string>
     <string name="settings_study_decks_desc">Hangi destelerin genel tekrar ve alıştırmaya dahil olacağını seçin. Kapattığınız deste tüm-desteler oturumlarına girmez; Desteler ekranından yine de çalışabilirsiniz.</string>
     <string name="settings_study_decks_empty">Bu çalışma alanında henüz deste yok.</string>
-    <string name="settings_restore_choice_message">Birleştir, yedekteki kartları mevcut verilerinize ekler ve yinelenenleri atlar. Değiştir, önce mevcut TÜM desteleri, kartları ve geçmişi siler.</string>
+    <string name="settings_restore_choice_message">Birleştir, yedekteki çalışma alanlarını, desteleri ve kartları mevcut verilerinize ekler; önce bir önizleme görürsünüz ve mevcut hiçbir şey değişmez. Değiştir, önce mevcut TÜM desteleri, kartları ve geçmişi siler.</string>
     <string name="settings_restore_merge">Birleştir</string>
     <string name="settings_restore_replace">Değiştir</string>
     <string name="settings_restore_empty_title">Boş yedek</string>
@@ -433,8 +432,6 @@
     <string name="import_books_header">Okuma kitapları</string>
     <string name="import_decks_header">Desteler</string>
     <string name="import_reset_progress">Tekrar ilerlemesini sıfırla (kartları Yeni olarak içe aktar)</string>
-    <string name="import_confirm">İçe aktar</string>
-    <string name="import_done">%2$d desteye ve %3$d kitaba %1$d yeni kart aktarıldı. %4$d yinelenen atlandı.</string>
     <string name="import_invalid">Bu geçerli bir Yamora dosyası değil.</string>
     <string name="import_empty">Bu dosyada içe aktarılacak bir şey yok.</string>
     <!-- Settings accordion summaries -->
@@ -638,4 +635,185 @@
         <item quantity="one">%d deste</item>
         <item quantity="other">%d deste</item>
     </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_not_changed">Mevcut verileriniz değişmedi.</string>
+    <string name="transfer_technical">Teknik ayrıntı: %1$s</string>
+    <string name="transfer_failed_restore">Geri yükleme başarısız oldu.</string>
+    <string name="transfer_failed_merge">Birleştirme başarısız oldu. Hiçbir şey eklenmedi.</string>
+    <string name="transfer_failed_recovery">Kurtarma yedeği geri yüklenemedi.</string>
+    <string name="transfer_failed_import">İçe aktarma başarısız oldu. Hiçbir şey eklenmedi.</string>
+    <string name="transfer_problem_not_backup">Bu dosya bir Yamora tam yedeği değil.</string>
+    <string name="transfer_problem_selective">Bu dosya tam yedek değil, seçmeli bir dışa aktarma: “Seçim içe aktar”ı kullanın.</string>
+    <string name="transfer_problem_card_export">Bu dosya tam yedek değil, bir kart dışa aktarması: “Kart içe aktar”ı kullanın.</string>
+    <string name="transfer_problem_newer">Bu yedek Yamora\'nın daha yeni bir sürümüyle oluşturuldu (biçim %1$d). Kullanmak için uygulamayı güncelleyin.</string>
+    <string name="transfer_problem_unknown_format">Bu dosya bir Yamora tam yedeği değil (bilinmeyen biçim %1$d).</string>
+    <string name="transfer_problem_damaged">Dosya bozuk ve okunamıyor.</string>
+    <string name="transfer_problem_legacy_two">“%1$s” kartının iki farklı anlamı var (“meaning” içinde ve eski “persianMeaning” içinde). Dosyada yalnızca birini bırakıp yeniden deneyin.</string>
+    <string name="transfer_problem_legacy_two_at">“%1$s” kartının (dosyadaki %2$d. kart) iki farklı anlamı var (“meaning” içinde ve eski “persianMeaning” içinde). Dosyada yalnızca birini bırakıp yeniden deneyin.</string>
+    <string name="transfer_problem_legacy_not_text">“%1$s” kartının “%2$s” alanı metin değil.</string>
+    <string name="transfer_problem_repeated">Bu yedek bozuk: bazı kayıtlar sessizce başkalarının yerini alır, bu yüzden bu yedekten hiçbir şey geri yüklenemez veya birleştirilemez. Başka bir yedek kullanın.</string>
+    <string name="transfer_problem_item">%1$s: %2$d (%3$s)</string>
+    <string name="transfer_problem_count">%1$s: %2$d</string>
+    <string name="transfer_identity_workspace_id">Tekrarlanan çalışma alanı kimlikleri</string>
+    <string name="transfer_identity_workspace_languages">Aynı dillere ve ada sahip çalışma alanları</string>
+    <string name="transfer_identity_deck_id">Tekrarlanan deste kimlikleri</string>
+    <string name="transfer_identity_card_id">Tekrarlanan kart kimlikleri</string>
+    <string name="transfer_identity_card_schedule">Birden fazla planı olan kartlar</string>
+    <string name="transfer_identity_tag_id">Tekrarlanan etiket kimlikleri</string>
+    <string name="transfer_identity_tag_name">Birden fazla etiketin kullandığı etiket adları</string>
+    <string name="transfer_identity_tag_link">Tekrarlanan etiket bağlantıları</string>
+    <string name="transfer_identity_card_link">Tekrarlanan kart bağlantıları</string>
+    <string name="transfer_identity_review_log_id">Tekrarlanan tekrar kaydı kimlikleri</string>
+    <string name="transfer_identity_book_id">Tekrarlanan okuma kitabı kimlikleri</string>
+    <string name="transfer_identity_chapter_id">Tekrarlanan bölüm kimlikleri</string>
+    <string name="transfer_problem_missing_refs">Bu yedek geri yüklenemez: bazı kayıtlar, yedekte bulunmayan kayıtlara başvuruyor.</string>
+    <string name="transfer_problem_zero_refs">Bu yedek birleştirilemez: bazı kayıtlar hiçbir kaydı tanımlamayan 0 kimliğine başvuruyor.</string>
+    <string name="transfer_ref_card_deck">Destesi eksik kartlar</string>
+    <string name="transfer_ref_schedule_card">Kartı eksik planlar</string>
+    <string name="transfer_ref_review_card">Kartı eksik tekrar kayıtları</string>
+    <string name="transfer_ref_tag_link">Kartı veya etiketi eksik etiket bağlantıları</string>
+    <string name="transfer_ref_card_link">Kartı eksik kart bağlantıları</string>
+    <string name="transfer_ref_chapter_book">Kitabı eksik bölümler</string>
+    <string name="transfer_problem_too_large">Bu dosya bu cihazda içe aktarılamayacak kadar büyük (%1$s; sınır %2$s).</string>
+    <string name="transfer_problem_not_card_file">Bu dosya Yamora\'nın okuyabildiği bir kart dosyası değil (JSON, CSV veya Anki metni).</string>
+    <string name="transfer_problem_unreadable">Dosya okunamadı.</string>
+    <string name="transfer_empty_backup">Bu yedekte deste, kart veya okuma kitabı yok. Geri yüklemek mevcut tüm verilerinizi siler.</string>
+    <string name="transfer_recovery_unavailable">Kurtarma yedekleri bu cihazda kullanılamıyor, bu yüzden hiçbir şey yapılmadı.</string>
+    <string name="transfer_recovery_failed">Kurtarma yedeği kaydedilemedi, bu yüzden hiçbir şey yapılmadı.</string>
+    <string name="transfer_recovery_reason_space">Bu cihazda yeterli boş alan yok.</string>
+    <string name="transfer_recovery_reason_write">Yazılamadı.</string>
+    <string name="transfer_recovery_reason_verify">Yazıldıktan sonra doğrulanamadı.</string>
+    <string name="transfer_recovery_reason_publish">Saklanamadı.</string>
+    <string name="transfer_recovery_damaged">Bu kurtarma yedeği bozuk veya eksik (sağlama toplamı eşleşmiyor).</string>
+    <string name="transfer_settings_unavailable">Geri yükleme yapılmadı: uygulamanın ayarları kaydedilemedi.</string>
+    <string name="transfer_stale">Önizlemeden sonra verileriniz veya dosya değişti, bu yüzden hiçbir şey yapılmadı. Yeni bir önizleme için dosyayı yeniden açın.</string>
+    <string name="transfer_unresolved">Önizlemede hâlâ yapılmamış seçimler var.</string>
+    <string name="transfer_restored_choose_workspace">Geri yüklenen çalışma alanını Ayarlar\'dan seçin.</string>
+    <string name="transfer_summary_merged">Birleştirildi: %1$s.</string>
+    <string name="transfer_summary_imported">İçe aktarıldı: %1$s.</string>
+    <string name="transfer_nothing_added">Hiçbir şey eklenmedi: dosyadaki her şey zaten burada.</string>
+    <string name="transfer_list_separator">, </string>
+    <string name="transfer_preview_merge_title">Bu yedek birleştirilsin mi?</string>
+    <string name="transfer_preview_import_title">Bu kartlar içe aktarılsın mı?</string>
+    <string name="transfer_preview_selection_title">Bu seçim içe aktarılsın mı?</string>
+    <string name="transfer_preview_nothing_changes">Şu anki hiçbir şey değiştirilmez veya silinmez. Zaten burada olan kartlar olduğu gibi kalır; dosyadaki kopyaları eklenmez.</string>
+    <string name="transfer_preview_adds">Eklenecekler:</string>
+    <string name="transfer_preview_into">Hedef: %1$s</string>
+    <string name="transfer_preview_new_workspace">Yeni çalışma alanı: %1$s</string>
+    <string name="transfer_preview_choices">Bunların nereye gideceğini seçin:</string>
+    <string name="transfer_preview_depth">Bazı desteler %1$d düzeyden daha derin olacak.</string>
+    <string name="transfer_q_workspace">Dosyadaki “%1$s” çalışma alanı</string>
+    <string name="transfer_q_workspace_none">Burada onunla eşleşen çalışma alanı yok.</string>
+    <string name="transfer_q_workspace_several">Burada onunla eşleşen birden fazla çalışma alanı var.</string>
+    <string name="transfer_q_workspace_new">Yeni bir çalışma alanı</string>
+    <string name="transfer_q_deck">“%1$s”, %2$s içinde birden fazla desteyle eşleşiyor.</string>
+    <string name="transfer_q_deck_into">%1$s içine</string>
+    <string name="transfer_q_deck_separate">Ayrı, yeni bir deste olarak</string>
+    <string name="transfer_preview_continue">Devam</string>
+    <string name="transfer_preview_import">İçe aktar</string>
+    <string name="transfer_workspace_languages">%1$s → %2$s</string>
+    <string name="transfer_workspace_named">%1$s · %2$s</string>
+    <string name="transfer_workspace_untitled">Adsız çalışma alanı</string>
+    <string name="backup_title">Yedekleme ve geri yükleme</string>
+    <string name="backup_open">Yedekleme ve geri yükleme</string>
+    <string name="backup_open_desc">Öğrenme verilerinizi yedekleyin, geri yükleyin, birleştirin, içe ve dışa aktarın.</string>
+    <string name="backup_full_desc">Tam yedek her şeyi içerir: çalışma alanları, desteler, kartlar, öğrenme ilerlemesi, tekrar geçmişi ve okuma kitaplığı.</string>
+    <string name="backup_restore_or_merge">Yedeği geri yükle veya birleştir…</string>
+    <string name="backup_cards_desc">Kart dosyaları kartları deste yollarıyla, öğrenme ilerlemesi olmadan içerir.</string>
+    <string name="backup_selection_desc">Seçtiğiniz desteleri ve okuma kitaplarını dışa veya içe aktarın.</string>
+    <string name="backup_last_title">Son işlem</string>
+    <string name="backup_last_finished">Tamamlandı: %1$s</string>
+    <string name="backup_last_undo_available">Geri alınabilir: hemen öncesinde bir kurtarma yedeği oluşturuldu.</string>
+    <string name="backup_last_undo_gone">Hemen öncesinde oluşturulan kurtarma yedeği artık bu cihazda değil.</string>
+    <string name="backup_last_no_recovery">Öncesinde kurtarma yedeği oluşturulmadı.</string>
+    <string name="backup_dismiss">Kapat</string>
+    <string name="backup_op_restore">Geri yükleme</string>
+    <string name="backup_op_merge">Birleştirme</string>
+    <string name="backup_op_recovery">Kurtarma yedeği geri yüklendi</string>
+    <string name="backup_op_import_cards">Kart içe aktarma</string>
+    <string name="backup_op_import_selection">Seçmeli içe aktarma</string>
+    <string name="backup_repair_title">Güncellemeden sonraki onarımlar</string>
+    <string name="backup_repair_missing">Artık var olmayan bir desteye işaret ediyordu</string>
+    <string name="backup_repair_self">Kendi kendisinin üst destesiydi</string>
+    <string name="backup_repair_cycle">Başka destelerle bir döngü içindeydi</string>
+    <string name="backup_repair_workspace">Başka bir çalışma alanındaki desteye bağlıydı</string>
+    <string name="backup_repair_moved">Bu desteler artık en üst düzeyde: %1$s</string>
+    <string name="backup_repair_kept">Kartlarınız, öğrenme ilerlemeniz, tekrar geçmişiniz, etiketleriniz ve bağlantılarınız korundu: güncelleme bitmeden önce bunları denetledi.</string>
+    <string name="backup_repair_notice_title">Deste bağlantıları onarıldı</string>
+    <string name="backup_repair_notice_text">Yamora güncelleme sırasında doğru olamayacak bazı deste bağlantılarını onardı. Öğrenme verileriniz korundu.</string>
+    <string name="backup_repair_view">Ayrıntıları gör</string>
+    <plurals name="transfer_restored">
+        <item quantity="one">Yedekten %d kart geri yüklendi.</item>
+        <item quantity="other">Yedekten %d kart geri yüklendi.</item>
+    </plurals>
+    <plurals name="transfer_restored_repaired">
+        <item quantity="one">Eski verilerden %d deste bağlantısı onarıldı: o deste artık en üst düzeyde.</item>
+        <item quantity="other">Eski verilerden %d deste bağlantısı onarıldı: o desteler artık en üst düzeyde.</item>
+    </plurals>
+    <plurals name="transfer_count_cards_added">
+        <item quantity="one">%d kart eklendi</item>
+        <item quantity="other">%d kart eklendi</item>
+    </plurals>
+    <plurals name="transfer_count_schedules">
+        <item quantity="one">%d tanesi öğrenme ilerlemesiyle</item>
+        <item quantity="other">%d tanesi öğrenme ilerlemesiyle</item>
+    </plurals>
+    <plurals name="transfer_count_reviews">
+        <item quantity="one">%d tekrar kaydı</item>
+        <item quantity="other">%d tekrar kaydı</item>
+    </plurals>
+    <plurals name="transfer_count_decks_created">
+        <item quantity="one">%d deste oluşturuldu</item>
+        <item quantity="other">%d deste oluşturuldu</item>
+    </plurals>
+    <plurals name="transfer_count_decks_merged">
+        <item quantity="one">%d deste mevcut bir desteyle birleşti</item>
+        <item quantity="other">%d deste mevcut destelerle birleşti</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces_created">
+        <item quantity="one">%d çalışma alanı oluşturuldu</item>
+        <item quantity="other">%d çalışma alanı oluşturuldu</item>
+    </plurals>
+    <plurals name="transfer_count_card_links">
+        <item quantity="one">%d kart bağlantısı</item>
+        <item quantity="other">%d kart bağlantısı</item>
+    </plurals>
+    <plurals name="transfer_count_books">
+        <item quantity="one">%d okuma kitabı</item>
+        <item quantity="other">%d okuma kitabı</item>
+    </plurals>
+    <plurals name="transfer_count_chapters">
+        <item quantity="one">%d bölüm</item>
+        <item quantity="other">%d bölüm</item>
+    </plurals>
+    <plurals name="transfer_count_cards_kept">
+        <item quantity="one">zaten burada olan %d kart olduğu gibi bırakıldı</item>
+        <item quantity="other">zaten burada olan %d kart olduğu gibi bırakıldı</item>
+    </plurals>
+    <plurals name="transfer_count_cards_repeated">
+        <item quantity="one">dosyada tekrarlanan %d kart bir kez eklendi</item>
+        <item quantity="other">dosyada tekrarlanan %d kart bir kez eklendi</item>
+    </plurals>
+    <plurals name="transfer_count_blank">
+        <item quantity="one">sözcüksüz %d satır atlandı</item>
+        <item quantity="other">sözcüksüz %d satır atlandı</item>
+    </plurals>
+    <plurals name="transfer_count_repaired">
+        <item quantity="one">%d deste bağlantısı onarıldı</item>
+        <item quantity="other">%d deste bağlantısı onarıldı</item>
+    </plurals>
+    <plurals name="backup_repair_intro">
+        <item quantity="one">Yamora güncelleme sırasında doğru olamayacak %d deste bağlantısını onardı.</item>
+        <item quantity="other">Yamora güncelleme sırasında doğru olamayacak %d deste bağlantısını onardı.</item>
+    </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="backup_exported">Kartlar dışa aktarıldı.</string>
+    <string name="backup_export_failed">Dışa aktarma başarısız oldu.</string>
+    <string name="backup_saved">Yedek kaydedildi.</string>
+    <string name="backup_save_failed">Yedek kaydedilemedi.</string>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_preview_new_for_all">Eşleşmeyen her biri için yeni bir çalışma alanı</string>
 </resources>

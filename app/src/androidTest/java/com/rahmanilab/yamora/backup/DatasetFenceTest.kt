@@ -1,5 +1,8 @@
 package com.rahmanilab.yamora.backup
 
+import com.rahmanilab.yamora.data.backup.ImportExportRepository.PreviewResult
+import com.rahmanilab.yamora.data.backup.TransferOutcome
+import com.rahmanilab.yamora.data.backup.BackupSource
 import com.rahmanilab.yamora.data.repository.ChildDestination
 import android.content.Context
 import androidx.room.Room
@@ -362,11 +365,13 @@ class DatasetFenceTest {
         val restore = thread { restored = restoreIncoming() }
         assertTrue(inside.await(20, TimeUnit.SECONDS))
         assertEquals(DataOperations.Kind.RESTORE, DataOperations.running.value)
-        val busy = DataOperations.BUSY_MESSAGE
-        assertEquals(busy, runBlocking { repo.restoreBackupJson(incoming(), SafetyBackup.SKIP) }.message)
-        assertEquals(busy, runBlocking { repo.mergeBackupJson(incoming(), SafetyBackup.SKIP) }.message)
-        assertEquals(busy, runBlocking { repo.importJson("""{"version":1,"cards":[]}""") }.message)
-        assertEquals(busy, runBlocking { repo.importCsv("word,meaning\na,b") }.message)
+        val busy = TransferOutcome.Busy
+        assertEquals(busy, runBlocking { repo.restoreBackupJson(incoming(), SafetyBackup.SKIP) }.outcome)
+        assertEquals(busy, runBlocking { repo.mergeBackupJson(incoming(), SafetyBackup.SKIP) }.outcome)
+        assertEquals(busy, runBlocking { repo.importJson("""{"version":1,"cards":[]}""") }.outcome)
+        assertEquals(busy, runBlocking { repo.importCsv("word,meaning\na,b") }.outcome)
+        val previewText = incoming()
+        assertEquals("a preview is refused too", PreviewResult.Busy, runBlocking { repo.previewMerge(BackupSource.of(previewText), previewText.length.toLong()) })
         try {
             runBlocking { bundles.import(SelectiveBundle(), ImportSelection(emptySet(), emptySet(), false)) }
             fail("selective import must be refused during a restore")

@@ -127,16 +127,22 @@ fun SelectiveBundle.toTransferSource(selection: ImportSelection): TransferSource
  */
 fun cardFileSource(rows: List<CardExportDto>, defaultType: CardType): TransferSource {
     val decks = ArrayList<SourceDeck>()
-    val byPath = HashMap<List<String>, Long>()
+    // (parent's source id, or 0 at the top; name) -> source id. Iterative, and linear in the file's path lengths: a
+    // hostile path thousands of levels deep neither overflows the stack nor copies every prefix.
+    val byParentAndName = HashMap<Pair<Long, String>, Long>()
     val byLegacyName = HashMap<String, Long>()
     var nextDeck = 0L
     fun pathDeck(path: List<String>): Long {
-        byPath[path]?.let { return it }
-        val parent = if (path.size > 1) pathDeck(path.dropLast(1)) else null
-        val id = ++nextDeck
-        decks += SourceDeck(TransferDeck(id, parent, UNDESCRIBED_WORKSPACE, path.last()), "", 0L)
-        byPath[path] = id
-        return id
+        var parent: Long? = null
+        for (name in path) {
+            val above = parent
+            parent = byParentAndName.getOrPut((above ?: 0L) to name) {
+                val id = ++nextDeck
+                decks += SourceDeck(TransferDeck(id, above, UNDESCRIBED_WORKSPACE, name), "", 0L)
+                id
+            }
+        }
+        return checkNotNull(parent)
     }
     fun legacyDeck(name: String): Long = byLegacyName.getOrPut(name.trim().lowercase()) {
         val id = ++nextDeck

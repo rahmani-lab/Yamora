@@ -142,7 +142,6 @@
     <string name="settings_import_anki">Aus Anki importieren (.txt)</string>
     <string name="settings_full_backup">Vollständige Sicherung</string>
     <string name="settings_backup_all">Alles sichern</string>
-    <string name="settings_restore_backup">Aus Sicherung wiederherstellen</string>
     <string name="settings_backup_note">Sicherungen enthalten deinen gesamten Lernverlauf. Speichere sie in einem Cloud-Ordner (z. B. Google Drive) für ein Cloud-Backup.</string>
     <string name="settings_about">Über</string>
     <string name="settings_about_version">Yamora %s</string>
@@ -164,7 +163,7 @@
     <string name="settings_study_decks">Lernstapel</string>
     <string name="settings_study_decks_desc">Wähle, welche Stapel in die globale Wiederholung und Übung einfließen. Ein ausgeschalteter Stapel bleibt aus Sitzungen über alle Stapel heraus; direkt über den Stapel-Bildschirm kannst du ihn weiterhin lernen.</string>
     <string name="settings_study_decks_empty">Noch keine Stapel in diesem Arbeitsbereich.</string>
-    <string name="settings_restore_choice_message">Zusammenführen fügt die Karten der Sicherung zu deinen Daten hinzu und überspringt Duplikate. Ersetzen löscht zuvor ALLE aktuellen Stapel, Karten und den Verlauf.</string>
+    <string name="settings_restore_choice_message">Zusammenführen fügt Arbeitsbereiche, Stapel und Karten der Sicherung zu deinen Daten hinzu; du siehst zuerst eine Vorschau, und nichts Vorhandenes wird geändert. Ersetzen löscht zuvor ALLE aktuellen Stapel, Karten und den Verlauf.</string>
     <string name="settings_restore_merge">Zusammenführen</string>
     <string name="settings_restore_replace">Ersetzen</string>
     <string name="settings_restore_empty_title">Leere Sicherung</string>
@@ -433,8 +432,6 @@
     <string name="import_books_header">Lesebücher</string>
     <string name="import_decks_header">Stapel</string>
     <string name="import_reset_progress">Lernfortschritt zurücksetzen (Karten als Neu importieren)</string>
-    <string name="import_confirm">Importieren</string>
-    <string name="import_done">%1$d neue Karten in %2$d Stapel und %3$d Bücher importiert. %4$d Duplikate übersprungen.</string>
     <string name="import_invalid">Das ist keine gültige Yamora-Datei.</string>
     <string name="import_empty">Diese Datei enthält nichts zum Importieren.</string>
     <!-- Settings accordion summaries -->
@@ -638,4 +635,185 @@
         <item quantity="one">%d Stapel</item>
         <item quantity="other">%d Stapel</item>
     </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_not_changed">Deine aktuellen Daten wurden nicht geändert.</string>
+    <string name="transfer_technical">Technisches Detail: %1$s</string>
+    <string name="transfer_failed_restore">Die Wiederherstellung ist fehlgeschlagen.</string>
+    <string name="transfer_failed_merge">Das Zusammenführen ist fehlgeschlagen. Nichts wurde hinzugefügt.</string>
+    <string name="transfer_failed_recovery">Die Wiederherstellungssicherung konnte nicht wiederhergestellt werden.</string>
+    <string name="transfer_failed_import">Der Import ist fehlgeschlagen. Nichts wurde hinzugefügt.</string>
+    <string name="transfer_problem_not_backup">Diese Datei ist keine vollständige Yamora-Sicherung.</string>
+    <string name="transfer_problem_selective">Diese Datei ist ein Auswahl-Export, keine vollständige Sicherung: Nutze „Auswahl importieren“.</string>
+    <string name="transfer_problem_card_export">Diese Datei ist ein Kartenexport, keine vollständige Sicherung: Nutze „Karten importieren“.</string>
+    <string name="transfer_problem_newer">Diese Sicherung stammt von einer neueren Yamora-Version (Format %1$d). Aktualisiere die App, um sie zu verwenden.</string>
+    <string name="transfer_problem_unknown_format">Diese Datei ist keine vollständige Yamora-Sicherung (unbekanntes Format %1$d).</string>
+    <string name="transfer_problem_damaged">Die Datei ist beschädigt und kann nicht gelesen werden.</string>
+    <string name="transfer_problem_legacy_two">Die Karte „%1$s“ hat zwei verschiedene Bedeutungen (in „meaning“ und im älteren „persianMeaning“). Behalte eine davon in der Datei und versuche es erneut.</string>
+    <string name="transfer_problem_legacy_two_at">Die Karte „%1$s“ (Karte %2$d in der Datei) hat zwei verschiedene Bedeutungen (in „meaning“ und im älteren „persianMeaning“). Behalte eine davon in der Datei und versuche es erneut.</string>
+    <string name="transfer_problem_legacy_not_text">Die Karte „%1$s“ hat ein „%2$s“, das kein Text ist.</string>
+    <string name="transfer_problem_repeated">Diese Sicherung ist beschädigt: Einige Einträge würden andere unbemerkt ersetzen, daher kann nichts daraus wiederhergestellt oder zusammengeführt werden. Verwende eine andere Sicherung.</string>
+    <string name="transfer_problem_item">%1$s: %2$d (%3$s)</string>
+    <string name="transfer_problem_count">%1$s: %2$d</string>
+    <string name="transfer_identity_workspace_id">Doppelte Arbeitsbereich-IDs</string>
+    <string name="transfer_identity_workspace_languages">Arbeitsbereiche mit denselben Sprachen und demselben Namen</string>
+    <string name="transfer_identity_deck_id">Doppelte Stapel-IDs</string>
+    <string name="transfer_identity_card_id">Doppelte Karten-IDs</string>
+    <string name="transfer_identity_card_schedule">Karten mit mehr als einem Lernplan</string>
+    <string name="transfer_identity_tag_id">Doppelte Tag-IDs</string>
+    <string name="transfer_identity_tag_name">Tag-Namen, die mehrere Tags verwenden</string>
+    <string name="transfer_identity_tag_link">Doppelte Tag-Verknüpfungen</string>
+    <string name="transfer_identity_card_link">Doppelte Kartenverknüpfungen</string>
+    <string name="transfer_identity_review_log_id">Doppelte Wiederholungseintrag-IDs</string>
+    <string name="transfer_identity_book_id">Doppelte Lesebuch-IDs</string>
+    <string name="transfer_identity_chapter_id">Doppelte Kapitel-IDs</string>
+    <string name="transfer_problem_missing_refs">Diese Sicherung kann nicht wiederhergestellt werden: Einige Einträge verweisen auf Einträge, die sie nicht enthält.</string>
+    <string name="transfer_problem_zero_refs">Diese Sicherung kann nicht zusammengeführt werden: Einige Einträge verweisen auf die ID 0, die keinen Eintrag bezeichnet.</string>
+    <string name="transfer_ref_card_deck">Karten, deren Stapel fehlt</string>
+    <string name="transfer_ref_schedule_card">Lernpläne, deren Karte fehlt</string>
+    <string name="transfer_ref_review_card">Wiederholungseinträge, deren Karte fehlt</string>
+    <string name="transfer_ref_tag_link">Tag-Verknüpfungen, deren Karte oder Tag fehlt</string>
+    <string name="transfer_ref_card_link">Kartenverknüpfungen, deren Karte fehlt</string>
+    <string name="transfer_ref_chapter_book">Kapitel, deren Buch fehlt</string>
+    <string name="transfer_problem_too_large">Diese Datei ist zu groß, um sie auf diesem Gerät zu importieren (%1$s; die Grenze liegt bei %2$s).</string>
+    <string name="transfer_problem_not_card_file">Diese Datei ist keine Kartendatei, die Yamora lesen kann (JSON, CSV oder Anki-Text).</string>
+    <string name="transfer_problem_unreadable">Die Datei konnte nicht gelesen werden.</string>
+    <string name="transfer_empty_backup">Diese Sicherung enthält keine Stapel, Karten oder Lesebücher. Sie wiederherzustellen würde alle deine aktuellen Daten löschen.</string>
+    <string name="transfer_recovery_unavailable">Wiederherstellungssicherungen sind auf diesem Gerät nicht verfügbar, daher wurde nichts getan.</string>
+    <string name="transfer_recovery_failed">Die Wiederherstellungssicherung konnte nicht gespeichert werden, daher wurde nichts getan.</string>
+    <string name="transfer_recovery_reason_space">Auf diesem Gerät ist nicht genug Speicherplatz frei.</string>
+    <string name="transfer_recovery_reason_write">Sie konnte nicht geschrieben werden.</string>
+    <string name="transfer_recovery_reason_verify">Sie konnte nach dem Schreiben nicht überprüft werden.</string>
+    <string name="transfer_recovery_reason_publish">Sie konnte nicht abgelegt werden.</string>
+    <string name="transfer_recovery_damaged">Diese Wiederherstellungssicherung ist beschädigt oder unvollständig (ihre Prüfsumme stimmt nicht).</string>
+    <string name="transfer_settings_unavailable">Die Wiederherstellung wurde nicht ausgeführt: Die Einstellungen der App konnten nicht gespeichert werden.</string>
+    <string name="transfer_stale">Deine Daten oder die Datei haben sich nach der Vorschau geändert, daher wurde nichts getan. Öffne die Datei erneut, um eine neue Vorschau zu sehen.</string>
+    <string name="transfer_unresolved">Einige Entscheidungen in der Vorschau sind noch offen.</string>
+    <string name="transfer_restored_choose_workspace">Wähle den wiederhergestellten Arbeitsbereich in den Einstellungen.</string>
+    <string name="transfer_summary_merged">Zusammengeführt: %1$s.</string>
+    <string name="transfer_summary_imported">Importiert: %1$s.</string>
+    <string name="transfer_nothing_added">Nichts wurde hinzugefügt: Alles aus der Datei ist bereits vorhanden.</string>
+    <string name="transfer_list_separator">, </string>
+    <string name="transfer_preview_merge_title">Diese Sicherung zusammenführen?</string>
+    <string name="transfer_preview_import_title">Diese Karten importieren?</string>
+    <string name="transfer_preview_selection_title">Diese Auswahl importieren?</string>
+    <string name="transfer_preview_nothing_changes">Nichts Vorhandenes wird geändert oder gelöscht. Bereits vorhandene Karten bleiben genau so, wie sie sind; ihre Kopien aus der Datei werden nicht hinzugefügt.</string>
+    <string name="transfer_preview_adds">Das wird hinzugefügt:</string>
+    <string name="transfer_preview_into">In: %1$s</string>
+    <string name="transfer_preview_new_workspace">Neuer Arbeitsbereich: %1$s</string>
+    <string name="transfer_preview_choices">Wähle, wohin diese gehören:</string>
+    <string name="transfer_preview_depth">Einige Stapel werden mehr als %1$d Ebenen tief sein.</string>
+    <string name="transfer_q_workspace">Arbeitsbereich „%1$s“ aus der Datei</string>
+    <string name="transfer_q_workspace_none">Kein Arbeitsbereich hier passt dazu.</string>
+    <string name="transfer_q_workspace_several">Mehr als ein Arbeitsbereich hier passt dazu.</string>
+    <string name="transfer_q_workspace_new">Ein neuer Arbeitsbereich</string>
+    <string name="transfer_q_deck">„%1$s“ passt zu mehr als einem Stapel in %2$s.</string>
+    <string name="transfer_q_deck_into">In %1$s</string>
+    <string name="transfer_q_deck_separate">Als eigener neuer Stapel</string>
+    <string name="transfer_preview_continue">Weiter</string>
+    <string name="transfer_preview_import">Importieren</string>
+    <string name="transfer_workspace_languages">%1$s → %2$s</string>
+    <string name="transfer_workspace_named">%1$s · %2$s</string>
+    <string name="transfer_workspace_untitled">Arbeitsbereich ohne Namen</string>
+    <string name="backup_title">Sicherung &amp; Wiederherstellung</string>
+    <string name="backup_open">Sicherung &amp; Wiederherstellung</string>
+    <string name="backup_open_desc">Lerndaten sichern, wiederherstellen, zusammenführen, importieren und exportieren.</string>
+    <string name="backup_full_desc">Eine vollständige Sicherung enthält alles: Arbeitsbereiche, Stapel, Karten, Lernfortschritt, Wiederholungsverlauf und die Lesebibliothek.</string>
+    <string name="backup_restore_or_merge">Sicherung wiederherstellen oder zusammenführen…</string>
+    <string name="backup_cards_desc">Kartendateien enthalten Karten mit ihren Stapelpfaden, ohne Lernfortschritt.</string>
+    <string name="backup_selection_desc">Ausgewählte Stapel und Lesebücher exportieren oder importieren.</string>
+    <string name="backup_last_title">Letzter Vorgang</string>
+    <string name="backup_last_finished">Abgeschlossen: %1$s</string>
+    <string name="backup_last_undo_available">Rückgängig ist möglich: Direkt davor wurde eine Wiederherstellungssicherung erstellt.</string>
+    <string name="backup_last_undo_gone">Die direkt davor erstellte Wiederherstellungssicherung ist nicht mehr auf diesem Gerät.</string>
+    <string name="backup_last_no_recovery">Davor wurde keine Wiederherstellungssicherung erstellt.</string>
+    <string name="backup_dismiss">Ausblenden</string>
+    <string name="backup_op_restore">Wiederherstellung</string>
+    <string name="backup_op_merge">Zusammenführen</string>
+    <string name="backup_op_recovery">Wiederherstellungssicherung wiederhergestellt</string>
+    <string name="backup_op_import_cards">Kartenimport</string>
+    <string name="backup_op_import_selection">Auswahl-Import</string>
+    <string name="backup_repair_title">Reparaturen nach dem Update</string>
+    <string name="backup_repair_missing">Verwies auf einen Stapel, den es nicht mehr gibt</string>
+    <string name="backup_repair_self">War sein eigener übergeordneter Stapel</string>
+    <string name="backup_repair_cycle">War mit anderen Stapeln in einer Schleife</string>
+    <string name="backup_repair_workspace">War mit einem Stapel in einem anderen Arbeitsbereich verknüpft</string>
+    <string name="backup_repair_moved">Diese Stapel sind jetzt oberste Stapel: %1$s</string>
+    <string name="backup_repair_kept">Deine Karten, dein Lernfortschritt, der Wiederholungsverlauf, Tags und Verknüpfungen blieben erhalten: Das Update hat sie vor dem Abschluss geprüft.</string>
+    <string name="backup_repair_notice_title">Stapelverknüpfungen repariert</string>
+    <string name="backup_repair_notice_text">Beim Update hat Yamora einige fehlerhafte Stapelverknüpfungen repariert. Deine Lerndaten blieben erhalten.</string>
+    <string name="backup_repair_view">Details ansehen</string>
+    <plurals name="transfer_restored">
+        <item quantity="one">%d Karte aus der Sicherung wiederhergestellt.</item>
+        <item quantity="other">%d Karten aus der Sicherung wiederhergestellt.</item>
+    </plurals>
+    <plurals name="transfer_restored_repaired">
+        <item quantity="one">%d Stapelverknüpfung aus älteren Daten wurde repariert: Dieser Stapel ist jetzt ein oberster Stapel.</item>
+        <item quantity="other">%d Stapelverknüpfungen aus älteren Daten wurden repariert: Diese Stapel sind jetzt oberste Stapel.</item>
+    </plurals>
+    <plurals name="transfer_count_cards_added">
+        <item quantity="one">%d Karte hinzugefügt</item>
+        <item quantity="other">%d Karten hinzugefügt</item>
+    </plurals>
+    <plurals name="transfer_count_schedules">
+        <item quantity="one">%d mit Lernfortschritt</item>
+        <item quantity="other">%d mit Lernfortschritt</item>
+    </plurals>
+    <plurals name="transfer_count_reviews">
+        <item quantity="one">%d Wiederholungseintrag</item>
+        <item quantity="other">%d Wiederholungseinträge</item>
+    </plurals>
+    <plurals name="transfer_count_decks_created">
+        <item quantity="one">%d Stapel erstellt</item>
+        <item quantity="other">%d Stapel erstellt</item>
+    </plurals>
+    <plurals name="transfer_count_decks_merged">
+        <item quantity="one">%d Stapel mit einem vorhandenen zusammengeführt</item>
+        <item quantity="other">%d Stapel mit vorhandenen zusammengeführt</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces_created">
+        <item quantity="one">%d Arbeitsbereich erstellt</item>
+        <item quantity="other">%d Arbeitsbereiche erstellt</item>
+    </plurals>
+    <plurals name="transfer_count_card_links">
+        <item quantity="one">%d Kartenverknüpfung</item>
+        <item quantity="other">%d Kartenverknüpfungen</item>
+    </plurals>
+    <plurals name="transfer_count_books">
+        <item quantity="one">%d Lesebuch</item>
+        <item quantity="other">%d Lesebücher</item>
+    </plurals>
+    <plurals name="transfer_count_chapters">
+        <item quantity="one">%d Kapitel</item>
+        <item quantity="other">%d Kapitel</item>
+    </plurals>
+    <plurals name="transfer_count_cards_kept">
+        <item quantity="one">%d bereits vorhandene Karte unverändert gelassen</item>
+        <item quantity="other">%d bereits vorhandene Karten unverändert gelassen</item>
+    </plurals>
+    <plurals name="transfer_count_cards_repeated">
+        <item quantity="one">%d in der Datei doppelte Karte einmal hinzugefügt</item>
+        <item quantity="other">%d in der Datei doppelte Karten einmal hinzugefügt</item>
+    </plurals>
+    <plurals name="transfer_count_blank">
+        <item quantity="one">%d Zeile ohne Wort übersprungen</item>
+        <item quantity="other">%d Zeilen ohne Wort übersprungen</item>
+    </plurals>
+    <plurals name="transfer_count_repaired">
+        <item quantity="one">%d Stapelverknüpfung repariert</item>
+        <item quantity="other">%d Stapelverknüpfungen repariert</item>
+    </plurals>
+    <plurals name="backup_repair_intro">
+        <item quantity="one">Beim Update hat Yamora %d fehlerhafte Stapelverknüpfung repariert.</item>
+        <item quantity="other">Beim Update hat Yamora %d fehlerhafte Stapelverknüpfungen repariert.</item>
+    </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="backup_exported">Karten exportiert.</string>
+    <string name="backup_export_failed">Der Export ist fehlgeschlagen.</string>
+    <string name="backup_saved">Sicherung gespeichert.</string>
+    <string name="backup_save_failed">Die Sicherung konnte nicht gespeichert werden.</string>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_preview_new_for_all">Für jeden ohne Treffer einen neuen Arbeitsbereich</string>
 </resources>

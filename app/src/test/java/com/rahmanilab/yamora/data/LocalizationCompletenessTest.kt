@@ -39,6 +39,60 @@ class LocalizationCompletenessTest {
 
     private val placeholder = Regex("%(\\d+\\$)?[sdfx]")
 
+    /** name -> (quantity -> text) of every `<plurals>` in one strings.xml. */
+    private fun loadPlurals(folder: String): Map<String, Map<String, String>> {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(resDir(), "$folder/strings.xml"))
+        val nodes = doc.getElementsByTagName("plurals")
+        return (0 until nodes.length).associate { i ->
+            val e = nodes.item(i) as Element
+            val items = e.getElementsByTagName("item")
+            e.getAttribute("name") to (0 until items.length).associate { j ->
+                val item = items.item(j) as Element
+                item.getAttribute("quantity") to item.textContent
+            }
+        }
+    }
+
+    /** The quantities each locale's plural rules need (CLDR): Arabic six, Japanese, Korean and Chinese one. */
+    private fun requiredQuantities(locale: String): Set<String> = when (locale) {
+        "ar" -> setOf("zero", "one", "two", "few", "many", "other")
+        "ja", "ko", "zh" -> setOf("other")
+        else -> setOf("one", "other")
+    }
+
+    /** B2.6: every plural exists in all ten locales, with the quantities each language needs. */
+    @Test
+    fun everyPlural_existsInAllNineOtherLocales_withTheQuantitiesTheLanguageNeeds() {
+        val base = loadPlurals("values")
+        val problems = mutableListOf<String>()
+        for (locale in locales) {
+            val plurals = loadPlurals("values-$locale")
+            for ((key, _) in base) {
+                val items = plurals[key]
+                if (items == null) problems += "$locale:$key missing"
+                else if (!items.keys.containsAll(requiredQuantities(locale))) problems += "$locale:$key has ${items.keys}"
+            }
+        }
+        assertTrue("Plural problems: ${problems.take(30)}", problems.isEmpty())
+    }
+
+    /** B2.6: a plural's "other" form has the English placeholders (other forms may word a count without it, as Arabic does). */
+    @Test
+    fun pluralPlaceholders_matchTheEnglishOnes() {
+        fun normalized(text: String) = placeholder.findAll(text).map { it.value.replace(Regex("^%\\d+\\$"), "%") }.sorted().toList()
+        val base = loadPlurals("values")
+        val problems = mutableListOf<String>()
+        for (locale in locales) {
+            val plurals = loadPlurals("values-$locale")
+            for ((key, items) in base) {
+                val english = normalized(items.getValue("other"))
+                val other = plurals[key]?.get("other") ?: continue
+                if (normalized(other) != english) problems += "$locale:$key"
+            }
+        }
+        assertTrue("Plural placeholders differ: ${problems.take(20)}", problems.isEmpty())
+    }
+
     @Test
     fun everyTranslatableString_existsInAllNineOtherLocales() {
         val base = load("values")

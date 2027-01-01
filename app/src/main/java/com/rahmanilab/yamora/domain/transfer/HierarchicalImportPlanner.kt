@@ -354,10 +354,10 @@ object HierarchicalImportPlanner {
             return if (valid) WorkspacePlan(sourceWorkspaceId, described, candidates, choice, WorkspaceReason.CHOSEN)
             else WorkspacePlan(sourceWorkspaceId, described, candidates, null, WorkspaceReason.INVALID_CHOICE)
         }
+        // Content the source describes no workspace for goes to the active workspace, as it always has — even when that
+        // workspace has no row of its own (data from before workspaces had one): the decks carry its id either way.
         if (described == null) {
-            val default = destination.defaultWorkspaceId.takeIf { it in targetWorkspaces }
-            return if (default != null) WorkspacePlan(sourceWorkspaceId, null, emptyList(), WorkspaceTarget.Existing(default), WorkspaceReason.DEFAULT_WORKSPACE)
-            else WorkspacePlan(sourceWorkspaceId, null, emptyList(), null, WorkspaceReason.AMBIGUOUS)
+            return WorkspacePlan(sourceWorkspaceId, null, emptyList(), WorkspaceTarget.Existing(destination.defaultWorkspaceId), WorkspaceReason.DEFAULT_WORKSPACE)
         }
         return when (sameKind.size) {
             0 -> WorkspacePlan(sourceWorkspaceId, described, candidates, null, WorkspaceReason.NO_MATCH)

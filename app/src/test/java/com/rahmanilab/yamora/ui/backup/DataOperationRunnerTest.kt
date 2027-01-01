@@ -3,7 +3,11 @@ package com.rahmanilab.yamora.ui.backup
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.data.backup.ImportExportRepository.Phase
+import com.rahmanilab.yamora.data.backup.FileProblem
 import com.rahmanilab.yamora.data.backup.ImportResult
+import com.rahmanilab.yamora.data.backup.TransferCounts
+import com.rahmanilab.yamora.data.backup.TransferOperation
+import com.rahmanilab.yamora.data.backup.TransferOutcome
 import com.rahmanilab.yamora.data.backup.RecoveryBackup
 import com.rahmanilab.yamora.data.backup.RecoveryOperation
 import com.rahmanilab.yamora.ui.UiText
@@ -31,6 +35,8 @@ import java.io.File
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DataOperationRunnerTest {
+
+    private fun restored(cards: Int) = TransferOutcome.Restored(cards, 1, 1, 0, 0, 0, 0, workspaceSelected = true)
 
     private val backup = RecoveryBackup(File("yamora-recovery-x.json"), 1L, RecoveryOperation.RESTORE, 10L, "00", null)
 
@@ -64,7 +70,7 @@ class DataOperationRunnerTest {
             gate.await()
             progress(Phase.REPLACING); yield()
             progress(Phase.FINISHING); yield()
-            ImportResult(3, 0, "Restored 3 card(s) from backup.", recoveryBackup = backup)
+            ImportResult(TransferOperation.RESTORE, restored(3), backup)
         }
         runCurrent()
         assertTrue(runner.busy)
@@ -86,7 +92,7 @@ class DataOperationRunnerTest {
         val runner = DataOperationRunner(this)
         var calls = 0
         val gate = CompletableDeferred<Unit>()
-        val op: suspend ((Phase) -> Unit) -> ImportResult = { calls++; gate.await(); ImportResult(0, 0, "done") }
+        val op: suspend ((Phase) -> Unit) -> ImportResult = { calls++; gate.await(); ImportResult(TransferOperation.MERGE, TransferOutcome.Added(TransferCounts())) }
         runner.run(op)
         runCurrent()
         runner.run(op)
@@ -115,7 +121,7 @@ class DataOperationRunnerTest {
     fun cancelIsIgnoredOnceDataIsBeingChanged() = runTest {
         val runner = DataOperationRunner(this)
         val gate = CompletableDeferred<Unit>()
-        runner.run { progress -> progress(Phase.REPLACING); gate.await(); ImportResult(1, 0, "Restored 1 card(s) from backup.") }
+        runner.run { progress -> progress(Phase.REPLACING); gate.await(); ImportResult(TransferOperation.RESTORE, restored(1)) }
         runCurrent()
         runner.cancel()
         runCurrent()
@@ -179,7 +185,7 @@ class DataOperationRunnerTest {
         val runner = DataOperationRunner(this)
         val seen = Recorder(this, runner)
         runCurrent()
-        runner.run { ImportResult(0, 0, "The backup file is damaged and cannot be read. Your current data was not changed.", success = false) }
+        runner.run { ImportResult(TransferOperation.RESTORE, TransferOutcome.Refused(FileProblem.Damaged)) }
         advanceUntilIdle()
         runner.run { error("disk on fire") }
         advanceUntilIdle()
@@ -196,9 +202,24 @@ class DataOperationRunnerTest {
         val runner = DataOperationRunner(this)
         val seen = Recorder(this, runner)
         runCurrent()
-        runner.run { ImportResult(2, 1, "Added 2 card(s).") }
+        runner.run { ImportResult(TransferOperation.MERGE, TransferOutcome.Added(TransferCounts(cardsAdded = 2, cardsAlreadyThere = 1))) }
         advanceUntilIdle()
         assertTrue(seen.offers.isEmpty())
         assertEquals(1, seen.messages.size)
+    }
+
+    /** B2.6: only a committed result becomes the completion summary. */
+    @Test
+    fun onlyCommittedResultsAreRecorded() = runTest {
+        val recorded = mutableListOf<ImportResult>()
+        val runner = DataOperationRunner(this) { recorded += it }
+        val committed = ImportResult(TransferOperation.MERGE, TransferOutcome.Added(TransferCounts(cardsAdded = 1)))
+        runner.run { committed }
+        advanceUntilIdle()
+        runner.run { ImportResult(TransferOperation.MERGE, TransferOutcome.Stale) }
+        advanceUntilIdle()
+        runner.run { ImportResult(TransferOperation.RESTORE, TransferOutcome.Busy) }
+        advanceUntilIdle()
+        assertEquals(listOf(committed), recorded)
     }
 }

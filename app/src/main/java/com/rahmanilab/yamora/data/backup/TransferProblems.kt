@@ -85,4 +85,33 @@ object ImportLimits {
     /** The problem for a file of [sizeBytes], or null when it may be read. An unknown size is read, and stopped at the limit. */
     fun check(sizeBytes: Long?, limit: Long = textFileLimit()): FileProblem.TooLarge? =
         if (sizeBytes != null && sizeBytes > limit) FileProblem.TooLarge(sizeBytes, limit) else null
+
+    /** A card file read as text, or why it was not. */
+    sealed interface TextRead {
+        data class Text(val text: String) : TextRead
+        data class Refused(val problem: FileProblem) : TextRead
+    }
+
+    /**
+     * Reads a card file as UTF-8 text, refusing it when it is larger than [limit]: by its size when known ([sizeBytes],
+     * before opening it), and otherwise while reading (stopped at the limit, so a file that lies about its size or has
+     * none never fills the memory). A file that cannot be opened or read is [FileProblem.Unreadable].
+     */
+    fun readText(open: () -> java.io.InputStream?, sizeBytes: Long?, limit: Long = textFileLimit()): TextRead {
+        check(sizeBytes, limit)?.let { return TextRead.Refused(it) }
+        val input = runCatching { open() }.getOrNull() ?: return TextRead.Refused(FileProblem.Unreadable)
+        return input.use { stream ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                val n = try { stream.read(buffer) } catch (e: java.io.IOException) { return TextRead.Refused(FileProblem.Unreadable) }
+                if (n < 0) break
+                total += n
+                if (total > limit) return TextRead.Refused(FileProblem.TooLarge(total, limit))
+                out.write(buffer, 0, n)
+            }
+            TextRead.Text(out.toByteArray().decodeToString())
+        }
+    }
 }

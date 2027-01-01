@@ -1,5 +1,8 @@
 package com.rahmanilab.yamora.backup
 
+import com.rahmanilab.yamora.data.backup.TransferOutcome
+import com.rahmanilab.yamora.testsupport.added
+import com.rahmanilab.yamora.testsupport.message
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,9 +38,9 @@ import java.io.File
 import java.util.UUID
 
 /**
- * **Atomic full-backup merge (B2.0.2).** A merge adds everything or nothing; its semantics (deck matching by name,
- * duplicate skipping, new ids, schedules carried, no review history, chapters by title) are unchanged. Isolated
- * database, preferences and recovery folder.
+ * **Atomic full-backup merge (B2.0.2).** A merge adds everything or nothing: deck matching by path, duplicate skipping,
+ * new ids, schedules carried, chapters by title — and, since B2.6 (OD-9: no scheduling or review history is discarded),
+ * the review history of the cards it adds. Isolated database, preferences and recovery folder.
  */
 @RunWith(AndroidJUnit4::class)
 class AtomicMergeTest {
@@ -101,26 +104,30 @@ class AtomicMergeTest {
         assertTrue(result.message, result.success)
         assertEquals(2, result.imported)
         assertEquals(2, result.skipped)
-        assertTrue(result.message, result.message.contains("Added 1 reading chapter"))
+        assertEquals(result.message, 1, result.added.chapters)
+        assertEquals("the review history of the added card", 1, result.added.reviewRecords)
         val after = snapshot()
         assertEquals(before.rows("cards") + 2, after.rows("cards"))
-        assertEquals("one new deck, matched by name otherwise", before.rows("decks") + 1, after.rows("decks"))
-        assertEquals("review history is not merged", before.rows("review_logs"), after.rows("review_logs"))
+        assertEquals("one new deck, matched at its path otherwise", before.rows("decks") + 1, after.rows("decks"))
+        assertEquals("B2.6: the added card's review history is carried", before.rows("review_logs") + 1, after.rows("review_logs"))
         val brandNew = runBlocking { env.db.cardDao().getAllCards() }.single { it.word == "brand-new" }
         assertTrue("new id, not the backup's", brandNew.id != 13L)
         val schedule = runBlocking { env.db.cardScheduleDao().getByCardId(brandNew.id) }!!
         assertEquals("progress carried", 12, schedule.intervalDays)
         assertEquals(1, runBlocking { env.db.cardDao().getAllCards() }.count { it.word == "w100" })
+        val history = runBlocking { env.db.reviewLogDao().getAll() }.filter { it.cardId == brandNew.id }
+        assertEquals("the log now belongs to the new card", listOf(12), history.map { it.nextIntervalDays })
     }
 
     /** Before B2.0.2 a failure part-way left a partial merge; now nothing is added. */
     @Test
     fun aFailurePartWayAddsNothing() = rig {
         val before = snapshot()
-        repo.mergeObserver = { index -> if (index == 2) error("injected after the third card") }
+        // B2.6: the observer counts the cards being added (two of the four: one is already here, one is blank).
+        repo.mergeObserver = { index -> if (index == 0) error("injected after the first added card") }
         val result = merge()
         assertFalse(result.success)
-        assertTrue(result.message, result.message.contains("Nothing was added"))
+        assertEquals(result.message, TransferOutcome.Failed("IllegalStateException"), result.outcome)
         assertUnchanged(before, "failure part-way")
     }
 
@@ -139,7 +146,7 @@ class AtomicMergeTest {
     @Test
     fun cancellationPartWayAddsNothing() = rig {
         val before = snapshot()
-        val (job, result) = mergeCancelledAfterCard(1)
+        val (job, result) = mergeCancelledAfterCard(0)
         assertTrue(job.isCancelled)
         assertNull(result)
         assertUnchanged(before, "cancelled part-way")
@@ -149,7 +156,7 @@ class AtomicMergeTest {
     @Test
     fun cancellationAtTheLastCardAddsNothing() = rig {
         val before = snapshot()
-        val (job, _) = mergeCancelledAfterCard(3)
+        val (job, _) = mergeCancelledAfterCard(1)
         assertTrue(job.isCancelled)
         assertUnchanged(before, "cancelled at the last card")
     }

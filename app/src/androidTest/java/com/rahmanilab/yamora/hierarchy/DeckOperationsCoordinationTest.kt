@@ -1,5 +1,7 @@
 package com.rahmanilab.yamora.hierarchy
 
+import com.rahmanilab.yamora.domain.transfer.DeckChoice
+import com.rahmanilab.yamora.domain.transfer.TransferChoices
 import com.rahmanilab.yamora.data.repository.ChildDestination
 import android.os.Handler
 import android.os.Looper
@@ -107,14 +109,22 @@ class DeckOperationsCoordinationTest {
 
     private fun <T> background(block: suspend () -> T): Deferred<T> = CoroutineScope(Dispatchers.IO).async { block() }
 
-    private fun mergeJson(vararg cards: Pair<String, String>, deckName: String) = FullBackupJson.encodeToString(
+    /**
+     * A backup with [cards] in the deck at [path]. B2.6: a merge places decks by their path, so the backup names it
+     * from the top.
+     */
+    private fun mergeJson(vararg cards: Pair<String, String>, path: List<String>) = FullBackupJson.encodeToString(
         BackupData.serializer(),
         BackupData(
             version = 3,
-            decks = listOf(DeckEntity(id = 1, name = deckName, createdAt = 1)),
-            cards = cards.mapIndexed { i, (word, _) -> CardEntity(id = 1L + i, deckId = 1, word = word, meaning = "m", createdAt = 1, updatedAt = 1) }
+            decks = path.mapIndexed { i, name -> DeckEntity(id = i + 1L, name = name, createdAt = 1, parentId = if (i == 0) null else i.toLong()) },
+            cards = cards.mapIndexed { i, (word, _) -> CardEntity(id = 1L + i, deckId = path.size.toLong(), word = word, meaning = "m", createdAt = 1, updatedAt = 1) }
         )
     )
+
+    /** D3 of the fixture: below D1 › D2 — and D1 has two sub-decks named "D2" (2 and 26), so the merge is told which. */
+    private val d3 = listOf("D1", "D2", "D3")
+    private val intoD2 = TransferChoices(decks = mapOf(2L to DeckChoice.Into(2)))
 
     // ---------------------------------------------------------------- 1. restore
 
@@ -158,7 +168,7 @@ class DeckOperationsCoordinationTest {
     @Test
     fun aMergeThatChangesTheAffectedIdentitiesInvalidatesTheConfirmation() = rig {
         val preview = subtree(2) // decks 2–6
-        assertTrue(runBlocking { repo.mergeBackupJson(mergeJson("merged-in" to "m", deckName = "D3"), SafetyBackup.SKIP) }.success)
+        assertTrue(runBlocking { repo.mergeBackupJson(mergeJson("merged-in" to "m", path = d3), SafetyBackup.SKIP, intoD2) }.success)
         // Same count as previewed again: one card of the subtree removed, the merged one in its place.
         runBlocking { db.cardDao().deleteById(400) }
         assertEquals(preview.deletedCardIds.size, subtree(2).deletedCardIds.size)
@@ -171,8 +181,8 @@ class DeckOperationsCoordinationTest {
     @Test
     fun anUnrelatedMergeDoesNotInvalidateASafeDeletion() = rig {
         val preview = subtree(2)
-        assertTrue(runBlocking { repo.mergeBackupJson(mergeJson("elsewhere" to "m", deckName = "D10"), SafetyBackup.SKIP) }.success)
-        assertTrue(runBlocking { repo.mergeBackupJson(mergeJson("brand new" to "m", deckName = "A deck the merge creates"), SafetyBackup.SKIP) }.success)
+        assertTrue(runBlocking { repo.mergeBackupJson(mergeJson("elsewhere" to "m", path = listOf("D10")), SafetyBackup.SKIP) }.success)
+        assertTrue(runBlocking { repo.mergeBackupJson(mergeJson("brand new" to "m", path = listOf("A deck the merge creates")), SafetyBackup.SKIP) }.success)
         assertEquals(DeletionOutcome.Done, runBlocking { ops.delete(preview) })
         assertTrue(deckIds().none { it in 2L..6L })
         assertTrue("the merged cards stay", runBlocking { db.cardDao().getAllCards() }.map { it.word }.containsAll(listOf("elsewhere", "brand new")))
@@ -262,7 +272,7 @@ class DeckOperationsCoordinationTest {
         val mergeReached = CompletableDeferred<Unit>()
         val mergeRelease = CompletableDeferred<Unit>()
         repo.mergeObserver = { mergeReached.complete(Unit); mergeRelease.await(); throw IllegalStateException("injected merge failure") }
-        val merge = background { repo.mergeBackupJson(mergeJson("never" to "m", deckName = "D3"), SafetyBackup.SKIP) }
+        val merge = background { repo.mergeBackupJson(mergeJson("never" to "m", path = d3), SafetyBackup.SKIP, intoD2) }
         runBlocking { withTimeout(10_000) { mergeReached.await() } }
         val firstDeletion = background { ops.delete(first) }
         settle()

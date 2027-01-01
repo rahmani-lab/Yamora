@@ -2,6 +2,12 @@ package com.rahmanilab.yamora.data.backup
 
 import com.rahmanilab.yamora.domain.hierarchy.DeckForest
 import com.rahmanilab.yamora.domain.hierarchy.DeckRecord
+import com.rahmanilab.yamora.domain.transfer.DeckAction
+import com.rahmanilab.yamora.domain.transfer.HierarchicalImportPlanner
+import com.rahmanilab.yamora.domain.transfer.NewParent
+import com.rahmanilab.yamora.domain.transfer.TransferDestination
+import com.rahmanilab.yamora.domain.transfer.TransferPlan
+import com.rahmanilab.yamora.domain.transfer.TransferWorkspace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -123,45 +129,47 @@ class BundleLogicTest {
         assertEquals(setOf(10L, 11L, 12L), book.linkedDeckIds())
     }
 
-    // --- planning the import: ids & hierarchy ---
+    // --- planning the import: ids & hierarchy (B2.6: the selection as a source for the hierarchical planner) ---
+
+    private fun planOf(selected: Set<Long>, b: SelectiveBundle = bundle): Pair<TransferSource, TransferPlan> {
+        val source = b.toTransferSource(ImportSelection(selected, emptySet(), resetProgress = false))
+        val plan = HierarchicalImportPlanner.plan(emptyList(), source.decks.map { it.deck }, TransferDestination(listOf(TransferWorkspace(1, "LANGUAGE", "fa", "en", "")), emptyList(), defaultWorkspaceId = 1))
+        return source to plan
+    }
 
     @Test
     fun plan_putsParentsBeforeChildren_evenWhenTheFileListsThemBackwards() {
-        val reversed = bundle.copy(decks = bundle.decks.reversed())
-        val steps = planDeckSteps(reversed, setOf(10L, 11L, 12L, 20L))
-        val position = steps.mapIndexed { i, s -> s.bundleId to i }.toMap()
+        val (_, plan) = planOf(setOf(10L, 11L, 12L, 20L), bundle.copy(decks = bundle.decks.reversed()))
+        val position = plan.decks.mapIndexed { i, d -> d.sourceDeckId to i }.toMap()
         assertTrue(position.getValue(10) < position.getValue(11))
         assertTrue(position.getValue(11) < position.getValue(12))
-        assertEquals(4, steps.size)
-        assertEquals(10L, steps.first { it.bundleId == 11L }.parentBundleId)
-        assertNull(steps.first { it.bundleId == 10L }.parentBundleId)
+        assertEquals(4, plan.decks.size)
+        assertEquals(NewParent.CreatedDeck(10), (plan.deck(11)!!.action as DeckAction.Create).parent)
+        assertEquals(NewParent.TopLevel, (plan.deck(10)!!.action as DeckAction.Create).parent)
     }
 
     @Test
     fun plan_aSelectedChildWithoutItsParentIsImportedTopLevel() {
-        val steps = planDeckSteps(bundle, setOf(11L, 12L))
-        assertNull(steps.first { it.bundleId == 11L }.parentBundleId)
-        assertEquals(11L, steps.first { it.bundleId == 12L }.parentBundleId)
+        val (_, plan) = planOf(setOf(11L, 12L))
+        assertEquals(NewParent.TopLevel, (plan.deck(11)!!.action as DeckAction.Create).parent)
+        assertEquals(NewParent.CreatedDeck(11), (plan.deck(12)!!.action as DeckAction.Create).parent)
     }
 
     @Test
     fun plan_carriesTheCardsOfEachSelectedDeck() {
-        val steps = planDeckSteps(bundle, setOf(11L))
-        assertEquals(listOf("b", "c"), steps.single().cards.map { it.word })
+        val (source, _) = planOf(setOf(11L))
+        assertEquals(listOf("b", "c"), source.cards.filter { it.template.deckId == 11L }.map { it.template.word })
+        assertEquals(1, source.decks.size)
     }
 
     @Test
     fun plan_cutsParentCycles() {
         val cyclic = SelectiveBundle(decks = listOf(BundleDeck(1, 2, "A"), BundleDeck(2, 1, "B")))
-        assertEquals(2, planDeckSteps(cyclic, setOf(1L, 2L)).size)
-    }
-
-    @Test
-    fun remap_translatesOnlyImportedIds() {
-        val mapping = mapOf(10L to 501L, 11L to 502L)
-        assertEquals(501L, remapId(10L, mapping))
-        assertNull(remapId(12L, mapping)) // not imported → link dropped, never a stale id
-        assertNull(remapId(null, mapping))
+        val (_, plan) = planOf(setOf(1L, 2L), cyclic)
+        assertEquals(2, plan.decks.size)
+        assertEquals("the loop is cut at its lowest id", NewParent.TopLevel, (plan.deck(1)!!.action as DeckAction.Create).parent)
+        assertEquals(NewParent.CreatedDeck(1), (plan.deck(2)!!.action as DeckAction.Create).parent)
+        assertEquals(1, plan.repairedLinks)
     }
 
     @Test

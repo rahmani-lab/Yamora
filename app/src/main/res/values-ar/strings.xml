@@ -142,7 +142,6 @@
     <string name="settings_import_anki">استيراد من Anki (.txt)</string>
     <string name="settings_full_backup">نسخة احتياطية كاملة</string>
     <string name="settings_backup_all">نسخ كل شيء احتياطيًا</string>
-    <string name="settings_restore_backup">الاستعادة من نسخة احتياطية</string>
     <string name="settings_backup_note">تتضمّن النسخ الاحتياطية كامل سجل تعلّمك. احفظها في مجلد سحابي (مثل Google Drive) للنسخ الاحتياطي السحابي.</string>
     <string name="settings_about">حول</string>
     <string name="settings_about_version">Yamora %s</string>
@@ -168,7 +167,7 @@
     <string name="settings_study_decks">مجموعات الدراسة</string>
     <string name="settings_study_decks_desc">اختر المجموعات التي تُحتسب في المراجعة والتمرين الشاملين. إيقاف مجموعة يستبعدها من جلسات كل المجموعات؛ ويمكنك دراستها مباشرةً من شاشة المجموعات.</string>
     <string name="settings_study_decks_empty">لا توجد مجموعات في مساحة العمل هذه بعد.</string>
-    <string name="settings_restore_choice_message">الدمج يضيف بطاقات النسخة الاحتياطية إلى بياناتك الحالية ويتخطى المكرر. الاستبدال يحذف أولًا كل المجموعات والبطاقات والسجل الحالية.</string>
+    <string name="settings_restore_choice_message">الدمج يضيف مساحات العمل والمجموعات والبطاقات من النسخة الاحتياطية إلى بياناتك الحالية؛ ترى معاينة أولًا، ولا يتغير شيء مما لديك. الاستبدال يحذف أولًا كل المجموعات والبطاقات والسجل الحاليين.</string>
     <string name="settings_restore_merge">دمج</string>
     <string name="settings_restore_replace">استبدال</string>
     <string name="settings_restore_empty_title">نسخة احتياطية فارغة</string>
@@ -437,8 +436,6 @@
     <string name="import_books_header">كتب القراءة</string>
     <string name="import_decks_header">المجموعات</string>
     <string name="import_reset_progress">إعادة ضبط تقدّم المراجعة (استيراد البطاقات كجديدة)</string>
-    <string name="import_confirm">استيراد</string>
-    <string name="import_done">تم استيراد %1$d بطاقة جديدة إلى %2$d مجموعات و%3$d كتب. تم تخطي %4$d مكررة.</string>
     <string name="import_invalid">هذا ليس ملف Yamora صالحًا.</string>
     <string name="import_empty">لا يحتوي هذا الملف على شيء للاستيراد.</string>
     <!-- Settings accordion summaries -->
@@ -686,4 +683,249 @@
         <item quantity="many">%d مجموعة</item>
         <item quantity="other">%d مجموعة</item>
     </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_not_changed">لم تتغير بياناتك الحالية.</string>
+    <string name="transfer_technical">تفصيل تقني: %1$s</string>
+    <string name="transfer_failed_restore">فشلت الاستعادة.</string>
+    <string name="transfer_failed_merge">فشل الدمج. لم يُضَف شيء.</string>
+    <string name="transfer_failed_recovery">تعذّرت استعادة نسخة الاسترداد.</string>
+    <string name="transfer_failed_import">فشل الاستيراد. لم يُضَف شيء.</string>
+    <string name="transfer_problem_not_backup">هذا الملف ليس نسخة احتياطية كاملة من Yamora.</string>
+    <string name="transfer_problem_selective">هذا الملف تصدير انتقائي وليس نسخة احتياطية كاملة: استخدم «استيراد مجموعة مختارة».</string>
+    <string name="transfer_problem_card_export">هذا الملف تصدير بطاقات وليس نسخة احتياطية كاملة: استخدم «استيراد البطاقات».</string>
+    <string name="transfer_problem_newer">أُنشئت هذه النسخة الاحتياطية بإصدار أحدث من Yamora (التنسيق %1$d). حدّث التطبيق لاستخدامها.</string>
+    <string name="transfer_problem_unknown_format">هذا الملف ليس نسخة احتياطية كاملة من Yamora (تنسيق غير معروف %1$d).</string>
+    <string name="transfer_problem_damaged">الملف تالف ولا يمكن قراءته.</string>
+    <string name="transfer_problem_legacy_two">للبطاقة «%1$s» معنيان مختلفان (في «meaning» وفي «persianMeaning» الأقدم). أبقِ أحدهما فقط في الملف ثم حاول مرة أخرى.</string>
+    <string name="transfer_problem_legacy_two_at">للبطاقة «%1$s» (البطاقة %2$d في الملف) معنيان مختلفان (في «meaning» وفي «persianMeaning» الأقدم). أبقِ أحدهما فقط في الملف ثم حاول مرة أخرى.</string>
+    <string name="transfer_problem_legacy_not_text">قيمة «%2$s» في البطاقة «%1$s» ليست نصًا.</string>
+    <string name="transfer_problem_repeated">هذه النسخة الاحتياطية تالفة: بعض السجلات ستحل محل غيرها دون تنبيه، لذلك لا يمكن استعادة أي شيء منها أو دمجه. استخدم نسخة احتياطية أخرى.</string>
+    <string name="transfer_problem_item">%1$s: %2$d (%3$s)</string>
+    <string name="transfer_problem_count">%1$s: %2$d</string>
+    <string name="transfer_identity_workspace_id">معرّفات مساحات عمل مكررة</string>
+    <string name="transfer_identity_workspace_languages">مساحات عمل لها اللغات والاسم نفسها</string>
+    <string name="transfer_identity_deck_id">معرّفات مجموعات مكررة</string>
+    <string name="transfer_identity_card_id">معرّفات بطاقات مكررة</string>
+    <string name="transfer_identity_card_schedule">بطاقات لها أكثر من جدول مراجعة</string>
+    <string name="transfer_identity_tag_id">معرّفات وسوم مكررة</string>
+    <string name="transfer_identity_tag_name">أسماء وسوم تستخدمها عدة وسوم</string>
+    <string name="transfer_identity_tag_link">روابط وسوم مكررة</string>
+    <string name="transfer_identity_card_link">روابط بطاقات مكررة</string>
+    <string name="transfer_identity_review_log_id">معرّفات سجلات مراجعة مكررة</string>
+    <string name="transfer_identity_book_id">معرّفات كتب قراءة مكررة</string>
+    <string name="transfer_identity_chapter_id">معرّفات فصول مكررة</string>
+    <string name="transfer_problem_missing_refs">لا يمكن استعادة هذه النسخة الاحتياطية: بعض السجلات تشير إلى سجلات غير موجودة فيها.</string>
+    <string name="transfer_problem_zero_refs">لا يمكن دمج هذه النسخة الاحتياطية: بعض السجلات تشير إلى المعرّف 0 الذي لا يدل على أي سجل.</string>
+    <string name="transfer_ref_card_deck">بطاقات مجموعتها مفقودة</string>
+    <string name="transfer_ref_schedule_card">جداول مراجعة بطاقتها مفقودة</string>
+    <string name="transfer_ref_review_card">سجلات مراجعة بطاقتها مفقودة</string>
+    <string name="transfer_ref_tag_link">روابط وسوم بطاقتها أو وسمها مفقود</string>
+    <string name="transfer_ref_card_link">روابط بطاقات بطاقتها مفقودة</string>
+    <string name="transfer_ref_chapter_book">فصول كتابها مفقود</string>
+    <string name="transfer_problem_too_large">هذا الملف أكبر من أن يُستورد على هذا الجهاز (%1$s؛ الحد %2$s).</string>
+    <string name="transfer_problem_not_card_file">هذا الملف ليس ملف بطاقات يستطيع Yamora قراءته (JSON أو CSV أو نص Anki).</string>
+    <string name="transfer_problem_unreadable">تعذّرت قراءة الملف.</string>
+    <string name="transfer_empty_backup">لا تحتوي هذه النسخة الاحتياطية على مجموعات أو بطاقات أو كتب قراءة. استعادتها ستحذف كل بياناتك الحالية.</string>
+    <string name="transfer_recovery_unavailable">نسخ الاسترداد غير متاحة على هذا الجهاز، لذلك لم يُنفَّذ شيء.</string>
+    <string name="transfer_recovery_failed">تعذّر حفظ نسخة الاسترداد، لذلك لم يُنفَّذ شيء.</string>
+    <string name="transfer_recovery_reason_space">لا توجد مساحة خالية كافية على هذا الجهاز.</string>
+    <string name="transfer_recovery_reason_write">تعذّرت كتابتها.</string>
+    <string name="transfer_recovery_reason_verify">تعذّر التحقق منها بعد كتابتها.</string>
+    <string name="transfer_recovery_reason_publish">تعذّر تخزينها.</string>
+    <string name="transfer_recovery_damaged">نسخة الاسترداد هذه تالفة أو غير مكتملة (مجموعها الاختباري غير مطابق).</string>
+    <string name="transfer_settings_unavailable">لم تُنفَّذ الاستعادة: تعذّر حفظ إعدادات التطبيق.</string>
+    <string name="transfer_stale">تغيّرت بياناتك أو الملف بعد المعاينة، لذلك لم يُنفَّذ شيء. افتح الملف مرة أخرى لترى معاينة جديدة.</string>
+    <string name="transfer_unresolved">ما زالت بعض الخيارات في المعاينة بلا قرار.</string>
+    <string name="transfer_restored_choose_workspace">اختر مساحة العمل المستعادة من الإعدادات.</string>
+    <string name="transfer_summary_merged">دُمج: %1$s.</string>
+    <string name="transfer_summary_imported">استُورد: %1$s.</string>
+    <string name="transfer_nothing_added">لم يُضَف شيء: كل ما في الملف موجود بالفعل.</string>
+    <string name="transfer_list_separator">، </string>
+    <string name="transfer_preview_merge_title">دمج هذه النسخة الاحتياطية؟</string>
+    <string name="transfer_preview_import_title">استيراد هذه البطاقات؟</string>
+    <string name="transfer_preview_selection_title">استيراد هذه المجموعة المختارة؟</string>
+    <string name="transfer_preview_nothing_changes">لن يتغير أو يُحذف شيء مما لديك الآن. تبقى البطاقات الموجودة كما هي تمامًا، ولا تُضاف نسخها من الملف.</string>
+    <string name="transfer_preview_adds">سيُضاف:</string>
+    <string name="transfer_preview_into">إلى: %1$s</string>
+    <string name="transfer_preview_new_workspace">مساحة عمل جديدة: %1$s</string>
+    <string name="transfer_preview_choices">اختر وجهة هذه العناصر:</string>
+    <string name="transfer_preview_depth">ستكون بعض المجموعات أعمق من %1$d مستوى.</string>
+    <string name="transfer_q_workspace">مساحة العمل «%1$s» من الملف</string>
+    <string name="transfer_q_workspace_none">لا توجد هنا مساحة عمل مطابقة.</string>
+    <string name="transfer_q_workspace_several">توجد هنا أكثر من مساحة عمل مطابقة.</string>
+    <string name="transfer_q_workspace_new">مساحة عمل جديدة</string>
+    <string name="transfer_q_deck">«%1$s» تطابق أكثر من مجموعة في %2$s.</string>
+    <string name="transfer_q_deck_into">إلى %1$s</string>
+    <string name="transfer_q_deck_separate">كمجموعة جديدة منفصلة</string>
+    <string name="transfer_preview_continue">متابعة</string>
+    <string name="transfer_preview_import">استيراد</string>
+    <string name="transfer_workspace_languages">%1$s ← %2$s</string>
+    <string name="transfer_workspace_named">%1$s · %2$s</string>
+    <string name="transfer_workspace_untitled">مساحة عمل بلا اسم</string>
+    <string name="backup_title">النسخ الاحتياطي والاستعادة</string>
+    <string name="backup_open">النسخ الاحتياطي والاستعادة</string>
+    <string name="backup_open_desc">انسخ بيانات التعلّم احتياطيًا واستعدها وادمجها واستوردها وصدّرها.</string>
+    <string name="backup_full_desc">تحتوي النسخة الاحتياطية الكاملة على كل شيء: مساحات العمل والمجموعات والبطاقات وتقدّم التعلّم وسجل المراجعة ومكتبة القراءة.</string>
+    <string name="backup_restore_or_merge">استعادة نسخة احتياطية أو دمجها…</string>
+    <string name="backup_cards_desc">تحتوي ملفات البطاقات على البطاقات مع مسارات مجموعاتها، بلا تقدّم التعلّم.</string>
+    <string name="backup_selection_desc">صدّر أو استورد المجموعات وكتب القراءة التي تختارها.</string>
+    <string name="backup_last_title">آخر عملية</string>
+    <string name="backup_last_finished">اكتملت: %1$s</string>
+    <string name="backup_last_undo_available">يمكن التراجع: أُنشئت نسخة استرداد قبلها مباشرة.</string>
+    <string name="backup_last_undo_gone">لم تعد نسخة الاسترداد التي أُنشئت قبلها على هذا الجهاز.</string>
+    <string name="backup_last_no_recovery">لم تُنشأ نسخة استرداد قبلها.</string>
+    <string name="backup_dismiss">تجاهل</string>
+    <string name="backup_op_restore">الاستعادة</string>
+    <string name="backup_op_merge">الدمج</string>
+    <string name="backup_op_recovery">استُعيدت نسخة استرداد</string>
+    <string name="backup_op_import_cards">استيراد البطاقات</string>
+    <string name="backup_op_import_selection">استيراد انتقائي</string>
+    <string name="backup_repair_title">إصلاحات بعد التحديث</string>
+    <string name="backup_repair_missing">كانت تشير إلى مجموعة لم تعد موجودة</string>
+    <string name="backup_repair_self">كانت أصلًا لنفسها</string>
+    <string name="backup_repair_cycle">كانت في حلقة مع مجموعات أخرى</string>
+    <string name="backup_repair_workspace">كانت مرتبطة بمجموعة في مساحة عمل أخرى</string>
+    <string name="backup_repair_moved">أصبحت هذه المجموعات في المستوى الأعلى: %1$s</string>
+    <string name="backup_repair_kept">احتُفظ ببطاقاتك وتقدّم تعلّمك وسجل مراجعتك والوسوم والروابط: تحقّق التحديث منها قبل أن ينتهي.</string>
+    <string name="backup_repair_notice_title">أُصلحت روابط المجموعات</string>
+    <string name="backup_repair_notice_text">أثناء التحديث، أصلح Yamora بعض روابط المجموعات غير الصحيحة. احتُفظ ببيانات تعلّمك.</string>
+    <string name="backup_repair_view">عرض التفاصيل</string>
+    <plurals name="transfer_restored">
+        <item quantity="zero">استُعيدت %d بطاقة من النسخة الاحتياطية.</item>
+        <item quantity="one">استُعيدت %d بطاقة من النسخة الاحتياطية.</item>
+        <item quantity="two">استُعيدت %d بطاقة من النسخة الاحتياطية.</item>
+        <item quantity="few">استُعيدت %d بطاقة من النسخة الاحتياطية.</item>
+        <item quantity="many">استُعيدت %d بطاقة من النسخة الاحتياطية.</item>
+        <item quantity="other">استُعيدت %d بطاقة من النسخة الاحتياطية.</item>
+    </plurals>
+    <plurals name="transfer_restored_repaired">
+        <item quantity="zero">أُصلح %d من روابط المجموعات في البيانات الأقدم: أصبحت تلك المجموعات في المستوى الأعلى.</item>
+        <item quantity="one">أُصلح %d من روابط المجموعات في البيانات الأقدم: أصبحت تلك المجموعات في المستوى الأعلى.</item>
+        <item quantity="two">أُصلح %d من روابط المجموعات في البيانات الأقدم: أصبحت تلك المجموعات في المستوى الأعلى.</item>
+        <item quantity="few">أُصلح %d من روابط المجموعات في البيانات الأقدم: أصبحت تلك المجموعات في المستوى الأعلى.</item>
+        <item quantity="many">أُصلح %d من روابط المجموعات في البيانات الأقدم: أصبحت تلك المجموعات في المستوى الأعلى.</item>
+        <item quantity="other">أُصلح %d من روابط المجموعات في البيانات الأقدم: أصبحت تلك المجموعات في المستوى الأعلى.</item>
+    </plurals>
+    <plurals name="transfer_count_cards_added">
+        <item quantity="zero">أُضيفت %d بطاقة</item>
+        <item quantity="one">أُضيفت %d بطاقة</item>
+        <item quantity="two">أُضيفت %d بطاقة</item>
+        <item quantity="few">أُضيفت %d بطاقة</item>
+        <item quantity="many">أُضيفت %d بطاقة</item>
+        <item quantity="other">أُضيفت %d بطاقة</item>
+    </plurals>
+    <plurals name="transfer_count_schedules">
+        <item quantity="zero">%d منها مع تقدّم التعلّم</item>
+        <item quantity="one">%d منها مع تقدّم التعلّم</item>
+        <item quantity="two">%d منها مع تقدّم التعلّم</item>
+        <item quantity="few">%d منها مع تقدّم التعلّم</item>
+        <item quantity="many">%d منها مع تقدّم التعلّم</item>
+        <item quantity="other">%d منها مع تقدّم التعلّم</item>
+    </plurals>
+    <plurals name="transfer_count_reviews">
+        <item quantity="zero">%d من سجلات المراجعة</item>
+        <item quantity="one">%d من سجلات المراجعة</item>
+        <item quantity="two">%d من سجلات المراجعة</item>
+        <item quantity="few">%d من سجلات المراجعة</item>
+        <item quantity="many">%d من سجلات المراجعة</item>
+        <item quantity="other">%d من سجلات المراجعة</item>
+    </plurals>
+    <plurals name="transfer_count_decks_created">
+        <item quantity="zero">أُنشئت %d مجموعة</item>
+        <item quantity="one">أُنشئت %d مجموعة</item>
+        <item quantity="two">أُنشئت %d مجموعة</item>
+        <item quantity="few">أُنشئت %d مجموعة</item>
+        <item quantity="many">أُنشئت %d مجموعة</item>
+        <item quantity="other">أُنشئت %d مجموعة</item>
+    </plurals>
+    <plurals name="transfer_count_decks_merged">
+        <item quantity="zero">ضُمّت %d مجموعة إلى مجموعات موجودة</item>
+        <item quantity="one">ضُمّت %d مجموعة إلى مجموعات موجودة</item>
+        <item quantity="two">ضُمّت %d مجموعة إلى مجموعات موجودة</item>
+        <item quantity="few">ضُمّت %d مجموعة إلى مجموعات موجودة</item>
+        <item quantity="many">ضُمّت %d مجموعة إلى مجموعات موجودة</item>
+        <item quantity="other">ضُمّت %d مجموعة إلى مجموعات موجودة</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces_created">
+        <item quantity="zero">أُنشئت %d مساحة عمل</item>
+        <item quantity="one">أُنشئت %d مساحة عمل</item>
+        <item quantity="two">أُنشئت %d مساحة عمل</item>
+        <item quantity="few">أُنشئت %d مساحة عمل</item>
+        <item quantity="many">أُنشئت %d مساحة عمل</item>
+        <item quantity="other">أُنشئت %d مساحة عمل</item>
+    </plurals>
+    <plurals name="transfer_count_card_links">
+        <item quantity="zero">%d من روابط البطاقات</item>
+        <item quantity="one">%d من روابط البطاقات</item>
+        <item quantity="two">%d من روابط البطاقات</item>
+        <item quantity="few">%d من روابط البطاقات</item>
+        <item quantity="many">%d من روابط البطاقات</item>
+        <item quantity="other">%d من روابط البطاقات</item>
+    </plurals>
+    <plurals name="transfer_count_books">
+        <item quantity="zero">%d من كتب القراءة</item>
+        <item quantity="one">%d من كتب القراءة</item>
+        <item quantity="two">%d من كتب القراءة</item>
+        <item quantity="few">%d من كتب القراءة</item>
+        <item quantity="many">%d من كتب القراءة</item>
+        <item quantity="other">%d من كتب القراءة</item>
+    </plurals>
+    <plurals name="transfer_count_chapters">
+        <item quantity="zero">%d من الفصول</item>
+        <item quantity="one">%d من الفصول</item>
+        <item quantity="two">%d من الفصول</item>
+        <item quantity="few">%d من الفصول</item>
+        <item quantity="many">%d من الفصول</item>
+        <item quantity="other">%d من الفصول</item>
+    </plurals>
+    <plurals name="transfer_count_cards_kept">
+        <item quantity="zero">أُبقيت %d بطاقة موجودة كما هي</item>
+        <item quantity="one">أُبقيت %d بطاقة موجودة كما هي</item>
+        <item quantity="two">أُبقيت %d بطاقة موجودة كما هي</item>
+        <item quantity="few">أُبقيت %d بطاقة موجودة كما هي</item>
+        <item quantity="many">أُبقيت %d بطاقة موجودة كما هي</item>
+        <item quantity="other">أُبقيت %d بطاقة موجودة كما هي</item>
+    </plurals>
+    <plurals name="transfer_count_cards_repeated">
+        <item quantity="zero">أُضيفت %d بطاقة مكررة في الملف مرة واحدة</item>
+        <item quantity="one">أُضيفت %d بطاقة مكررة في الملف مرة واحدة</item>
+        <item quantity="two">أُضيفت %d بطاقة مكررة في الملف مرة واحدة</item>
+        <item quantity="few">أُضيفت %d بطاقة مكررة في الملف مرة واحدة</item>
+        <item quantity="many">أُضيفت %d بطاقة مكررة في الملف مرة واحدة</item>
+        <item quantity="other">أُضيفت %d بطاقة مكررة في الملف مرة واحدة</item>
+    </plurals>
+    <plurals name="transfer_count_blank">
+        <item quantity="zero">تُخطّي %d صف بلا كلمة</item>
+        <item quantity="one">تُخطّي %d صف بلا كلمة</item>
+        <item quantity="two">تُخطّي %d صف بلا كلمة</item>
+        <item quantity="few">تُخطّي %d صف بلا كلمة</item>
+        <item quantity="many">تُخطّي %d صف بلا كلمة</item>
+        <item quantity="other">تُخطّي %d صف بلا كلمة</item>
+    </plurals>
+    <plurals name="transfer_count_repaired">
+        <item quantity="zero">أُصلح %d من روابط المجموعات</item>
+        <item quantity="one">أُصلح %d من روابط المجموعات</item>
+        <item quantity="two">أُصلح %d من روابط المجموعات</item>
+        <item quantity="few">أُصلح %d من روابط المجموعات</item>
+        <item quantity="many">أُصلح %d من روابط المجموعات</item>
+        <item quantity="other">أُصلح %d من روابط المجموعات</item>
+    </plurals>
+    <plurals name="backup_repair_intro">
+        <item quantity="zero">أثناء التحديث، أصلح Yamora %d من روابط المجموعات غير الصحيحة.</item>
+        <item quantity="one">أثناء التحديث، أصلح Yamora %d من روابط المجموعات غير الصحيحة.</item>
+        <item quantity="two">أثناء التحديث، أصلح Yamora %d من روابط المجموعات غير الصحيحة.</item>
+        <item quantity="few">أثناء التحديث، أصلح Yamora %d من روابط المجموعات غير الصحيحة.</item>
+        <item quantity="many">أثناء التحديث، أصلح Yamora %d من روابط المجموعات غير الصحيحة.</item>
+        <item quantity="other">أثناء التحديث، أصلح Yamora %d من روابط المجموعات غير الصحيحة.</item>
+    </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="backup_exported">صُدّرت البطاقات.</string>
+    <string name="backup_export_failed">فشل التصدير.</string>
+    <string name="backup_saved">حُفظت النسخة الاحتياطية.</string>
+    <string name="backup_save_failed">تعذّر حفظ النسخة الاحتياطية.</string>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_preview_new_for_all">مساحة عمل جديدة لكل ما لا يطابق</string>
 </resources>

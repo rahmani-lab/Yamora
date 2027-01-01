@@ -142,7 +142,6 @@
     <string name="settings_import_anki">Anki から読み込み（.txt）</string>
     <string name="settings_full_backup">完全バックアップ</string>
     <string name="settings_backup_all">すべてバックアップ</string>
-    <string name="settings_restore_backup">バックアップから復元</string>
     <string name="settings_backup_note">バックアップには学習履歴のすべてが含まれます。クラウドフォルダ（例：Google Drive）に保存するとクラウドバックアップになります。</string>
     <string name="settings_about">情報</string>
     <string name="settings_about_version">Yamora %s</string>
@@ -163,7 +162,7 @@
     <string name="settings_study_decks">学習デッキ</string>
     <string name="settings_study_decks_desc">どのデッキを全体の復習・練習に含めるかを選びます。オフにしたデッキは全デッキのセッションから除外されますが、デッキ画面から個別に学習できます。</string>
     <string name="settings_study_decks_empty">このワークスペースにはまだデッキがありません。</string>
-    <string name="settings_restore_choice_message">マージはバックアップのカードを現在のデータに追加し、重複はスキップします。置き換えは現在のすべてのデッキ・カード・履歴を先に削除します。</string>
+    <string name="settings_restore_choice_message">マージはバックアップのワークスペース・デッキ・カードを現在のデータに追加します。先にプレビューが表示され、今あるものは変更されません。置き換えは現在のすべてのデッキ・カード・履歴を先に削除します。</string>
     <string name="settings_restore_merge">マージ</string>
     <string name="settings_restore_replace">置き換え</string>
     <string name="settings_restore_empty_title">空のバックアップ</string>
@@ -432,8 +431,6 @@
     <string name="import_books_header">読書ブック</string>
     <string name="import_decks_header">デッキ</string>
     <string name="import_reset_progress">復習の進捗をリセット（カードを新規としてインポート）</string>
-    <string name="import_confirm">インポート</string>
-    <string name="import_done">新規カード %1$d 枚を %2$d 個のデッキと %3$d 冊のブックにインポートしました。重複 %4$d 件はスキップしました。</string>
     <string name="import_invalid">有効な Yamora ファイルではありません。</string>
     <string name="import_empty">このファイルにはインポートできる内容がありません。</string>
     <!-- Settings accordion summaries -->
@@ -626,4 +623,169 @@
     <plurals name="deck_summary_decks">
         <item quantity="other">デッキ %d 個</item>
     </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_not_changed">現在のデータは変更されていません。</string>
+    <string name="transfer_technical">技術的な詳細: %1$s</string>
+    <string name="transfer_failed_restore">復元に失敗しました。</string>
+    <string name="transfer_failed_merge">マージに失敗しました。何も追加されていません。</string>
+    <string name="transfer_failed_recovery">復旧用バックアップを復元できませんでした。</string>
+    <string name="transfer_failed_import">インポートに失敗しました。何も追加されていません。</string>
+    <string name="transfer_problem_not_backup">このファイルは Yamora の完全バックアップではありません。</string>
+    <string name="transfer_problem_selective">このファイルは完全バックアップではなく選択式エクスポートです。「選択した項目をインポート」を使ってください。</string>
+    <string name="transfer_problem_card_export">このファイルは完全バックアップではなくカードのエクスポートです。「カードを読み込み」を使ってください。</string>
+    <string name="transfer_problem_newer">このバックアップは新しいバージョンの Yamora で作成されました（形式 %1$d）。使うにはアプリを更新してください。</string>
+    <string name="transfer_problem_unknown_format">このファイルは Yamora の完全バックアップではありません（不明な形式 %1$d）。</string>
+    <string name="transfer_problem_damaged">ファイルが破損しているため読み込めません。</string>
+    <string name="transfer_problem_legacy_two">カード「%1$s」に 2 つの異なる意味があります（「meaning」と古い「persianMeaning」）。ファイルにどちらか一方だけを残して、もう一度お試しください。</string>
+    <string name="transfer_problem_legacy_two_at">カード「%1$s」（ファイルの %2$d 枚目）に 2 つの異なる意味があります（「meaning」と古い「persianMeaning」）。ファイルにどちらか一方だけを残して、もう一度お試しください。</string>
+    <string name="transfer_problem_legacy_not_text">カード「%1$s」の「%2$s」がテキストではありません。</string>
+    <string name="transfer_problem_repeated">このバックアップは破損しています。一部の記録が他の記録を気付かないうちに置き換えてしまうため、復元もマージもできません。別のバックアップを使ってください。</string>
+    <string name="transfer_problem_item">%1$s: %2$d（%3$s）</string>
+    <string name="transfer_problem_count">%1$s: %2$d</string>
+    <string name="transfer_identity_workspace_id">重複したワークスペース ID</string>
+    <string name="transfer_identity_workspace_languages">言語と名前が同じワークスペース</string>
+    <string name="transfer_identity_deck_id">重複したデッキ ID</string>
+    <string name="transfer_identity_card_id">重複したカード ID</string>
+    <string name="transfer_identity_card_schedule">複数のスケジュールを持つカード</string>
+    <string name="transfer_identity_tag_id">重複したタグ ID</string>
+    <string name="transfer_identity_tag_name">複数のタグで使われているタグ名</string>
+    <string name="transfer_identity_tag_link">重複したタグの関連付け</string>
+    <string name="transfer_identity_card_link">重複したカードの関連付け</string>
+    <string name="transfer_identity_review_log_id">重複した復習記録 ID</string>
+    <string name="transfer_identity_book_id">重複した読書用の本の ID</string>
+    <string name="transfer_identity_chapter_id">重複した章 ID</string>
+    <string name="transfer_problem_missing_refs">このバックアップは復元できません。一部の記録が、バックアップに含まれていない記録を参照しています。</string>
+    <string name="transfer_problem_zero_refs">このバックアップはマージできません。一部の記録が、どの記録も示さない ID 0 を参照しています。</string>
+    <string name="transfer_ref_card_deck">デッキが見つからないカード</string>
+    <string name="transfer_ref_schedule_card">カードが見つからないスケジュール</string>
+    <string name="transfer_ref_review_card">カードが見つからない復習記録</string>
+    <string name="transfer_ref_tag_link">カードまたはタグが見つからないタグの関連付け</string>
+    <string name="transfer_ref_card_link">カードが見つからないカードの関連付け</string>
+    <string name="transfer_ref_chapter_book">本が見つからない章</string>
+    <string name="transfer_problem_too_large">このファイルは大きすぎて、この端末ではインポートできません（%1$s、上限は %2$s）。</string>
+    <string name="transfer_problem_not_card_file">このファイルは Yamora が読み込めるカードファイル（JSON、CSV、Anki テキスト）ではありません。</string>
+    <string name="transfer_problem_unreadable">ファイルを読み込めませんでした。</string>
+    <string name="transfer_empty_backup">このバックアップにはデッキ、カード、読書用の本が含まれていません。復元すると現在のデータがすべて削除されます。</string>
+    <string name="transfer_recovery_unavailable">この端末では復旧用バックアップを使えないため、何も行いませんでした。</string>
+    <string name="transfer_recovery_failed">復旧用バックアップを保存できなかったため、何も行いませんでした。</string>
+    <string name="transfer_recovery_reason_space">この端末の空き容量が足りません。</string>
+    <string name="transfer_recovery_reason_write">書き込めませんでした。</string>
+    <string name="transfer_recovery_reason_verify">書き込み後に検証できませんでした。</string>
+    <string name="transfer_recovery_reason_publish">保存できませんでした。</string>
+    <string name="transfer_recovery_damaged">この復旧用バックアップは破損しているか不完全です（チェックサムが一致しません）。</string>
+    <string name="transfer_settings_unavailable">復元は実行されませんでした。アプリの設定を保存できませんでした。</string>
+    <string name="transfer_stale">プレビューの後にデータまたはファイルが変わったため、何も行いませんでした。もう一度ファイルを開いて新しいプレビューを確認してください。</string>
+    <string name="transfer_unresolved">プレビューにまだ選んでいない項目があります。</string>
+    <string name="transfer_restored_choose_workspace">復元したワークスペースを設定で選んでください。</string>
+    <string name="transfer_summary_merged">マージしました: %1$s。</string>
+    <string name="transfer_summary_imported">インポートしました: %1$s。</string>
+    <string name="transfer_nothing_added">何も追加されませんでした。ファイルの内容はすべてすでにあります。</string>
+    <string name="transfer_list_separator">、</string>
+    <string name="transfer_preview_merge_title">このバックアップをマージしますか？</string>
+    <string name="transfer_preview_import_title">これらのカードをインポートしますか？</string>
+    <string name="transfer_preview_selection_title">この選択をインポートしますか？</string>
+    <string name="transfer_preview_nothing_changes">今あるものは変更も削除もされません。すでにあるカードはそのまま残り、ファイル内のそのカードは追加されません。</string>
+    <string name="transfer_preview_adds">追加される内容:</string>
+    <string name="transfer_preview_into">追加先: %1$s</string>
+    <string name="transfer_preview_new_workspace">新しいワークスペース: %1$s</string>
+    <string name="transfer_preview_choices">追加先を選んでください:</string>
+    <string name="transfer_preview_depth">一部のデッキは %1$d 階層を超える深さになります。</string>
+    <string name="transfer_q_workspace">ファイル内のワークスペース「%1$s」</string>
+    <string name="transfer_q_workspace_none">一致するワークスペースがありません。</string>
+    <string name="transfer_q_workspace_several">一致するワークスペースが複数あります。</string>
+    <string name="transfer_q_workspace_new">新しいワークスペース</string>
+    <string name="transfer_q_deck">「%1$s」は %2$s の複数のデッキに一致します。</string>
+    <string name="transfer_q_deck_into">%1$s に追加</string>
+    <string name="transfer_q_deck_separate">別の新しいデッキとして</string>
+    <string name="transfer_preview_continue">続ける</string>
+    <string name="transfer_preview_import">インポート</string>
+    <string name="transfer_workspace_languages">%1$s → %2$s</string>
+    <string name="transfer_workspace_named">%1$s · %2$s</string>
+    <string name="transfer_workspace_untitled">名前のないワークスペース</string>
+    <string name="backup_title">バックアップと復元</string>
+    <string name="backup_open">バックアップと復元</string>
+    <string name="backup_open_desc">学習データのバックアップ、復元、マージ、インポート、エクスポート。</string>
+    <string name="backup_full_desc">完全バックアップにはすべてが含まれます: ワークスペース、デッキ、カード、学習の進捗、復習履歴、読書ライブラリ。</string>
+    <string name="backup_restore_or_merge">バックアップを復元またはマージ…</string>
+    <string name="backup_cards_desc">カードファイルには、学習の進捗を除いたカードとデッキの階層が含まれます。</string>
+    <string name="backup_selection_desc">選んだデッキと読書用の本をエクスポートまたはインポートします。</string>
+    <string name="backup_last_title">直近の操作</string>
+    <string name="backup_last_finished">完了: %1$s</string>
+    <string name="backup_last_undo_available">元に戻せます。直前に復旧用バックアップが作成されました。</string>
+    <string name="backup_last_undo_gone">直前に作成された復旧用バックアップは、この端末にもうありません。</string>
+    <string name="backup_last_no_recovery">その前に復旧用バックアップは作成されていません。</string>
+    <string name="backup_dismiss">閉じる</string>
+    <string name="backup_op_restore">復元</string>
+    <string name="backup_op_merge">マージ</string>
+    <string name="backup_op_recovery">復旧用バックアップの復元</string>
+    <string name="backup_op_import_cards">カードのインポート</string>
+    <string name="backup_op_import_selection">選択式インポート</string>
+    <string name="backup_repair_title">更新後の修復</string>
+    <string name="backup_repair_missing">存在しないデッキを指していた</string>
+    <string name="backup_repair_self">自分自身が親になっていた</string>
+    <string name="backup_repair_cycle">他のデッキと循環していた</string>
+    <string name="backup_repair_workspace">別のワークスペースのデッキにつながっていた</string>
+    <string name="backup_repair_moved">次のデッキは最上位のデッキになりました: %1$s</string>
+    <string name="backup_repair_kept">カード、学習の進捗、復習履歴、タグ、関連付けはそのまま残っています。更新の完了前に確認済みです。</string>
+    <string name="backup_repair_notice_title">デッキのつながりを修復しました</string>
+    <string name="backup_repair_notice_text">更新中に、Yamora が正しくないデッキのつながりを修復しました。学習データはそのまま残っています。</string>
+    <string name="backup_repair_view">詳細を見る</string>
+    <plurals name="transfer_restored">
+        <item quantity="other">バックアップから %d 枚のカードを復元しました。</item>
+    </plurals>
+    <plurals name="transfer_restored_repaired">
+        <item quantity="other">古いデータのデッキのつながりを %d 件修復しました。それらのデッキは最上位になりました。</item>
+    </plurals>
+    <plurals name="transfer_count_cards_added">
+        <item quantity="other">カード %d 枚を追加</item>
+    </plurals>
+    <plurals name="transfer_count_schedules">
+        <item quantity="other">%d 枚は学習の進捗付き</item>
+    </plurals>
+    <plurals name="transfer_count_reviews">
+        <item quantity="other">復習記録 %d 件</item>
+    </plurals>
+    <plurals name="transfer_count_decks_created">
+        <item quantity="other">デッキ %d 個を作成</item>
+    </plurals>
+    <plurals name="transfer_count_decks_merged">
+        <item quantity="other">デッキ %d 個を既存のデッキに統合</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces_created">
+        <item quantity="other">ワークスペース %d 個を作成</item>
+    </plurals>
+    <plurals name="transfer_count_card_links">
+        <item quantity="other">カードの関連付け %d 件</item>
+    </plurals>
+    <plurals name="transfer_count_books">
+        <item quantity="other">読書用の本 %d 冊</item>
+    </plurals>
+    <plurals name="transfer_count_chapters">
+        <item quantity="other">章 %d 件</item>
+    </plurals>
+    <plurals name="transfer_count_cards_kept">
+        <item quantity="other">既存のカード %d 枚はそのまま</item>
+    </plurals>
+    <plurals name="transfer_count_cards_repeated">
+        <item quantity="other">ファイル内で重複したカード %d 枚は 1 回だけ追加</item>
+    </plurals>
+    <plurals name="transfer_count_blank">
+        <item quantity="other">単語のない %d 行をスキップ</item>
+    </plurals>
+    <plurals name="transfer_count_repaired">
+        <item quantity="other">デッキのつながり %d 件を修復</item>
+    </plurals>
+    <plurals name="backup_repair_intro">
+        <item quantity="other">更新中に、Yamora が正しくないデッキのつながりを %d 件修復しました。</item>
+    </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="backup_exported">カードをエクスポートしました。</string>
+    <string name="backup_export_failed">エクスポートに失敗しました。</string>
+    <string name="backup_saved">バックアップを保存しました。</string>
+    <string name="backup_save_failed">バックアップを保存できませんでした。</string>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_preview_new_for_all">一致しないものすべてに新しいワークスペースを作成</string>
 </resources>

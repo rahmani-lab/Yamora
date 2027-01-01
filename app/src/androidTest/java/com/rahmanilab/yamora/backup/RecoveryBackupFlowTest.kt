@@ -1,5 +1,9 @@
 package com.rahmanilab.yamora.backup
 
+import com.rahmanilab.yamora.data.backup.TransferOutcome
+import com.rahmanilab.yamora.testsupport.mergePreviewOf
+import com.rahmanilab.yamora.testsupport.message
+import com.rahmanilab.yamora.data.backup.RecoveryBackupException
 import android.content.Context
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
@@ -113,9 +117,9 @@ class RecoveryBackupFlowTest {
         val source = BackupSource.of(userBackup)
         assertEquals(
             listOf(Phase.CHECKING, Phase.SAVING_RECOVERY_BACKUP, Phase.MERGING),
-            phasesOf { p -> assertTrue(repo.mergeBackup(source, null, SafetyBackup.CREATE, p).success) }
+            phasesOf { p -> assertTrue(repo.mergeBackup(source, null, SafetyBackup.CREATE, repo.mergePreviewOf(userBackup), p).success) }
         )
-        assertEquals(listOf(Phase.CHECKING, Phase.MERGING), phasesOf { p -> assertTrue(repo.mergeBackup(source, null, SafetyBackup.SKIP, p).success) })
+        assertEquals(listOf(Phase.CHECKING, Phase.MERGING), phasesOf { p -> assertTrue(repo.mergeBackup(source, null, SafetyBackup.SKIP, repo.mergePreviewOf(userBackup), p).success) })
         assertEquals(
             listOf(Phase.CHECKING, Phase.SAVING_RECOVERY_BACKUP, Phase.REPLACING, Phase.FINISHING),
             phasesOf { p -> assertTrue(repo.restoreBackup(source, null, SafetyBackup.CREATE, progress = p).success) }
@@ -157,7 +161,7 @@ class RecoveryBackupFlowTest {
     @Test
     fun undoAfterAMergeBringsBackTheDataFromBefore() = rig {
         val before = snapshot()
-        val merge = runBlocking { repo.mergeBackup(BackupSource.of(userBackup), null, SafetyBackup.CREATE) }
+        val merge = runBlocking { repo.mergeBackup(BackupSource.of(userBackup), null, SafetyBackup.CREATE, repo.mergePreviewOf(userBackup)) }
         assertTrue(merge.message, merge.success)
         assertEquals(RecoveryOperation.MERGE, merge.recoveryBackup!!.operation)
         val undo = runBlocking { recovery.restore(merge.recoveryBackup!!, SafetyBackup.SKIP) }
@@ -263,7 +267,7 @@ class RecoveryBackupFlowTest {
         val before = snapshot()
         val result = runBlocking { recovery.restore(backup, SafetyBackup.CREATE) }
         assertFalse(result.success)
-        assertTrue(result.message, result.message.contains("checksum"))
+        assertEquals(result.message, TransferOutcome.RecoveryBackupDamaged, result.outcome)
         assertNull(result.recoveryBackup)
         assertSame(before, "damaged backup refused")
 
@@ -278,12 +282,13 @@ class RecoveryBackupFlowTest {
         val before = snapshot()
         val result = runBlocking { repo.restoreBackup(BackupSource.of(userBackup), null, SafetyBackup.CREATE) }
         assertFalse(result.success)
-        assertTrue(result.message, result.message.contains("not changed"))
+        assertEquals(result.message, TransferOutcome.RecoveryBackupFailed(RecoveryBackupException.Reason.INSUFFICIENT_SPACE), result.outcome)
         assertSame(before, "no space")
         assertTrue(store.list().isEmpty())
         assertTrue(dir.listFiles().orEmpty().none { it.name.endsWith(RecoveryBackupStore.PARTIAL) })
-        val merge = runBlocking { repo.mergeBackup(BackupSource.of(userBackup), null, SafetyBackup.CREATE) }
+        val merge = runBlocking { repo.mergeBackup(BackupSource.of(userBackup), null, SafetyBackup.CREATE, repo.mergePreviewOf(userBackup)) }
         assertFalse(merge.success)
+        assertEquals(merge.message, TransferOutcome.RecoveryBackupFailed(RecoveryBackupException.Reason.INSUFFICIENT_SPACE), merge.outcome)
         assertSame(before, "no space (merge)")
     }
 

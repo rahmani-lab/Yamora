@@ -142,7 +142,6 @@
     <string name="settings_import_anki">ورود از Anki (.txt)</string>
     <string name="settings_full_backup">پشتیبان کامل</string>
     <string name="settings_backup_all">پشتیبان‌گیری از همه‌چیز</string>
-    <string name="settings_restore_backup">بازیابی از پشتیبان</string>
     <string name="settings_backup_note">پشتیبان‌ها شامل کل تاریخچهٔ یادگیری شما هستند. برای پشتیبان ابری، در یک پوشهٔ ابری (مثلاً Google Drive) ذخیره کنید.</string>
     <string name="settings_about">درباره</string>
     <string name="settings_about_version">Yamora %s</string>
@@ -164,7 +163,7 @@
     <string name="settings_study_decks">دسته‌های مطالعه</string>
     <string name="settings_study_decks_desc">انتخاب کنید کدام دسته‌ها در مرور و تمرین سراسری حساب شوند. خاموش‌کردن یک دسته آن را از جلسه‌های همه‌دسته‌ها کنار می‌گذارد؛ همچنان می‌توانید مستقیماً از صفحهٔ دسته‌ها مطالعه‌اش کنید.</string>
     <string name="settings_study_decks_empty">هنوز دسته‌ای در این فضای کاری نیست.</string>
-    <string name="settings_restore_choice_message">ادغام، کارت‌های پشتیبان را به داده‌های فعلی اضافه می‌کند و موارد تکراری را رد می‌کند. جایگزینی، ابتدا همهٔ دسته‌ها، کارت‌ها و تاریخچهٔ فعلی را حذف می‌کند.</string>
+    <string name="settings_restore_choice_message">ادغام، فضاهای کاری، دسته‌ها و کارت‌های پشتیبان را به داده‌های فعلی اضافه می‌کند؛ ابتدا پیش‌نمایش را می‌بینید و چیزی از داده‌های شما تغییر نمی‌کند. جایگزینی، ابتدا همهٔ دسته‌ها، کارت‌ها و سابقهٔ فعلی را حذف می‌کند.</string>
     <string name="settings_restore_merge">ادغام</string>
     <string name="settings_restore_replace">جایگزینی</string>
     <string name="settings_restore_empty_title">پشتیبان خالی</string>
@@ -433,8 +432,6 @@
     <string name="import_books_header">کتاب‌های مطالعه</string>
     <string name="import_decks_header">دسته‌ها</string>
     <string name="import_reset_progress">بازنشانی پیشرفت مرور (وارد کردن کارت‌ها به‌صورت جدید)</string>
-    <string name="import_confirm">وارد کردن</string>
-    <string name="import_done">%1$d کارت جدید در %2$d دسته و %3$d کتاب وارد شد. %4$d مورد تکراری رد شد.</string>
     <string name="import_invalid">این فایل Yamora معتبر نیست.</string>
     <string name="import_empty">این فایل چیزی برای وارد کردن ندارد.</string>
     <!-- Settings accordion summaries -->
@@ -638,4 +635,185 @@
         <item quantity="one">%d دسته</item>
         <item quantity="other">%d دسته</item>
     </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_not_changed">داده‌های فعلی شما تغییری نکرد.</string>
+    <string name="transfer_technical">جزئیات فنی: %1$s</string>
+    <string name="transfer_failed_restore">بازیابی ناموفق بود.</string>
+    <string name="transfer_failed_merge">ادغام ناموفق بود. چیزی اضافه نشد.</string>
+    <string name="transfer_failed_recovery">پشتیبان بازیابی بازگردانده نشد.</string>
+    <string name="transfer_failed_import">ورود ناموفق بود. چیزی اضافه نشد.</string>
+    <string name="transfer_problem_not_backup">این فایل پشتیبان کامل Yamora نیست.</string>
+    <string name="transfer_problem_selective">این فایل خروجی انتخابی است، نه پشتیبان کامل: از «ورود موارد انتخابی» استفاده کنید.</string>
+    <string name="transfer_problem_card_export">این فایل خروجی کارت است، نه پشتیبان کامل: از «ورود کارت‌ها» استفاده کنید.</string>
+    <string name="transfer_problem_newer">این پشتیبان با نسخهٔ جدیدتری از Yamora ساخته شده است (قالب %1$d). برای استفاده، برنامه را به‌روز کنید.</string>
+    <string name="transfer_problem_unknown_format">این فایل پشتیبان کامل Yamora نیست (قالب ناشناختهٔ %1$d).</string>
+    <string name="transfer_problem_damaged">فایل آسیب دیده است و خوانده نمی‌شود.</string>
+    <string name="transfer_problem_legacy_two">کارت «%1$s» دو معنای متفاوت دارد (در «meaning» و در «persianMeaning» قدیمی‌تر). فقط یکی را در فایل نگه دارید و دوباره تلاش کنید.</string>
+    <string name="transfer_problem_legacy_two_at">کارت «%1$s» (کارت %2$d در فایل) دو معنای متفاوت دارد (در «meaning» و در «persianMeaning» قدیمی‌تر). فقط یکی را در فایل نگه دارید و دوباره تلاش کنید.</string>
+    <string name="transfer_problem_legacy_not_text">«%2$s» در کارت «%1$s» متن نیست.</string>
+    <string name="transfer_problem_repeated">این پشتیبان آسیب دیده است: برخی رکوردها بی‌صدا جای رکوردهای دیگر را می‌گیرند، پس نمی‌توان چیزی از آن بازیابی یا ادغام کرد. از پشتیبان دیگری استفاده کنید.</string>
+    <string name="transfer_problem_item">%1$s: %2$d (%3$s)</string>
+    <string name="transfer_problem_count">%1$s: %2$d</string>
+    <string name="transfer_identity_workspace_id">شناسه‌های تکراری فضای کاری</string>
+    <string name="transfer_identity_workspace_languages">فضاهای کاری با زبان‌ها و نام یکسان</string>
+    <string name="transfer_identity_deck_id">شناسه‌های تکراری دسته</string>
+    <string name="transfer_identity_card_id">شناسه‌های تکراری کارت</string>
+    <string name="transfer_identity_card_schedule">کارت‌هایی با بیش از یک زمان‌بندی</string>
+    <string name="transfer_identity_tag_id">شناسه‌های تکراری برچسب</string>
+    <string name="transfer_identity_tag_name">نام‌های برچسبی که چند برچسب از آن استفاده می‌کنند</string>
+    <string name="transfer_identity_tag_link">پیوندهای تکراری برچسب</string>
+    <string name="transfer_identity_card_link">پیوندهای تکراری کارت</string>
+    <string name="transfer_identity_review_log_id">شناسه‌های تکراری سابقهٔ مرور</string>
+    <string name="transfer_identity_book_id">شناسه‌های تکراری کتاب مطالعه</string>
+    <string name="transfer_identity_chapter_id">شناسه‌های تکراری فصل</string>
+    <string name="transfer_problem_missing_refs">این پشتیبان بازیابی نمی‌شود: برخی رکوردها به رکوردهایی اشاره می‌کنند که در آن نیستند.</string>
+    <string name="transfer_problem_zero_refs">این پشتیبان ادغام نمی‌شود: برخی رکوردها به شناسهٔ ۰ اشاره می‌کنند که هیچ رکوردی را مشخص نمی‌کند.</string>
+    <string name="transfer_ref_card_deck">کارت‌هایی که دسته‌شان وجود ندارد</string>
+    <string name="transfer_ref_schedule_card">زمان‌بندی‌هایی که کارتشان وجود ندارد</string>
+    <string name="transfer_ref_review_card">سابقه‌های مروری که کارتشان وجود ندارد</string>
+    <string name="transfer_ref_tag_link">پیوندهای برچسبی که کارت یا برچسبشان وجود ندارد</string>
+    <string name="transfer_ref_card_link">پیوندهای کارتی که کارتشان وجود ندارد</string>
+    <string name="transfer_ref_chapter_book">فصل‌هایی که کتابشان وجود ندارد</string>
+    <string name="transfer_problem_too_large">این فایل برای ورود در این دستگاه بیش از حد بزرگ است (%1$s؛ حداکثر %2$s).</string>
+    <string name="transfer_problem_not_card_file">این فایل، فایل کارتی نیست که Yamora بتواند بخواند (JSON، CSV یا متن Anki).</string>
+    <string name="transfer_problem_unreadable">فایل خوانده نشد.</string>
+    <string name="transfer_empty_backup">این پشتیبان هیچ دسته، کارت یا کتاب مطالعه‌ای ندارد. بازیابی آن همهٔ داده‌های فعلی شما را حذف می‌کند.</string>
+    <string name="transfer_recovery_unavailable">پشتیبان‌های بازیابی در این دستگاه در دسترس نیستند، پس کاری انجام نشد.</string>
+    <string name="transfer_recovery_failed">پشتیبان بازیابی ذخیره نشد، پس کاری انجام نشد.</string>
+    <string name="transfer_recovery_reason_space">فضای خالی کافی در این دستگاه نیست.</string>
+    <string name="transfer_recovery_reason_write">نوشته نشد.</string>
+    <string name="transfer_recovery_reason_verify">پس از نوشتن، بررسی نشد.</string>
+    <string name="transfer_recovery_reason_publish">نگه‌داری نشد.</string>
+    <string name="transfer_recovery_damaged">این پشتیبان بازیابی آسیب دیده یا ناقص است (مجموع بررسی آن مطابقت ندارد).</string>
+    <string name="transfer_settings_unavailable">بازیابی انجام نشد: تنظیمات برنامه ذخیره نشد.</string>
+    <string name="transfer_stale">داده‌های شما یا فایل پس از پیش‌نمایش تغییر کرد، پس کاری انجام نشد. برای پیش‌نمایش تازه، فایل را دوباره باز کنید.</string>
+    <string name="transfer_unresolved">هنوز برخی انتخاب‌های پیش‌نمایش انجام نشده است.</string>
+    <string name="transfer_restored_choose_workspace">فضای کاری بازیابی‌شده را در تنظیمات انتخاب کنید.</string>
+    <string name="transfer_summary_merged">ادغام شد: %1$s.</string>
+    <string name="transfer_summary_imported">وارد شد: %1$s.</string>
+    <string name="transfer_nothing_added">چیزی اضافه نشد: همهٔ محتوای فایل از قبل اینجاست.</string>
+    <string name="transfer_list_separator">، </string>
+    <string name="transfer_preview_merge_title">این پشتیبان ادغام شود؟</string>
+    <string name="transfer_preview_import_title">این کارت‌ها وارد شوند؟</string>
+    <string name="transfer_preview_selection_title">این موارد انتخابی وارد شوند؟</string>
+    <string name="transfer_preview_nothing_changes">هیچ‌چیز از آنچه اکنون دارید تغییر نمی‌کند یا حذف نمی‌شود. کارت‌هایی که از قبل هستند همان‌طور می‌مانند و نسخهٔ آن‌ها در فایل اضافه نمی‌شود.</string>
+    <string name="transfer_preview_adds">این موارد اضافه می‌شود:</string>
+    <string name="transfer_preview_into">به: %1$s</string>
+    <string name="transfer_preview_new_workspace">فضای کاری تازه: %1$s</string>
+    <string name="transfer_preview_choices">جای این موارد را انتخاب کنید:</string>
+    <string name="transfer_preview_depth">برخی دسته‌ها بیش از %1$d سطح عمق خواهند داشت.</string>
+    <string name="transfer_q_workspace">فضای کاری «%1$s» از فایل</string>
+    <string name="transfer_q_workspace_none">هیچ فضای کاری اینجا با آن مطابقت ندارد.</string>
+    <string name="transfer_q_workspace_several">بیش از یک فضای کاری اینجا با آن مطابقت دارد.</string>
+    <string name="transfer_q_workspace_new">یک فضای کاری تازه</string>
+    <string name="transfer_q_deck">«%1$s» با بیش از یک دسته در %2$s مطابقت دارد.</string>
+    <string name="transfer_q_deck_into">در %1$s</string>
+    <string name="transfer_q_deck_separate">به‌صورت یک دستهٔ تازهٔ جداگانه</string>
+    <string name="transfer_preview_continue">ادامه</string>
+    <string name="transfer_preview_import">وارد کردن</string>
+    <string name="transfer_workspace_languages">%1$s ← %2$s</string>
+    <string name="transfer_workspace_named">%1$s · %2$s</string>
+    <string name="transfer_workspace_untitled">فضای کاری بی‌نام</string>
+    <string name="backup_title">پشتیبان‌گیری و بازیابی</string>
+    <string name="backup_open">پشتیبان‌گیری و بازیابی</string>
+    <string name="backup_open_desc">پشتیبان‌گیری، بازیابی، ادغام، ورود و خروج داده‌های یادگیری.</string>
+    <string name="backup_full_desc">پشتیبان کامل همه‌چیز را دارد: فضاهای کاری، دسته‌ها، کارت‌ها، پیشرفت یادگیری، سابقهٔ مرور و کتابخانهٔ مطالعه.</string>
+    <string name="backup_restore_or_merge">بازیابی یا ادغام پشتیبان…</string>
+    <string name="backup_cards_desc">فایل‌های کارت، کارت‌ها را با مسیر دسته‌شان و بدون پیشرفت یادگیری دارند.</string>
+    <string name="backup_selection_desc">دسته‌ها و کتاب‌های مطالعهٔ انتخابی را خروجی یا ورودی بگیرید.</string>
+    <string name="backup_last_title">آخرین عملیات</string>
+    <string name="backup_last_finished">پایان: %1$s</string>
+    <string name="backup_last_undo_available">قابل واگرد است: درست پیش از آن یک پشتیبان بازیابی ساخته شد.</string>
+    <string name="backup_last_undo_gone">پشتیبان بازیابیِ پیش از آن دیگر در این دستگاه نیست.</string>
+    <string name="backup_last_no_recovery">پیش از آن پشتیبان بازیابی ساخته نشد.</string>
+    <string name="backup_dismiss">بستن</string>
+    <string name="backup_op_restore">بازیابی</string>
+    <string name="backup_op_merge">ادغام</string>
+    <string name="backup_op_recovery">پشتیبان بازیابی بازگردانده شد</string>
+    <string name="backup_op_import_cards">ورود کارت‌ها</string>
+    <string name="backup_op_import_selection">ورود انتخابی</string>
+    <string name="backup_repair_title">ترمیم‌های پس از به‌روزرسانی</string>
+    <string name="backup_repair_missing">به دسته‌ای اشاره می‌کرد که دیگر وجود ندارد</string>
+    <string name="backup_repair_self">والد خودش بود</string>
+    <string name="backup_repair_cycle">با دسته‌های دیگر در یک حلقه بود</string>
+    <string name="backup_repair_workspace">به دسته‌ای در فضای کاری دیگر پیوند داشت</string>
+    <string name="backup_repair_moved">این دسته‌ها اکنون در سطح بالا هستند: %1$s</string>
+    <string name="backup_repair_kept">کارت‌ها، پیشرفت یادگیری، سابقهٔ مرور، برچسب‌ها و پیوندهای شما حفظ شد: به‌روزرسانی پیش از پایان آن‌ها را بررسی کرد.</string>
+    <string name="backup_repair_notice_title">پیوند دسته‌ها ترمیم شد</string>
+    <string name="backup_repair_notice_text">Yamora هنگام به‌روزرسانی چند پیوند نادرست دسته‌ها را ترمیم کرد. داده‌های یادگیری شما حفظ شد.</string>
+    <string name="backup_repair_view">دیدن جزئیات</string>
+    <plurals name="transfer_restored">
+        <item quantity="one">%d کارت از پشتیبان بازیابی شد.</item>
+        <item quantity="other">%d کارت از پشتیبان بازیابی شد.</item>
+    </plurals>
+    <plurals name="transfer_restored_repaired">
+        <item quantity="one">%d پیوند دسته از داده‌های قدیمی‌تر ترمیم شد: آن دسته اکنون در سطح بالاست.</item>
+        <item quantity="other">%d پیوند دسته از داده‌های قدیمی‌تر ترمیم شد: آن دسته‌ها اکنون در سطح بالا هستند.</item>
+    </plurals>
+    <plurals name="transfer_count_cards_added">
+        <item quantity="one">%d کارت اضافه شد</item>
+        <item quantity="other">%d کارت اضافه شد</item>
+    </plurals>
+    <plurals name="transfer_count_schedules">
+        <item quantity="one">%d کارت با پیشرفت یادگیری</item>
+        <item quantity="other">%d کارت با پیشرفت یادگیری</item>
+    </plurals>
+    <plurals name="transfer_count_reviews">
+        <item quantity="one">%d سابقهٔ مرور</item>
+        <item quantity="other">%d سابقهٔ مرور</item>
+    </plurals>
+    <plurals name="transfer_count_decks_created">
+        <item quantity="one">%d دسته ساخته شد</item>
+        <item quantity="other">%d دسته ساخته شد</item>
+    </plurals>
+    <plurals name="transfer_count_decks_merged">
+        <item quantity="one">%d دسته به دسته‌ای موجود پیوست</item>
+        <item quantity="other">%d دسته به دسته‌های موجود پیوست</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces_created">
+        <item quantity="one">%d فضای کاری ساخته شد</item>
+        <item quantity="other">%d فضای کاری ساخته شد</item>
+    </plurals>
+    <plurals name="transfer_count_card_links">
+        <item quantity="one">%d پیوند کارت</item>
+        <item quantity="other">%d پیوند کارت</item>
+    </plurals>
+    <plurals name="transfer_count_books">
+        <item quantity="one">%d کتاب مطالعه</item>
+        <item quantity="other">%d کتاب مطالعه</item>
+    </plurals>
+    <plurals name="transfer_count_chapters">
+        <item quantity="one">%d فصل</item>
+        <item quantity="other">%d فصل</item>
+    </plurals>
+    <plurals name="transfer_count_cards_kept">
+        <item quantity="one">%d کارتِ موجود همان‌طور ماند</item>
+        <item quantity="other">%d کارتِ موجود همان‌طور ماند</item>
+    </plurals>
+    <plurals name="transfer_count_cards_repeated">
+        <item quantity="one">%d کارتِ تکراری در فایل یک بار اضافه شد</item>
+        <item quantity="other">%d کارتِ تکراری در فایل یک بار اضافه شد</item>
+    </plurals>
+    <plurals name="transfer_count_blank">
+        <item quantity="one">%d ردیفِ بی‌واژه رد شد</item>
+        <item quantity="other">%d ردیفِ بی‌واژه رد شد</item>
+    </plurals>
+    <plurals name="transfer_count_repaired">
+        <item quantity="one">%d پیوند دسته ترمیم شد</item>
+        <item quantity="other">%d پیوند دسته ترمیم شد</item>
+    </plurals>
+    <plurals name="backup_repair_intro">
+        <item quantity="one">Yamora هنگام به‌روزرسانی %d پیوند نادرست دسته را ترمیم کرد.</item>
+        <item quantity="other">Yamora هنگام به‌روزرسانی %d پیوند نادرست دسته را ترمیم کرد.</item>
+    </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="backup_exported">کارت‌ها خروجی گرفته شد.</string>
+    <string name="backup_export_failed">خروجی گرفتن ناموفق بود.</string>
+    <string name="backup_saved">پشتیبان ذخیره شد.</string>
+    <string name="backup_save_failed">پشتیبان ذخیره نشد.</string>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_preview_new_for_all">برای هر موردِ بدون تطابق، یک فضای کاری تازه</string>
 </resources>

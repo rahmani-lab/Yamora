@@ -2,12 +2,14 @@ package com.rahmanilab.yamora.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +33,7 @@ import androidx.navigation.navArgument
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.DatasetGeneration
 import com.rahmanilab.yamora.domain.model.WorkspaceMode
+import com.rahmanilab.yamora.ui.backup.BackupRestoreScreen
 import com.rahmanilab.yamora.ui.backup.RecoveryBackupsScreen
 import com.rahmanilab.yamora.ui.backup.SelectiveExportScreen
 import com.rahmanilab.yamora.ui.browse.BrowseScreen
@@ -60,6 +63,9 @@ import com.rahmanilab.yamora.ui.review.ReviewScreen
 import com.rahmanilab.yamora.ui.settings.SettingsScreen
 import com.rahmanilab.yamora.ui.statistics.StatisticsScreen
 import com.rahmanilab.yamora.ui.workspace.WorkspaceScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun YamoraApp() {
@@ -101,6 +107,29 @@ private fun YamoraAppContent() {
         DatasetGeneration.staleWritesRejected.collect {
             Toast.makeText(context, context.getString(R.string.stale_write_rejected), Toast.LENGTH_LONG).show()
         }
+    }
+
+    // After an update whose migration repaired deck links: tell the user once (roadmap §8.5, B2.6). The details stay in
+    // Settings › Backup & restore until dismissed there.
+    var repairNotice by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        repairNotice = withContext(Dispatchers.IO) { container.migrationRepairStore.current()?.noticeShown == false }
+    }
+    if (repairNotice) {
+        val close = {
+            repairNotice = false
+            container.applicationScope.launch(Dispatchers.IO) { runCatching { container.migrationRepairStore.markNoticeShown() } }
+            Unit
+        }
+        AlertDialog(
+            onDismissRequest = close,
+            title = { Text(stringResource(R.string.backup_repair_notice_title)) },
+            text = { Text(stringResource(R.string.backup_repair_notice_text)) },
+            confirmButton = {
+                TextButton(onClick = { close(); navController.navigate(Routes.BACKUP_RESTORE) }) { Text(stringResource(R.string.backup_repair_view)) }
+            },
+            dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.action_close)) } }
+        )
     }
 
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -202,8 +231,15 @@ private fun YamoraAppContent() {
                 SettingsScreen(
                     onOpenWorkspace = { navController.navigate(Routes.WORKSPACE) },
                     onOpenHelp = { navController.navigate(Routes.HELP) },
-                    onOpenSelectiveExport = { navController.navigate(Routes.SELECTIVE_EXPORT) },
-                    onOpenRecoveryBackups = { navController.navigate(Routes.RECOVERY_BACKUPS) }
+                    onOpenBackupRestore = { navController.navigate(Routes.BACKUP_RESTORE) }
+                )
+            }
+
+            composable(Routes.BACKUP_RESTORE) {
+                BackupRestoreScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenRecoveryBackups = { navController.navigate(Routes.RECOVERY_BACKUPS) },
+                    onOpenSelectiveExport = { navController.navigate(Routes.SELECTIVE_EXPORT) }
                 )
             }
 

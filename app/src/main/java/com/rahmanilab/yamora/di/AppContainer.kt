@@ -60,7 +60,17 @@ class AppContainer(context: Context) {
     /** Long-lived scope for app-level work such as one-time seeding. */
     val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val database: YamoraDatabase by lazy { YamoraDatabase.build(appContext) }
+    /** What a database migration repaired, for the user (B2.6; roadmap §8.5). */
+    val migrationRepairStore: com.rahmanilab.yamora.data.backup.MigrationRepairStore by lazy {
+        com.rahmanilab.yamora.data.backup.MigrationRepairStore(appContext.noBackupFilesDir)
+    }
+
+    /** The last committed restore, merge or import (the completion summary, B2.6). */
+    val completedTransferStore: com.rahmanilab.yamora.data.backup.CompletedTransferStore by lazy {
+        com.rahmanilab.yamora.data.backup.CompletedTransferStore(appContext.noBackupFilesDir)
+    }
+
+    val database: YamoraDatabase by lazy { YamoraDatabase.build(appContext, migrationRepairStore) }
 
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(appContext) }
 

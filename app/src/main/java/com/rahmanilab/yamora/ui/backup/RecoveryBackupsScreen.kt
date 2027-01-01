@@ -89,7 +89,7 @@ fun RecoveryBackupsScreen(
     LaunchedEffect(viewModel) { viewModel.operations.messages.collect { snackbar.showSnackbar(it.resolve(context)) } }
     LaunchedEffect(viewModel) {
         viewModel.operations.undoOffers.collect { offer ->
-            val choice = snackbar.showSnackbar(offer.message, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+            val choice = snackbar.showSnackbar(offer.message.resolve(context), actionLabel = undoLabel, duration = SnackbarDuration.Long)
             if (choice == SnackbarResult.ActionPerformed) viewModel.requestUndo(offer.backup, offer.finishedAt)
         }
     }

@@ -10,6 +10,7 @@ package com.rahmanilab.yamora.data.backup
 enum class TransferOperation { RESTORE, MERGE, RECOVERY_RESTORE, IMPORT_CARDS, IMPORT_SELECTION }
 
 /** What was written, or would be (a preview). Every field is a count. */
+@kotlinx.serialization.Serializable
 data class TransferCounts(
     val workspacesCreated: Int = 0,
     /** Existing workspaces that received content. */

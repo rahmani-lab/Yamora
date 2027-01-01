@@ -78,7 +78,7 @@ class KillableRestoreService : Service() {
             val result = runBlocking {
                 repo.restoreBackup(BackupSource.of(backup), backup.length(), ImportExportRepository.SafetyBackup.CREATE)
             }
-            status.writeText("finished without reaching $killAt: ${result.message}")
+            status.writeText("finished without reaching $killAt: ${result.operation} ${result.outcome}")
         } catch (t: Throwable) {
             status.writeText("failed before reaching $killAt: $t")
         }
