@@ -112,3 +112,76 @@ jobs:
             app/build/test-results/testDebugUnitTest/
           if-no-files-found: ignore
           retention-days: 7
+
+  # ---------------------------------------------------------------------------------------------------------------------
+  # M3 TOOLCHAIN ASSESSMENT ONLY (owner-approved 2027-01-01). This job exists on the unmerged spike/m3-* branches and is
+  # never merged. It records the versions available, the Kotlin Gradle plugin the build resolves (Dependabot alert #55),
+  # and the release APK/AAB signed with a disposable key generated in the job (never a production key), with the
+  # signature and 16 KB checks of docs/maintenance/SDK36_VALIDATION.md.
+  m3_assessment:
+    name: M3 assessment (versions, release build, 16 KB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle (read-only cache)
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          validate-wrappers: true
+          cache-read-only: true
+          gradle-home-cache-excludes: |
+            caches/build-cache-1
+
+      - name: Make the Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Stable versions available (Google Maven, Maven Central)
+        run: |
+          stable() { grep -oE '<version>[^<]+</version>' | sed 's/<[^>]*>//g' | grep -viE 'alpha|beta|rc|dev|eap|snapshot' | tail -"$1" | tr '\n' ' '; }
+          for c in androidx/room/room-compiler androidx/sqlite/sqlite com/android/tools/build/gradle androidx/compose/compose-bom \
+                   androidx/navigation/navigation-compose androidx/lifecycle/lifecycle-runtime-ktx androidx/datastore/datastore-preferences \
+                   androidx/work/work-runtime-ktx androidx/profileinstaller/profileinstaller; do
+            echo "$c: $(curl -sf https://dl.google.com/dl/android/maven2/$c/maven-metadata.xml | stable 10)"
+          done
+          for c in org/jetbrains/kotlin/kotlin-gradle-plugin com/google/devtools/ksp/symbol-processing-gradle-plugin \
+                   org/jetbrains/kotlinx/kotlinx-serialization-json org/jetbrains/kotlinx/kotlinx-coroutines-android; do
+            echo "$c: $(curl -sf https://repo1.maven.org/maven2/$c/maven-metadata.xml | stable 10)"
+          done
+
+      - name: Resolved toolchain (Kotlin Gradle plugin, KSP, AGP) and runtime libraries
+        run: |
+          ./gradlew --no-build-cache -q buildEnvironment | grep -oE "(org\.jetbrains\.kotlin:kotlin-gradle-plugin|com\.google\.devtools\.ksp:symbol-processing-gradle-plugin|com\.android\.tools\.build:gradle):[^ ]+( -> [^ ]+)?" | sort -u
+          ./gradlew --no-build-cache -q :app:dependencies --configuration releaseRuntimeClasspath \
+            | grep -oE "(org\.jetbrains\.kotlin:kotlin-stdlib|org\.jetbrains\.kotlinx:kotlinx-serialization-core|org\.jetbrains\.kotlinx:kotlinx-coroutines-core|androidx\.room:room-runtime|androidx\.sqlite:sqlite|androidx\.compose\.runtime:runtime):[^ ]+( -> [^ ]+)?" | sort -u
+
+      - name: Release APK and AAB, signed with a disposable key
+        run: |
+          KS="$RUNNER_TEMP/disposable.jks"; PW=$(openssl rand -hex 16); echo "::add-mask::$PW"
+          keytool -genkeypair -keystore "$KS" -storepass "$PW" -keypass "$PW" -alias disposable \
+            -keyalg RSA -keysize 3072 -validity 2 -dname "CN=Disposable Test Key, O=none"
+          ./gradlew :app:assembleRelease :app:bundleRelease --no-build-cache --stacktrace \
+            "-Pandroid.injected.signing.store.file=$KS" "-Pandroid.injected.signing.store.password=$PW" \
+            "-Pandroid.injected.signing.key.alias=disposable" "-Pandroid.injected.signing.key.password=$PW"
+          rm -f "$KS"
+
+      - name: Signatures, 16 KB alignment and sizes
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1); AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1)
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | grep -E "Verifies|Verified using|Signer #1 certificate DN" || { "$BT/apksigner" verify -v "$APK"; exit 1; }
+          jarsigner -verify "$AAB" | grep -E "jar verified|unsigned|not signed" || { echo "::error::the AAB is not signed"; exit 1; }
+          "$BT/zipalign" -c -P 16 -v 4 "$APK" | grep -E "\.so|Verification"
+          python3 .github/m3a/elf_align.py "$APK" "$AAB"
+          curl -sfL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump config --bundle "$AAB" | grep -iE -A3 "uncompressNativeLibraries" || true
+          ls -l "$APK" "$AAB" | awk '{print $5, $9}'
+          unzip -l "$APK" | grep -cE "classes[0-9]*\.dex" | xargs echo "dex files:"
+
