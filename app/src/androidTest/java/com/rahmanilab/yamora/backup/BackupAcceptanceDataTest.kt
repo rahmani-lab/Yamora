@@ -180,7 +180,8 @@ class BackupAcceptanceDataTest {
         val third = runBlocking { repo.mergePreviewOf(merge) }
         assertEquals("the new workspace matches now; Travel is still two decks", listOf(deckQ.sourceDeckId), third.overview.questions.map { (it as TransferQuestion.Deck).sourceDeckId })
         val thirdReady = runBlocking { repo.mergePreviewOf(merge, TransferChoices(decks = mapOf(deckQ.sourceDeckId to DeckChoice.Into(travel.id)))) }
-        assertEquals(TransferCounts(workspacesUsed = 2, decksMerged = 10, cardsAlreadyThere = 10, cardsRepeated = 1), thirdReady.counts)
+        // Both copies of "library" in the file are cards already here now (a repeat is counted only among added cards).
+        assertEquals(TransferCounts(workspacesUsed = 2, decksMerged = 10, cardsAlreadyThere = 11), thirdReady.counts)
 
         // ---- K. Refusals, with nothing changed.
         val beforeRefusals = snapshot()
