@@ -14,12 +14,18 @@ for n in names:
     ia, ib = Image.open(pa).convert('RGB'), Image.open(pb).convert('RGB')
     if ia.size != ib.size:
         content.append((n, f'size {ia.size} vs {ib.size}')); continue
-    box = ImageChops.difference(ia, ib).getbbox()
-    if box is None: same.append(n)
-    elif box[3] <= 150: status_only.append((n, box))
-    else: content.append((n, box))
-print(f'SHOTS {label}: {len(names)} files; identical {len(same)}; status bar only {len(status_only)}; content differs {len(content)}; missing {missing}')
-for n, box in status_only: print(f'SHOTS {label} status-bar-only {n} {box}')
+    diff = ImageChops.difference(ia, ib).convert('L')
+    box = diff.getbbox()
+    if box is None: same.append(n); continue
+    # Rows with any differing pixel: the status bar (top 150 px) and the gesture handle (bottom 48 px) are System UI,
+    # which demo mode does not fully freeze; anything else is the app's content.
+    w, h = diff.size
+    px = diff.load()
+    rows = {y for y in range(box[1], box[3]) if any(px[x, y] for x in range(box[0], box[2]))}
+    if all(y < 150 or y >= h - 48 for y in rows): status_only.append((n, box))
+    else: content.append((n, (box, sorted(y for y in rows if 150 <= y < h - 48)[:1] + sorted(y for y in rows if 150 <= y < h - 48)[-1:])))
+print(f'SHOTS {label}: {len(names)} files; identical {len(same)}; system bars only {len(status_only)}; content differs {len(content)}; missing {missing}')
+for n, box in status_only: print(f'SHOTS {label} system-bars-only {n} {box}')
 for n, box in content: print(f'SHOTS {label} CONTENT-DIFFERS {n} {box}')
 
 def emit(tag, img, quality=80):
@@ -38,7 +44,7 @@ for s in range(0, len(files), 10):
         t.thumbnail((w, h)); x, y = (i % 5) * w, (i // 5) * (h + 18)
         sheet.paste(t, (x, y + 18)); d.text((x + 2, y + 2), n[:34], fill='black')
     emit(f'{label}-sheet-{s // 10 + 1:02d}.jpg', sheet, 70)
-for n, box in content[:12]:
+for n, box in content[:40]:
     ia, ib = Image.open(os.path.join(a_dir, n)).convert('RGB'), Image.open(os.path.join(b_dir, n)).convert('RGB')
     if ia.size != ib.size: continue
     diff = ImageChops.difference(ia, ib).point(lambda v: 255 if v else 0)

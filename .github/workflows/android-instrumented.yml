@@ -97,7 +97,7 @@ jobs:
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"; P=com.rahmanilab.yamora.debug; R=com.rahmanilab.yamora.verify.RollbackRehearsal
           run() {  # run <variant> <method> <label>
-            "$ADB" logcat -c
+            "$ADB" logcat -c || true
             timeout 600 "$ADB" shell am instrument -w -e class "$R#$2" -e label "$3" $P.test/androidx.test.runner.AndroidJUnitRunner > r.log 2>&1 || true
             "$ADB" logcat -d -s M3aRehearsal:I | grep -o 'M3aRehearsal.*' | sed 's/^M3aRehearsal: //' > "out-$3.txt"
             grep -q "^OK (1 test)" r.log || { echo "::error::$1 $2 ($3) failed"; cat r.log | head -60; cat "out-$3.txt"; exit 1; }
@@ -116,7 +116,7 @@ jobs:
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"; P=com.rahmanilab.yamora.debug; R=com.rahmanilab.yamora.verify.RollbackRehearsal
           run() {
-            "$ADB" logcat -c
+            "$ADB" logcat -c || true
             timeout 600 "$ADB" shell am instrument -w -e class "$R#$2" -e label "$3" $P.test/androidx.test.runner.AndroidJUnitRunner > r.log 2>&1 || true
             "$ADB" logcat -d -s M3aRehearsal:I | grep -o 'M3aRehearsal.*' | sed 's/^M3aRehearsal: //' > "out-$3.txt"
             grep -q "^OK (1 test)" r.log || { echo "::error::$1 $2 ($3) failed"; cat r.log | head -80; cat "out-$3.txt"; exit 1; }
