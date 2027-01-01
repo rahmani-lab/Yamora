@@ -72,6 +72,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.onStart
 
 /**
@@ -400,9 +401,19 @@ class DecksViewModel(
     private class SearchComputed(val input: SearchInput, val ui: DeckSearchUi?, val model: DeckTreeModel?)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val searchResults: Flow<SearchComputed?> =
-        combine(_search, settledQuery, searchIndex, settledNow) { input, q, ix, settled -> SearchStep(input, q, ix, settled?.epoch) }
-            .mapLatest { (input, q, ix, settled) ->
+    private val searchResults: Flow<SearchComputed?> = flow {
+        // The last index of the search that is open as this flow sees it (M3a). [searchIndex] observes "search open"
+        // on its own, so a close it saw just before search was opened again (the search of a replaced dataset closes
+        // itself, and the user reopens it) can arrive after the reopened search's results were computed. That late
+        // "no index" would replace the results on screen by "loading" for a moment, and a tap on a result then would
+        // be ignored. The last index is used instead until the reopened search's own index arrives. It is dropped as
+        // soon as this flow sees search closed, and, like every index, used only for its own dataset (below).
+        var lastIndex: IndexFor? = null
+        emitAll(
+            combine(_search, settledQuery, searchIndex, settledNow) { input, q, observed, settled ->
+                if (input == null) lastIndex = null else if (observed != null) lastIndex = observed
+                SearchStep(input, q, if (input == null) null else observed ?: lastIndex, settled?.epoch)
+            }.mapLatest { (input, q, ix, settled) ->
                 when {
                     input == null -> null
                     // No index yet, or one of a snapshot read before the current dataset (right after a restore or its
@@ -416,8 +427,10 @@ class DecksViewModel(
                         SearchComputed(input, ui.copy(dataset = ix.dataset), ix.model)
                     }
                 }
-            }.flowOn(Dispatchers.Default)
-            .onStart { emit(null) }
+            }
+        )
+    }.flowOn(Dispatchers.Default)
+        .onStart { emit(null) }
 
     /** A result's whole path, top-level first, the deck itself last (for the full-path dialog and TalkBack). */
     fun searchFullPath(deckId: Long): List<String> = latestIndex?.index?.fullPath(deckId).orEmpty()

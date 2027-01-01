@@ -51,6 +51,10 @@ import kotlin.concurrent.thread
  * B2.4e adds the focused routes end to end (§10 criterion 5): after an Undo, after a recovery restore, and after
  * process death following a restore, each reusing the deck's id and creation time.
  *
+ * M3a: once the restored data's search result is shown, it stays openable in every state that follows. Before M3a, a
+ * late view of the replaced data's search closing itself could take the reopened search's results away for a moment
+ * (the intermittent failure of the final check, B2.4 report §5; `M3A_TOOLCHAIN_MIGRATION.md`).
+ *
  * The real restore and recovery-backup (Undo) paths; in-memory database, isolated preferences, a recovery folder of
  * the test's own.
  */
@@ -228,6 +232,9 @@ class DecksStaleDatasetTest {
                 // The restored data is read: its decks show and open.
                 val after = vm.state.first { it.names() == listOf("$to book") }
                 assertTrue(vm.canOpenDeck(after))
+                // Every state the screen receives from here on (M3a).
+                val seen = java.util.Collections.synchronizedList(mutableListOf<DecksUiState>())
+                val watcher = launch(Dispatchers.Default) { vm.state.collect { seen += it } }
                 vm.openSearch()
                 vm.setSearchQuery("book")
                 val results = vm.state.mapNotNull { (it as? DecksUiState.Ready)?.search }
@@ -235,6 +242,16 @@ class DecksStaleDatasetTest {
                 assertEquals(listOf("$to book"), results.rows.map { it.row.name })
                 assertEquals(listOf(10L), results.rows.map { it.deckId })
                 assertTrue(vm.canOpenSearchResult(10))
+                // Once shown, the result stays openable in every state that follows.
+                delay(1_000)
+                watcher.cancel()
+                val states = synchronized(seen) { seen.toList() }
+                val shownAt = states.indexOfFirst { st ->
+                    (st as? DecksUiState.Ready)?.search?.let { it.query == "book" && !it.pending && it.rows.isNotEmpty() } == true
+                }
+                assertTrue("the results were received", shownAt >= 0)
+                val lost = states.drop(shownAt).filterNot { vm.canOpenSearchResult(it, 10) }
+                assertTrue("once shown, the restored data's result stays openable; lost in: $lost", lost.isEmpty())
                 shown.cancel()
             }
         } finally {
