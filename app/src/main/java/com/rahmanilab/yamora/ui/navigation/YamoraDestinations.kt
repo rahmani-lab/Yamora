@@ -30,6 +30,8 @@ object Routes {
     const val HELP = "help"
     const val SELECTIVE_EXPORT = "selectiveexport"
     const val RECOVERY_BACKUPS = "recoverybackups"
+    /** Settings › Backup & restore (B2.6). */
+    const val BACKUP_RESTORE = "backuprestore"
     const val SMART_PRACTICE = "smartpractice"
     const val WRITING_PRACTICE = "writingpractice"
     const val READING = "reading"

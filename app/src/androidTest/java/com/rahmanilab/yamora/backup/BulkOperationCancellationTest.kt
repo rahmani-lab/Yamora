@@ -1,5 +1,7 @@
 package com.rahmanilab.yamora.backup
 
+import com.rahmanilab.yamora.testsupport.mergePreviewOf
+import com.rahmanilab.yamora.testsupport.message
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -198,7 +200,8 @@ class BulkOperationCancellationTest {
 
     private fun Rig.mergeOp(b: BackupData = incoming(), safety: SafetyBackup = SafetyBackup.CREATE, atChecking: Boolean = false): suspend (() -> Unit) -> ImportResult = { cancel ->
         val t = text(b)
-        repo.mergeBackup(BackupSource.of(t), t.length.toLong(), safety) { if (atChecking && it == Phase.CHECKING) cancel() }
+        val preview = repo.mergePreviewOf(t)
+        repo.mergeBackup(BackupSource.of(t), t.length.toLong(), safety, preview) { if (atChecking && it == Phase.CHECKING) cancel() }
     }
 
     private fun Rig.recoveryOp(atChecking: Boolean = false): suspend (() -> Unit) -> ImportResult {
@@ -442,7 +445,7 @@ class BulkOperationCancellationTest {
         val reported = reportedByTheRunner { scope, progress ->
             repo.mergeCommittedObserver = { cancelWhileAChildFinishes { scope.coroutineContext.job.cancel() } }
             val t = text(incoming())
-            repo.mergeBackup(BackupSource.of(t), t.length.toLong(), SafetyBackup.CREATE, progress)
+            repo.mergeBackup(BackupSource.of(t), t.length.toLong(), SafetyBackup.CREATE, repo.mergePreviewOf(t), progress)
         }
         assertFalse("never \"Cancelled. Your data was not changed.\": ${reported.messages}", ctx.getString(R.string.operation_cancelled) in reported.messages)
         assertEquals("Undo is offered for the committed merge: ${reported.messages}", 1, reported.undoOffers.size)

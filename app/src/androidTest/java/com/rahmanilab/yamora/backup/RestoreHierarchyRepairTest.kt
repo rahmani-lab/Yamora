@@ -1,5 +1,12 @@
 package com.rahmanilab.yamora.backup
 
+import com.rahmanilab.yamora.data.backup.IdentityKind
+import com.rahmanilab.yamora.data.backup.TransferOutcome
+import com.rahmanilab.yamora.testsupport.message
+import com.rahmanilab.yamora.testsupport.problem
+import com.rahmanilab.yamora.testsupport.repeats
+import com.rahmanilab.yamora.testsupport.restored
+import com.rahmanilab.yamora.testsupport.unchanged
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rahmanilab.yamora.data.backup.BackupData
@@ -85,7 +92,8 @@ class RestoreHierarchyRepairTest {
         val backup = backupOf(decks)
         val result = restore(backup)
         assertTrue(result.message, result.success)
-        assertEquals("Restored 8 card(s) from backup. Repaired 4 deck link(s) from older data: those decks are now top-level decks.", result.message)
+        assertEquals(8, result.restored.cards)
+        assertEquals("the links repaired", 4, result.restored.repairedLinks)
         assertEquals(
             mapOf(101L to null, 102L to null, 103L to 102L, 104L to 103L, 105L to null, 106L to null, 107L to 101L, 108L to 107L),
             parents()
@@ -108,7 +116,7 @@ class RestoreHierarchyRepairTest {
         val legacyBackup = runBlocking { repo.exportBackupJson() }
         val result = runBlocking { repo.restoreBackupJson(legacyBackup, SafetyBackup.SKIP) }
         assertTrue(result.message, result.success)
-        assertTrue(result.message, "Repaired ${V9Fixture.REPAIRS.size} deck link(s)" in result.message)
+        assertEquals(result.message, V9Fixture.REPAIRS.size, result.restored.repairedLinks)
         assertEquals(V9Fixture.MIGRATED.mapValues { it.value.first }, parents())
         assertEquals(emptyList<String>(), V9Fixture.expectedAfterMigration(HierarchyIntegrityProbe.inspect(sql)))
         assertEquals(0, violations())
@@ -123,7 +131,7 @@ class RestoreHierarchyRepairTest {
         val backup = backupOf(chain + wide + other)
         val result = restore(backup.copy(decks = backup.decks.reversed()))
         assertTrue(result.message, result.success)
-        assertFalse("nothing to repair: ${result.message}", "Repaired" in result.message)
+        assertEquals("nothing to repair: ${result.message}", 0, result.restored.repairedLinks)
         assertEquals(backup.decks.associateBy { it.id }, decks())
         assertEquals(299, HierarchyIntegrityProbe.inspect(sql).maxDepth)
         assertEquals(0, violations())
@@ -136,7 +144,7 @@ class RestoreHierarchyRepairTest {
         val before = snapshot()
         val result = restore(backupOf(listOf(deck(1, 2), deck(2, 1), deck(2, null, name = "again"))))
         assertFalse(result.message, result.success)
-        assertTrue(result.message, "deck id(s) appear more than once" in result.message && "Your current data was not changed." in result.message)
+        assertTrue(result.message, result.problem.repeats(IdentityKind.DECK_ID) && result.unchanged)
         assertEquals(before, snapshot())
     }
 
@@ -149,7 +157,7 @@ class RestoreHierarchyRepairTest {
         val backup = BackupData(version = 3, languagePairs = pairs, decks = listOf(deck(0, null, name = "No id"), deck(5, 0), deck(6, 5)))
         val result = restore(backup)
         assertTrue(result.message, result.success)
-        assertTrue(result.message, "Repaired 1 deck link(s)" in result.message)
+        assertEquals(result.message, 1, result.restored.repairedLinks)
         val stored = decks().values
         assertEquals(setOf("No id", "D5", "D6"), stored.map { it.name }.toSet())
         assertTrue("no deck has the id 0", stored.none { it.id == 0L })
@@ -166,7 +174,7 @@ class RestoreHierarchyRepairTest {
         repo.restoreObserver = { if (it == RestoreStage.CARDS) throw IllegalStateException("injected") }
         val result = restore(backupOf(listOf(deck(101, 101), deck(102, 999))))
         assertFalse(result.message, result.success)
-        assertTrue(result.message, "Your current data was not changed." in result.message)
+        assertTrue(result.message, result.outcome is TransferOutcome.Failed && result.unchanged)
         assertEquals(before, snapshot())
     }
 
@@ -185,7 +193,7 @@ class RestoreHierarchyRepairTest {
             """"schedules":[],"tags":[],"cardTags":[],"reviewLogs":[]}"""
         val r2 = runBlocking { repo.restoreBackupJson(format2, SafetyBackup.SKIP) }
         assertTrue(r2.message, r2.success)
-        assertTrue(r2.message, "Repaired 1 deck link(s)" in r2.message)
+        assertEquals(r2.message, 1, r2.restored.repairedLinks)
         assertEquals(mapOf(2L to null, 3L to 2L, 4L to null), parents())
         assertEquals(0, violations())
 
@@ -193,7 +201,7 @@ class RestoreHierarchyRepairTest {
             """"cards":[{"id":7,"deckId":1,"word":"a","meaning":"m","createdAt":1,"updatedAt":1}],"schedules":[],"tags":[],"cardTags":[],"reviewLogs":[]}"""
         val r1 = runBlocking { repo.restoreBackupJson(format1, SafetyBackup.SKIP) }
         assertTrue(r1.message, r1.success)
-        assertFalse(r1.message, "Repaired" in r1.message)
+        assertEquals(r1.message, 0, r1.restored.repairedLinks)
         assertEquals(mapOf(1L to null), parents())
         assertEquals(0, violations())
     }

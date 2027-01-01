@@ -159,8 +159,8 @@ class LexicoV1aCompatibilityTest {
     @Test
     fun twoDifferentMeaningsRefuseTheWholeBackup() {
         val result = read(withCard(0) { it + ("meaning" to JsonPrimitive("resistant")) })
-        val reason = (result as FullBackupCheck.Invalid).reason
-        assertTrue(reason, reason.contains("\"resilient\"") && reason.contains("persianMeaning"))
+        val problem = (result as FullBackupCheck.Invalid).problem
+        assertEquals("the refusal names the card", FileProblem.LegacyMeaning("resilient", null, null), problem)
     }
 
     @Test
@@ -213,7 +213,7 @@ class LexicoV1aCompatibilityTest {
                 parseCardsJson(exportWith(mapOf(word, legacy, current to JsonPrimitive("other"))), json)
                 fail("$current + persianMeaning with different values must be refused")
             } catch (e: LegacyMeaningException) {
-                assertTrue(e.message!!.contains("\"w\""))
+                assertEquals("w", e.card)
             }
         }
         try {
@@ -254,7 +254,7 @@ class LexicoV1aCompatibilityTest {
             parseCardsCsv("word,meaning,persianMeaning\nfirst,a,a\nsecond,current,old\n")
             fail("different meanings in the two columns must be refused")
         } catch (e: LegacyMeaningException) {
-            assertTrue(e.message, e.message!!.contains("\"second\" (card 2 in the file)"))
+            assertEquals("the refusal names the card and its place in the file", FileProblem.LegacyMeaning("second", 2, null), e.problem)
         }
     }
 

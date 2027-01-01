@@ -1,0 +1,165 @@
+{
+ "version": 1,
+ "exportedAt": 1,
+ "decks": [
+  {
+   "id": 1,
+   "name": "Book",
+   "description": "",
+   "createdAt": 1
+  },
+  {
+   "id": 2,
+   "name": "Unit",
+   "description": "",
+   "createdAt": 2
+  },
+  {
+   "id": 3,
+   "name": "Lesson",
+   "description": "",
+   "createdAt": 3
+  }
+ ],
+ "cards": [
+  {
+   "id": 10,
+   "deckId": 3,
+   "word": "resilient",
+   "partOfSpeech": "",
+   "phonetic": "",
+   "pronunciationHint": "",
+   "meaning": "tough",
+   "englishDefinition": "",
+   "examples": [],
+   "synonyms": [
+    "hardy"
+   ],
+   "antonyms": [],
+   "collocations": [],
+   "notes": "",
+   "source": "",
+   "imageUri": null,
+   "languageCode": "",
+   "createdAt": 10,
+   "updatedAt": 11
+  },
+  {
+   "id": 11,
+   "deckId": 2,
+   "word": "brave",
+   "partOfSpeech": "",
+   "phonetic": "",
+   "pronunciationHint": "",
+   "meaning": "bold",
+   "englishDefinition": "",
+   "examples": [],
+   "synonyms": [],
+   "antonyms": [],
+   "collocations": [],
+   "notes": "",
+   "source": "",
+   "imageUri": null,
+   "languageCode": "",
+   "createdAt": 12,
+   "updatedAt": 12
+  },
+  {
+   "id": 12,
+   "deckId": 1,
+   "word": "calm",
+   "partOfSpeech": "",
+   "phonetic": "",
+   "pronunciationHint": "",
+   "meaning": "quiet",
+   "englishDefinition": "",
+   "examples": [],
+   "synonyms": [],
+   "antonyms": [],
+   "collocations": [],
+   "notes": "",
+   "source": "",
+   "imageUri": null,
+   "languageCode": "",
+   "createdAt": 13,
+   "updatedAt": 13
+  }
+ ],
+ "schedules": [
+  {
+   "cardId": 10,
+   "state": "REVIEW",
+   "dueAt": 99,
+   "repetitions": 4,
+   "lapses": 1,
+   "intervalDays": 12,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0,
+   "lastReviewedAt": 50,
+   "difficulty": null,
+   "stability": null
+  },
+  {
+   "cardId": 11,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0,
+   "lastReviewedAt": null,
+   "difficulty": null,
+   "stability": null
+  },
+  {
+   "cardId": 12,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0,
+   "lastReviewedAt": null,
+   "difficulty": null,
+   "stability": null
+  }
+ ],
+ "tags": [
+  {
+   "id": 5,
+   "name": "adjective"
+  }
+ ],
+ "cardTags": [
+  {
+   "cardId": 10,
+   "tagId": 5
+  },
+  {
+   "cardId": 11,
+   "tagId": 5
+  }
+ ],
+ "reviewLogs": [
+  {
+   "id": 1,
+   "cardId": 10,
+   "rating": 3,
+   "reviewedAt": 40,
+   "previousIntervalDays": 3,
+   "nextIntervalDays": 7,
+   "responseTimeMillis": null
+  },
+  {
+   "id": 2,
+   "cardId": 10,
+   "rating": 4,
+   "reviewedAt": 50,
+   "previousIntervalDays": 7,
+   "nextIntervalDays": 12,
+   "responseTimeMillis": null
+  }
+ ]
+}

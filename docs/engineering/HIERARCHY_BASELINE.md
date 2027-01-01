@@ -11,14 +11,15 @@ Phase **B2.0** of the hierarchical deck system (decision record: `docs/design/HI
 
 **Register status (2026-12-12):**
 * B2.2 is complete and device-accepted (`a044aa1`). B2.3 is complete and device-accepted: PR #58, merged `57c346a`.
-* HD-02 to HD-07, HD-10, HD-12, HD-13, HD-16 and HD-17 are fixed. HD-14 is fixed for the tree helpers; the import
-  planner part remains for B2.6, as does HD-15.
+* HD-02 to HD-07, HD-10, HD-12, HD-13, HD-16 and HD-17 are fixed. HD-14 is fixed for the tree helpers (B2.2a) and,
+  with HD-15, for the import planner in B2.6 (PR #76, device-accepted 2027-01-01, awaiting merge approval).
 * HD-01 (two-level screen) and HD-11 (deep imported hierarchies not shown) are **fixed in B2.4**: inline levels in
   B2.4b (PR #66), focused deck views in B2.4c (PR #69, device-accepted 2026-12-20; `B2.4C_FOCUSED_DECK_VIEW.md`). Their
   reproductions are retired; the regression tests are `DeepReachabilityTest`.
 * HD-08 and HD-09 (no parent foreign key; malformed links stored by restore) are fixed by B2.3 (PR #58, merged;
   `V10_MIGRATION.md`).
-* HD-18 (full-backup merge flattens the hierarchy) is open for B2.6.
+* HD-18 (full-backup merge flattens the hierarchy) is fixed in B2.6 (PR #76, device-accepted 2027-01-01, awaiting
+  merge approval; `B2.6_HIERARCHICAL_BACKUP.md`).
 * NAV-01, a navigation defect outside this register, is fixed and device-accepted (PR #60; `UI_UX_ROADMAP.md`
   §8.6).
 
@@ -66,11 +67,11 @@ silently. Main's required CI stays green throughout.
 | HD-11 | ~~A valid selective bundle creates depth > 2 that the Decks screen cannot show~~ **Fixed in B2.4** (import unchanged; the screen reaches every level, B2.4c) | regression: `DeepReachabilityTest.hd11_…` | **B2.4b + B2.4c** | Imported decks reachable |
 | HD-12 | ~~Card queries bind one SQL variable per deck id; large lists fail~~ **Fixed in B2.2b** (subtree queries use the recursive CTE; global exclusions are one text parameter) | regression: `SubtreeStudyScopeTest.hd12_…`, `thousandsOfExcludedDecks…` | **B2.2b** | Recursive-CTE subtree queries |
 | HD-13 | ~~`buildDeckForest` drops decks on (and below) a parent cycle~~ **Fixed in B2.2a** (helper built on the B2.1 engine) | regression: `HierarchyPureLogicBaselineTest.hd13_everyDeckAppearsOnce…`, `DeckTreeTest`, `SubtreeQueryConsistencyTest` | **B2.2a** | Every deck appears once; cycle cut |
-| HD-14 | Recursive helpers overflow the stack on very deep chains — **tree helpers fixed in B2.2a**; the import planner remains | regression: `hd14_treeHelpersHandleAnyDepth`; reproduction: `hd14_importPlanOverflowsOnVeryDeepChains` | B2.2a (tree helpers), B2.6 (import plan) | Iterative, any depth |
-| HD-15 | The import plan keeps a self-reference for a self-parented deck (resolved to root by the importer) | `hd15_…` | B2.6 | Plan emits no self-reference |
+| HD-14 | Recursive helpers overflow the stack on very deep chains — **tree helpers fixed in B2.2a; the import planner fixed in B2.6** (the recursive bundle planner removed; every import uses the iterative hierarchical planner, and card-file paths are read iteratively) | regression: `hd14_treeHelpersHandleAnyDepth`, `hd14_importPlanHandlesAnyDepth`, `HostileCardFileTest` | B2.2a (tree helpers), B2.6 (import plan) | Iterative, any depth |
+| HD-15 | The import plan kept a self-reference for a self-parented deck (resolved to root by the importer) — **fixed in B2.6**: the planner repairs the link first, as a restore does | regression: `hd15_importPlanEmitsNoSelfReference` | B2.6 | Plan emits no self-reference |
 | HD-16 | ~~A full **restore** of a backup naming one deck id twice passes the pre-check; the REPLACE insert keeps the last record silently~~ **Fixed before B2.2c** (both full-backup readers and the restore pre-check refuse repeated deck ids; selective import since B2.2a) | regression: `hd16_repeatedDeckIdsAreRefused`, `StreamingBackupReaderTest`, `backup.RepeatedDeckIdBackupTest` | **HD-16 fix PR** (#48) | Preview, restore, merge and recovery restore refuse the file before touching the database |
 | HD-17 | ~~A full backup repeating any other identity (workspace, card, schedule per card, tag id or name, tag link, card link, review log, book, chapter) is restored with silent replacement, dropping or an unexplained failure~~ **Fixed in the identity follow-up** (found in the HD-16 review; audit in `BACKUP_IDENTITY_VALIDATION.md`) | regression: `BackupIdentityTest`, `backup.BackupIdentityRefusalTest` | **identity follow-up PR** (#51) | Every repeated identity refused by both readers, before any write, with the table named |
-| HD-18 | A full-backup **merge** flattens the imported hierarchy. Decks are matched by name in the active workspace, missing ones are created at the top level, and sub-decks become independent top-level decks. Empty decks are not created. | observed on a device (combined acceptance C5, 2026-12-12); reproduction test to be added with B2.6 | B2.6 | Hierarchy preserved at any depth with safe identity remapping and explicit conflict rules (`HIERARCHICAL_DECKS_CONSULTATION.md` §11.7) |
+| HD-18 | A full-backup **merge** flattens the imported hierarchy. Decks are matched by name in the active workspace, missing ones are created at the top level, and sub-decks become independent top-level decks. Empty decks are not created. | observed on a device (combined acceptance C5, 2026-12-12); **fixed in B2.6**: regression `HierarchicalMergeTest.hd18_aMergeRecreatesEveryDeckAtItsPathInItsWorkspace`, `HistoricalBackupFormatsTest` | B2.6 | Hierarchy preserved at any depth with safe identity remapping and explicit conflict rules (`HIERARCHICAL_DECKS_CONSULTATION.md` §11.7) |
 
 Also noted (not separately reproduced): `deleteDeckAndChildren` and `deleteDeckPromotingChildren` are several DAO calls
 without a transaction (fix with B2.2's atomic operations); the Browse deck filter is exact-deck only and the

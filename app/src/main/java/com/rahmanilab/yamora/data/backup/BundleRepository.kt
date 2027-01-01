@@ -5,17 +5,17 @@ import android.net.Uri
 import androidx.room.withTransaction
 import com.rahmanilab.yamora.data.DataOperationBusyException
 import com.rahmanilab.yamora.data.DataOperations
+import com.rahmanilab.yamora.data.DatasetGeneration
+import com.rahmanilab.yamora.data.StaleDatasetException
 import com.rahmanilab.yamora.data.local.YamoraDatabase
-import com.rahmanilab.yamora.data.local.entity.CardEntity
-import com.rahmanilab.yamora.data.local.entity.CardScheduleEntity
-import com.rahmanilab.yamora.data.local.entity.ReadingBookEntity
-import com.rahmanilab.yamora.data.local.entity.ReadingChapterEntity
 import com.rahmanilab.yamora.data.local.relation.CardWithDetails
 import com.rahmanilab.yamora.data.preferences.SettingsRepository
 import com.rahmanilab.yamora.data.repository.CardRepository
 import com.rahmanilab.yamora.data.repository.DeckRepository
 import com.rahmanilab.yamora.data.repository.forestOf
 import com.rahmanilab.yamora.data.repository.toDeckRecord
+import com.rahmanilab.yamora.domain.transfer.TransferChoices
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -36,7 +36,9 @@ sealed interface BundleParse {
  *
  * Import only ever *adds* to the active workspace: every id from the file is re-mapped to a fresh
  * local id, existing decks/books are reused by name instead of duplicated, and cards already in a
- * deck (same word + part of speech) are skipped. Nothing existing is overwritten.
+ * deck (same word + part of speech) are skipped. Nothing existing is overwritten. Since B2.6 it is
+ * previewed and committed through [TransferEngine], like the full-backup merge: a deck with more than
+ * one same-named match is a choice, never a guess, and the commit writes exactly the preview.
  */
 class BundleRepository(
     private val db: YamoraDatabase,
@@ -160,96 +162,77 @@ class BundleRepository(
 
     // ------------------------------------------------------------------ import
 
-    /** Imports the selection; refused ([DataOperationBusyException]) while another bulk data operation runs. */
-    suspend fun import(bundle: SelectiveBundle, selection: ImportSelection): ImportReport =
-        DataOperations.runExclusive(DataOperations.Kind.IMPORT, { throw DataOperationBusyException() }) { importNow(bundle, selection) }
+    private val engine = TransferEngine(db)
 
-    private suspend fun importNow(bundle: SelectiveBundle, selection: ImportSelection): ImportReport = db.withTransaction {
-        // The workspace is read inside the transaction, so a restore cannot replace it between reading and writing.
-        val workspaceId = settings.currentActivePairId()
-        val keepProgress = shouldKeepProgress(bundle, selection.resetProgress)
-
-        var decksCreated = 0
-        var decksReused = 0
-        var cardsImported = 0
-        var cardsSkipped = 0
-
-        // Decks of the active workspace, matched by (parent, name) so re-importing never duplicates.
-        val workspaceDecks = db.deckDao().getAll().filter { it.languagePairId == workspaceId }.toMutableList()
-        val idMap = HashMap<Long, Long>() // id in the file -> local id
-
-        for (step in planDeckSteps(bundle, selection.deckIds)) {
-            val parentLocal = remapId(step.parentBundleId, idMap)
-            val existing = workspaceDecks.firstOrNull {
-                it.parentId == parentLocal && matchKey(it.name) == matchKey(step.name)
-            }
-            val localId = if (existing != null) {
-                decksReused++
-                existing.id
-            } else {
-                decksCreated++
-                deckRepository.createDeck(step.name, step.description, workspaceId, parentLocal).also { newId ->
-                    deckRepository.getDeck(newId)?.let { workspaceDecks += it }
-                }
-            }
-            idMap[step.bundleId] = localId
-
-            for (card in step.cards) {
-                val newId = cardRepository.addCardIfNew(card.toEntity(localId), card.tags)
-                if (newId == null) {
-                    cardsSkipped++
-                    continue
-                }
-                cardsImported++
-                // addCard gave the card a fresh New schedule; carry the file's progress over if wanted.
-                card.schedule?.takeIf { keepProgress }?.let {
-                    db.cardScheduleDao().upsert(it.toEntity(newId))
-                }
-            }
-        }
-
-        var booksImported = 0
-        var chaptersImported = 0
-        val readingDao = db.readingDao()
-        val now = System.currentTimeMillis()
-        val workspaceBooks = readingDao.getAllBooks().filter { it.workspaceId == workspaceId }.toMutableList()
-        for (book in bundle.books.filter { it.id in selection.bookIds }) {
-            val existing = workspaceBooks.firstOrNull { matchKey(it.title) == matchKey(book.title) }
-            val bookId = existing?.id ?: readingDao.insertBook(
-                ReadingBookEntity(
-                    title = book.title.trim(),
-                    description = book.description,
-                    createdAt = now,
-                    updatedAt = now,
-                    deckId = remapId(book.deckId, idMap),
-                    workspaceId = workspaceId
-                )
-            ).also { id ->
-                booksImported++
-                readingDao.getBook(id)?.let { workspaceBooks += it }
-            }
-            val knownTitles = readingDao.getChapters(bookId).map { matchKey(it.title) }.toMutableSet()
-            var next = readingDao.maxOrderIndex(bookId) + 1
-            for (chapter in book.chapters.sortedBy { it.orderIndex }) {
-                if (!knownTitles.add(matchKey(chapter.title))) continue
-                readingDao.insertChapter(
-                    ReadingChapterEntity(
-                        bookId = bookId,
-                        title = chapter.title.trim(),
-                        orderIndex = next++,
-                        content = chapter.content,
-                        createdAt = now,
-                        updatedAt = now,
-                        deckId = remapId(chapter.deckId, idMap)
-                    )
-                )
-                chaptersImported++
-            }
-            readingDao.touchBook(bookId, now)
-        }
-
-        ImportReport(decksCreated, decksReused, cardsImported, cardsSkipped, booksImported, chaptersImported)
+    /**
+     * Previews importing [selection] of [bundle] into the active workspace (B2.6): the ticked decks at their places
+     * (a top-level deck into the one same-named top-level deck, otherwise new; below a reused deck, the same), cards
+     * already in their deck kept as they are. Nothing is written. Refused ([DataOperationBusyException]) while another
+     * bulk data operation runs, which it would otherwise wait for.
+     */
+    suspend fun preview(bundle: SelectiveBundle, selection: ImportSelection, choices: TransferChoices = TransferChoices()): TransferPreview {
+        if (DataOperations.running.value != null) throw DataOperationBusyException()
+        return previewNow(bundle.toTransferSource(selection), choices)
     }
+
+    /** The same selection with other [choices]. */
+    suspend fun previewAgain(preview: TransferPreview, choices: TransferChoices): TransferPreview {
+        if (DataOperations.running.value != null) throw DataOperationBusyException()
+        return previewNow(checkNotNull(preview.retained), choices)
+    }
+
+    private suspend fun previewNow(source: TransferSource, choices: TransferChoices): TransferPreview = db.withTransaction {
+        // The workspace is read inside the transaction, so a restore cannot replace it between reading and planning.
+        val workspace = settings.currentActivePairId()
+        val computation = engine.compute(source, choices, workspace)
+        TransferPreview(TransferOperation.IMPORT_SELECTION, choices, computation, engine.overview(source, computation, workspace), source, null, null)
+    }
+
+    /** Imports what [preview] showed, atomically; refused ([TransferOutcome.Stale]) if the data changed since. */
+    suspend fun commit(preview: TransferPreview): ImportResult =
+        DataOperations.runExclusive(DataOperations.Kind.IMPORT, { ImportResult(TransferOperation.IMPORT_SELECTION, TransferOutcome.Busy) }) { commitNow(preview) }
+
+    private suspend fun commitNow(preview: TransferPreview): ImportResult {
+        val source = checkNotNull(preview.retained)
+        val counts = try {
+            db.withTransaction {
+                DatasetGeneration.checkCaller()
+                val fresh = engine.compute(source, preview.choices, settings.currentActivePairId())
+                if (!fresh.isResolved || fresh != preview.computation) return@withTransaction null
+                engine.execute(source, fresh) {}
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            val outcome = if (e is StaleDatasetException) TransferOutcome.Stale else TransferOutcome.Failed(e::class.java.simpleName)
+            return ImportResult(TransferOperation.IMPORT_SELECTION, outcome)
+        } ?: return ImportResult(TransferOperation.IMPORT_SELECTION, TransferOutcome.Stale)
+        return ImportResult(TransferOperation.IMPORT_SELECTION, TransferOutcome.Added(counts))
+    }
+
+    /**
+     * Previews and imports [selection] with the default choices (tests and simple callers). Refused
+     * ([DataOperationBusyException]) while another bulk data operation runs; a stale dataset throws
+     * [StaleDatasetException]; a selection that needs choices (an ambiguous deck) is refused with [IllegalStateException].
+     */
+    suspend fun import(bundle: SelectiveBundle, selection: ImportSelection): ImportReport =
+        DataOperations.runExclusive(DataOperations.Kind.IMPORT, { throw DataOperationBusyException() }) {
+            val preview = previewNow(bundle.toTransferSource(selection), TransferChoices())
+            check(preview.isResolved) { "the selection needs choices before it can be imported" }
+            when (val outcome = commitNow(preview).outcome) {
+                is TransferOutcome.Added -> outcome.counts.toReport()
+                TransferOutcome.Stale -> throw StaleDatasetException()
+                else -> error("the import failed: $outcome")
+            }
+        }
+
+    private fun TransferCounts.toReport() = ImportReport(
+        decksCreated = decksCreated,
+        decksReused = decksMerged,
+        cardsImported = cardsAdded,
+        cardsSkipped = cardsAlreadyThere + cardsRepeated + blankCards,
+        booksImported = books,
+        chaptersImported = chapters
+    )
 
     // ------------------------------------------------------------------ mapping
 
@@ -278,34 +261,6 @@ class BundleRepository(
                 difficulty = it.difficulty, stability = it.stability
             )
         }
-    )
-
-    // The card's own picture is a private device URI, so it is never exported.
-    private fun BundleCard.toEntity(deckId: Long) = CardEntity(
-        deckId = deckId,
-        cardType = cardType,
-        word = word.trim(),
-        partOfSpeech = partOfSpeech,
-        phonetic = phonetic,
-        pronunciationHint = pronunciationHint,
-        meaning = meaning,
-        englishDefinition = englishDefinition,
-        examples = examples,
-        synonyms = synonyms,
-        antonyms = antonyms,
-        collocations = collocations,
-        wordForms = wordForms,
-        notes = notes,
-        source = source,
-        languageCode = languageCode,
-        createdAt = 0L,
-        updatedAt = 0L
-    )
-
-    private fun BundleSchedule.toEntity(cardId: Long) = CardScheduleEntity(
-        cardId = cardId, state = state, dueAt = dueAt, repetitions = repetitions, lapses = lapses,
-        intervalDays = intervalDays, easeFactor = easeFactor, learningStepIndex = learningStepIndex,
-        lastReviewedAt = lastReviewedAt, difficulty = difficulty, stability = stability
     )
 
     /** A full backup viewed as a bundle (with its progress), so it shares the preview/import path. */

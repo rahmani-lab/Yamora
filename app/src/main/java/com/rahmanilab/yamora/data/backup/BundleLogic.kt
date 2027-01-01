@@ -62,51 +62,6 @@ fun BundleBook.linkedDeckIds(): Set<Long> =
 fun linkedDeckSubtrees(forest: DeckForest, linkedRoots: Set<Long>, includeLinkedDecks: Boolean): Set<Long> =
     if (includeLinkedDecks) descendantsOf(forest, linkedRoots) else emptySet()
 
-/** One deck to create (or reuse) on import. */
-data class DeckStep(
-    val bundleId: Long,
-    val name: String,
-    val description: String,
-    /** The parent's bundle id — only when the parent is part of the import, else null (top-level). */
-    val parentBundleId: Long?,
-    val cards: List<BundleCard>
-)
-
-/**
- * The selected decks in creation order: every parent comes before its children, so the parent's new
- * id is always known when a child is created. A selected child whose parent is not selected is
- * imported top-level; parent cycles in bad data are broken instead of looping.
- */
-fun planDeckSteps(bundle: SelectiveBundle, selectedDeckIds: Set<Long>): List<DeckStep> {
-    val selected = bundle.decks.filter { it.id in selectedDeckIds }
-    val byId = selected.associateBy { it.id }
-    val ordered = ArrayList<DeckStep>()
-    val done = HashSet<Long>()
-    val visiting = HashSet<Long>()
-
-    fun add(deck: BundleDeck) {
-        if (deck.id in done) return
-        if (!visiting.add(deck.id)) return // cycle: stop, the deck is emitted by the outer call
-        val parent = deck.parentId?.let { byId[it] }
-        if (parent != null) add(parent)
-        visiting.remove(deck.id)
-        if (done.add(deck.id)) {
-            ordered += DeckStep(
-                bundleId = deck.id,
-                name = deck.name,
-                description = deck.description,
-                parentBundleId = parent?.id?.takeIf { it in done },
-                cards = deck.cards
-            )
-        }
-    }
-    selected.forEach { add(it) }
-    return ordered
-}
-
-/** Translates an id from the file into the new local id, or null when it was not imported. */
-fun remapId(old: Long?, mapping: Map<Long, Long>): Long? = old?.let { mapping[it] }
-
 /** True when progress should be applied: the file has it and the user did not ask to reset it. */
 fun shouldKeepProgress(bundle: SelectiveBundle, resetProgress: Boolean): Boolean =
     bundle.includeProgress && !resetProgress

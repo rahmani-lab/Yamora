@@ -142,7 +142,6 @@
     <string name="settings_import_anki">从 Anki 导入（.txt）</string>
     <string name="settings_full_backup">完整备份</string>
     <string name="settings_backup_all">备份全部</string>
-    <string name="settings_restore_backup">从备份恢复</string>
     <string name="settings_backup_note">备份包含你完整的学习记录。保存到云文件夹（如 Google Drive）即可实现云备份。</string>
     <string name="settings_about">关于</string>
     <string name="settings_about_version">Yamora %s</string>
@@ -163,7 +162,7 @@
     <string name="settings_study_decks">学习卡组</string>
     <string name="settings_study_decks_desc">选择哪些卡组计入全局复习与练习。关闭后该卡组不会出现在全部卡组的学习中；你仍可在卡组页面单独学习它。</string>
     <string name="settings_study_decks_empty">此工作区还没有卡组。</string>
-    <string name="settings_restore_choice_message">合并会把备份中的卡片添加到现有数据并跳过重复项。替换会先删除所有当前的卡组、卡片和学习记录。</string>
+    <string name="settings_restore_choice_message">合并会把备份中的工作区、卡组和卡片添加到现有数据；你会先看到预览，现有内容不会改变。替换会先删除所有当前的卡组、卡片和学习记录。</string>
     <string name="settings_restore_merge">合并</string>
     <string name="settings_restore_replace">替换</string>
     <string name="settings_restore_empty_title">空备份</string>
@@ -432,8 +431,6 @@
     <string name="import_books_header">阅读书籍</string>
     <string name="import_decks_header">卡组</string>
     <string name="import_reset_progress">重置复习进度（将卡片作为新卡导入）</string>
-    <string name="import_confirm">导入</string>
-    <string name="import_done">已将 %1$d 张新卡导入 %2$d 个卡组和 %3$d 本书。跳过 %4$d 个重复项。</string>
     <string name="import_invalid">这不是有效的 Yamora 文件。</string>
     <string name="import_empty">此文件没有可导入的内容。</string>
     <!-- Settings accordion summaries -->
@@ -468,6 +465,7 @@
     <string name="recovery_empty">除非你关闭此功能，否则在恢复或合并备份之前会自动创建一个。</string>
     <string name="recovery_op_before_restore">恢复之前</string>
     <string name="recovery_op_before_merge">合并之前</string>
+    <string name="recovery_op_before_import">导入之前</string>
     <string name="recovery_op_before_recovery">恢复某个恢复备份之前</string>
     <string name="recovery_contents">%1$d 张卡片 · %2$d 个卡组 · %3$d 次复习</string>
     <string name="recovery_contents_unknown">无法显示内容</string>
@@ -492,6 +490,7 @@
     <string name="progress_saving">正在保存当前数据的恢复备份…</string>
     <string name="progress_replacing">正在替换你的数据…</string>
     <string name="progress_merging">正在添加备份中的数据…</string>
+    <string name="progress_importing">正在添加卡片…</string>
     <string name="progress_finishing">正在完成…</string>
     <string name="progress_no_cancel">此步骤无法取消。如果出现任何问题，你的数据将保持不变。</string>
     <string name="operation_cancelled">已取消。你的数据没有变化。</string>
@@ -626,4 +625,173 @@
     <plurals name="deck_summary_decks">
         <item quantity="other">%d 个卡组</item>
     </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_not_changed">你当前的数据没有变化。</string>
+    <string name="transfer_technical">技术细节：%1$s</string>
+    <string name="transfer_failed_restore">恢复失败。</string>
+    <string name="transfer_failed_merge">合并失败，没有添加任何内容。</string>
+    <string name="transfer_failed_recovery">无法恢复这个恢复备份。</string>
+    <string name="transfer_failed_import">导入失败，没有添加任何内容。</string>
+    <string name="transfer_problem_not_backup">这个文件不是 Yamora 完整备份。</string>
+    <string name="transfer_problem_selective">这个文件是选择性导出，不是完整备份：请使用“导入所选内容”。</string>
+    <string name="transfer_problem_card_export">这个文件是卡片导出，不是完整备份：请使用“导入卡片”。</string>
+    <string name="transfer_problem_newer">这个备份由更新版本的 Yamora 创建（格式 %1$d）。请更新应用后再使用。</string>
+    <string name="transfer_problem_unknown_format">这个文件不是 Yamora 完整备份（未知格式 %1$d）。</string>
+    <string name="transfer_problem_damaged">文件已损坏，无法读取。</string>
+    <string name="transfer_problem_legacy_two">卡片“%1$s”有两个不同的释义（在“meaning”和旧的“persianMeaning”中）。请在文件中只保留其中一个后重试。</string>
+    <string name="transfer_problem_legacy_two_at">卡片“%1$s”（文件中的第 %2$d 张）有两个不同的释义（在“meaning”和旧的“persianMeaning”中）。请在文件中只保留其中一个后重试。</string>
+    <string name="transfer_problem_legacy_not_text">卡片“%1$s”的“%2$s”不是文本。</string>
+    <string name="transfer_problem_repeated">这个备份已损坏：部分记录会悄悄覆盖其他记录，因此无法从中恢复或合并任何内容。请使用其他备份。</string>
+    <string name="transfer_problem_item">%1$s：%2$d（%3$s）</string>
+    <string name="transfer_problem_count">%1$s：%2$d</string>
+    <string name="transfer_identity_workspace_id">重复的工作区 ID</string>
+    <string name="transfer_identity_workspace_languages">语言和名称相同的工作区</string>
+    <string name="transfer_identity_deck_id">重复的卡组 ID</string>
+    <string name="transfer_identity_card_id">重复的卡片 ID</string>
+    <string name="transfer_identity_card_schedule">有多个复习计划的卡片</string>
+    <string name="transfer_identity_tag_id">重复的标签 ID</string>
+    <string name="transfer_identity_tag_name">被多个标签使用的标签名</string>
+    <string name="transfer_identity_tag_link">重复的标签关联</string>
+    <string name="transfer_identity_card_link">重复的卡片关联</string>
+    <string name="transfer_identity_review_log_id">重复的复习记录 ID</string>
+    <string name="transfer_identity_book_id">重复的阅读书籍 ID</string>
+    <string name="transfer_identity_chapter_id">重复的章节 ID</string>
+    <string name="transfer_problem_missing_refs">这个备份无法恢复：部分记录引用了备份中不存在的记录。</string>
+    <string name="transfer_problem_zero_refs">这个备份无法合并：部分记录引用了不代表任何记录的 ID 0。</string>
+    <string name="transfer_ref_card_deck">所属卡组缺失的卡片</string>
+    <string name="transfer_ref_schedule_card">对应卡片缺失的复习计划</string>
+    <string name="transfer_ref_review_card">对应卡片缺失的复习记录</string>
+    <string name="transfer_ref_tag_link">卡片或标签缺失的标签关联</string>
+    <string name="transfer_ref_card_link">对应卡片缺失的卡片关联</string>
+    <string name="transfer_ref_chapter_book">所属书籍缺失的章节</string>
+    <string name="transfer_problem_too_large">这个文件太大，无法在此设备上导入（%1$s；上限为 %2$s）。</string>
+    <string name="transfer_problem_not_card_file">这个文件不是 Yamora 能读取的卡片文件（JSON、CSV 或 Anki 文本）。</string>
+    <string name="transfer_problem_unreadable">无法读取文件。</string>
+    <string name="transfer_empty_backup">这个备份不含任何卡组、卡片或阅读书籍。恢复它会删除你当前的全部数据。</string>
+    <string name="transfer_recovery_unavailable">此设备无法使用恢复备份，因此没有执行任何操作。</string>
+    <string name="transfer_recovery_failed">无法保存恢复备份，因此没有执行任何操作。</string>
+    <string name="transfer_recovery_reason_space">此设备的可用空间不足。</string>
+    <string name="transfer_recovery_reason_write">无法写入。</string>
+    <string name="transfer_recovery_reason_verify">写入后无法校验。</string>
+    <string name="transfer_recovery_reason_publish">无法保存。</string>
+    <string name="transfer_recovery_damaged">这个恢复备份已损坏或不完整（校验和不一致）。</string>
+    <string name="transfer_settings_unavailable">恢复没有执行：无法保存应用设置。</string>
+    <string name="transfer_stale">预览之后你的数据或文件发生了变化，因此没有执行任何操作。请重新打开文件查看新的预览。</string>
+    <string name="transfer_unresolved">预览中还有未做的选择。</string>
+    <string name="transfer_restored_choose_workspace">请在设置中选择恢复的工作区。</string>
+    <string name="transfer_restored_also">同时恢复：%1$s。</string>
+    <string name="transfer_summary_merged">已合并：%1$s。</string>
+    <string name="transfer_summary_imported">已导入：%1$s。</string>
+    <string name="transfer_nothing_added">没有添加任何内容：文件中的内容都已存在。</string>
+    <string name="transfer_list_separator">，</string>
+    <string name="transfer_preview_merge_title">合并这个备份？</string>
+    <string name="transfer_preview_import_title">导入这些卡片？</string>
+    <string name="transfer_preview_selection_title">导入所选内容？</string>
+    <string name="transfer_preview_nothing_changes">你现有的内容不会被修改或删除。已有的卡片保持原样，文件中它们的副本不会被添加。</string>
+    <string name="transfer_preview_adds">将添加：</string>
+    <string name="transfer_preview_into">添加到：%1$s</string>
+    <string name="transfer_preview_new_workspace">新工作区：%1$s</string>
+    <string name="transfer_preview_choices">请选择这些内容的去处：</string>
+    <string name="transfer_preview_depth">部分卡组的层级将超过 %1$d 层。</string>
+    <string name="transfer_q_workspace">文件中的工作区“%1$s”</string>
+    <string name="transfer_q_workspace_none">这里没有与之匹配的工作区。</string>
+    <string name="transfer_q_workspace_several">这里有多个与之匹配的工作区。</string>
+    <string name="transfer_q_workspace_new">新建工作区</string>
+    <string name="transfer_q_deck">“%1$s”与 %2$s 中的多个卡组匹配。</string>
+    <string name="transfer_q_deck_into">放入 %1$s</string>
+    <string name="transfer_q_deck_separate">作为单独的新卡组</string>
+    <string name="transfer_preview_continue">继续</string>
+    <string name="transfer_preview_import">导入</string>
+    <string name="transfer_workspace_languages">%1$s → %2$s</string>
+    <string name="transfer_workspace_named">%1$s · %2$s</string>
+    <string name="transfer_workspace_untitled">未命名工作区</string>
+    <string name="backup_title">备份与恢复</string>
+    <string name="backup_open">备份与恢复</string>
+    <string name="backup_open_desc">备份、恢复、合并、导入和导出你的学习数据。</string>
+    <string name="backup_full_desc">完整备份包含全部内容：工作区、卡组、卡片、学习进度、复习记录和阅读书库。</string>
+    <string name="backup_restore_or_merge">恢复或合并备份…</string>
+    <string name="backup_cards_desc">卡片文件包含卡片及其卡组路径，不含学习进度。</string>
+    <string name="backup_selection_desc">导出或导入所选的卡组和阅读书籍。</string>
+    <string name="backup_last_title">上一次操作</string>
+    <string name="backup_last_finished">完成于 %1$s</string>
+    <string name="backup_last_undo_available">可以撤销：在此之前刚创建了恢复备份。</string>
+    <string name="backup_last_undo_gone">在此之前创建的恢复备份已不在此设备上。</string>
+    <string name="backup_last_no_recovery">在此之前没有创建恢复备份。</string>
+    <string name="backup_dismiss">关闭</string>
+    <string name="backup_op_restore">恢复</string>
+    <string name="backup_op_merge">合并</string>
+    <string name="backup_op_recovery">恢复备份已还原</string>
+    <string name="backup_op_import_cards">导入卡片</string>
+    <string name="backup_op_import_selection">选择性导入</string>
+    <string name="backup_repair_title">更新后的修复</string>
+    <string name="backup_repair_missing">指向已不存在的卡组</string>
+    <string name="backup_repair_self">把自身作为上级卡组</string>
+    <string name="backup_repair_cycle">与其他卡组形成循环</string>
+    <string name="backup_repair_workspace">关联到另一个工作区的卡组</string>
+    <string name="backup_repair_moved">以下卡组现在是顶层卡组：%1$s</string>
+    <string name="backup_repair_kept">你的卡片、学习进度、复习记录、标签和关联都已保留：更新在完成前核对过它们。</string>
+    <string name="backup_repair_notice_title">已修复卡组关联</string>
+    <string name="backup_repair_notice_text">更新期间，Yamora 修复了一些不正确的卡组关联。你的学习数据已保留。</string>
+    <string name="backup_repair_view">查看详情</string>
+    <plurals name="transfer_restored">
+        <item quantity="other">已从备份恢复 %d 张卡片。</item>
+    </plurals>
+    <plurals name="transfer_restored_repaired">
+        <item quantity="other">已修复 %d 个旧数据中的卡组关联：这些卡组现在是顶层卡组。</item>
+    </plurals>
+    <plurals name="transfer_count_cards_added">
+        <item quantity="other">新增 %d 张卡片</item>
+    </plurals>
+    <plurals name="transfer_count_schedules">
+        <item quantity="other">其中 %d 张带学习进度</item>
+    </plurals>
+    <plurals name="transfer_count_reviews">
+        <item quantity="other">%d 条复习记录</item>
+    </plurals>
+    <plurals name="transfer_count_decks_created">
+        <item quantity="other">新建 %d 个卡组</item>
+    </plurals>
+    <plurals name="transfer_count_decks_merged">
+        <item quantity="other">%d 个卡组并入已有卡组</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces_created">
+        <item quantity="other">新建 %d 个工作区</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces">
+        <item quantity="other">%d 个工作区</item>
+    </plurals>
+    <plurals name="transfer_count_card_links">
+        <item quantity="other">%d 个卡片关联</item>
+    </plurals>
+    <plurals name="transfer_count_books">
+        <item quantity="other">%d 本阅读书籍</item>
+    </plurals>
+    <plurals name="transfer_count_chapters">
+        <item quantity="other">%d 个章节</item>
+    </plurals>
+    <plurals name="transfer_count_cards_kept">
+        <item quantity="other">%d 张已有卡片保持原样</item>
+    </plurals>
+    <plurals name="transfer_count_cards_repeated">
+        <item quantity="other">文件中重复的 %d 张卡片只添加一次</item>
+    </plurals>
+    <plurals name="transfer_count_blank">
+        <item quantity="other">跳过 %d 行无单词的内容</item>
+    </plurals>
+    <plurals name="transfer_count_repaired">
+        <item quantity="other">修复 %d 个卡组关联</item>
+    </plurals>
+    <plurals name="backup_repair_intro">
+        <item quantity="other">更新期间，Yamora 修复了 %d 个不正确的卡组关联。</item>
+    </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="backup_exported">已导出卡片。</string>
+    <string name="backup_export_failed">导出失败。</string>
+    <string name="backup_saved">已保存备份。</string>
+    <string name="backup_save_failed">无法保存备份。</string>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_preview_new_for_all">为每个未匹配的项新建工作区</string>
 </resources>

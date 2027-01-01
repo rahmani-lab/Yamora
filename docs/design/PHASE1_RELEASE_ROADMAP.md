@@ -138,6 +138,10 @@ its implementation (OD-4).
 
 ### M1 — B2.6: hierarchical backup, import/export, merge and Backup & Restore
 
+**Status (2027-01-01):** implemented in PR #76. **Device acceptance passed** (owner, 2027-01-01, acceptance commit
+`491ecc8`). The owner resolved the open decisions (report §12) and approved the merge, subject to a green final head
+and confirmed production-code equivalence; report: `docs/engineering/B2.6_HIERARCHICAL_BACKUP.md`.
+
 **Why first:** HD-18 is a correctness gap in an existing data path: merging a full backup today flattens its hierarchy
 into the active workspace.
 
@@ -190,6 +194,14 @@ into the active workspace.
   * a preview, transactional execution and stale-dataset protection.
 * **Study this deck only** (row 10).
 * **Deck actions from search results** (row 11).
+* **Inline tree expansion without a fixed depth limit** (register row 16; owner, 2027-01-01, from the M1 device
+  acceptance):
+  * inline expansion without a fixed depth limit;
+  * the **visual indentation capped**, not the navigation depth;
+  * focused views still available by explicit deck selection;
+  * performance (the B2.4 targets and gates), RTL, accessibility and the existing deck operations preserved.
+
+  It replaces the B2.4 inline-limit decision; M2's design proposal states the new rule.
 * **FU-4**, with its design proposed within the PR.
 * The hierarchy's integration, migration and performance validation (the approved B2.7 scope) in its acceptance. The
   whole app is validated in M9.
@@ -208,12 +220,26 @@ into the active workspace.
 * **Actions from search results:** edit, add sub-deck, move and delete have the same previews, guards and stale
   protection as on the list, and the results refresh afterwards.
 * **FU-4:** resolved as the approved design says.
+* **Inline expansion without a fixed depth limit (row 16):**
+  * a chain deeper than the former inline limit expands inline, at every level;
+  * the indentation stops growing at its cap, at every font size and in RTL;
+  * the focused view still opens by explicit deck selection;
+  * the B2.4 list targets and gates are met with the deep chains expanded;
+  * TalkBack reads each row's level;
+  * every deck operation works on rows below the former limit.
 * **Hierarchy validation:**
   * the existing performance targets and gates are met on the large datasets;
   * migration from v10 is unchanged;
   * the device acceptance covers the B2.5 synthetic data plus a merge-and-group dataset.
 
 ### M3 — Toolchain migration (dedicated; approval after the assessment)
+
+**Security driver (owner, 2027-01-01):** Dependabot alert #55 (GHSA-r937-wjx7-w2jp, CVE-2026-53914) is fixed only by
+Kotlin ≥ 2.4.20. Until then, exception E-1 (`docs/maintenance/DEPENDENCY_POLICY.md` §2-bis) keeps the local build
+cache off; it expires on 2027-03-31 at the latest. After M1 closes, the approved isolated assessment follows promptly.
+It assesses the compatible **stable** Kotlin versions, 2.5.0 included, with the matching KSP, Compose compiler, Room
+and AGP, and recommends **whether the migration should come before M2**. Implementation needs the owner's separate
+approval.
 
 1. **Assessment, first and on its own** (OD-3). An unmerged spike branch shows, on CI (API 26 and API 36):
    * the build, unit and instrumented tests;

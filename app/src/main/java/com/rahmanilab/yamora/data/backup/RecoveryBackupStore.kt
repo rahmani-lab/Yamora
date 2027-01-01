@@ -23,6 +23,9 @@ enum class RecoveryOperation(val fileTag: String) {
     RESTORE("before-restore"),
     MERGE("before-merge"),
 
+    /** Before importing a card file or a selection (B2.6). */
+    IMPORT("before-import"),
+
     /** Before restoring a recovery backup (from the Recovery backups screen, or Undo). */
     RECOVERY("before-recovery");
 

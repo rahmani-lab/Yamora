@@ -60,7 +60,7 @@ class BackupValidationTest {
         )
         val problems = broken.restoreProblems()
         assertEquals(6, problems.size)
-        assertTrue(problems.all { it.startsWith("1 ") })
+        assertTrue(problems.all { it.count == 1 })
     }
 
     // ---------------------------------------------------------------- recognising a full backup (B2.0.1 review)
@@ -68,7 +68,7 @@ class BackupValidationTest {
     /** The same configuration the repository reads backups with. */
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
 
-    private fun reason(text: String) = (checkFullBackup(text, json) as FullBackupCheck.Invalid).reason
+    private fun problem(text: String) = (checkFullBackup(text, json) as FullBackupCheck.Invalid).problem
 
     @Test
     fun aRealBackupIsRecognised() {
@@ -105,15 +105,15 @@ class BackupValidationTest {
 
     @Test
     fun otherExportFormatsAreNamed() {
-        assertTrue(reason(json.encodeToString(CardsExport.serializer(), CardsExport(version = 1))).contains("card export"))
-        assertTrue(reason(json.encodeToString(GeneralCardsExport.serializer(), GeneralCardsExport())).contains("card export"))
-        assertTrue(reason(json.encodeToString(SelectiveBundle.serializer(), SelectiveBundle())).contains("selective export"))
+        assertEquals(FileProblem.CardExport, problem(json.encodeToString(CardsExport.serializer(), CardsExport(version = 1))))
+        assertEquals(FileProblem.CardExport, problem(json.encodeToString(GeneralCardsExport.serializer(), GeneralCardsExport())))
+        assertEquals(FileProblem.SelectiveExport, problem(json.encodeToString(SelectiveBundle.serializer(), SelectiveBundle())))
     }
 
     @Test
     fun unsupportedVersionsAreRejected() {
         fun withVersion(v: String) = """{"version":$v,"decks":[],"cards":[],"schedules":[],"tags":[],"cardTags":[],"reviewLogs":[]}"""
-        assertTrue(reason(withVersion("${CURRENT_FULL_BACKUP_VERSION + 1}")).contains("newer version"))
+        assertEquals(FileProblem.NewerFormat(CURRENT_FULL_BACKUP_VERSION + 1), problem(withVersion("${CURRENT_FULL_BACKUP_VERSION + 1}")))
         assertTrue(checkFullBackup(withVersion("0"), json) is FullBackupCheck.Invalid)
         assertTrue(checkFullBackup(withVersion("\"3\""), json) is FullBackupCheck.Invalid)
         assertTrue(checkFullBackup(withVersion("3.5"), json) is FullBackupCheck.Invalid)
@@ -123,7 +123,7 @@ class BackupValidationTest {
     @Test
     fun aDamagedBackupIsRejected() {
         val damaged = """{"version":3,"decks":[{"id":"x"}],"cards":[],"schedules":[],"tags":[],"cardTags":[],"reviewLogs":[]}"""
-        assertTrue(reason(damaged).contains("damaged"))
+        assertEquals(FileProblem.Damaged, problem(damaged))
     }
 
     /**
@@ -138,8 +138,8 @@ class BackupValidationTest {
             cards = valid.cards + card(0, 1) + card(0, 2),
             tags = valid.tags + TagEntity(id = 0, name = "no id")
         )
-        assertEquals("records with id 0 and no references to them are fine", emptyList<String>(), withZeros.restoreProblems())
-        assertEquals(emptyList<String>(), withZeros.zeroIdReferenceProblems())
+        assertEquals("records with id 0 and no references to them are fine", emptyList<ReferenceProblem>(), withZeros.restoreProblems())
+        assertEquals(emptyList<ReferenceProblem>(), withZeros.zeroIdReferenceProblems())
 
         val toZero = withZeros.copy(
             cards = withZeros.cards + card(20, 0),
@@ -152,23 +152,23 @@ class BackupValidationTest {
         )
         assertEquals(
             listOf(
-                "1 card(s) refer to a deck that is not in the backup",
-                "1 schedule(s) refer to a card that is not in the backup",
-                "1 review log(s) refer to a card that is not in the backup",
-                "2 tag link(s) refer to a card or tag that is not in the backup",
-                "1 card link(s) refer to a card that is not in the backup",
-                "1 reading chapter(s) refer to a book that is not in the backup"
+                ReferenceProblem(ReferenceKind.CARD_TO_DECK, 1),
+                ReferenceProblem(ReferenceKind.SCHEDULE_TO_CARD, 1),
+                ReferenceProblem(ReferenceKind.REVIEW_LOG_TO_CARD, 1),
+                ReferenceProblem(ReferenceKind.TAG_LINK_TO_CARD_OR_TAG, 2),
+                ReferenceProblem(ReferenceKind.CARD_LINK_TO_CARD, 1),
+                ReferenceProblem(ReferenceKind.CHAPTER_TO_BOOK, 1)
             ),
             toZero.restoreProblems()
         )
         assertEquals(
             listOf(
-                "1 card(s) refer to deck id 0",
-                "1 schedule(s) refer to card id 0",
-                "1 review log(s) refer to card id 0",
-                "2 tag link(s) refer to card or tag id 0",
-                "1 card link(s) refer to card id 0",
-                "1 reading chapter(s) refer to book id 0"
+                ReferenceProblem(ReferenceKind.CARD_TO_DECK, 1),
+                ReferenceProblem(ReferenceKind.SCHEDULE_TO_CARD, 1),
+                ReferenceProblem(ReferenceKind.REVIEW_LOG_TO_CARD, 1),
+                ReferenceProblem(ReferenceKind.TAG_LINK_TO_CARD_OR_TAG, 2),
+                ReferenceProblem(ReferenceKind.CARD_LINK_TO_CARD, 1),
+                ReferenceProblem(ReferenceKind.CHAPTER_TO_BOOK, 1)
             ),
             toZero.zeroIdReferenceProblems()
         )

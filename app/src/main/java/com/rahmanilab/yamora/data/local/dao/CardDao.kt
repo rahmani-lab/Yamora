@@ -9,6 +9,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.rahmanilab.yamora.data.local.entity.CardEntity
 import com.rahmanilab.yamora.data.local.projection.CardInDeck
+import com.rahmanilab.yamora.data.local.projection.CardKeyRow
 import com.rahmanilab.yamora.data.local.relation.CardWithDetails
 import kotlinx.coroutines.flow.Flow
 
@@ -242,24 +243,15 @@ interface CardDao {
     @Query("SELECT COUNT(*) FROM cards WHERE word = :word COLLATE NOCASE")
     suspend fun countByWord(word: String): Int
 
+    /** The cards directly in [deckId] (not its sub-decks). */
+    @Query("SELECT COUNT(*) FROM cards WHERE deckId = :deckId")
+    suspend fun countInDeck(deckId: Long): Int
+
     /**
-     * Cards in [deckId] with the same (word, part of speech) pair, ignoring case and surrounding
-     * spaces. [excludeId] leaves one card out so an edit never collides with itself (0 = none). The
-     * same word with a different part of speech is therefore NOT a duplicate.
+     * Every card of [deckId] with the fields of its duplicate key. The key itself (`CardKey`: the word and the part of
+     * speech, trimmed, spaces collapsed, lower-cased in any script) is compared in Kotlin: SQLite's `NOCASE` folds
+     * ASCII letters only, so "Äpfel" and "äpfel" were not recognised as one card (B2.6).
      */
-    @Query(
-        """
-        SELECT COUNT(*) FROM cards
-        WHERE deckId = :deckId
-          AND id != :excludeId
-          AND TRIM(word) = :word COLLATE NOCASE
-          AND TRIM(partOfSpeech) = :partOfSpeech COLLATE NOCASE
-        """
-    )
-    suspend fun countByWordAndPosInDeck(
-        deckId: Long,
-        word: String,
-        partOfSpeech: String,
-        excludeId: Long
-    ): Int
+    @Query("SELECT id, word, partOfSpeech FROM cards WHERE deckId = :deckId")
+    suspend fun cardKeysInDeck(deckId: Long): List<CardKeyRow>
 }

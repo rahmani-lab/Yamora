@@ -1,5 +1,12 @@
 package com.rahmanilab.yamora.backup
 
+import com.rahmanilab.yamora.data.backup.FileProblem
+import com.rahmanilab.yamora.data.backup.IdentityKind
+import com.rahmanilab.yamora.testsupport.message
+import com.rahmanilab.yamora.testsupport.problem
+import com.rahmanilab.yamora.testsupport.repeats
+import com.rahmanilab.yamora.testsupport.unchanged
+import com.rahmanilab.yamora.ui.backup.TransferText
 import android.content.Context
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
@@ -95,20 +102,20 @@ class BackupIdentityRefusalTest {
         )
     )
 
-    /** One malformed backup per identity: (what the reason names, the backup). */
-    private val malformed: List<Pair<String, BackupData>> = listOf(
-        "workspace id(s)" to valid.copy(languagePairs = valid.languagePairs + LanguagePairEntity(id = 1, sourceCode = "fr", targetCode = "en", createdAt = 1)),
-        "same languages and name" to valid.copy(languagePairs = valid.languagePairs + LanguagePairEntity(id = 2, sourceCode = "en", targetCode = "de", createdAt = 1, name = "Restored")),
-        "deck id(s)" to valid.copy(decks = valid.decks + DeckEntity(id = 502, name = "Other", createdAt = 1)),
-        "card id(s)" to valid.copy(cards = valid.cards + card(9002).copy(word = "other")),
-        "more than one schedule" to valid.copy(schedules = valid.schedules + valid.schedules[0]),
-        "tag id(s)" to valid.copy(tags = valid.tags + TagEntity(id = 62, name = "t3")),
-        "tag name(s)" to valid.copy(tags = valid.tags + TagEntity(id = 63, name = "t1")),
-        "tag link(s)" to valid.copy(cardTags = valid.cardTags + valid.cardTags[0]),
-        "card link(s)" to valid.copy(cardLinks = valid.cardLinks + valid.cardLinks[1]),
-        "review log id(s)" to valid.copy(reviewLogs = valid.reviewLogs + log(72, 9002)),
-        "reading book id(s)" to valid.copy(readingBooks = valid.readingBooks + ReadingBookEntity(id = 81, title = "other", createdAt = 1, updatedAt = 1)),
-        "reading chapter id(s)" to valid.copy(readingChapters = valid.readingChapters + valid.readingChapters[0])
+    /** One malformed backup per identity: (the identity the refusal names, the backup). */
+    private val malformed: List<Pair<IdentityKind, BackupData>> = listOf(
+        IdentityKind.WORKSPACE_ID to valid.copy(languagePairs = valid.languagePairs + LanguagePairEntity(id = 1, sourceCode = "fr", targetCode = "en", createdAt = 1)),
+        IdentityKind.WORKSPACE_LANGUAGES_AND_NAME to valid.copy(languagePairs = valid.languagePairs + LanguagePairEntity(id = 2, sourceCode = "en", targetCode = "de", createdAt = 1, name = "Restored")),
+        IdentityKind.DECK_ID to valid.copy(decks = valid.decks + DeckEntity(id = 502, name = "Other", createdAt = 1)),
+        IdentityKind.CARD_ID to valid.copy(cards = valid.cards + card(9002).copy(word = "other")),
+        IdentityKind.CARD_SCHEDULE to valid.copy(schedules = valid.schedules + valid.schedules[0]),
+        IdentityKind.TAG_ID to valid.copy(tags = valid.tags + TagEntity(id = 62, name = "t3")),
+        IdentityKind.TAG_NAME to valid.copy(tags = valid.tags + TagEntity(id = 63, name = "t1")),
+        IdentityKind.TAG_LINK to valid.copy(cardTags = valid.cardTags + valid.cardTags[0]),
+        IdentityKind.CARD_LINK to valid.copy(cardLinks = valid.cardLinks + valid.cardLinks[1]),
+        IdentityKind.REVIEW_LOG_ID to valid.copy(reviewLogs = valid.reviewLogs + log(72, 9002)),
+        IdentityKind.BOOK_ID to valid.copy(readingBooks = valid.readingBooks + ReadingBookEntity(id = 81, title = "other", createdAt = 1, updatedAt = 1)),
+        IdentityKind.CHAPTER_ID to valid.copy(readingChapters = valid.readingChapters + valid.readingChapters[0])
     )
 
     private fun encoded(b: BackupData) = FullBackupJson.encodeToString(BackupData.serializer(), b)
@@ -122,9 +129,11 @@ class BackupIdentityRefusalTest {
         assertFalse("$context: no restore pending", runBlocking { env.settings.isFullRestorePending() })
     }
 
-    private fun assertActionable(message: String, what: String, context: String) {
-        assertTrue("$context: names the table: $message", what in message)
-        assertTrue("$context: says what to do: $message", "use another backup" in message)
+    /** The refusal names the repeated [kind]; worded for the user, it says what to do (B2.6: the UI words problems). */
+    private fun assertActionable(problem: FileProblem, kind: IdentityKind, context: String) {
+        assertTrue("$context: names the table: $problem", problem.repeats(kind))
+        val worded = TransferText.problem(problem).resolve(ctx)
+        assertTrue("$context: says what to do: $worded", "Use another backup" in worded)
     }
 
     @Test
@@ -134,30 +143,30 @@ class BackupIdentityRefusalTest {
             val text = encoded(backup)
             val check = runBlocking { repo.inspectBackup(BackupSource.of(text), text.length.toLong()) }
             assertTrue("$what: preview", check is FullBackupCheck.Invalid)
-            assertActionable((check as FullBackupCheck.Invalid).reason, what, "$what: preview")
+            assertActionable((check as FullBackupCheck.Invalid).problem, what, "$what: preview")
 
             val before = snapshot()
             val restored = runBlocking { repo.restoreBackupJson(text, SafetyBackup.CREATE) }
             assertFalse("$what: restore", restored.success)
-            assertActionable(restored.message, what, "$what: restore")
-            assertTrue("Your current data was not changed." in restored.message)
+            assertActionable(restored.problem, what, "$what: restore")
+            assertTrue(restored.unchanged)
             assertNothingChanged(before, "$what: restore")
 
             val merged = runBlocking { repo.mergeBackupJson(text, SafetyBackup.CREATE) }
             assertFalse("$what: merge", merged.success)
-            assertActionable(merged.message, what, "$what: merge")
+            assertActionable(merged.problem, what, "$what: merge")
             assertNothingChanged(before, "$what: merge")
         }
     }
 
     @Test
     fun aRecoveryRestoreRefusesARepeatedIdentityToo() = rig {
-        val file = File(dir.apply { mkdirs() }, "edited.json").apply { writeText(encoded(malformed.first { it.first == "more than one schedule" }.second)) }
+        val file = File(dir.apply { mkdirs() }, "edited.json").apply { writeText(encoded(malformed.first { it.first == IdentityKind.CARD_SCHEDULE }.second)) }
         val edited = RecoveryBackup(file, createdAt = 1, operation = RecoveryOperation.RESTORE, sizeBytes = file.length(), sha256 = null, summary = null)
         val before = snapshot()
         val result = runBlocking { repo.restoreRecoveryBackup(edited, SafetyBackup.CREATE) }
         assertFalse(result.success)
-        assertActionable(result.message, "more than one schedule", "recovery restore")
+        assertActionable(result.problem, IdentityKind.CARD_SCHEDULE, "recovery restore")
         assertNothingChanged(before, "recovery restore")
     }
 

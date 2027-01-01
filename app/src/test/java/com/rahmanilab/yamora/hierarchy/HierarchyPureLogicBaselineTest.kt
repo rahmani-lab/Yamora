@@ -8,9 +8,18 @@ import com.rahmanilab.yamora.data.backup.FullBackupJson
 import com.rahmanilab.yamora.data.backup.SelectiveBundle
 import com.rahmanilab.yamora.data.backup.checkFullBackup
 import com.rahmanilab.yamora.data.backup.descendantsOf
-import com.rahmanilab.yamora.data.backup.planDeckSteps
+import com.rahmanilab.yamora.data.backup.IdentityKind
+import com.rahmanilab.yamora.data.backup.ImportSelection
+import com.rahmanilab.yamora.data.backup.identityConflicts
+import com.rahmanilab.yamora.data.backup.toTransferSource
+import com.rahmanilab.yamora.domain.transfer.DeckAction
+import com.rahmanilab.yamora.domain.transfer.DeckPlan
+import com.rahmanilab.yamora.domain.transfer.HierarchicalImportPlanner
+import com.rahmanilab.yamora.domain.transfer.NewParent
+import com.rahmanilab.yamora.domain.transfer.TransferDestination
+import com.rahmanilab.yamora.domain.transfer.TransferPlan
+import com.rahmanilab.yamora.domain.transfer.TransferWorkspace
 import com.rahmanilab.yamora.data.backup.readFullBackup
-import com.rahmanilab.yamora.data.backup.restoreProblems
 import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.domain.hierarchy.DeckForest
 import com.rahmanilab.yamora.domain.hierarchy.DeckRecord
@@ -24,9 +33,9 @@ import org.junit.Test
 /**
  * Phase B2.0 baseline of the **pure** (JVM) hierarchy helpers, run by required CI.
  *
- * Tests named `hdNN_…` reproduce a known defect from `docs/engineering/HIERARCHY_BASELINE.md`: they assert today's
- * defective behaviour and are expected to start failing when the named phase fixes it; the fixing PR then turns them
- * into regression tests for the target behaviour. The other tests pin behaviour that must not change.
+ * Tests named `hdNN_…` cover a defect from `docs/engineering/HIERARCHY_BASELINE.md`: each fixing PR turned its
+ * reproduction into a regression test for the target behaviour (B2.6 fixed the last two, HD-14's plan part and HD-15).
+ * The other tests pin behaviour that must not change.
  */
 class HierarchyPureLogicBaselineTest {
 
@@ -34,6 +43,14 @@ class HierarchyPureLogicBaselineTest {
     private fun chainForest(n: Int) = DeckForest.build((1..n).map { DeckRecord(it.toLong(), if (it == 1) null else (it - 1).toLong(), 1) })
     private fun chainLite(n: Int) = (1..n).map { DeckLite(it.toLong(), "D$it", if (it == 1) null else (it - 1).toLong()) }
     private fun chainBundle(n: Int) = SelectiveBundle(decks = (1..n).map { BundleDeck(it.toLong(), if (it == 1) null else (it - 1).toLong(), "D$it") })
+
+    /** B2.6: the ticked decks of [bundle] planned into an empty destination (the planner every import uses). */
+    private fun planOf(bundle: SelectiveBundle, selected: Set<Long>): TransferPlan {
+        val source = bundle.toTransferSource(ImportSelection(selected, emptySet(), resetProgress = false))
+        return HierarchicalImportPlanner.plan(emptyList(), source.decks.map { it.deck }, TransferDestination(listOf(TransferWorkspace(1, "LANGUAGE", "fa", "en", "")), emptyList(), defaultWorkspaceId = 1))
+    }
+
+    private fun createdParent(d: DeckPlan): Long? = ((d.action as DeckAction.Create).parent as? NewParent.CreatedDeck)?.sourceDeckId
 
     /** Runs [block] on a thread with a small, fixed stack and returns what it threw (null when it completed). */
     private fun onSmallStack(block: () -> Unit): Throwable? {
@@ -83,18 +100,22 @@ class HierarchyPureLogicBaselineTest {
         assertNull(thrown)
     }
 
-    // ---------------------------------------------------------------- known defects (reproductions)
-
     /**
-     * HD-14, import-plan part (fix: B2.6). The import planner recurses once per level, so a deep enough chain overflows
-     * the stack (measured on Android: 1.5 k–74 k levels depending on helper and thread). Here: 200 000 levels on a
-     * 512 KB stack. Target: an iterative planner that handles any depth.
+     * HD-14, import-plan part (fixed in B2.6). The old selective-import planner recursed once per level, so a deep enough
+     * chain overflowed the stack (measured on Android: 1.5 k–74 k levels depending on helper and thread). The
+     * hierarchical planner every import and merge now uses is iterative: 200 000 levels, children listed before their
+     * parents, on a 512 KB stack, complete — parents first.
      */
     @Test
-    fun hd14_importPlanOverflowsOnVeryDeepChains() {
-        // Children listed before their parents: the planner recurses up the parent chain.
+    fun hd14_importPlanHandlesAnyDepth() {
         val bundle = chainBundle(200_000).let { it.copy(decks = it.decks.reversed()) }
-        assertTrue(onSmallStack { planDeckSteps(bundle, bundle.decks.map { it.id }.toSet()) } is StackOverflowError)
+        var plan: TransferPlan? = null
+        val thrown = onSmallStack { plan = planOf(bundle, bundle.decks.map { it.id }.toSet()) }
+        assertNull(thrown)
+        val decks = plan!!.decks
+        assertEquals(200_000, decks.size)
+        assertEquals(1L, decks.first().sourceDeckId)
+        assertEquals(NewParent.CreatedDeck(199_999), (decks.last().action as DeckAction.Create).parent)
     }
 
     // ---------------------------------------------------------------- behaviour to keep
@@ -123,32 +144,32 @@ class HierarchyPureLogicBaselineTest {
     @Test
     fun importPlanOrdersParentsBeforeChildrenAtAnyListOrder() {
         val bundle = chainBundle(300).let { it.copy(decks = it.decks.reversed()) }
-        val steps = planDeckSteps(bundle, bundle.decks.map { it.id }.toSet())
-        assertEquals(300, steps.size)
-        val position = steps.withIndex().associate { (i, s) -> s.bundleId to i }
-        steps.forEach { s -> s.parentBundleId?.let { assertTrue(position.getValue(it) < position.getValue(s.bundleId)) } }
+        val decks = planOf(bundle, bundle.decks.map { it.id }.toSet()).decks
+        assertEquals(300, decks.size)
+        val position = decks.withIndex().associate { (i, d) -> d.sourceDeckId to i }
+        decks.forEach { d -> createdParent(d)?.let { assertTrue(position.getValue(it) < position.getValue(d.sourceDeckId)) } }
     }
 
     @Test
     fun importPlanBreaksParentCycles() {
         val bundle = SelectiveBundle(decks = listOf(BundleDeck(1, 2, "A"), BundleDeck(2, 1, "B"), BundleDeck(3, 1, "UnderA")))
-        val steps = planDeckSteps(bundle, setOf(1L, 2L, 3L))
-        assertEquals(setOf(1L, 2L, 3L), steps.map { it.bundleId }.toSet())
-        // Every referenced parent was emitted earlier, so the import cannot recreate the cycle.
+        val decks = planOf(bundle, setOf(1L, 2L, 3L)).decks
+        assertEquals(setOf(1L, 2L, 3L), decks.map { it.sourceDeckId }.toSet())
+        // Every referenced parent was planned earlier, so the import cannot recreate the cycle.
         val seen = HashSet<Long>()
-        steps.forEach { s -> s.parentBundleId?.let { assertTrue(it in seen) }; seen += s.bundleId }
+        decks.forEach { d -> createdParent(d)?.let { assertTrue(it in seen) }; seen += d.sourceDeckId }
     }
 
     /**
-     * HD-15 (fix: B2.6; harmless today). For a self-parented deck the plan keeps `parentBundleId` pointing at the deck
-     * itself; the importer stores it as a root only because that id has no local deck yet when it is created (observed
-     * in the B2.0 diagnostics and pinned by `HierarchyBaselineInvariantsTest.bundleImportBreaksCycles`). Target: the plan
-     * itself emits no self-reference.
+     * HD-15 (fixed in B2.6). For a self-parented deck the old plan kept its parent pointing at the deck itself; the
+     * importer stored it as a root only because that id had no local deck yet. The hierarchical planner repairs the
+     * link first, as a restore does: the plan itself emits no self-reference.
      */
     @Test
-    fun hd15_importPlanKeepsASelfReference() {
-        val steps = planDeckSteps(SelectiveBundle(decks = listOf(BundleDeck(3, 3, "Self"))), setOf(3L))
-        assertEquals(3L, steps.single().parentBundleId)
+    fun hd15_importPlanEmitsNoSelfReference() {
+        val plan = planOf(SelectiveBundle(decks = listOf(BundleDeck(3, 3, "Self"))), setOf(3L))
+        assertEquals(NewParent.TopLevel, (plan.decks.single().action as DeckAction.Create).parent)
+        assertEquals(1, plan.repairedLinks)
     }
 
     /**
@@ -162,7 +183,7 @@ class HierarchyPureLogicBaselineTest {
         val backup = BackupData(
             decks = listOf(DeckEntity(id = 1, name = "First", createdAt = 0), DeckEntity(id = 1, name = "Second", createdAt = 0))
         )
-        assertEquals(listOf("1 deck id(s) appear more than once"), backup.restoreProblems())
+        assertEquals(listOf(IdentityKind.DECK_ID), backup.identityConflicts().map { it.kind })
         val text = FullBackupJson.encodeToString(BackupData.serializer(), backup)
         assertTrue(checkFullBackup(text, FullBackupJson) is FullBackupCheck.Invalid)
         assertTrue(readFullBackup(BackupSource.of(text), FullBackupJson, null) is FullBackupCheck.Invalid)

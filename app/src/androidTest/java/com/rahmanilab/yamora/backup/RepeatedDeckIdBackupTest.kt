@@ -1,5 +1,12 @@
 package com.rahmanilab.yamora.backup
 
+import com.rahmanilab.yamora.data.backup.FileProblem
+import com.rahmanilab.yamora.data.backup.IdentityKind
+import com.rahmanilab.yamora.testsupport.message
+import com.rahmanilab.yamora.testsupport.problem
+import com.rahmanilab.yamora.testsupport.repeats
+import com.rahmanilab.yamora.testsupport.unchanged
+import com.rahmanilab.yamora.ui.backup.TransferText
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -84,17 +91,21 @@ class RepeatedDeckIdBackupTest {
         assertFalse("$context: no restore marked pending", runBlocking { env.settings.isFullRestorePending() })
     }
 
-    private fun assertActionable(message: String, context: String) {
-        assertTrue("$context: names the problem: $message", "deck id(s) appear more than once" in message)
-        assertTrue("$context: names the id: $message", "501" in message)
-        assertTrue("$context: says what to do: $message", "use another backup" in message)
+    /** Refused for the repeated deck id 501; worded for the user (B2.6), it names the id and says what to do. */
+    private fun assertActionable(problem: FileProblem, context: String) {
+        assertTrue("$context: names the problem: $problem", problem.repeats(IdentityKind.DECK_ID))
+        val conflict = (problem as FileProblem.RepeatedIdentities).conflicts.single { it.kind == IdentityKind.DECK_ID }
+        assertTrue("$context: names the id: $conflict", "501" in conflict.examples)
+        val worded = TransferText.problem(problem).resolve(ctx)
+        assertTrue("$context: names the id: $worded", "501" in worded)
+        assertTrue("$context: says what to do: $worded", "Use another backup" in worded)
     }
 
     @Test
     fun thePreviewRefusesIt() = rig {
         val check = runBlocking { repo.inspectBackup(BackupSource.of(encoded(repeated())), null) }
         assertTrue(check is FullBackupCheck.Invalid)
-        assertActionable((check as FullBackupCheck.Invalid).reason, "preview")
+        assertActionable((check as FullBackupCheck.Invalid).problem, "preview")
     }
 
     @Test
@@ -102,8 +113,8 @@ class RepeatedDeckIdBackupTest {
         val before = snapshot()
         val result = runBlocking { repo.restoreBackupJson(encoded(repeated()), SafetyBackup.CREATE) }
         assertFalse(result.success)
-        assertActionable(result.message, "restore")
-        assertTrue("restore: says the data is unchanged", "Your current data was not changed." in result.message)
+        assertActionable(result.problem, "restore")
+        assertTrue("restore: nothing was changed", result.unchanged)
         assertNothingChanged(before, "restore")
     }
 
@@ -112,7 +123,7 @@ class RepeatedDeckIdBackupTest {
         val before = snapshot()
         val result = runBlocking { repo.mergeBackupJson(encoded(repeated()), SafetyBackup.CREATE) }
         assertFalse(result.success)
-        assertActionable(result.message, "merge")
+        assertActionable(result.problem, "merge")
         assertNothingChanged(before, "merge")
     }
 
@@ -125,7 +136,7 @@ class RepeatedDeckIdBackupTest {
         val before = snapshot()
         val result = runBlocking { repo.restoreRecoveryBackup(edited, SafetyBackup.CREATE) }
         assertFalse(result.success)
-        assertActionable(result.message, "recovery restore")
+        assertActionable(result.problem, "recovery restore")
         assertTrue("the edited file is not a published recovery backup", store.list().none { it.file == file })
         assertNothingChanged(before, "recovery restore")
     }
@@ -136,7 +147,7 @@ class RepeatedDeckIdBackupTest {
         val before = snapshot()
         val result = runBlocking { repo.restoreBackupJson(encoded(BackupData(version = 3, decks = listOf(deck, deck))), SafetyBackup.SKIP) }
         assertFalse(result.success)
-        assertActionable(result.message, "identical repeat")
+        assertActionable(result.problem, "identical repeat")
         assertNothingChanged(before, "identical repeat")
     }
 

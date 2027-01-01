@@ -8,7 +8,7 @@ import com.rahmanilab.yamora.data.local.entity.CardLinkCrossRef
 import com.rahmanilab.yamora.data.local.entity.CardTagCrossRef
 import com.rahmanilab.yamora.data.local.entity.TagEntity
 import com.rahmanilab.yamora.data.local.relation.CardWithDetails
-import com.rahmanilab.yamora.util.TextUtils
+import com.rahmanilab.yamora.domain.transfer.CardKey
 import kotlinx.coroutines.flow.Flow
 
 class CardRepository(private val db: YamoraDatabase) {
@@ -43,21 +43,20 @@ class CardRepository(private val db: YamoraDatabase) {
     // --- duplicate detection ---
 
     /**
-     * True when [deckId] already holds a card with the same word AND part of speech (compared
-     * case-insensitively, whitespace-normalised). "firm" as a noun and "firm" as an adjective are
-     * different cards and may live in the same deck. Pass [excludeCardId] when editing a card.
+     * True when [deckId] already holds a card with the same word AND part of speech ([CardKey]: case-insensitive in any
+     * script, whitespace-normalised on both sides). "firm" as a noun and "firm" as an adjective are different cards and
+     * may live in the same deck. Pass [excludeCardId] when editing a card. The same rule decides duplicates in imports
+     * and merges (B2.6), so a preview and its result agree.
      */
     suspend fun isDuplicate(
         deckId: Long,
         word: String,
         partOfSpeech: String,
         excludeCardId: Long = 0
-    ): Boolean = cardDao.countByWordAndPosInDeck(
-        deckId,
-        TextUtils.normalizeKey(word),
-        TextUtils.normalizeKey(partOfSpeech),
-        excludeCardId
-    ) > 0
+    ): Boolean {
+        val key = CardKey.of(word, partOfSpeech)
+        return cardDao.cardKeysInDeck(deckId).any { it.id != excludeCardId && CardKey.of(it.word, it.partOfSpeech) == key }
+    }
 
     suspend fun countWithWord(word: String): Int = cardDao.countByWord(word.trim())
 

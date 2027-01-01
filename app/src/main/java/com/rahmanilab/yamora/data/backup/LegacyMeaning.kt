@@ -26,22 +26,25 @@ import kotlinx.serialization.json.JsonTransformingSerializer
  */
 internal const val LEGACY_MEANING = "persianMeaning"
 
-/** A Lexico 1a file that cannot be read safely (two different meanings for one card, or a malformed one). */
-class LegacyMeaningException(message: String) : SerializationException(message)
+/**
+ * A Lexico 1a file that cannot be read safely: the card [card] (its own word; [position] its place in a card file, 1-based,
+ * when known) has two different meanings, or ([notTextKey]) a meaning that is not text. The UI words it ([problem]).
+ */
+class LegacyMeaningException(val card: String, val position: Int? = null, val notTextKey: String? = null) :
+    SerializationException("legacy meaning conflict") {
+    val problem: FileProblem.LegacyMeaning get() = FileProblem.LegacyMeaning(card, position, notTextKey)
+}
 
 /**
- * The meaning of the card [card] (named in messages, [where] adds its place in the file), from its [current] meaning
- * (null when the file has none) and its [legacy] `persianMeaning`. See the rule above.
+ * The meaning of the card [card] (named in the refusal, [position] its place in the file when known), from its [current]
+ * meaning (null when the file has none) and its [legacy] `persianMeaning`. See the rule above.
  */
-internal fun resolveMeaning(card: String, current: String?, legacy: String, where: String = ""): String = when {
+internal fun resolveMeaning(card: String, current: String?, legacy: String, position: Int? = null): String = when {
     current == null -> legacy
     current.isBlank() -> if (legacy.isBlank()) current else legacy
     legacy.isBlank() -> current
     current.trim() == legacy.trim() -> current
-    else -> throw LegacyMeaningException(
-        "The card \"$card\"$where has two different meanings (in \"meaning\" and in the older \"persianMeaning\"). " +
-            "Keep one of them in the file and try again."
-    )
+    else -> throw LegacyMeaningException(card, position)
 }
 
 /**
@@ -54,7 +57,7 @@ internal fun JsonObject.withLegacyMeaningResolved(currentKeys: List<String>): Js
     val card = (this["word"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "?"
     fun text(key: String, element: JsonElement): String =
         (element as? JsonPrimitive)?.takeIf { it.isString }?.content
-            ?: throw LegacyMeaningException("The card \"$card\" has a \"$key\" that is not text.")
+            ?: throw LegacyMeaningException(card, notTextKey = key)
 
     val legacy = text(LEGACY_MEANING, legacyElement)
     val current = currentKeys.mapNotNull { key -> this[key]?.let { text(key, it) } }.firstOrNull { it.isNotBlank() }

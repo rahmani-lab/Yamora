@@ -238,7 +238,41 @@ abstract class YamoraDatabase : RoomDatabase() {
         internal val HISTORICAL_MIGRATIONS: List<Migration> =
             listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
 
-        fun build(context: Context): YamoraDatabase = builder(context, DATABASE_NAME).build()
+        fun build(context: Context): YamoraDatabase = build(context, null)
+
+        /**
+         * The app's database. With [repairs], what a migration repairs is recorded for the user (roadmap §8.5, B2.6):
+         * pending while Room's migration transaction can still roll back, confirmed once the database has opened.
+         */
+        fun build(context: Context, repairs: com.rahmanilab.yamora.data.backup.MigrationRepairStore?): YamoraDatabase =
+            build(context, DATABASE_NAME, repairs)
+
+        /** [build] for the file [name]; tests pass their own file and may [observe] the v9 → v10 step. */
+        internal fun build(
+            context: Context,
+            name: String,
+            repairs: com.rahmanilab.yamora.data.backup.MigrationRepairStore?,
+            observe: ((Migration9To10.Stage) -> Unit)? = null
+        ): YamoraDatabase {
+            if (repairs == null) return builder(context, name, Migration9To10(observer = observe)).build()
+            val migration = Migration9To10(observer = observe, report = { report -> repairs.recordPending(report.toRepair()) })
+            return builder(context, name, migration)
+                .addCallback(object : Callback() {
+                    override fun onOpen(db: SupportSQLiteDatabase) {
+                        runCatching { repairs.confirmPending() }
+                    }
+                })
+                .build()
+        }
+
+        /** What the v9 → v10 migration repaired, for the user: counts by reason and the decks moved (ids only). */
+        internal fun Migration9To10.Report.toRepair() = com.rahmanilab.yamora.data.backup.MigrationRepair(
+            fromVersion = 9,
+            toVersion = 10,
+            repairedAt = System.currentTimeMillis(),
+            reasons = changes.groupingBy { it.reason.name }.eachCount(),
+            movedDeckIds = changes.map { it.deckId }.distinct()
+        )
 
         /**
          * The app's database configuration for the file [name]: every migration, **no** destructive fallback (a migration

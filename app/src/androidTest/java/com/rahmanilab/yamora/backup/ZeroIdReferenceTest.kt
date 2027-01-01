@@ -1,5 +1,11 @@
 package com.rahmanilab.yamora.backup
 
+import com.rahmanilab.yamora.data.backup.ReferenceKind
+import com.rahmanilab.yamora.testsupport.message
+import com.rahmanilab.yamora.testsupport.missing
+import com.rahmanilab.yamora.testsupport.problem
+import com.rahmanilab.yamora.testsupport.unchanged
+import com.rahmanilab.yamora.testsupport.zeroReferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rahmanilab.yamora.data.backup.BackupData
@@ -69,15 +75,15 @@ class ZeroIdReferenceTest {
         val before = snapshot()
         val result = runBlocking { repo.restoreBackupJson(text(ambiguous), SafetyBackup.SKIP) }
         assertFalse(result.message, result.success)
-        assertTrue(result.message, "schedule(s) refer to a card that is not in the backup" in result.message)
-        assertTrue(result.message, "tag link(s) refer to a card or tag that is not in the backup" in result.message)
-        assertTrue(result.message, "Your current data was not changed." in result.message)
+        assertTrue(result.message, result.problem.missing(ReferenceKind.SCHEDULE_TO_CARD))
+        assertTrue(result.message, result.problem.missing(ReferenceKind.TAG_LINK_TO_CARD_OR_TAG))
+        assertTrue(result.message, result.unchanged)
         assertEquals(before, snapshot())
 
         val cardsToDeckZero = ambiguous.copy(decks = ambiguous.decks + DeckEntity(id = 0, name = "no id", createdAt = 1), cards = listOf(card(9, 0, "w")), schedules = emptyList(), cardTags = emptyList())
         val second = runBlocking { repo.restoreBackupJson(text(cardsToDeckZero), SafetyBackup.SKIP) }
         assertFalse(second.message, second.success)
-        assertTrue(second.message, "card(s) refer to a deck that is not in the backup" in second.message)
+        assertTrue(second.message, second.problem.missing(ReferenceKind.CARD_TO_DECK))
         assertEquals(before, snapshot())
     }
 
@@ -86,8 +92,8 @@ class ZeroIdReferenceTest {
         val before = snapshot()
         val result = runBlocking { repo.mergeBackupJson(text(ambiguous), SafetyBackup.SKIP) }
         assertFalse(result.message, result.success)
-        assertTrue(result.message, "1 schedule(s) refer to card id 0" in result.message && "1 tag link(s) refer to card or tag id 0" in result.message)
-        assertTrue(result.message, "Your current data was not changed." in result.message)
+        assertTrue(result.message, result.problem.zeroReferences(ReferenceKind.SCHEDULE_TO_CARD, 1) && result.problem.zeroReferences(ReferenceKind.TAG_LINK_TO_CARD_OR_TAG, 1))
+        assertTrue(result.message, result.unchanged)
         assertEquals("no card, schedule or tag was attached anywhere", before, snapshot())
     }
 

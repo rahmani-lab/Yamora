@@ -37,5 +37,9 @@ object DeckSiblingNames {
         return movingIds.mapNotNull { id -> forest.record(id)?.name?.takeIf { key(it).isNotEmpty() && key(it) in taken } }
     }
 
-    private fun key(name: String): String = DeckSearchNormalizer.normalize(name.trim()).text.trim()
+    /**
+     * The key two deck names are compared by: as deck search compares them (case, the Arabic and Persian forms of kaf
+     * and yeh, the zero-width non-joiner, surrounding spaces). Shared with the import planner (B2.6).
+     */
+    fun key(name: String): String = DeckSearchNormalizer.normalize(name.trim()).text.trim()
 }

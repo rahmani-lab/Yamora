@@ -2,7 +2,6 @@ package com.rahmanilab.yamora.ui.settings
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,7 +38,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,8 +61,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
@@ -78,6 +74,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -97,14 +94,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rahmanilab.yamora.BuildConfig
 import com.rahmanilab.yamora.R
-import com.rahmanilab.yamora.data.backup.BackupFileNames
 import com.rahmanilab.yamora.ui.components.YamoraBrandLockup
-import com.rahmanilab.yamora.ui.backup.BundleImportViewModel
-import com.rahmanilab.yamora.ui.backup.ImportPreviewDialog
 import com.rahmanilab.yamora.data.preferences.model.SchedulerType
 import com.rahmanilab.yamora.data.preferences.model.ThemeMode
 import com.rahmanilab.yamora.data.preferences.model.TtsAccent
-import com.rahmanilab.yamora.ui.backup.DataOperationDialogs
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -112,8 +105,7 @@ import java.util.Locale
 fun SettingsScreen(
     onOpenWorkspace: () -> Unit = {},
     onOpenHelp: () -> Unit = {},
-    onOpenSelectiveExport: () -> Unit = {},
-    onOpenRecoveryBackups: () -> Unit = {},
+    onOpenBackupRestore: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -178,51 +170,10 @@ fun SettingsScreen(
         }
     }
 
-    val resolver = context.contentResolver
     val snackbarHostState = remember { SnackbarHostState() }
-    val dataOperation by viewModel.operations.ui.collectAsStateWithLifecycle()
-    val undoLabel = stringResource(R.string.action_undo)
-    LaunchedEffect(Unit) {
-        viewModel.operations.messages.collect { snackbarHostState.showSnackbar(it.resolve(context)) }
-    }
-    LaunchedEffect(Unit) {
-        // After a restore or merge that made a recovery backup: offer Undo (it stays available in Recovery backups).
-        viewModel.operations.undoOffers.collect { offer ->
-            val choice = snackbarHostState.showSnackbar(offer.message, actionLabel = undoLabel, duration = SnackbarDuration.Long)
-            if (choice == SnackbarResult.ActionPerformed) viewModel.requestUndo(offer.backup, offer.finishedAt)
-        }
-    }
-
     LaunchedEffect(Unit) {
         viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
     }
-
-    val exportCardsJson = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
-    ) { uri -> if (uri != null) viewModel.exportCards(resolver, uri, asJson = true) }
-    val exportCardsCsv = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/csv")
-    ) { uri -> if (uri != null) viewModel.exportCards(resolver, uri, asJson = false) }
-    val exportBackupFile = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
-    ) { uri -> if (uri != null) viewModel.exportBackup(resolver, uri) }
-    val importCardsFile = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) viewModel.importCards(resolver, uri) }
-    val importAnkiFile = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) viewModel.importAnki(resolver, uri) }
-    val importViewModel: BundleImportViewModel = viewModel(factory = BundleImportViewModel.Factory)
-    val pickBundleFile = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) importViewModel.load(resolver, uri) }
-    LaunchedEffect(importViewModel) {
-        importViewModel.messages.collect { snackbarHostState.showSnackbar(it.resolve(context)) }
-    }
-    ImportPreviewDialog(importViewModel)
-    val restoreBackupFile = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) viewModel.onBackupFilePicked(resolver, uri) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_settings)) }) },
@@ -791,56 +742,16 @@ fun SettingsScreen(
                 expandedId = expandedSectionId,
                 onToggle = toggleSection
             ) {
-                Text(stringResource(R.string.settings_cards), style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(
-                    onClick = { exportCardsJson.launch(BackupFileNames.CARDS_JSON) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.settings_export_json)) }
-                OutlinedButton(
-                    onClick = { exportCardsCsv.launch(BackupFileNames.CARDS_CSV) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.settings_export_csv)) }
-                OutlinedButton(
-                    onClick = { importCardsFile.launch(arrayOf("application/json", "text/*")) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.settings_import_cards)) }
-                OutlinedButton(
-                    onClick = { importAnkiFile.launch(arrayOf("text/*", "application/octet-stream")) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.settings_import_anki)) }
-
-                HorizontalDivider()
-
-                Text(stringResource(R.string.settings_selective_title), style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(
-                    onClick = onOpenSelectiveExport,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.settings_selective_export)) }
-                OutlinedButton(
-                    onClick = { pickBundleFile.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.settings_import_bundle)) }
-
-                HorizontalDivider()
-
-                Text(stringResource(R.string.settings_full_backup), style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(
-                    onClick = { exportBackupFile.launch(BackupFileNames.FULL_BACKUP) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.settings_backup_all)) }
-                OutlinedButton(
-                    onClick = { restoreBackupFile.launch(arrayOf("application/json", "text/*")) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.settings_restore_backup)) }
-                OutlinedButton(
-                    onClick = onOpenRecoveryBackups,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.recovery_title)) }
+                // B2.6: every backup, restore, merge, import and export action lives on its own screen.
                 Text(
-                    stringResource(R.string.settings_backup_note),
+                    stringResource(R.string.backup_open_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                OutlinedButton(
+                    onClick = onOpenBackupRestore,
+                    modifier = Modifier.fillMaxWidth().testTag("settings-backup-restore")
+                ) { Text(stringResource(R.string.backup_open)) }
             }
 
             CollapsibleSection(
@@ -874,17 +785,6 @@ fun SettingsScreen(
             onDismiss = { showTimePicker = false }
         )
     }
-
-    DataOperationDialogs(
-        state = dataOperation,
-        onSafetyChange = viewModel::setSafetyBackup,
-        onMerge = viewModel::confirmMerge,
-        onReplace = viewModel::confirmReplace,
-        onConfirmRecovery = viewModel::confirmRecovery,
-        onConfirmDelete = {},
-        onCancelRunning = viewModel::cancelOperation,
-        onDismiss = viewModel::dismissOperation
-    )
 
     if (creatingStyle) {
         PracticeStyleDialog(

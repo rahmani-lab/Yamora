@@ -142,7 +142,6 @@
     <string name="settings_import_anki">Importer depuis Anki (.txt)</string>
     <string name="settings_full_backup">Sauvegarde complète</string>
     <string name="settings_backup_all">Tout sauvegarder</string>
-    <string name="settings_restore_backup">Restaurer depuis une sauvegarde</string>
     <string name="settings_backup_note">Les sauvegardes contiennent tout votre historique d\'apprentissage. Enregistrez-les dans un dossier cloud (p. ex. Google Drive) pour une sauvegarde en ligne.</string>
     <string name="settings_about">À propos</string>
     <string name="settings_about_version">Yamora %s</string>
@@ -164,7 +163,7 @@
     <string name="settings_study_decks">Paquets d\'étude</string>
     <string name="settings_study_decks_desc">Choisissez les paquets pris en compte dans la révision et la pratique globales. Un paquet désactivé est exclu des sessions tous paquets ; vous pouvez toujours l\'étudier depuis l\'écran Paquets.</string>
     <string name="settings_study_decks_empty">Aucun paquet dans cet espace de travail.</string>
-    <string name="settings_restore_choice_message">Fusionner ajoute les cartes de la sauvegarde à vos données et ignore les doublons. Remplacer supprime d\'abord TOUS les paquets, cartes et l\'historique actuels.</string>
+    <string name="settings_restore_choice_message">Fusionner ajoute les espaces de travail, paquets et cartes de la sauvegarde à vos données ; vous voyez d\'abord un aperçu et rien de ce que vous avez n\'est modifié. Remplacer supprime d\'abord TOUS les paquets, cartes et l\'historique actuels.</string>
     <string name="settings_restore_merge">Fusionner</string>
     <string name="settings_restore_replace">Remplacer</string>
     <string name="settings_restore_empty_title">Sauvegarde vide</string>
@@ -433,8 +432,6 @@
     <string name="import_books_header">Livres de lecture</string>
     <string name="import_decks_header">Paquets</string>
     <string name="import_reset_progress">Réinitialiser la progression (importer les cartes comme Nouvelles)</string>
-    <string name="import_confirm">Importer</string>
-    <string name="import_done">%1$d nouvelles cartes importées dans %2$d paquets et %3$d livres. %4$d doublons ignorés.</string>
     <string name="import_invalid">Ce n\'est pas un fichier Yamora valide.</string>
     <string name="import_empty">Ce fichier ne contient rien à importer.</string>
     <!-- Settings accordion summaries -->
@@ -469,6 +466,7 @@
     <string name="recovery_empty">Une sauvegarde est créée automatiquement avant de restaurer ou de fusionner une sauvegarde, sauf si vous la désactivez.</string>
     <string name="recovery_op_before_restore">Avant la restauration</string>
     <string name="recovery_op_before_merge">Avant la fusion</string>
+    <string name="recovery_op_before_import">Avant l’importation</string>
     <string name="recovery_op_before_recovery">Avant la restauration d\'une sauvegarde de récupération</string>
     <string name="recovery_contents">Cartes : %1$d · Paquets : %2$d · Révisions : %3$d</string>
     <string name="recovery_contents_unknown">Contenu indisponible</string>
@@ -493,6 +491,7 @@
     <string name="progress_saving">Enregistrement d\'une sauvegarde de récupération de vos données…</string>
     <string name="progress_replacing">Remplacement de vos données…</string>
     <string name="progress_merging">Ajout des données de la sauvegarde…</string>
+    <string name="progress_importing">Ajout des cartes…</string>
     <string name="progress_finishing">Finalisation…</string>
     <string name="progress_no_cancel">Cette étape ne peut pas être annulée. En cas d\'échec, vos données restent inchangées.</string>
     <string name="operation_cancelled">Annulé. Vos données n\'ont pas été modifiées.</string>
@@ -638,4 +637,190 @@
         <item quantity="one">%d paquet</item>
         <item quantity="other">%d paquets</item>
     </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_not_changed">Vos données actuelles n\'ont pas été modifiées.</string>
+    <string name="transfer_technical">Détail technique : %1$s</string>
+    <string name="transfer_failed_restore">La restauration a échoué.</string>
+    <string name="transfer_failed_merge">La fusion a échoué. Rien n\'a été ajouté.</string>
+    <string name="transfer_failed_recovery">La sauvegarde de récupération n\'a pas pu être restaurée.</string>
+    <string name="transfer_failed_import">L\'import a échoué. Rien n\'a été ajouté.</string>
+    <string name="transfer_problem_not_backup">Ce fichier n\'est pas une sauvegarde complète Yamora.</string>
+    <string name="transfer_problem_selective">Ce fichier est un export sélectif, pas une sauvegarde complète : utilisez « Importer une sélection ».</string>
+    <string name="transfer_problem_card_export">Ce fichier est un export de cartes, pas une sauvegarde complète : utilisez « Importer des cartes ».</string>
+    <string name="transfer_problem_newer">Cette sauvegarde a été créée par une version plus récente de Yamora (format %1$d). Mettez l\'application à jour pour l\'utiliser.</string>
+    <string name="transfer_problem_unknown_format">Ce fichier n\'est pas une sauvegarde complète Yamora (format inconnu %1$d).</string>
+    <string name="transfer_problem_damaged">Le fichier est endommagé et ne peut pas être lu.</string>
+    <string name="transfer_problem_legacy_two">La carte « %1$s » a deux significations différentes (dans « meaning » et dans l\'ancien « persianMeaning »). Gardez-en une seule dans le fichier et réessayez.</string>
+    <string name="transfer_problem_legacy_two_at">La carte « %1$s » (carte %2$d du fichier) a deux significations différentes (dans « meaning » et dans l\'ancien « persianMeaning »). Gardez-en une seule dans le fichier et réessayez.</string>
+    <string name="transfer_problem_legacy_not_text">La carte « %1$s » a un « %2$s » qui n\'est pas du texte.</string>
+    <string name="transfer_problem_repeated">Cette sauvegarde est endommagée : certains enregistrements en remplaceraient d\'autres sans avertissement, elle ne peut donc être ni restaurée ni fusionnée. Utilisez une autre sauvegarde.</string>
+    <string name="transfer_problem_item">%1$s : %2$d (%3$s)</string>
+    <string name="transfer_problem_count">%1$s : %2$d</string>
+    <string name="transfer_identity_workspace_id">Identifiants d\'espace de travail répétés</string>
+    <string name="transfer_identity_workspace_languages">Espaces de travail avec les mêmes langues et le même nom</string>
+    <string name="transfer_identity_deck_id">Identifiants de paquet répétés</string>
+    <string name="transfer_identity_card_id">Identifiants de carte répétés</string>
+    <string name="transfer_identity_card_schedule">Cartes avec plusieurs planifications</string>
+    <string name="transfer_identity_tag_id">Identifiants d\'étiquette répétés</string>
+    <string name="transfer_identity_tag_name">Noms d\'étiquette utilisés par plusieurs étiquettes</string>
+    <string name="transfer_identity_tag_link">Liens d\'étiquette répétés</string>
+    <string name="transfer_identity_card_link">Liens de carte répétés</string>
+    <string name="transfer_identity_review_log_id">Identifiants de révision répétés</string>
+    <string name="transfer_identity_book_id">Identifiants de livre répétés</string>
+    <string name="transfer_identity_chapter_id">Identifiants de chapitre répétés</string>
+    <string name="transfer_problem_missing_refs">Cette sauvegarde ne peut pas être restaurée : certains enregistrements renvoient à des enregistrements qu\'elle ne contient pas.</string>
+    <string name="transfer_problem_zero_refs">Cette sauvegarde ne peut pas être fusionnée : certains enregistrements renvoient à l\'identifiant 0, qui ne désigne aucun enregistrement.</string>
+    <string name="transfer_ref_card_deck">Cartes dont le paquet manque</string>
+    <string name="transfer_ref_schedule_card">Planifications dont la carte manque</string>
+    <string name="transfer_ref_review_card">Révisions dont la carte manque</string>
+    <string name="transfer_ref_tag_link">Liens d\'étiquette dont la carte ou l\'étiquette manque</string>
+    <string name="transfer_ref_card_link">Liens de carte dont la carte manque</string>
+    <string name="transfer_ref_chapter_book">Chapitres dont le livre manque</string>
+    <string name="transfer_problem_too_large">Ce fichier est trop volumineux pour être importé sur cet appareil (%1$s ; la limite est de %2$s).</string>
+    <string name="transfer_problem_not_card_file">Ce fichier n\'est pas un fichier de cartes que Yamora peut lire (JSON, CSV ou texte Anki).</string>
+    <string name="transfer_problem_unreadable">Le fichier n\'a pas pu être lu.</string>
+    <string name="transfer_empty_backup">Cette sauvegarde ne contient aucun paquet, carte ni livre. La restaurer supprimerait toutes vos données actuelles.</string>
+    <string name="transfer_recovery_unavailable">Les sauvegardes de récupération ne sont pas disponibles sur cet appareil : rien n\'a été fait.</string>
+    <string name="transfer_recovery_failed">La sauvegarde de récupération n\'a pas pu être enregistrée : rien n\'a été fait.</string>
+    <string name="transfer_recovery_reason_space">L\'espace libre sur cet appareil est insuffisant.</string>
+    <string name="transfer_recovery_reason_write">Elle n\'a pas pu être écrite.</string>
+    <string name="transfer_recovery_reason_verify">Elle n\'a pas pu être vérifiée après l\'écriture.</string>
+    <string name="transfer_recovery_reason_publish">Elle n\'a pas pu être enregistrée.</string>
+    <string name="transfer_recovery_damaged">Cette sauvegarde de récupération est endommagée ou incomplète (sa somme de contrôle ne correspond pas).</string>
+    <string name="transfer_settings_unavailable">La restauration n\'a pas été lancée : les paramètres de l\'application n\'ont pas pu être enregistrés.</string>
+    <string name="transfer_stale">Vos données ou le fichier ont changé après l\'aperçu : rien n\'a été fait. Ouvrez de nouveau le fichier pour voir un nouvel aperçu.</string>
+    <string name="transfer_unresolved">Certains choix de l\'aperçu restent à faire.</string>
+    <string name="transfer_restored_choose_workspace">Choisissez l\'espace de travail restauré dans les Paramètres.</string>
+    <string name="transfer_restored_also">Également restaurés : %1$s.</string>
+    <string name="transfer_summary_merged">Fusionné : %1$s.</string>
+    <string name="transfer_summary_imported">Importé : %1$s.</string>
+    <string name="transfer_nothing_added">Rien n\'a été ajouté : tout le contenu du fichier est déjà là.</string>
+    <string name="transfer_list_separator">, </string>
+    <string name="transfer_preview_merge_title">Fusionner cette sauvegarde ?</string>
+    <string name="transfer_preview_import_title">Importer ces cartes ?</string>
+    <string name="transfer_preview_selection_title">Importer cette sélection ?</string>
+    <string name="transfer_preview_nothing_changes">Rien de ce que vous avez n\'est modifié ni supprimé. Les cartes déjà présentes restent exactement telles quelles ; leurs copies du fichier ne sont pas ajoutées.</string>
+    <string name="transfer_preview_adds">Sera ajouté :</string>
+    <string name="transfer_preview_into">Dans : %1$s</string>
+    <string name="transfer_preview_new_workspace">Nouvel espace de travail : %1$s</string>
+    <string name="transfer_preview_choices">Choisissez où les placer :</string>
+    <string name="transfer_preview_depth">Certains paquets auront plus de %1$d niveaux de profondeur.</string>
+    <string name="transfer_q_workspace">Espace de travail « %1$s » du fichier</string>
+    <string name="transfer_q_workspace_none">Aucun espace de travail ici ne lui correspond.</string>
+    <string name="transfer_q_workspace_several">Plusieurs espaces de travail ici lui correspondent.</string>
+    <string name="transfer_q_workspace_new">Un nouvel espace de travail</string>
+    <string name="transfer_q_deck">« %1$s » correspond à plusieurs paquets dans %2$s.</string>
+    <string name="transfer_q_deck_into">Dans %1$s</string>
+    <string name="transfer_q_deck_separate">Comme un nouveau paquet distinct</string>
+    <string name="transfer_preview_continue">Continuer</string>
+    <string name="transfer_preview_import">Importer</string>
+    <string name="transfer_workspace_languages">%1$s → %2$s</string>
+    <string name="transfer_workspace_named">%1$s · %2$s</string>
+    <string name="transfer_workspace_untitled">Espace de travail sans nom</string>
+    <string name="backup_title">Sauvegarde et restauration</string>
+    <string name="backup_open">Sauvegarde et restauration</string>
+    <string name="backup_open_desc">Sauvegardez, restaurez, fusionnez, importez et exportez vos données d\'apprentissage.</string>
+    <string name="backup_full_desc">Une sauvegarde complète contient tout : espaces de travail, paquets, cartes, progression, historique de révision et bibliothèque de lecture.</string>
+    <string name="backup_restore_or_merge">Restaurer ou fusionner une sauvegarde…</string>
+    <string name="backup_cards_desc">Les fichiers de cartes contiennent les cartes avec le chemin de leur paquet, sans la progression.</string>
+    <string name="backup_selection_desc">Exportez ou importez les paquets et livres de votre choix.</string>
+    <string name="backup_last_title">Dernière opération</string>
+    <string name="backup_last_finished">Terminée : %1$s</string>
+    <string name="backup_last_undo_available">Annulation possible : une sauvegarde de récupération a été créée juste avant.</string>
+    <string name="backup_last_undo_gone">La sauvegarde de récupération créée juste avant n\'est plus sur cet appareil.</string>
+    <string name="backup_last_no_recovery">Aucune sauvegarde de récupération n\'a été créée avant.</string>
+    <string name="backup_dismiss">Masquer</string>
+    <string name="backup_op_restore">Restauration</string>
+    <string name="backup_op_merge">Fusion</string>
+    <string name="backup_op_recovery">Sauvegarde de récupération restaurée</string>
+    <string name="backup_op_import_cards">Import de cartes</string>
+    <string name="backup_op_import_selection">Import sélectif</string>
+    <string name="backup_repair_title">Réparations après la mise à jour</string>
+    <string name="backup_repair_missing">Pointait vers un paquet qui n\'existe plus</string>
+    <string name="backup_repair_self">Était son propre paquet parent</string>
+    <string name="backup_repair_cycle">Formait une boucle avec d\'autres paquets</string>
+    <string name="backup_repair_workspace">Était lié à un paquet d\'un autre espace de travail</string>
+    <string name="backup_repair_moved">Ces paquets sont maintenant au premier niveau : %1$s</string>
+    <string name="backup_repair_kept">Vos cartes, votre progression, l\'historique de révision, les étiquettes et les liens ont été conservés : la mise à jour les a vérifiés avant de se terminer.</string>
+    <string name="backup_repair_notice_title">Liens de paquets réparés</string>
+    <string name="backup_repair_notice_text">Pendant la mise à jour, Yamora a réparé des liens de paquets incorrects. Vos données d\'apprentissage ont été conservées.</string>
+    <string name="backup_repair_view">Voir les détails</string>
+    <plurals name="transfer_restored">
+        <item quantity="one">%d carte restaurée depuis la sauvegarde.</item>
+        <item quantity="other">%d cartes restaurées depuis la sauvegarde.</item>
+    </plurals>
+    <plurals name="transfer_restored_repaired">
+        <item quantity="one">%d lien de paquet issu de données anciennes a été réparé : ce paquet est maintenant au premier niveau.</item>
+        <item quantity="other">%d liens de paquets issus de données anciennes ont été réparés : ces paquets sont maintenant au premier niveau.</item>
+    </plurals>
+    <plurals name="transfer_count_cards_added">
+        <item quantity="one">%d carte ajoutée</item>
+        <item quantity="other">%d cartes ajoutées</item>
+    </plurals>
+    <plurals name="transfer_count_schedules">
+        <item quantity="one">%d avec sa progression</item>
+        <item quantity="other">%d avec leur progression</item>
+    </plurals>
+    <plurals name="transfer_count_reviews">
+        <item quantity="one">%d révision enregistrée</item>
+        <item quantity="other">%d révisions enregistrées</item>
+    </plurals>
+    <plurals name="transfer_count_decks_created">
+        <item quantity="one">%d paquet créé</item>
+        <item quantity="other">%d paquets créés</item>
+    </plurals>
+    <plurals name="transfer_count_decks_merged">
+        <item quantity="one">%d paquet réuni avec un paquet existant</item>
+        <item quantity="other">%d paquets réunis avec des paquets existants</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces_created">
+        <item quantity="one">%d espace de travail créé</item>
+        <item quantity="other">%d espaces de travail créés</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces">
+        <item quantity="one">%d espace de travail</item>
+        <item quantity="other">%d espaces de travail</item>
+    </plurals>
+    <plurals name="transfer_count_card_links">
+        <item quantity="one">%d lien de carte</item>
+        <item quantity="other">%d liens de carte</item>
+    </plurals>
+    <plurals name="transfer_count_books">
+        <item quantity="one">%d livre</item>
+        <item quantity="other">%d livres</item>
+    </plurals>
+    <plurals name="transfer_count_chapters">
+        <item quantity="one">%d chapitre</item>
+        <item quantity="other">%d chapitres</item>
+    </plurals>
+    <plurals name="transfer_count_cards_kept">
+        <item quantity="one">%d carte déjà présente laissée telle quelle</item>
+        <item quantity="other">%d cartes déjà présentes laissées telles quelles</item>
+    </plurals>
+    <plurals name="transfer_count_cards_repeated">
+        <item quantity="one">%d carte en double dans le fichier ajoutée une fois</item>
+        <item quantity="other">%d cartes en double dans le fichier ajoutées une fois</item>
+    </plurals>
+    <plurals name="transfer_count_blank">
+        <item quantity="one">%d ligne sans mot ignorée</item>
+        <item quantity="other">%d lignes sans mot ignorées</item>
+    </plurals>
+    <plurals name="transfer_count_repaired">
+        <item quantity="one">%d lien de paquet réparé</item>
+        <item quantity="other">%d liens de paquets réparés</item>
+    </plurals>
+    <plurals name="backup_repair_intro">
+        <item quantity="one">Pendant la mise à jour, Yamora a réparé %d lien de paquet incorrect.</item>
+        <item quantity="other">Pendant la mise à jour, Yamora a réparé %d liens de paquets incorrects.</item>
+    </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="backup_exported">Cartes exportées.</string>
+    <string name="backup_export_failed">L\'export a échoué.</string>
+    <string name="backup_saved">Sauvegarde enregistrée.</string>
+    <string name="backup_save_failed">La sauvegarde n\'a pas pu être enregistrée.</string>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_preview_new_for_all">Un nouvel espace de travail pour chacun sans correspondance</string>
 </resources>

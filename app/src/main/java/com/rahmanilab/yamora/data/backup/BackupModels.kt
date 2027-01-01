@@ -24,7 +24,13 @@ import kotlinx.serialization.json.JsonNames
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class CardExportDto(
+    /** The deck's own name (kept for older readers: they place the card by this name only). */
     val deck: String = "",
+    /**
+     * The deck's whole path, top level first, ending with [deck] (B2.6). Readers place the card at this path, creating
+     * missing decks; absent in older files.
+     */
+    val deckPath: List<String> = emptyList(),
     /** VOCABULARY or FREEFORM; blank = the default of the workspace being imported into. */
     val cardType: String = "",
     // "front"/"question" and "back"/"answer" are accepted too, so simple Q&A files import as-is.
@@ -52,6 +58,8 @@ data class GeneralCardDto(
     val front: String,
     val back: String,
     val deck: String = "",
+    /** The deck's whole path, top level first (B2.6); see [CardExportDto.deckPath]. */
+    val deckPath: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
     val cardType: String = "FREEFORM"
 )
@@ -93,21 +101,6 @@ data class BackupData(
     /** The Reading library (added in schema v5); absent in older backups. */
     val readingBooks: List<ReadingBookEntity> = emptyList(),
     val readingChapters: List<ReadingChapterEntity> = emptyList()
-)
-
-/** Outcome of an import or restore, surfaced to the user as a short message. */
-data class ImportResult(
-    val imported: Int,
-    val skipped: Int,
-    val message: String,
-    val success: Boolean = true,
-    /**
-     * Full restore only: the file is a valid backup that holds no learning data, so restoring it would leave an empty
-     * database. Nothing was changed; the caller must ask the user and call again with `allowEmptyBackup = true`.
-     */
-    val needsEmptyBackupConfirmation: Boolean = false,
-    /** Full restore / merge only: the recovery backup made before the operation, when one was requested and published. */
-    val recoveryBackup: RecoveryBackup? = null
 )
 
 /**

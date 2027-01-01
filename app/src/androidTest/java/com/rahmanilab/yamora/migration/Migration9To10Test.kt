@@ -1,5 +1,7 @@
 package com.rahmanilab.yamora.migration
 
+import com.rahmanilab.yamora.testsupport.message
+import com.rahmanilab.yamora.testsupport.restored
 import com.rahmanilab.yamora.data.repository.ChildDestination
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.testing.MigrationTestHelper
@@ -379,7 +381,7 @@ class Migration9To10Test {
                 val repo = ImportExportRepository(env.db, env.decks, env.cards, env.settings)
                 val result = runBlocking { repo.restoreBackupJson(backup, SafetyBackup.SKIP) }
                 assertTrue(result.message, result.success)
-                assertFalse("nothing to repair: ${result.message}", "Repaired" in result.message)
+                assertEquals("nothing to repair: ${result.message}", 0, result.restored.repairedLinks)
                 assertEquals(migrated, DatabaseSnapshot.take(env.db.openHelper.readableDatabase))
                 assertEquals(0, foreignKeyViolations(env.db.openHelper.readableDatabase))
             }

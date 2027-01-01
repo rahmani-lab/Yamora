@@ -1,5 +1,9 @@
 package com.rahmanilab.yamora.backup
 
+import com.rahmanilab.yamora.data.backup.FileProblem
+import com.rahmanilab.yamora.testsupport.message
+import com.rahmanilab.yamora.testsupport.problem
+import com.rahmanilab.yamora.testsupport.unchanged
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -178,12 +182,12 @@ class LexicoV1aDeviceTest {
         val before = snapshot()
         val restore = runBlocking { repo.restoreBackupJson(withConflict("full-backup.json"), SafetyBackup.SKIP) }
         assertFalse(restore.success)
-        assertTrue(restore.message, restore.message.contains("\"Zürich\"") && restore.message.contains("not changed"))
+        assertEquals(restore.message, FileProblem.LegacyMeaning("Zürich", null, null), restore.problem)
         val merge = runBlocking { repo.mergeBackupJson(withConflict("full-backup.json"), SafetyBackup.SKIP) }
         assertFalse(merge.success)
         val json = runBlocking { repo.importJson(withConflict("cards-export.json")) }
         assertFalse(json.success)
-        assertTrue(json.message, json.message.contains("Nothing was imported"))
+        assertTrue(json.message, json.problem is FileProblem.LegacyMeaning && json.unchanged)
         // The genuine CSV with a "meaning" column added after the others: empty (missing) on every card except the
         // last, a single-line record, where it differs. Multi-line quoted records in between stay untouched.
         val text = asset("cards-export.csv").trimEnd('\n')
@@ -193,7 +197,7 @@ class LexicoV1aDeviceTest {
         val conflictingCsv = "$header,meaning$middle$lastRecord,a different meaning\n"
         val csv = runBlocking { repo.importCsv(conflictingCsv) }
         assertFalse(csv.success)
-        assertTrue(csv.message, csv.message.contains("\"Zürich\" (card 6 in the file)"))
+        assertEquals(csv.message, FileProblem.LegacyMeaning("Zürich", 6, null), csv.problem)
         assertEquals(before, snapshot())
         assertFalse("the restore marker was not left behind", runBlocking { env.settings.isFullRestorePending() })
     }

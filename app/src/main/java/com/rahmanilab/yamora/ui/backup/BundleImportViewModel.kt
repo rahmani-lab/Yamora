@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.rahmanilab.yamora.data.DataOperationBusyException
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.backup.BundleParse
 import com.rahmanilab.yamora.data.backup.BundleRepository
@@ -45,7 +44,7 @@ data class ImportPreviewUi(
 
 /**
  * Reads any Yamora (or legacy LingoDo) JSON file (selective bundle or full backup), shows what is inside with
- * checkboxes, and imports the ticked items into the **active workspace**.
+ * checkboxes, and hands the ticked items on ([chosen]) to be previewed and imported into the **active workspace**.
  */
 class BundleImportViewModel(private val repository: BundleRepository) : ViewModel() {
 
@@ -108,28 +107,18 @@ class BundleImportViewModel(private val repository: BundleRepository) : ViewMode
         _preview.value = null
     }
 
+    private val _chosen = MutableSharedFlow<Pair<SelectiveBundle, ImportSelection>>(extraBufferCapacity = 1)
+
+    /**
+     * The ticked items, once the user continues (B2.6): the Backup & Restore screen previews their import — where each
+     * deck lands, what is added, the choices to make — and imports exactly that.
+     */
+    val chosen: SharedFlow<Pair<SelectiveBundle, ImportSelection>> = _chosen.asSharedFlow()
+
     fun confirm() {
         val b = bundle.value ?: return
-        viewModelScope.launch {
-            busy.value = true
-            refresh()
-            val report = runCatching {
-                repository.import(b, ImportSelection(selectedDecks.value, selectedBooks.value, resetProgress.value))
-            }
-            busy.value = false
-            report.onSuccess {
-                _messages.tryEmit(
-                    UiText.of(
-                        R.string.import_done,
-                        it.cardsImported, it.decksCreated + it.decksReused, it.booksImported, it.cardsSkipped
-                    )
-                )
-                dismiss()
-            }.onFailure {
-                _messages.tryEmit(UiText.of(if (it is DataOperationBusyException) R.string.data_operation_busy else R.string.import_invalid))
-                refresh()
-            }
-        }
+        _chosen.tryEmit(b to ImportSelection(selectedDecks.value, selectedBooks.value, resetProgress.value))
+        dismiss()
     }
 
     private fun refresh() {

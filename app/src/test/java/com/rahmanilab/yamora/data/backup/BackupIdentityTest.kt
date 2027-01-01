@@ -50,15 +50,20 @@ class BackupIdentityTest {
 
     private fun text(b: BackupData, format: kotlinx.serialization.json.Json = FullBackupJson) = format.encodeToString(BackupData.serializer(), b)
 
-    /** Both readers refuse [b] with the same reason, which names [what] and [example]. */
-    private fun assertRefused(b: BackupData, what: String, example: String) {
+    /**
+     * Both readers refuse [b] with the same problem: repeated identities of [kind], [example] among the examples (ids
+     * only). The UI words it (B2.6), ending with "Use another backup".
+     */
+    private fun assertRefused(b: BackupData, kind: IdentityKind, example: String) {
         for (format in listOf(FullBackupJson, CompactBackupJson)) {
             val t = text(b, format)
             val tree = checkFullBackup(t, json)
             val stream = readFullBackup(BackupSource.of(t), json, t.toByteArray().size.toLong())
-            assertTrue("$what: tree reader refuses", tree is FullBackupCheck.Invalid)
-            assertEquals("$what: both readers give the same reason", (tree as FullBackupCheck.Invalid).reason, (stream as FullBackupCheck.Invalid).reason)
-            assertTrue("$what: ${tree.reason}", what in tree.reason && example in tree.reason && "use another backup" in tree.reason)
+            assertTrue("$kind: tree reader refuses", tree is FullBackupCheck.Invalid)
+            assertEquals("$kind: both readers give the same problem", (tree as FullBackupCheck.Invalid).problem, (stream as FullBackupCheck.Invalid).problem)
+            val problem = tree.problem as FileProblem.RepeatedIdentities
+            val conflict = problem.conflicts.single { it.kind == kind }
+            assertTrue("$kind: $conflict", example in conflict.examples)
             assertTrue("also without a known size", readFullBackup(BackupSource.of(t), json, null) is FullBackupCheck.Invalid)
         }
     }
@@ -73,25 +78,25 @@ class BackupIdentityTest {
 
     @Test
     fun everyIdentityRepeatedWithDifferingRecordsIsRefused() {
-        assertRefused(valid.copy(languagePairs = valid.languagePairs + LanguagePairEntity(id = 2, sourceCode = "de", targetCode = "en", createdAt = 1)), "workspace id(s) appear more than once", "workspace 2")
-        assertRefused(valid.copy(languagePairs = valid.languagePairs + LanguagePairEntity(id = 3, sourceCode = "en", targetCode = "fa", createdAt = 1, name = "B")), "workspace(s) have the same languages and name as another", "workspaces 2 and 3")
-        assertRefused(valid.copy(decks = valid.decks + DeckEntity(id = 2, name = "Other", createdAt = 1)), "deck id(s) appear more than once", "deck 2")
-        assertRefused(valid.copy(cards = valid.cards + card(11, deck = 2).copy(word = "other")), "card id(s) appear more than once", "card 11")
-        assertRefused(valid.copy(schedules = valid.schedules + CardScheduleEntity(cardId = 10, dueAt = 99, state = "REVIEW")), "card(s) have more than one schedule", "card 10")
-        assertRefused(valid.copy(tags = valid.tags + TagEntity(id = 6, name = "noun")), "tag id(s) appear more than once", "tag 6")
-        assertRefused(valid.copy(tags = valid.tags + TagEntity(id = 9, name = "verb")), "tag name(s) are used by more than one tag", "tags 5 and 9")
-        assertRefused(valid.copy(reviewLogs = valid.reviewLogs + log(2, 11)), "review log id(s) appear more than once", "review log 2")
-        assertRefused(valid.copy(readingBooks = valid.readingBooks + ReadingBookEntity(id = 7, title = "other", createdAt = 1, updatedAt = 1)), "reading book id(s) appear more than once", "book 7")
-        assertRefused(valid.copy(readingChapters = valid.readingChapters + ReadingChapterEntity(id = 2, bookId = 7, title = "other", orderIndex = 2, content = "y", createdAt = 1, updatedAt = 1)), "reading chapter id(s) appear more than once", "chapter 2")
+        assertRefused(valid.copy(languagePairs = valid.languagePairs + LanguagePairEntity(id = 2, sourceCode = "de", targetCode = "en", createdAt = 1)), IdentityKind.WORKSPACE_ID, "2")
+        assertRefused(valid.copy(languagePairs = valid.languagePairs + LanguagePairEntity(id = 3, sourceCode = "en", targetCode = "fa", createdAt = 1, name = "B")), IdentityKind.WORKSPACE_LANGUAGES_AND_NAME, "2 + 3")
+        assertRefused(valid.copy(decks = valid.decks + DeckEntity(id = 2, name = "Other", createdAt = 1)), IdentityKind.DECK_ID, "2")
+        assertRefused(valid.copy(cards = valid.cards + card(11, deck = 2).copy(word = "other")), IdentityKind.CARD_ID, "11")
+        assertRefused(valid.copy(schedules = valid.schedules + CardScheduleEntity(cardId = 10, dueAt = 99, state = "REVIEW")), IdentityKind.CARD_SCHEDULE, "10")
+        assertRefused(valid.copy(tags = valid.tags + TagEntity(id = 6, name = "noun")), IdentityKind.TAG_ID, "6")
+        assertRefused(valid.copy(tags = valid.tags + TagEntity(id = 9, name = "verb")), IdentityKind.TAG_NAME, "5 + 9")
+        assertRefused(valid.copy(reviewLogs = valid.reviewLogs + log(2, 11)), IdentityKind.REVIEW_LOG_ID, "2")
+        assertRefused(valid.copy(readingBooks = valid.readingBooks + ReadingBookEntity(id = 7, title = "other", createdAt = 1, updatedAt = 1)), IdentityKind.BOOK_ID, "7")
+        assertRefused(valid.copy(readingChapters = valid.readingChapters + ReadingChapterEntity(id = 2, bookId = 7, title = "other", orderIndex = 2, content = "y", createdAt = 1, updatedAt = 1)), IdentityKind.CHAPTER_ID, "2")
     }
 
     @Test
     fun identicalRepeatsAreRefusedTooNeverDeduplicated() {
-        assertRefused(valid.copy(cardTags = valid.cardTags + valid.cardTags[0]), "tag link(s) appear more than once", "card 10 – tag 5")
-        assertRefused(valid.copy(cardLinks = valid.cardLinks + valid.cardLinks[2]), "card link(s) appear more than once", "card 10 → card 12")
-        assertRefused(valid.copy(schedules = valid.schedules + valid.schedules[0]), "card(s) have more than one schedule", "card 10")
-        assertRefused(valid.copy(cards = valid.cards + valid.cards[0]), "card id(s) appear more than once", "card 10")
-        assertRefused(valid.copy(reviewLogs = valid.reviewLogs + valid.reviewLogs[0]), "review log id(s) appear more than once", "review log 1")
+        assertRefused(valid.copy(cardTags = valid.cardTags + valid.cardTags[0]), IdentityKind.TAG_LINK, "10 – 5")
+        assertRefused(valid.copy(cardLinks = valid.cardLinks + valid.cardLinks[2]), IdentityKind.CARD_LINK, "10 → 12")
+        assertRefused(valid.copy(schedules = valid.schedules + valid.schedules[0]), IdentityKind.CARD_SCHEDULE, "10")
+        assertRefused(valid.copy(cards = valid.cards + valid.cards[0]), IdentityKind.CARD_ID, "10")
+        assertRefused(valid.copy(reviewLogs = valid.reviewLogs + valid.reviewLogs[0]), IdentityKind.REVIEW_LOG_ID, "1")
     }
 
     @Test
@@ -101,15 +106,14 @@ class BackupIdentityTest {
             reviewLogs = valid.reviewLogs + valid.reviewLogs
         )
         val conflicts = many.identityConflicts()
-        assertEquals(listOf("card id(s) appear more than once", "review log id(s) appear more than once"), conflicts.map { it.what })
+        assertEquals(listOf(IdentityKind.CARD_ID, IdentityKind.REVIEW_LOG_ID), conflicts.map { it.kind })
         assertEquals(5, conflicts[0].count)
-        assertEquals(listOf("card 101", "card 102", "card 103"), conflicts[0].examples)
-        val reason = (checkFullBackup(text(many), json) as FullBackupCheck.Invalid).reason
-        assertTrue(reason, "5 card id(s) appear more than once (card 101, card 102, card 103, …)" in reason)
-        assertTrue(reason, "4 review log id(s) appear more than once" in reason)
+        assertEquals(listOf("101", "102", "103"), conflicts[0].examples)
+        val problem = (checkFullBackup(text(many), json) as FullBackupCheck.Invalid).problem as FileProblem.RepeatedIdentities
+        assertEquals("every conflict is reported, with its count", listOf(5, 4), problem.conflicts.map { it.count })
     }
 
-    private fun conflicts(b: BackupData) = b.identityConflicts().map { it.what }
+    private fun conflicts(b: BackupData) = b.identityConflicts().map { it.kind }
 
     /**
      * **Zero ids follow the database.** Room generates the `id` of seven tables (`BackupIdentitySchemaTest`). There, 0 means
@@ -144,17 +148,17 @@ class BackupIdentityTest {
         }
 
         // Not generated: 0 is a key like any other.
-        assertEquals(listOf("card(s) have more than one schedule"), conflicts(valid.copy(schedules = listOf(CardScheduleEntity(cardId = 0, dueAt = 1), CardScheduleEntity(cardId = 0, dueAt = 2)))))
-        assertEquals(listOf("tag link(s) appear more than once"), conflicts(valid.copy(cardTags = listOf(CardTagCrossRef(0, 5), CardTagCrossRef(0, 5)))))
-        assertEquals(listOf("card link(s) appear more than once"), conflicts(valid.copy(cardLinks = listOf(CardLinkCrossRef(0, 10), CardLinkCrossRef(0, 10)))))
+        assertEquals(listOf(IdentityKind.CARD_SCHEDULE), conflicts(valid.copy(schedules = listOf(CardScheduleEntity(cardId = 0, dueAt = 1), CardScheduleEntity(cardId = 0, dueAt = 2)))))
+        assertEquals(listOf(IdentityKind.TAG_LINK), conflicts(valid.copy(cardTags = listOf(CardTagCrossRef(0, 5), CardTagCrossRef(0, 5)))))
+        assertEquals(listOf(IdentityKind.CARD_LINK), conflicts(valid.copy(cardLinks = listOf(CardLinkCrossRef(0, 10), CardLinkCrossRef(0, 10)))))
         // The unique keys apply to rows without an id too.
-        assertEquals(listOf("tag name(s) are used by more than one tag"), conflicts(valid.copy(tags = valid.tags + TagEntity(id = 0, name = "x") + TagEntity(id = 0, name = "x"))))
+        assertEquals(listOf(IdentityKind.TAG_NAME), conflicts(valid.copy(tags = valid.tags + TagEntity(id = 0, name = "x") + TagEntity(id = 0, name = "x"))))
         assertEquals(
-            listOf("workspace(s) have the same languages and name as another"),
+            listOf(IdentityKind.WORKSPACE_LANGUAGES_AND_NAME),
             conflicts(valid.copy(languagePairs = valid.languagePairs + LanguagePairEntity(id = 0, sourceCode = "de", targetCode = "en", createdAt = 1) + LanguagePairEntity(id = 0, sourceCode = "de", targetCode = "en", createdAt = 1)))
         )
         // A negative id is stored as given: an identity.
-        assertEquals(listOf("card id(s) appear more than once"), conflicts(valid.copy(cards = valid.cards + card(-1) + card(-1))))
+        assertEquals(listOf(IdentityKind.CARD_ID), conflicts(valid.copy(cards = valid.cards + card(-1) + card(-1))))
     }
 
     /**
@@ -185,8 +189,8 @@ class BackupIdentityTest {
         val big = 1L shl 40
         val b = valid.copy(cardLinks = listOf(CardLinkCrossRef(big, big + 1), CardLinkCrossRef(big, big + 1), CardLinkCrossRef(big + 1, big)))
         val c = b.identityConflicts().single()
-        assertEquals("card link(s) appear more than once", c.what)
-        assertEquals(listOf("card $big → card ${big + 1}"), c.examples)
+        assertEquals(IdentityKind.CARD_LINK, c.kind)
+        assertEquals(listOf("$big → ${big + 1}"), c.examples)
     }
 
     @Test

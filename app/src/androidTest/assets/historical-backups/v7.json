@@ -1,0 +1,217 @@
+{
+ "version": 2,
+ "exportedAt": 1,
+ "languagePairs": [
+  {
+   "id": 1,
+   "sourceCode": "fa",
+   "targetCode": "en",
+   "createdAt": 1,
+   "name": "Main",
+   "mode": "LANGUAGE"
+  }
+ ],
+ "decks": [
+  {
+   "id": 1,
+   "name": "Book",
+   "description": "",
+   "createdAt": 1,
+   "languagePairId": 1,
+   "parentId": null
+  },
+  {
+   "id": 2,
+   "name": "Unit",
+   "description": "",
+   "createdAt": 2,
+   "languagePairId": 1,
+   "parentId": 1
+  },
+  {
+   "id": 3,
+   "name": "Lesson",
+   "description": "",
+   "createdAt": 3,
+   "languagePairId": 1,
+   "parentId": 2
+  }
+ ],
+ "cards": [
+  {
+   "id": 10,
+   "deckId": 3,
+   "cardType": "VOCABULARY",
+   "word": "resilient",
+   "partOfSpeech": "",
+   "phonetic": "",
+   "pronunciationHint": "",
+   "meaning": "tough",
+   "englishDefinition": "",
+   "examples": [],
+   "synonyms": [
+    "hardy"
+   ],
+   "antonyms": [],
+   "collocations": [],
+   "wordForms": [],
+   "notes": "",
+   "source": "",
+   "imageUri": null,
+   "languageCode": "",
+   "createdAt": 10,
+   "updatedAt": 11
+  },
+  {
+   "id": 11,
+   "deckId": 2,
+   "cardType": "VOCABULARY",
+   "word": "brave",
+   "partOfSpeech": "",
+   "phonetic": "",
+   "pronunciationHint": "",
+   "meaning": "bold",
+   "englishDefinition": "",
+   "examples": [],
+   "synonyms": [],
+   "antonyms": [],
+   "collocations": [],
+   "wordForms": [],
+   "notes": "",
+   "source": "",
+   "imageUri": null,
+   "languageCode": "",
+   "createdAt": 12,
+   "updatedAt": 12
+  },
+  {
+   "id": 12,
+   "deckId": 1,
+   "cardType": "VOCABULARY",
+   "word": "calm",
+   "partOfSpeech": "",
+   "phonetic": "",
+   "pronunciationHint": "",
+   "meaning": "quiet",
+   "englishDefinition": "",
+   "examples": [],
+   "synonyms": [],
+   "antonyms": [],
+   "collocations": [],
+   "wordForms": [],
+   "notes": "",
+   "source": "",
+   "imageUri": null,
+   "languageCode": "",
+   "createdAt": 13,
+   "updatedAt": 13
+  }
+ ],
+ "schedules": [
+  {
+   "cardId": 10,
+   "state": "REVIEW",
+   "dueAt": 99,
+   "repetitions": 4,
+   "lapses": 1,
+   "intervalDays": 12,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0,
+   "lastReviewedAt": 50,
+   "difficulty": null,
+   "stability": null
+  },
+  {
+   "cardId": 11,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0,
+   "lastReviewedAt": null,
+   "difficulty": null,
+   "stability": null
+  },
+  {
+   "cardId": 12,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0,
+   "lastReviewedAt": null,
+   "difficulty": null,
+   "stability": null
+  }
+ ],
+ "tags": [
+  {
+   "id": 5,
+   "name": "adjective"
+  }
+ ],
+ "cardTags": [
+  {
+   "cardId": 10,
+   "tagId": 5
+  },
+  {
+   "cardId": 11,
+   "tagId": 5
+  }
+ ],
+ "cardLinks": [
+  {
+   "cardId": 10,
+   "linkedCardId": 11
+  },
+  {
+   "cardId": 11,
+   "linkedCardId": 10
+  }
+ ],
+ "reviewLogs": [
+  {
+   "id": 1,
+   "cardId": 10,
+   "rating": 3,
+   "reviewedAt": 40,
+   "previousIntervalDays": 3,
+   "nextIntervalDays": 7,
+   "responseTimeMillis": null
+  },
+  {
+   "id": 2,
+   "cardId": 10,
+   "rating": 4,
+   "reviewedAt": 50,
+   "previousIntervalDays": 7,
+   "nextIntervalDays": 12,
+   "responseTimeMillis": null
+  }
+ ],
+ "readingBooks": [
+  {
+   "id": 7,
+   "title": "Reader",
+   "description": "",
+   "createdAt": 1,
+   "updatedAt": 1
+  }
+ ],
+ "readingChapters": [
+  {
+   "id": 8,
+   "bookId": 7,
+   "title": "One",
+   "orderIndex": 0,
+   "content": "text",
+   "createdAt": 1,
+   "updatedAt": 1
+  }
+ ]
+}

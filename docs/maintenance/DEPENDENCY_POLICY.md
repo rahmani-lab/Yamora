@@ -45,13 +45,34 @@ Details to keep in mind:
   version churn, never to postpone a security fix. When a Dependabot alert (or advisory) affects Gradle, AGP, Kotlin,
   KSP or the Compose compiler, the maintainer reviews it manually, the same week where practical: either apply the
   smallest patched version through a dedicated PR with green CI, or record in the PR why the advisory does not apply.
-  Do not leave such an alert open while waiting for the coordinated migration.
+  Do not leave such an alert open while waiting for the coordinated migration, **unless the owner approves a recorded,
+  time-bounded exception with mitigations** (section 2-bis). Such an exception is the only way an alert stays open
+  pending a migration.
 - Dependabot applies a default 3-day cooldown to version updates (not to security updates). We rely on that
   default and configure no custom `cooldown`.
 - Dependabot reads this file from the default branch only, so changes take effect after merge.
 - The file was validated against the SchemaStore `dependabot-2.0.json` JSON Schema (the schema GitHub editors use)
   and checked against the GitHub Dependabot options reference. A deliberately wrong value (`interval: weeklyy`)
   is rejected by the same check.
+
+## 2-bis. Recorded security exceptions (time-bounded)
+
+An exception records why a toolchain alert stays open, what mitigates it meanwhile, and when it ends. It needs the
+owner's approval, must be reviewed at its expiry, and never covers more than the alert it names. It does not relax the
+rule above for any other alert.
+
+### Exception E-1: Dependabot alert #55 (Kotlin Gradle plugin, GHSA-r937-wjx7-w2jp, CVE-2026-53914)
+
+| | |
+|---|---|
+| **Approved** | Owner, 2027-01-01 |
+| **Alert** | Open, medium. Unsafe deserialization of Kotlin build-cache metadata allows code execution. CVSS 3.1 6.7 (`AV:L/AC:H/PR:H/UI:N/S:C`). It affects `org.jetbrains.kotlin:kotlin-gradle-plugin` below 2.4.20; Yamora uses 2.0.21, declared directly. Build machines only: the plugin is not packaged in the app (`SECURITY_ASSESSMENT.md` section 5.3). |
+| **Why it stays open** | The fix is Kotlin ≥ 2.4.20, a toolchain migration. Stable versions exist: 2.4.20, 2.4.21 and 2.5.0. The migration needs the approved isolated assessment (OD-3, milestone M3), then a separate approval. It was not done inside PR #76 (owner, 2027-01-01). |
+| **Mitigations in force** | The local Gradle build cache is **off** (`gradle.properties`: `org.gradle.caching=false`, since 2027-01-01). CI never reuses build-cache outputs (`--no-build-cache`) and excludes `caches/build-cache-1` from the Actions cache (section 4-bis). Pull requests only read caches. There is no remote build cache. Annotation processing is **KSP only** (Room); there is no KAPT, so KAPT's stub and incremental caches do not exist here. |
+| **Not mitigated by this** | Kotlin's and KSP's own incremental data under `app/build/`, which `org.gradle.caching` does not control. The advisory does not say whether they are involved (`SECURITY_ASSESSMENT.md` 5.3). Disabling Kotlin incremental compilation was considered and not applied: it slows every build, and no exploitation path was found. |
+| **Maintainer's manual steps** | Delete any existing entries in `~/.gradle/caches/build-cache-1`. Check that the user-level `~/.gradle/gradle.properties` does not set `org.gradle.caching=true`, which overrides the project file. Run `gradlew clean` before building code that was not written or reviewed by the maintainer. |
+| **Ends** | At the earliest of: <br>1. Kotlin ≥ 2.4.20 merged to `main` with green CI; the alert then closes on its own, and the build cache may be re-enabled. <br>2. The owner's decision on the M3 assessment, where the exception is decided again. <br>3. **2027-03-31**, when the owner reviews it if neither has happened. |
+| **Alert state** | Stays **open** until the remediation is verified (owner, 2027-01-01). It is never dismissed. |
 
 ## 3. Findings from the December 2026 audit (Dependabot PRs #4-#10 and experiments #11-#14)
 
@@ -109,7 +130,8 @@ Operating rules:
 Android CI (`android-ci.yml`) does not reuse Gradle build-cache outputs (`--no-build-cache`) and keeps
 `caches/build-cache-1` out of the GitHub Actions cache (`gradle-home-cache-excludes`). Dependency and wrapper caching
 are unchanged, pull requests keep the read-only token and `cache-read-only` caching, and local developer builds still use
-the local build cache (`org.gradle.caching=true`).
+the local build cache only when `gradle.properties` enables it. It is **off** since 2027-01-01 under exception E-1
+(section 2-bis).
 
 The instrumented-test workflow (`android-instrumented.yml`) follows the same rules: `--no-build-cache` on every Gradle
 invocation, `caches/build-cache-1` excluded, `contents: read` only, no secrets. Its dependency cache is written only by

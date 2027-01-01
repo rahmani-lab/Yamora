@@ -142,7 +142,6 @@
     <string name="settings_import_anki">Importar desde Anki (.txt)</string>
     <string name="settings_full_backup">Copia de seguridad completa</string>
     <string name="settings_backup_all">Hacer copia de todo</string>
-    <string name="settings_restore_backup">Restaurar desde copia</string>
     <string name="settings_backup_note">Las copias incluyen todo tu historial de aprendizaje. Guárdalas en una carpeta en la nube (p. ej. Google Drive) para una copia en la nube.</string>
     <string name="settings_about">Acerca de</string>
     <string name="settings_about_version">Yamora %s</string>
@@ -164,7 +163,7 @@
     <string name="settings_study_decks">Mazos de estudio</string>
     <string name="settings_study_decks_desc">Elige qué mazos cuentan para el repaso y la práctica globales. Si desactivas uno, queda fuera de las sesiones de todos los mazos; aún puedes estudiarlo desde la pantalla Mazos.</string>
     <string name="settings_study_decks_empty">Aún no hay mazos en este espacio de trabajo.</string>
-    <string name="settings_restore_choice_message">Combinar añade las tarjetas de la copia a tus datos y omite duplicados. Reemplazar elimina primero TODOS los mazos, tarjetas e historial actuales.</string>
+    <string name="settings_restore_choice_message">Combinar añade los espacios de trabajo, mazos y tarjetas de la copia a tus datos; primero ves una vista previa y no se cambia nada de lo que tienes. Reemplazar elimina primero TODOS los mazos, tarjetas e historial actuales.</string>
     <string name="settings_restore_merge">Combinar</string>
     <string name="settings_restore_replace">Reemplazar</string>
     <string name="settings_restore_empty_title">Copia de seguridad vacía</string>
@@ -433,8 +432,6 @@
     <string name="import_books_header">Libros de lectura</string>
     <string name="import_decks_header">Mazos</string>
     <string name="import_reset_progress">Restablecer el progreso de repaso (importar tarjetas como Nuevas)</string>
-    <string name="import_confirm">Importar</string>
-    <string name="import_done">Se importaron %1$d tarjetas nuevas en %2$d mazos y %3$d libros. Se omitieron %4$d duplicados.</string>
     <string name="import_invalid">Este no es un archivo válido de Yamora.</string>
     <string name="import_empty">Este archivo no tiene nada que importar.</string>
     <!-- Settings accordion summaries -->
@@ -469,6 +466,7 @@
     <string name="recovery_empty">Se crea una automáticamente antes de restaurar o combinar una copia de seguridad, salvo que lo desactives.</string>
     <string name="recovery_op_before_restore">Antes de restaurar</string>
     <string name="recovery_op_before_merge">Antes de combinar</string>
+    <string name="recovery_op_before_import">Antes de importar</string>
     <string name="recovery_op_before_recovery">Antes de restaurar una copia de recuperación</string>
     <string name="recovery_contents">Tarjetas: %1$d · Mazos: %2$d · Repasos: %3$d</string>
     <string name="recovery_contents_unknown">Contenido no disponible</string>
@@ -493,6 +491,7 @@
     <string name="progress_saving">Guardando una copia de recuperación de tus datos actuales…</string>
     <string name="progress_replacing">Sustituyendo tus datos…</string>
     <string name="progress_merging">Añadiendo los datos de la copia…</string>
+    <string name="progress_importing">Añadiendo las tarjetas…</string>
     <string name="progress_finishing">Finalizando…</string>
     <string name="progress_no_cancel">Este paso no se puede cancelar. Si algo falla, tus datos quedan como estaban.</string>
     <string name="operation_cancelled">Cancelado. Tus datos no cambiaron.</string>
@@ -638,4 +637,190 @@
         <item quantity="one">%d mazo</item>
         <item quantity="other">%d mazos</item>
     </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_not_changed">Tus datos actuales no cambiaron.</string>
+    <string name="transfer_technical">Detalle técnico: %1$s</string>
+    <string name="transfer_failed_restore">La restauración falló.</string>
+    <string name="transfer_failed_merge">La combinación falló. No se añadió nada.</string>
+    <string name="transfer_failed_recovery">No se pudo restaurar la copia de recuperación.</string>
+    <string name="transfer_failed_import">La importación falló. No se añadió nada.</string>
+    <string name="transfer_problem_not_backup">Este archivo no es una copia de seguridad completa de Yamora.</string>
+    <string name="transfer_problem_selective">Este archivo es una exportación selectiva, no una copia completa: usa «Importar una selección».</string>
+    <string name="transfer_problem_card_export">Este archivo es una exportación de tarjetas, no una copia completa: usa «Importar tarjetas».</string>
+    <string name="transfer_problem_newer">Esta copia se creó con una versión más reciente de Yamora (formato %1$d). Actualiza la app para usarla.</string>
+    <string name="transfer_problem_unknown_format">Este archivo no es una copia completa de Yamora (formato desconocido %1$d).</string>
+    <string name="transfer_problem_damaged">El archivo está dañado y no se puede leer.</string>
+    <string name="transfer_problem_legacy_two">La tarjeta «%1$s» tiene dos significados distintos (en «meaning» y en el antiguo «persianMeaning»). Deja uno de ellos en el archivo y vuelve a intentarlo.</string>
+    <string name="transfer_problem_legacy_two_at">La tarjeta «%1$s» (tarjeta %2$d del archivo) tiene dos significados distintos (en «meaning» y en el antiguo «persianMeaning»). Deja uno de ellos en el archivo y vuelve a intentarlo.</string>
+    <string name="transfer_problem_legacy_not_text">La tarjeta «%1$s» tiene un «%2$s» que no es texto.</string>
+    <string name="transfer_problem_repeated">Esta copia está dañada: algunos registros reemplazarían a otros sin avisar, así que no se puede restaurar ni combinar nada de ella. Usa otra copia.</string>
+    <string name="transfer_problem_item">%1$s: %2$d (%3$s)</string>
+    <string name="transfer_problem_count">%1$s: %2$d</string>
+    <string name="transfer_identity_workspace_id">Identificadores de espacio de trabajo repetidos</string>
+    <string name="transfer_identity_workspace_languages">Espacios de trabajo con los mismos idiomas y nombre</string>
+    <string name="transfer_identity_deck_id">Identificadores de mazo repetidos</string>
+    <string name="transfer_identity_card_id">Identificadores de tarjeta repetidos</string>
+    <string name="transfer_identity_card_schedule">Tarjetas con más de una programación</string>
+    <string name="transfer_identity_tag_id">Identificadores de etiqueta repetidos</string>
+    <string name="transfer_identity_tag_name">Nombres de etiqueta usados por más de una etiqueta</string>
+    <string name="transfer_identity_tag_link">Enlaces de etiqueta repetidos</string>
+    <string name="transfer_identity_card_link">Enlaces de tarjeta repetidos</string>
+    <string name="transfer_identity_review_log_id">Identificadores de registro de repaso repetidos</string>
+    <string name="transfer_identity_book_id">Identificadores de libro repetidos</string>
+    <string name="transfer_identity_chapter_id">Identificadores de capítulo repetidos</string>
+    <string name="transfer_problem_missing_refs">Esta copia no se puede restaurar: algunos registros remiten a registros que no contiene.</string>
+    <string name="transfer_problem_zero_refs">Esta copia no se puede combinar: algunos registros remiten al identificador 0, que no identifica ningún registro.</string>
+    <string name="transfer_ref_card_deck">Tarjetas cuyo mazo falta</string>
+    <string name="transfer_ref_schedule_card">Programaciones cuya tarjeta falta</string>
+    <string name="transfer_ref_review_card">Registros de repaso cuya tarjeta falta</string>
+    <string name="transfer_ref_tag_link">Enlaces de etiqueta cuya tarjeta o etiqueta falta</string>
+    <string name="transfer_ref_card_link">Enlaces de tarjeta cuya tarjeta falta</string>
+    <string name="transfer_ref_chapter_book">Capítulos cuyo libro falta</string>
+    <string name="transfer_problem_too_large">Este archivo es demasiado grande para importarlo en este dispositivo (%1$s; el límite es %2$s).</string>
+    <string name="transfer_problem_not_card_file">Este archivo no es un archivo de tarjetas que Yamora pueda leer (JSON, CSV o texto de Anki).</string>
+    <string name="transfer_problem_unreadable">No se pudo leer el archivo.</string>
+    <string name="transfer_empty_backup">Esta copia no contiene mazos, tarjetas ni libros. Restaurarla eliminaría todos tus datos actuales.</string>
+    <string name="transfer_recovery_unavailable">Las copias de recuperación no están disponibles en este dispositivo, así que no se hizo nada.</string>
+    <string name="transfer_recovery_failed">No se pudo guardar la copia de recuperación, así que no se hizo nada.</string>
+    <string name="transfer_recovery_reason_space">No hay suficiente espacio libre en este dispositivo.</string>
+    <string name="transfer_recovery_reason_write">No se pudo escribir.</string>
+    <string name="transfer_recovery_reason_verify">No se pudo verificar después de escribirla.</string>
+    <string name="transfer_recovery_reason_publish">No se pudo almacenar.</string>
+    <string name="transfer_recovery_damaged">Esta copia de recuperación está dañada o incompleta (su suma de comprobación no coincide).</string>
+    <string name="transfer_settings_unavailable">La restauración no se ejecutó: no se pudieron guardar los ajustes de la app.</string>
+    <string name="transfer_stale">Tus datos o el archivo cambiaron después de la vista previa, así que no se hizo nada. Abre el archivo de nuevo para ver una vista previa nueva.</string>
+    <string name="transfer_unresolved">Aún quedan decisiones pendientes en la vista previa.</string>
+    <string name="transfer_restored_choose_workspace">Elige el espacio de trabajo restaurado en Ajustes.</string>
+    <string name="transfer_restored_also">También se restauraron: %1$s.</string>
+    <string name="transfer_summary_merged">Combinado: %1$s.</string>
+    <string name="transfer_summary_imported">Importado: %1$s.</string>
+    <string name="transfer_nothing_added">No se añadió nada: todo lo del archivo ya está aquí.</string>
+    <string name="transfer_list_separator">, </string>
+    <string name="transfer_preview_merge_title">¿Combinar esta copia?</string>
+    <string name="transfer_preview_import_title">¿Importar estas tarjetas?</string>
+    <string name="transfer_preview_selection_title">¿Importar esta selección?</string>
+    <string name="transfer_preview_nothing_changes">No se cambia ni elimina nada de lo que ya tienes. Las tarjetas que ya están aquí quedan exactamente igual; sus copias del archivo no se añaden.</string>
+    <string name="transfer_preview_adds">Se añade:</string>
+    <string name="transfer_preview_into">En: %1$s</string>
+    <string name="transfer_preview_new_workspace">Espacio de trabajo nuevo: %1$s</string>
+    <string name="transfer_preview_choices">Elige dónde van:</string>
+    <string name="transfer_preview_depth">Algunos mazos tendrán más de %1$d niveles de profundidad.</string>
+    <string name="transfer_q_workspace">Espacio de trabajo «%1$s» del archivo</string>
+    <string name="transfer_q_workspace_none">Ningún espacio de trabajo de aquí coincide.</string>
+    <string name="transfer_q_workspace_several">Más de un espacio de trabajo de aquí coincide.</string>
+    <string name="transfer_q_workspace_new">Un espacio de trabajo nuevo</string>
+    <string name="transfer_q_deck">«%1$s» coincide con más de un mazo en %2$s.</string>
+    <string name="transfer_q_deck_into">En %1$s</string>
+    <string name="transfer_q_deck_separate">Como un mazo nuevo aparte</string>
+    <string name="transfer_preview_continue">Continuar</string>
+    <string name="transfer_preview_import">Importar</string>
+    <string name="transfer_workspace_languages">%1$s → %2$s</string>
+    <string name="transfer_workspace_named">%1$s · %2$s</string>
+    <string name="transfer_workspace_untitled">Espacio de trabajo sin nombre</string>
+    <string name="backup_title">Copia y restauración</string>
+    <string name="backup_open">Copia y restauración</string>
+    <string name="backup_open_desc">Haz copias, restaura, combina, importa y exporta tus datos de aprendizaje.</string>
+    <string name="backup_full_desc">Una copia completa lo incluye todo: espacios de trabajo, mazos, tarjetas, progreso, historial de repaso y la biblioteca de lectura.</string>
+    <string name="backup_restore_or_merge">Restaurar o combinar una copia…</string>
+    <string name="backup_cards_desc">Los archivos de tarjetas contienen tarjetas con la ruta de su mazo, sin el progreso.</string>
+    <string name="backup_selection_desc">Exporta o importa los mazos y libros que elijas.</string>
+    <string name="backup_last_title">Última operación</string>
+    <string name="backup_last_finished">Terminada: %1$s</string>
+    <string name="backup_last_undo_available">Puedes deshacerlo: justo antes se hizo una copia de recuperación.</string>
+    <string name="backup_last_undo_gone">La copia de recuperación hecha justo antes ya no está en este dispositivo.</string>
+    <string name="backup_last_no_recovery">No se hizo ninguna copia de recuperación antes.</string>
+    <string name="backup_dismiss">Descartar</string>
+    <string name="backup_op_restore">Restauración</string>
+    <string name="backup_op_merge">Combinación</string>
+    <string name="backup_op_recovery">Copia de recuperación restaurada</string>
+    <string name="backup_op_import_cards">Importación de tarjetas</string>
+    <string name="backup_op_import_selection">Importación selectiva</string>
+    <string name="backup_repair_title">Reparaciones tras la actualización</string>
+    <string name="backup_repair_missing">Apuntaba a un mazo que ya no existe</string>
+    <string name="backup_repair_self">Era su propio mazo superior</string>
+    <string name="backup_repair_cycle">Formaba un bucle con otros mazos</string>
+    <string name="backup_repair_workspace">Estaba ligado a un mazo de otro espacio de trabajo</string>
+    <string name="backup_repair_moved">Estos mazos ahora son de nivel superior: %1$s</string>
+    <string name="backup_repair_kept">Tus tarjetas, tu progreso, el historial de repaso, las etiquetas y los enlaces se conservaron: la actualización los comprobó antes de terminar.</string>
+    <string name="backup_repair_notice_title">Enlaces de mazos reparados</string>
+    <string name="backup_repair_notice_text">Durante la actualización, Yamora reparó algunos enlaces de mazos que no podían ser correctos. Tus datos de aprendizaje se conservaron.</string>
+    <string name="backup_repair_view">Ver detalles</string>
+    <plurals name="transfer_restored">
+        <item quantity="one">Se restauró %d tarjeta de la copia.</item>
+        <item quantity="other">Se restauraron %d tarjetas de la copia.</item>
+    </plurals>
+    <plurals name="transfer_restored_repaired">
+        <item quantity="one">Se reparó %d enlace de mazo de datos antiguos: ese mazo ahora es de nivel superior.</item>
+        <item quantity="other">Se repararon %d enlaces de mazos de datos antiguos: esos mazos ahora son de nivel superior.</item>
+    </plurals>
+    <plurals name="transfer_count_cards_added">
+        <item quantity="one">%d tarjeta añadida</item>
+        <item quantity="other">%d tarjetas añadidas</item>
+    </plurals>
+    <plurals name="transfer_count_schedules">
+        <item quantity="one">%d con su progreso</item>
+        <item quantity="other">%d con su progreso</item>
+    </plurals>
+    <plurals name="transfer_count_reviews">
+        <item quantity="one">%d registro de repaso</item>
+        <item quantity="other">%d registros de repaso</item>
+    </plurals>
+    <plurals name="transfer_count_decks_created">
+        <item quantity="one">%d mazo creado</item>
+        <item quantity="other">%d mazos creados</item>
+    </plurals>
+    <plurals name="transfer_count_decks_merged">
+        <item quantity="one">%d mazo unido a uno existente</item>
+        <item quantity="other">%d mazos unidos a mazos existentes</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces_created">
+        <item quantity="one">%d espacio de trabajo creado</item>
+        <item quantity="other">%d espacios de trabajo creados</item>
+    </plurals>
+    <plurals name="transfer_count_workspaces">
+        <item quantity="one">%d espacio de trabajo</item>
+        <item quantity="other">%d espacios de trabajo</item>
+    </plurals>
+    <plurals name="transfer_count_card_links">
+        <item quantity="one">%d enlace de tarjeta</item>
+        <item quantity="other">%d enlaces de tarjeta</item>
+    </plurals>
+    <plurals name="transfer_count_books">
+        <item quantity="one">%d libro</item>
+        <item quantity="other">%d libros</item>
+    </plurals>
+    <plurals name="transfer_count_chapters">
+        <item quantity="one">%d capítulo</item>
+        <item quantity="other">%d capítulos</item>
+    </plurals>
+    <plurals name="transfer_count_cards_kept">
+        <item quantity="one">%d tarjeta que ya estaba se mantuvo igual</item>
+        <item quantity="other">%d tarjetas que ya estaban se mantuvieron igual</item>
+    </plurals>
+    <plurals name="transfer_count_cards_repeated">
+        <item quantity="one">%d tarjeta repetida en el archivo añadida una vez</item>
+        <item quantity="other">%d tarjetas repetidas en el archivo añadidas una vez</item>
+    </plurals>
+    <plurals name="transfer_count_blank">
+        <item quantity="one">%d fila sin palabra omitida</item>
+        <item quantity="other">%d filas sin palabra omitidas</item>
+    </plurals>
+    <plurals name="transfer_count_repaired">
+        <item quantity="one">%d enlace de mazo reparado</item>
+        <item quantity="other">%d enlaces de mazo reparados</item>
+    </plurals>
+    <plurals name="backup_repair_intro">
+        <item quantity="one">Durante la actualización, Yamora reparó %d enlace de mazo que no podía ser correcto.</item>
+        <item quantity="other">Durante la actualización, Yamora reparó %d enlaces de mazos que no podían ser correctos.</item>
+    </plurals>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="backup_exported">Tarjetas exportadas.</string>
+    <string name="backup_export_failed">La exportación falló.</string>
+    <string name="backup_saved">Copia guardada.</string>
+    <string name="backup_save_failed">No se pudo guardar la copia.</string>
+
+    <!-- B2.6 (M1): backup, restore, merge and import -->
+    <string name="transfer_preview_new_for_all">Un espacio de trabajo nuevo para cada uno sin coincidencia</string>
 </resources>

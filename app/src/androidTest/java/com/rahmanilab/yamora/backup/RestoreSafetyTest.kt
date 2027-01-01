@@ -1,5 +1,11 @@
 package com.rahmanilab.yamora.backup
 
+import com.rahmanilab.yamora.data.backup.ReferenceKind
+import com.rahmanilab.yamora.data.backup.TransferOutcome
+import com.rahmanilab.yamora.testsupport.message
+import com.rahmanilab.yamora.testsupport.missing
+import com.rahmanilab.yamora.testsupport.problem
+import com.rahmanilab.yamora.testsupport.restored
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rahmanilab.yamora.data.DatabaseSeeder
 import com.rahmanilab.yamora.data.backup.BackupData
@@ -146,7 +152,9 @@ class RestoreSafetyTest {
         val b = backup()
         val result = restore(b.encoded())
         assertTrue(result.message, result.success)
-        assertEquals("Restored 2 card(s) from backup.", result.message)
+        assertEquals(2, result.restored.cards)
+        assertEquals("nothing to repair", 0, result.restored.repairedLinks)
+        assertTrue("the restored workspace is the active one", result.restored.workspaceSelected)
 
         val exported = json.decodeFromString(BackupData.serializer(), runBlocking { repo.exportBackupJson() })
         assertEquals(b.languagePairs.toSet(), exported.languagePairs.toSet())
@@ -221,7 +229,7 @@ class RestoreSafetyTest {
             val result = restore(text)
             assertFalse("$name must be rejected", result.success)
             assertFalse("$name is not an empty backup", result.needsEmptyBackupConfirmation)
-            assertTrue("$name: ${result.message}", result.message.contains("not changed"))
+            assertTrue("$name: ${result.message}", result.outcome is TransferOutcome.Refused)
         }
         assertFalse("the restore never started", touched)
         assertNothingChanged(before, "rejected documents")
@@ -253,7 +261,7 @@ class RestoreSafetyTest {
         val broken = backup().let { it.copy(cards = it.cards + CardEntity(id = 9003, deckId = 4242, word = "x", meaning = "m", createdAt = 1, updatedAt = 1)) }
         val result = restore(broken.encoded())
         assertFalse(result.success)
-        assertTrue(result.message, result.message.contains("1 card(s) refer to a deck"))
+        assertTrue(result.message, result.problem.missing(ReferenceKind.CARD_TO_DECK, 1))
         assertFalse(touched)
         assertNothingChanged(before, "inconsistent")
     }
@@ -268,7 +276,7 @@ class RestoreSafetyTest {
         val result = restore(backup().encoded())
         prefs.failWrites = false
         assertFalse(result.success)
-        assertTrue(result.message, result.message.contains("not changed"))
+        assertEquals(result.message, TransferOutcome.SettingsUnavailable, result.outcome)
         assertFalse(touched)
         assertNothingChanged(before, "preparation failure")
     }
@@ -283,7 +291,7 @@ class RestoreSafetyTest {
             repo.restoreObserver = { if (it == stage) throw IllegalStateException("injected at $stage") }
             val result = restore(backup().encoded())
             assertFalse("failure at $stage must be reported", result.success)
-            assertTrue(result.message, result.message.contains("not changed"))
+            assertEquals(result.message, TransferOutcome.Failed("IllegalStateException"), result.outcome)
             assertNothingChanged(before, "failure at $stage")
         }
     }
@@ -347,7 +355,7 @@ class RestoreSafetyTest {
         }
         val result = restore(b.encoded())
         assertFalse(result.success)
-        assertTrue(result.message, result.message.contains("SQLite"))
+        assertTrue(result.message, (result.outcome as TransferOutcome.Failed).technical.contains("SQLite"))
         assertEquals("the failure is the review-log insert itself", RestoreStage.SCHEDULES, reached.last())
         assertTrue("the original database had cards", originalCards.isNotEmpty() && originalCards != cardsInside)
         assertEquals("inside the transaction the backup's cards had replaced the original ones", b.cards.map { it.id }.toSet(), cardsInside)
@@ -411,7 +419,7 @@ class RestoreSafetyTest {
         val result = restore(backup().encoded())
         prefs.failWrites = false
         assertTrue("the database was replaced, so this is a success: ${result.message}", result.success)
-        assertTrue(result.message, result.message.contains("Choose the restored workspace"))
+        assertFalse("the user is asked to choose the restored workspace", result.restored.workspaceSelected)
 
         // The old exclusions are still stored but ignored from the moment the restore started.
         assertTrue(restorePending())

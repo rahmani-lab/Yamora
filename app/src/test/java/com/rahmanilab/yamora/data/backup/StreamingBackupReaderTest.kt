@@ -62,7 +62,7 @@ class StreamingBackupReaderTest {
             is FullBackupCheck.Valid -> assertEquals(text.take(200), expected, actual)
             is FullBackupCheck.Invalid -> {
                 assertTrue("accepted by the stream reader only: ${text.take(200)}", actual is FullBackupCheck.Invalid)
-                assertEquals(text.take(200), expected.reason, (actual as FullBackupCheck.Invalid).reason)
+                assertEquals(text.take(200), expected.problem, (actual as FullBackupCheck.Invalid).problem)
                 // Without a known size (or for a large file) the verdict is the same; only the wording is generic.
                 assertTrue(stream(text, sizeKnown = false) is FullBackupCheck.Invalid)
             }
@@ -100,11 +100,11 @@ class StreamingBackupReaderTest {
         val identical = full.copy(decks = full.decks + full.decks.first())
         val many = full.copy(decks = (1L..5L).flatMap { listOf(DeckEntity(id = it, name = "x", createdAt = 1), DeckEntity(id = it, name = "y", createdAt = 1)) })
         for (format in listOf(FullBackupJson, CompactBackupJson)) {
-            for ((backup, ids) in listOf(differing to "deck 2", identical to "deck 1", many to "deck 1, deck 2, deck 3, …")) {
+            for ((backup, ids) in listOf(differing to listOf("2"), identical to listOf("1"), many to listOf("1", "2", "3"))) {
                 val text = format.encodeToString(BackupData.serializer(), backup)
                 assertSameAsCheck(text)
-                val reason = (stream(text) as FullBackupCheck.Invalid).reason
-                assertTrue(reason, ids in reason && "appear more than once" in reason && "use another backup" in reason)
+                val problem = (stream(text) as FullBackupCheck.Invalid).problem as FileProblem.RepeatedIdentities
+                assertEquals(problem.toString(), ids, problem.conflicts.single { it.kind == IdentityKind.DECK_ID }.examples)
                 assertTrue("also without a known size", stream(text, sizeKnown = false) is FullBackupCheck.Invalid)
             }
         }
@@ -135,7 +135,7 @@ class StreamingBackupReaderTest {
         for (v in listOf("0", "-1", "1", "2", "3", "${CURRENT_FULL_BACKUP_VERSION + 1}", "\"3\"", "3.5", "true", "null", "{}", "[]", "99999999999")) {
             assertSameAsCheck(withVersion(v))
         }
-        assertTrue((stream(withVersion("${CURRENT_FULL_BACKUP_VERSION + 1}")) as FullBackupCheck.Invalid).reason.contains("newer version"))
+        assertEquals(FileProblem.NewerFormat(CURRENT_FULL_BACKUP_VERSION + 1), (stream(withVersion("${CURRENT_FULL_BACKUP_VERSION + 1}")) as FullBackupCheck.Invalid).problem)
     }
 
     /** A file shaped like a full backup that also says it is a selective export is rejected by both readers. */
@@ -208,7 +208,7 @@ class StreamingBackupReaderTest {
                 override fun close() { closed++; super.close() }
             }
         }
-        assertTrue((readFullBackup(rejecting, json, cardExport.length.toLong()) as FullBackupCheck.Invalid).reason.contains("card export"))
+        assertEquals(FileProblem.CardExport, (readFullBackup(rejecting, json, cardExport.length.toLong()) as FullBackupCheck.Invalid).problem)
         assertEquals(2, opened)
         assertEquals(opened, closed)
     }

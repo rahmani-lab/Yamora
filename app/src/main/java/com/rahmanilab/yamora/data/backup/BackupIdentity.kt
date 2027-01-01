@@ -28,11 +28,14 @@ package com.rahmanilab.yamora.data.backup
  * are packed into one long when both parts fit in 31 bits, else hashed). Small next to the decoded records themselves.
  */
 data class IdentityConflict(
-    /** What repeats, as the message names it ("deck id(s) appear more than once"). */
-    val what: String,
+    /** What repeats (the UI names it in the app's language, B2.6). */
+    val kind: IdentityKind,
     /** How many identities repeat. */
     val count: Int,
-    /** A few repeated identities, for the message (ids only — never names or card contents). */
+    /**
+     * A few repeated identities, as language-neutral tokens of ids only — never names or card contents: "101", a tag
+     * link "101 – 7", a card link "101 → 102", a shared name or languages "3 + 5".
+     */
     val examples: List<String>
 )
 
@@ -82,42 +85,32 @@ private inline fun <K> sharedKeys(n: Int, key: (Int) -> K, id: (Int) -> Long): L
     return byKey.values.filter { it.size > 1 }.map { it.sorted() }.sortedBy { it.first() }
 }
 
-private fun conflict(what: String, items: List<String>) =
-    if (items.isEmpty()) null else IdentityConflict(what, items.size, items.take(EXAMPLES))
+private fun conflict(kind: IdentityKind, items: List<String>) =
+    if (items.isEmpty()) null else IdentityConflict(kind, items.size, items.take(EXAMPLES))
 
 /** Every identity this backup repeats, table by table, in the order of the format; empty for a valid backup. */
 fun BackupData.identityConflicts(): List<IdentityConflict> = listOfNotNull(
-    conflict("workspace id(s) appear more than once", repeated(languagePairs.size, true) { languagePairs[it].id }.map { "workspace $it" }),
+    conflict(IdentityKind.WORKSPACE_ID, repeated(languagePairs.size, true) { languagePairs[it].id }.map { "$it" }),
     conflict(
-        "workspace(s) have the same languages and name as another",
+        IdentityKind.WORKSPACE_LANGUAGES_AND_NAME,
         sharedKeys(languagePairs.size, { Triple(languagePairs[it].sourceCode, languagePairs[it].targetCode, languagePairs[it].name) }, { languagePairs[it].id })
-            .map { ids -> "workspaces " + ids.joinToString(" and ") }
+            .map { ids -> ids.joinToString(" + ") }
     ),
-    conflict("deck id(s) appear more than once", repeated(decks.size, true) { decks[it].id }.map { "deck $it" }),
-    conflict("card id(s) appear more than once", repeated(cards.size, true) { cards[it].id }.map { "card $it" }),
-    conflict("card(s) have more than one schedule", repeated(schedules.size, false) { schedules[it].cardId }.map { "card $it" }),
-    conflict("tag id(s) appear more than once", repeated(tags.size, true) { tags[it].id }.map { "tag $it" }),
-    conflict(
-        "tag name(s) are used by more than one tag",
-        sharedKeys(tags.size, { tags[it].name }, { tags[it].id }).map { ids -> "tags " + ids.joinToString(" and ") }
-    ),
-    conflict("tag link(s) appear more than once", repeatedPairs(cardTags.size, { cardTags[it].cardId }, { cardTags[it].tagId }).map { (c, t) -> "card $c – tag $t" }),
-    conflict("card link(s) appear more than once", repeatedPairs(cardLinks.size, { cardLinks[it].cardId }, { cardLinks[it].linkedCardId }).map { (a, b) -> "card $a → card $b" }),
-    conflict("review log id(s) appear more than once", repeated(reviewLogs.size, true) { reviewLogs[it].id }.map { "review log $it" }),
-    conflict("reading book id(s) appear more than once", repeated(readingBooks.size, true) { readingBooks[it].id }.map { "book $it" }),
-    conflict("reading chapter id(s) appear more than once", repeated(readingChapters.size, true) { readingChapters[it].id }.map { "chapter $it" })
+    conflict(IdentityKind.DECK_ID, repeated(decks.size, true) { decks[it].id }.map { "$it" }),
+    conflict(IdentityKind.CARD_ID, repeated(cards.size, true) { cards[it].id }.map { "$it" }),
+    conflict(IdentityKind.CARD_SCHEDULE, repeated(schedules.size, false) { schedules[it].cardId }.map { "$it" }),
+    conflict(IdentityKind.TAG_ID, repeated(tags.size, true) { tags[it].id }.map { "$it" }),
+    conflict(IdentityKind.TAG_NAME, sharedKeys(tags.size, { tags[it].name }, { tags[it].id }).map { ids -> ids.joinToString(" + ") }),
+    conflict(IdentityKind.TAG_LINK, repeatedPairs(cardTags.size, { cardTags[it].cardId }, { cardTags[it].tagId }).map { (c, t) -> "$c – $t" }),
+    conflict(IdentityKind.CARD_LINK, repeatedPairs(cardLinks.size, { cardLinks[it].cardId }, { cardLinks[it].linkedCardId }).map { (a, b) -> "$a → $b" }),
+    conflict(IdentityKind.REVIEW_LOG_ID, repeated(reviewLogs.size, true) { reviewLogs[it].id }.map { "$it" }),
+    conflict(IdentityKind.BOOK_ID, repeated(readingBooks.size, true) { readingBooks[it].id }.map { "$it" }),
+    conflict(IdentityKind.CHAPTER_ID, repeated(readingChapters.size, true) { readingChapters[it].id }.map { "$it" })
 )
 
 /**
  * Why both full-backup readers refuse a backup that repeats identities — so the confirmation preview, a restore, a merge
  * and a recovery restore all refuse it the same way, before anything is written. Null for a valid backup.
  */
-internal fun BackupData.identityConflictsReason(): String? {
-    val conflicts = identityConflicts().takeIf { it.isNotEmpty() } ?: return null
-    val details = conflicts.joinToString("; ") { c ->
-        val more = if (c.count > c.examples.size) ", …" else ""
-        "${c.count} ${c.what} (${c.examples.joinToString(", ")}$more)"
-    }
-    return "This backup is damaged: $details, so some records would silently replace others. " +
-        "Nothing can be restored or merged from it; use another backup."
-}
+internal fun BackupData.identityProblem(): FileProblem.RepeatedIdentities? =
+    identityConflicts().takeIf { it.isNotEmpty() }?.let { FileProblem.RepeatedIdentities(it) }
