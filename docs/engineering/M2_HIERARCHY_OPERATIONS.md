@@ -90,6 +90,8 @@
 | I-6 | **A covered selection is counted once,** by the **outermost** selected ancestor taken with its sub-decks. The same rule holds in the UI's bar, the planner and the preview. | "No duplicate processing" (row 13). |
 | I-7 | The drill-in strings (`deck_state_deeper`, `deck_action_open_named`) are removed from all ten locales. | No screen uses them any more (row 16). |
 | I-8 | "Study this deck only" is offered on **mixed** decks only. For a leaf deck it would be the same as Study. | The design's §3. |
+| I-9 | **The flow's screenshots are taken by their own class, `DeckReorganizeScreenshots`.** It hosts each variant in a view whose resources carry the locale and the font scale. | A dialog and a popup have windows of their own, which take their strings and their font size from the view they are shown from, not from composition overrides. The list's screenshot harness showed the flow, and a row's menu, in English at 100 % even in its Persian and 200 % variants. In the app both follow the platform's language and font size (`AppCompatDelegate.setApplicationLocales`, the system font scale). B2.5's picker test (`DestinationPickerInsetsTest`) uses the same technique. |
+| I-10 | The selection rows and the scope choice count **every deck below** a deck ("Moves with its 8 sub-decks"), not only its children. The list's marker still counts its children ("2 sub-decks", B2.4). | What moves with a deck, or is included with it, is its whole subtree. |
 
 ## 3. Data safety
 

@@ -163,24 +163,7 @@ class DecksScreenshots {
             "B4-row-menu-study-only", ::nestedExpanded,
             open = { compose.onNodeWithTag("deck-more-${s.nested.id("Go for it! B1")}").performClick() },
             close = { compose.onNode(hasClickAction() and hasAnyAncestor(isPopup()) and hasText("Edit")).performClick() }
-        ) to listOf(en, fa),
-        // M2 (row 13): Merge or group decks, its four steps.
-        Scene("R1-operation", ::nestedExpanded, reorganize = { f -> reorganizeView(s.nested, f, ReorganizeStep.OPERATION, ReorganizationKind.MERGE) })
-            to listOf(en, dark, font200, fa),
-        Scene("R2-select-merge-mixed", ::nestedExpanded, reorganize = { f -> reorganizeView(s.nested, f, ReorganizeStep.SELECT, ReorganizationKind.MERGE, pick = listOf("Go for it! B1")) })
-            to listOf(en, dark, font130, font200, fa, fa200),
-        Scene(
-            "R3-select-merge-covered", ::nestedExpanded,
-            reorganize = { f -> reorganizeView(s.nested, f, ReorganizeStep.SELECT, ReorganizationKind.MERGE, pick = listOf("Vocabulary", "Go for it! B1"), subtree = listOf("Go for it! B1")) }
-        ) to listOf(en, fa),
-        Scene("R4-select-group", ::nestedExpanded, reorganize = { f -> reorganizeView(s.nested, f, ReorganizeStep.SELECT, ReorganizationKind.GROUP, pick = listOf("Unit 1", "IELTS Writing")) })
-            to listOf(en, fa),
-        Scene("R5-form-merge", ::nestedExpanded, reorganize = { f -> reorganizeView(s.nested, f, ReorganizeStep.FORM, ReorganizationKind.MERGE, pick = listOf("Go for it! B1"), subtree = listOf("Go for it! B1")) })
-            to listOf(en, dark, font200, fa),
-        Scene("R6-preview-merge", ::nestedExpanded, reorganize = { f -> reorganizeView(s.nested, f, ReorganizeStep.PREVIEW, ReorganizationKind.MERGE, pick = listOf("Go for it! B1", "Phrasal verbs"), subtree = listOf("Go for it! B1")) })
-            to listOf(en, dark, font130, font200, fa, fa200),
-        Scene("R7-preview-group", ::nestedExpanded, reorganize = { f -> reorganizeView(s.nested, f, ReorganizeStep.PREVIEW, ReorganizationKind.GROUP, pick = listOf("Unit 2", "IELTS Writing")) })
-            to listOf(en, font200, fa),
+        ) to listOf(en), // a popup has its own window: its Persian rendering is in DeckReorganizeScreenshots
         Scene(
             "S5-search-full-path", { f -> s.searchable.searchState("eigen", fontClass = f) }, searchText = "eigen", searched = s.searchable,
             open = { compose.onNodeWithTag("search-result-${s.searchable.id("Eigen vocabulary")}").performTouchInput { longClick() } },
@@ -203,7 +186,8 @@ class DecksScreenshots {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val out = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots").apply {
             mkdirs()
-            listFiles()?.filter { it.name.startsWith("decks-") }?.forEach { it.delete() }
+            // DeckReorganizeScreenshots' files (decks-flow-*) are its own to replace.
+            listFiles()?.filter { it.name.startsWith("decks-") && !it.name.startsWith("decks-flow-") }?.forEach { it.delete() }
         }
         val shots = scenes.flatMap { (scene, variants) -> variants.map { it to scene } } + faScenes.map { fa to it }
         var current by mutableStateOf(shots.first())
@@ -237,7 +221,7 @@ class DecksScreenshots {
                                     search = DeckSearchActions({}, {}, {}, {}, {}, { id -> searched?.fullPath(id).orEmpty() }, rowActions = actions),
                                     onReorganize = {}
                                 )
-                                scene.reorganize?.let { DeckReorganizeDialog(it(FontClass.of(fontScale)), noReorganizeActions) }
+                                scene.reorganize?.let { DeckReorganizeDialog(it(FontClass.of(fontScale)), ReorganizeSamples.noActions) }
                             }
                         }
                         }
@@ -324,36 +308,6 @@ class DecksScreenshots {
     }
 
     /** A fixed-size window (for 360 × 640 dp), with the configuration's width the layout reads; else the full screen. */
-    private val noReorganizeActions = ReorganizeActions({}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {})
-
-    /**
-     * The Merge or Group flow of [c] at [step], with the decks named in [pick] selected ([subtree]: with their sub-decks,
-     * else the scope that applies, none for a mixed deck in Merge mode). The preview comes from the real planner over the
-     * sample's decks, with one card id per card.
-     */
-    private fun reorganizeView(
-        c: DecksSamples.Collection, font: FontClass, step: ReorganizeStep, kind: ReorganizationKind,
-        pick: List<String> = emptyList(), subtree: List<String> = emptyList()
-    ): DecksViewModel.ReorganizeView {
-        val m = c.model
-        var ui = ReorganizeFlow.chooseKind(ReorganizeFlow.open(DecksSamples.WS, 0, null), kind, m)
-        for (name in pick) ui = ReorganizeFlow.toggle(ui, c.id(name), m)
-        for (name in subtree) ui = ReorganizeFlow.setScope(ui, c.id(name), DeckScope.SUBTREE, m)
-        ui = ui.copy(step = step, expanded = m.parentIds().toSet())
-        if (step >= ReorganizeStep.FORM) {
-            ui = ui.copy(name = if (kind == ReorganizationKind.MERGE) "Vocabulary (all)" else "Languages", deleteEmptied = if (kind == ReorganizationKind.MERGE) true else null)
-        }
-        if (step == ReorganizeStep.PREVIEW) {
-            val forest = m.forest()
-            val records = forest.preOrder(DecksSamples.WS).map { forest.record(it)!! }
-            var next = 1L
-            val cards = records.associate { r -> r.id to List(m.header(r.id)!!.direct.total) { next++ } }
-            val plan = DeckReorganizationPlanner.plan(records, cards, emptySet(), ReorganizeFlow.request(ui), 0)
-            ui = ui.copy(preview = (plan as ReorganizationPlan.Ready).preview)
-        }
-        return DecksViewModel.ReorganizeView(ui, ReorganizeFlow.rows(ui, m, font, null), ReorganizeFlow.summary(ui, m))
-    }
-
     @Composable
     private fun Window(size: Pair<Int, Int>?, content: @Composable () -> Unit) {
         if (size == null) return Box(Modifier.fillMaxSize()) { content() }

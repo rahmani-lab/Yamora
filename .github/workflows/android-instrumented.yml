@@ -177,9 +177,22 @@ jobs:
             echo "== fresh-process run $run: $(grep -E '^(OK|FAILURES|Tests run)' cold.log | tr '\n' ' ')"
             grep -q "^OK (" cold.log || { failed=1; cat cold.log; }
             timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I \
-              | grep -E "B2\.4[bc] .*(first run|median of 5)|device conditions before" || true
+              | grep -E "B2\.4[bc] .*(first run|median of 5)|M2 deep chains .*(first run|median of 5)|device conditions before" || true
           done
           exit $failed
+
+      # M2 (D-4): the Merge and Group timings, measured and reported, not gated. One run in a fresh process; the step
+      # fails only if a result is wrong (each run checks its counts), never on a timing.
+      - name: Merge and Group timings (reported, D-4)
+        run: |
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          "$ADB" shell am force-stop com.rahmanilab.yamora.debug
+          since=$("$ADB" shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')
+          timeout 900 "$ADB" shell am instrument -w -e class com.rahmanilab.yamora.ui.decks.reorganize.DeckReorganizationBenchmark \
+            com.rahmanilab.yamora.debug.test/androidx.test.runner.AndroidJUnitRunner > reorganize.log 2>&1 || true
+          echo "== Merge and Group timings: $(grep -E '^(OK|FAILURES|Tests run)' reorganize.log | tr '\n' ' ')"
+          timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I | grep -E "M2 reorganize" | sed 's/^.*YamoraTestMetrics: /   /' || true
+          grep -q "^OK (" reorganize.log || { cat reorganize.log; exit 1; }
 
       # B2.4e, Option B (the primary performance verification): the release-like benchmark build (not debuggable; its
       # own application id `com.rahmanilab.yamora.benchmark`, so its data is its own), in three compilation states:
