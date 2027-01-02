@@ -63,10 +63,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -93,6 +89,13 @@ android {
         // The benchmark build carries the debug build's process-termination test service, which the instrumented
         // sources reference (never started by the app itself); see src/benchmark/AndroidManifest.xml.
         getByName("benchmark").java.srcDir("$projectDir/src/debug/java")
+    }
+}
+
+// The JVM target for Kotlin (M3a): Kotlin 2.2+ removed android { kotlinOptions }; the same target, through compilerOptions.
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 

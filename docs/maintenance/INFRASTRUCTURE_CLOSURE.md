@@ -62,7 +62,10 @@ migration review. Standalone Gradle 9, AGP 9 and the Kotlin/KSP bumps were close
 
 One coordinated PR sequence, not started and not approved: Kotlin >= 2.4.20 (2.4.21 conservative; clears alert #55),
 AGP 9 with Gradle 9.6 or later (drop `kotlin-android`), matching KSP, Compose compiler and BOM, then the newer AndroidX,
-Room, DataStore and coroutines. Remove the lines of `gradle/security-constraints.txt` as the toolchain resolves patched
+Room, DataStore and coroutines. **Update (owner, 2027-01-01), after `TOOLCHAIN_MIGRATION_ASSESSMENT.md`:** the sequence
+is split in two stages. **M3a** (approved, before M2): Kotlin 2.4.21, KSP 2.3.16 and Room 2.7.2 only. **M3b** (a separate
+assessment after M2, before M4): AGP 9 and Gradle 9, the Compose BOM, AndroidX, DataStore, coroutines,
+kotlinx-serialization and Room 2.8 (roadmap §5, M3). Remove the lines of `gradle/security-constraints.txt` as the toolchain resolves patched
 versions itself. Gradle's bundled Guava 32.1.2-jre is out of reach until Gradle itself moves.
 
 | Date | Constraint | Basis |

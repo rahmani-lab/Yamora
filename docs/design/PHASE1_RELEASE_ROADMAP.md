@@ -3,7 +3,10 @@
 **Status:** **approved** by the owner on 2026-12-31 (revision 4), with the decisions OD-1 to OD-12 and the final
 corrections recorded in §8 and §10. Prepared after the merge of B2.5 (PR #74), it incorporates the owner's corrections
 of 2026-12-31 (§2) and gives each milestone its dependencies and acceptance criteria (§5). **M1 (B2.6) is authorised to
-start**; each later milestone starts in the approved order (§7).
+start**; each later milestone starts in the approved order (§7). **Update (owner, 2027-01-01):** M1 is complete
+(merged as `b8fdb5f`). After the toolchain assessment, M3 is split into **M3a**, the minimal security migration, which
+comes **before M2**, and **M3b**, the broader modernization, assessed after M2 and before M4 (§5 M3, §7). M2 stays
+pending until M3a is complete.
 
 **Phase 1** = completing the existing product and roadmap, quality and release readiness, **plus onboarding**. This is
 the owner's binding scope in the onboarding and phase-scope document
@@ -102,8 +105,9 @@ Nothing below is dropped or deferred. "Kept" means the requirement stands as rec
 | Deck management actions from search results | register row 11 | M2 |
 | FU-4: direct versus subtree card counts | `PHASE1_FOLLOW_UPS.md` | M2 |
 | The hierarchy's integration, migration and performance validation | B2.7 | M2 (hierarchy) and M9 (whole app) |
-| Toolchain migration (Kotlin ≥ 2.4.20 clears alert #55; AGP 9, Gradle 9.6+, KSP, Compose; AndroidX, Room, DataStore, coroutines) | `INFRASTRUCTURE_CLOSURE.md` §2, §4, §5 | M3 (owner approval) |
-| The intermittent `DecksStaleDatasetTest` assertion | B2.4 report §6 | M3 |
+| Toolchain migration, stage 1: Kotlin 2.4.21, KSP 2.3.16, Room 2.7.2 (clears alert #55) | `TOOLCHAIN_MIGRATION_ASSESSMENT.md` | **M3a** (approved 2027-01-01; before M2) |
+| Toolchain migration, stage 2: AGP 9, Gradle 9, Compose BOM; AndroidX, DataStore, coroutines, kotlinx-serialization, Room 2.8 | `INFRASTRUCTURE_CLOSURE.md` §4, §5; `TOOLCHAIN_MIGRATION_ASSESSMENT.md` §13 | **M3b** (a separate assessment after M2, then approval) |
+| The intermittent `DecksStaleDatasetTest` assertion | B2.4 report §6 | M3a |
 | Double system-bar insets in the app shell | `KNOWN_ISSUE_SYSTEM_INSETS.md` | M4 |
 | Navigation shell, bottom navigation, top bars, About; FU-1 (bottom navigation at 200 %) | roadmap §4, §5.1; `PHASE1_FOLLOW_UPS.md` | M4 |
 | Review, flashcards and rating controls; the approved rating-colour contrast corrections | roadmap §5 wave A; §5.2 | M4 |
@@ -232,46 +236,76 @@ into the active workspace.
   * migration from v10 is unchanged;
   * the device acceptance covers the B2.5 synthetic data plus a merge-and-group dataset.
 
-### M3 — Toolchain migration (dedicated; approval after the assessment)
+### M3 — Toolchain migration, in two stages: M3a and M3b
 
 **Security driver (owner, 2027-01-01):** Dependabot alert #55 (GHSA-r937-wjx7-w2jp, CVE-2026-53914) is fixed only by
 Kotlin ≥ 2.4.20. Until then, exception E-1 (`docs/maintenance/DEPENDENCY_POLICY.md` §2-bis) keeps the local build
-cache off; it expires on 2027-03-31 at the latest. After M1 closes, the approved isolated assessment follows promptly.
-It assesses the compatible **stable** Kotlin versions, 2.5.0 included, with the matching KSP, Compose compiler, Room
-and AGP, and recommends **whether the migration should come before M2**. Implementation needs the owner's separate
-approval.
+cache off; it expires on 2027-03-31 at the latest.
 
-1. **Assessment, first and on its own** (OD-3). An unmerged spike branch shows, on CI (API 26 and API 36):
-   * the build, unit and instrumented tests;
-   * the benchmark gates and the release APK/AAB with 16 KB alignment;
-   * a compatibility matrix (Kotlin, AGP, Gradle, KSP, Compose BOM, Room, DataStore, coroutines, ML Kit, minSdk 26);
-   * the security impact (which alerts close, #55 first);
-   * the migration risks and a rollback plan.
-2. **Then, only with the owner's approval:**
-   * the migration PR, with the intermittent `DecksStaleDatasetTest` assertion fixed;
-   * no functional change;
-   * acceptance: a regression pass on the phone and the gates on CI, all unchanged.
+**The assessment (done; OD-3).** `docs/maintenance/TOOLCHAIN_MIGRATION_ASSESSMENT.md`, from the unmerged spike
+branches `spike/m3-*`, which are kept with their results. It compared Kotlin 2.4.20, 2.4.21 and 2.5.0 on CI (API 26
+and API 36). **The owner approved its recommendation on 2027-01-01 and split M3 into two documented stages.**
 
-**Why before the redesigns:** they are then built and accepted once, on the final toolchain. A Compose upgrade changes
-component behaviour (B2.5-UX-01 came from Compose 1.7's dialog sizing). M5's possible migration is then written for the
-final Room. Google Play is expected to require target API 37 in about August 2027 (`INFRASTRUCTURE_CLOSURE.md` §5; not
-verified).
+#### M3a — the minimal security and toolchain migration (before M2)
 
-**Depends on:** OD-3 (authorising the assessment, then the migration). It runs after M2 and before M4.
+**Status (2027-01-02):**
+* implemented in PR #77 and verified on CI against all eight criteria;
+* **device acceptance passed** (owner, 2027-01-02, acceptance commit `caf6e51`);
+* **merge approved**, subject to a green final head and confirmed production-code equivalence;
+* report: `docs/engineering/M3A_TOOLCHAIN_MIGRATION.md`.
+
+* **Scope, strictly:**
+  * Kotlin 2.4.21, KSP 2.3.16 and Room 2.7.2; `kotlinOptions` becomes `compilerOptions`;
+  * `10.json` in Room 2.7's format (approved: no schema change, the same identity hash; the strict check that the
+    committed file equals the regenerated one is kept);
+  * a test helper's explicit type (Kotlin 2.4);
+  * the Baseline Profile regenerated;
+  * the intermittent `DecksStaleDatasetTest` assertion fixed at its cause.
+
+  **Nothing else:** no unrelated dependency upgrade, no relaxed assertion, no changed performance threshold.
+* **The local build cache stays off throughout M3a** (E-1). A separate one-line PR re-enables it, only after alert #55
+  is verified closed on `main`. The alert stays open until then.
+* **Acceptance criteria (owner, 2027-01-01):**
+  1. the Baseline Profile regenerated, and performance verified with the regenerated profile;
+  2. database identity, SQL schema and historical migration compatibility confirmed;
+  3. database rollback compatibility rehearsed on an isolated emulator, never by downgrading the owner's phone;
+  4. every existing unit and instrumented test, the release artifact checks, signing and 16 KB alignment verified;
+  5. every existing performance threshold unchanged;
+  6. the UI screenshots verified, the ones not inspected in the assessment included;
+  7. one consolidated, targeted device-acceptance package, with an in-place installation and data-preservation
+     safeguards;
+  8. Dependabot alert #55 kept open until the remediation on `main` is verified.
+* **Depends on:** the approved assessment. It merges only after the owner's final device acceptance and explicit
+  approval. **M2 stays pending until M3a is complete.**
+
+#### M3b — the broader modernization (after M2, before M4)
+
+* **A separate assessment, then its own approval:**
+  * AGP 9 with Gradle 9 (built-in Kotlin, the `kotlin-android` plugin removed);
+  * the Compose BOM;
+  * AndroidX (Lifecycle, Navigation, Activity);
+  * DataStore, kotlinx-coroutines, kotlinx-serialization and Room 2.8 (Dependabot PRs #20–#22);
+  * the lines of `gradle/security-constraints.txt` that the toolchain then makes unnecessary.
+
+  targetSdk 37 is a later, separate step (Google Play is expected to require it in about August 2027; not verified).
+* **Why before M4:**
+  * the redesigns are then built and accepted once, on the final toolchain;
+  * a Compose upgrade changes component behaviour (B2.5-UX-01 came from Compose 1.7's dialog sizing);
+  * M5's possible migration is then written for the final Room.
+* **Depends on:** M2 complete; its own approval (OD-3).
 
 **Acceptance criteria:**
-* **The assessment report**, before any approval, shows on the spike branch's CI (API 26 and API 36):
+* **The assessment report (met, 2027-01-01):** on the spike branches' CI, API 26 and API 36:
   * build, unit tests, lint and instrumented tests green;
   * every benchmark within its gate;
   * the release APK and AAB built, signed with a disposable key, 16 KB aligned;
-  * the alerts it closes (#55 first);
-  * the schema JSON `10.json` byte-identical, or any difference explained;
+  * alert #55 remediated by every candidate;
+  * `10.json`'s difference explained;
   * the risks and the rollback plan.
-* **The migration PR**, only after approval:
-  * the same results on its final head;
+* **M3a:** the eight criteria above, on its final head, plus:
   * identical test outcomes (no functional change);
-  * the intermittent `DecksStaleDatasetTest` assertion fixed at its cause;
   * a device regression pass as an in-place update: certificates match, the owner's data is intact.
+* **M3b:** defined by its own assessment.
 
 ### M4 — App shell, core learning and card management
 
@@ -291,7 +325,7 @@ verified).
 The card's whole life (capture, management, review) is accepted in one cycle. The shell's inset fix, which moves every
 screen, is verified once.
 
-**Depends on:** M3 (the final toolchain); OD-4 and OD-10.
+**Depends on:** M3b (the final toolchain); OD-4 and OD-10.
 
 **Acceptance criteria:**
 * **Shell:**
@@ -574,7 +608,7 @@ accept in one pass.
 | Offline translation management with Settings (previously planned there) | **Moved to M5** | It is a language-resource manager. Settings search then indexes it from M7. |
 | M6 + M7 (applied tools; progress and preferences) | **Kept separate; reconsidered when appropriate** (OD-1) | No shared data path, so the risk is the size, not the coupling. Reconsidered after M6's design proposal. Combining them saves one cycle, and Settings search would then index every final setting at once. |
 | M1 + M2 (backup/merge; deck operations) | **Not recommended** | Both mutate data transactionally, with different failure modes and synthetic datasets. One blocking finding would also delay the HD-18 fix. B2.5 combined two halves of *one* feature; this would be two features. |
-| M3 with any feature milestone | **No** | The owner requires a dedicated milestone, approved after its assessment. |
+| M3a or M3b with any feature milestone | **No** | The owner requires dedicated toolchain stages, each approved after its assessment. |
 | M5 + M8 (languages; onboarding) | **No** | Onboarding must be designed on the accepted language foundation, which may include a migration. |
 | M9 + M10 | **Acceptance consolidated, PRs kept apart** | M9's acceptance is the full release matrix. M10 changes no feature code and only verifies the signed release build briefly, so the full matrix is not run twice. |
 
@@ -587,13 +621,19 @@ translation manager, and the full matrix repeated at the release.
 ## 7. Execution order and dependencies
 
 ```
-M1 B2.6 ─▶ M2 B2.7 ─▶ M3 toolchain (assessment ▶ approval ▶ migration) ─▶ M4 shell, learning, cards
+M1 B2.6 ─▶ M3a toolchain, security stage ─▶ M2 B2.7 ─▶ M3b toolchain (assessment ▶ approval ▶ migration)
+   ─▶ M4 shell, learning, cards
    ─▶ M5 languages, workspaces, dictionary ─▶ M6 applied tools ─▶ M7 progress, settings ─▶ M8 onboarding
    ─▶ M9 final validation and polish ─▶ M10 release ─▶ Yamora 1.0
 ```
 
 * **M1 before M2:** data correctness first. They are independent, and can be swapped if the owner prefers.
-* **M3's assessment** can run while M1 and M2 are reviewed. Its migration lands before M4.
+* **M3a before M2 (owner, 2027-01-01):**
+  * M2 is built, measured and accepted once, on the final Kotlin and Room;
+  * Merge and Group Decks is written on the Room it ships with;
+  * alert #55 closes before exception E-1 expires.
+* **M3b after M2:** its assessment is separate. Its migration lands before M4, so the redesigns are built and accepted
+  on the final Compose.
 * **M4 first among the screens:** the inset fix moves every screen.
 * **M5 before M6, M7 and M8:**
   * Reader and Smart Practice use the language and lookup layer;
@@ -621,7 +661,7 @@ M1 B2.6 ─▶ M2 B2.7 ─▶ M3 toolchain (assessment ▶ approval ▶ migratio
   is authoritative.
 * **Language reviews:** the reviewers for the ten UI locales (OD-5), reviewing each milestone once it is merged.
 * **Dictionary sources:** the assessment of the offline data sources (OD-2), before M5.
-* **Toolchain:** the isolated assessment (OD-3), alongside M1 and M2.
+* **Toolchain:** the isolated assessment (OD-3) was done after M1. It led to M3a (before M2) and M3b (after M2).
 
 ## 8. The owner's decisions (all decided, 2026-12-31)
 
@@ -629,7 +669,7 @@ M1 B2.6 ─▶ M2 B2.7 ─▶ M3 toolchain (assessment ▶ approval ▶ migratio
 |---|---|---|---|---|
 | **OD-1** | **Approved.** M1–M10 retained. Combining M6 and M7 is reconsidered when appropriate (after M6's design proposal). | — | This document approved; the register's "where planned" column and the B2 table updated; M1's plan in its implementation report | M1 |
 | **OD-2** | The **Standalone Offline Dictionary** stays **mandatory**. Before M5: assess **openly licensed offline data sources**, their language coverage, attribution, pack sizes and update mechanisms. Language selection stays **independent of resource availability**. | M5's availability model | A dictionary-sources assessment (licence, coverage, attribution, size, format, update path), presented before M5's implementation | M5 |
-| **OD-3** | **The isolated toolchain assessment is approved now; the production migration is not.** The migration is requested only after verified compatibility, security impact, CI and benchmark results, and rollback risks have been presented. | — | `TOOLCHAIN_MIGRATION_ASSESSMENT.md` from an unmerged spike branch (§5, M3); then, only if approved, the migration PR and its regression acceptance | M4 |
+| **OD-3** | **The isolated toolchain assessment is approved now; the production migration is not.** The migration is requested only after verified compatibility, security impact, CI and benchmark results, and rollback risks have been presented. | — | `TOOLCHAIN_MIGRATION_ASSESSMENT.md` from an unmerged spike branch (§5, M3); then, only if approved, the migration PR and its regression acceptance. **2027-01-01:** the assessment's recommendation approved as **M3a**, before M2: Kotlin 2.4.21, KSP 2.3.16, Room 2.7.2, with Room 2.7's `10.json` format accepted. The build cache stays off through M3a and is re-enabled by a separate PR once alert #55 is verified closed on `main`. **M3b** is a separate assessment after M2 | M2 (M3a); M4 (M3b) |
 | **OD-4** | **Approved.** The Modern Premium redesign is completed with **all existing functionality preserved**. **One integrated design proposal per milestone.** Reduced motion is respected; **haptics are optional and off by default.** | OD-1 | One design proposal per redesign milestone; feature-parity checklists in each acceptance | M4 (M1 for the Backup & Restore screens) |
 | **OD-5** | **All ten current UI locales are kept**, with a **documented translation-quality review**. Reviews of completed milestones **start early**. | — | A terminology glossary; one review package per locale; results recorded in `LOCALIZATION_REVIEW_OUTSTANDING.md`, milestone by milestone | M9 (final) |
 | **OD-6** | **MIT is retained for Yamora 1.0. No relicensing.** | — | The decision recorded in the roadmap (§8.1); licence notices in About | M10 |

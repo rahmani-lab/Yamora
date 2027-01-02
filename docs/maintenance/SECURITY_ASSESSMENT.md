@@ -162,6 +162,9 @@ in our build.
   - Stable patched Kotlin releases exist on Maven Central: 2.4.20, 2.4.21 and 2.5.0. They are assessed in M3, and the
     upgrade needs the owner's separate approval.
   - Alert #55 stays open until the remediation is verified.
+  - **The assessment is done** (`TOOLCHAIN_MIGRATION_ASSESSMENT.md`). Every candidate resolves the Kotlin Gradle
+    plugin at ≥ 2.4.20. The owner approved Kotlin 2.4.21 as milestone **M3a** (2027-01-01). The build cache stays off
+    until alert #55 is verified closed on `main`, then a separate PR re-enables it.
 
 ### 5.4 Conclusion
 

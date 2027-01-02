@@ -41,8 +41,7 @@
           {
             "fieldPath": "parentId",
             "columnName": "parentId",
-            "affinity": "INTEGER",
-            "notNull": false
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -188,8 +187,7 @@
           {
             "fieldPath": "imageUri",
             "columnName": "imageUri",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "languageCode",
@@ -305,20 +303,17 @@
           {
             "fieldPath": "lastReviewedAt",
             "columnName": "lastReviewedAt",
-            "affinity": "INTEGER",
-            "notNull": false
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "difficulty",
             "columnName": "difficulty",
-            "affinity": "REAL",
-            "notNull": false
+            "affinity": "REAL"
           },
           {
             "fieldPath": "stability",
             "columnName": "stability",
-            "affinity": "REAL",
-            "notNull": false
+            "affinity": "REAL"
           }
         ],
         "primaryKey": {
@@ -404,8 +399,7 @@
           {
             "fieldPath": "responseTimeMillis",
             "columnName": "responseTimeMillis",
-            "affinity": "INTEGER",
-            "notNull": false
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -481,8 +475,7 @@
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_tags_name` ON `${TABLE_NAME}` (`name`)"
           }
-        ],
-        "foreignKeys": []
+        ]
       },
       {
         "tableName": "card_tag_cross_ref",
@@ -672,8 +665,7 @@
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_language_pairs_sourceCode_targetCode_name` ON `${TABLE_NAME}` (`sourceCode`, `targetCode`, `name`)"
           }
-        ],
-        "foreignKeys": []
+        ]
       },
       {
         "tableName": "reading_books",
@@ -712,8 +704,7 @@
           {
             "fieldPath": "deckId",
             "columnName": "deckId",
-            "affinity": "INTEGER",
-            "notNull": false
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "workspaceId",
@@ -738,8 +729,7 @@
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_reading_books_workspaceId` ON `${TABLE_NAME}` (`workspaceId`)"
           }
-        ],
-        "foreignKeys": []
+        ]
       },
       {
         "tableName": "reading_chapters",
@@ -790,8 +780,7 @@
           {
             "fieldPath": "deckId",
             "columnName": "deckId",
-            "affinity": "INTEGER",
-            "notNull": false
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -927,11 +916,9 @@
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_dictionary_cache_normalizedWord_normalizedPos_sourceLanguage_targetLanguage` ON `${TABLE_NAME}` (`normalizedWord`, `normalizedPos`, `sourceLanguage`, `targetLanguage`)"
           }
-        ],
-        "foreignKeys": []
+        ]
       }
     ],
-    "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
       "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '734d51ef5a82612fcfe6c1ba8fd5cb9a')"
