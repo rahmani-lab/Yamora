@@ -115,7 +115,7 @@ class M2AcceptanceDataTest {
         with(s.overview) {
             assertEquals(6, topLevelCount)
             assertEquals(34, cards)
-            assertEquals(16, today.due)
+            assertEquals(16, today?.due)
         }
         assertEquals(listOf("English File", "Phrasal verbs", "Spanish", "French", "Old stuff", "Empty"), s.rows.map { it.name })
         // FU-4: "13 cards in all" on English File, with "3 here" and "2 sub-decks".
@@ -236,7 +236,7 @@ class M2AcceptanceDataTest {
         val offer = runBlocking { withTimeout(10_000) { while (undos.isEmpty()) delay(20); undos.first() } }
         val after = ready { it.overview.deckCount == 15 }
         assertEquals(34, after.overview.cards)
-        assertEquals("the due cards are still due: their schedules are kept", 16, after.overview.today.due)
+        assertEquals("the due cards are still due: their schedules are kept", 16, after.overview.today?.due)
         val all = e.allDecks().single { it.name == "All English" }
         assertEquals(null, all.parentId)
         assertEquals(17, runBlocking { e.db.cardDao().countInDeck(all.id) })
@@ -247,7 +247,7 @@ class M2AcceptanceDataTest {
         vm.confirmUndo()
         runBlocking { withTimeout(30_000) { vm.dataOperations.ui.first { it == DataOperationUi.None } } }
         val undone = ready { it.overview.deckCount == 20 }
-        assertEquals(16, undone.overview.today.due)
+        assertEquals(16, undone.overview.today?.due)
         assertTrue("English File" in names() && "All English" !in names())
 
         // A merge of a deck with no cards is refused in the form; no deck is created.
@@ -310,7 +310,7 @@ class M2AcceptanceDataTest {
         assertEquals(languages.id, e.deckEntity(french).parentId)
         assertEquals(setOf(languages.id), runBlocking { e.settings.currentExcludedDeckIds() })
         val s = ready { it.overview.deckCount == 21 }
-        assertEquals("the moved decks stay in the daily review", 16, s.overview.today.due)
+        assertEquals("the moved decks stay in the daily review", 16, s.overview.today?.due)
         assertEquals(4, s.overview.topLevelCount)
     }
 }
