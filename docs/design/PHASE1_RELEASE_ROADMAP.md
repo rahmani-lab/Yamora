@@ -248,11 +248,12 @@ and API 36). **The owner approved its recommendation on 2027-01-01 and split M3 
 
 #### M3a — the minimal security and toolchain migration (before M2)
 
-**Status (2027-01-02):**
-* implemented in PR #77 and verified on CI against all eight criteria;
-* **device acceptance passed** (owner, 2027-01-02, acceptance commit `caf6e51`);
-* **merge approved**, subject to a green final head and confirmed production-code equivalence;
-* report: `docs/engineering/M3A_TOOLCHAIN_MIGRATION.md`.
+**Status (2027-01-02): complete.**
+* device-accepted (acceptance commit `caf6e51`);
+* merged as `456ed63` (PR #77), with `main`'s CI green;
+* alert #55 fixed by the remediation;
+* exception E-1 closed and the build cache re-enabled (PR #78);
+* report: `docs/engineering/M3A_TOOLCHAIN_MIGRATION.md` §12.
 
 * **Scope, strictly:**
   * Kotlin 2.4.21, KSP 2.3.16 and Room 2.7.2; `kotlinOptions` becomes `compilerOptions`;

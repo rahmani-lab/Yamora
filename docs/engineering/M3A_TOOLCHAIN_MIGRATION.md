@@ -1,15 +1,12 @@
 # M3a: the minimal security and toolchain migration
 
-**Status (2027-01-02): device-accepted; merge approved.**
-* **Device acceptance:** passed by the owner on 2027-01-02, acceptance commit `caf6e51` (§9).
-* **Merge:** approved by the owner, once the final head is green and its production code is confirmed equivalent to
-  the accepted commit.
-* **Branch:** `feat/m3a-toolchain`, PR #77. The app code is final at `54bf385`; every later commit changes documents
-  only.
-* **After the merge:**
-  * `main`'s CI is verified;
-  * alert #55 must close through its remediation, never by dismissal;
-  * then exception E-1 closes, and the local build cache is re-enabled in the separately approved one-line PR.
+**Status (2027-01-02): complete.**
+* **Device acceptance:** passed (owner, 2027-01-02, acceptance commit `caf6e51`).
+* **Merged:** PR #77, as `456ed63`, after its final head `4e46244` was green. Its production code is identical to the
+  accepted commit's.
+* **`main`'s CI on `456ed63`:** green (§12).
+* **Alert #55:** fixed by the remediation, not dismissed.
+* **Exception E-1:** closed, with the local build cache re-enabled in the separate PR #78.
 * **Next:** M2 stays pending until its design proposal is approved. M3b stays pending until after M2.
 
 **The decisions it implements (owner, 2027-01-01)** are recorded in `docs/maintenance/TOOLCHAIN_MIGRATION_ASSESSMENT.md`
@@ -329,3 +326,16 @@ light, dark, Persian RTL, the large-font sizes or 360×640.
 * The benchmarks ran once on M3a's final head. The assessment's two-sample comparison (assessment §8.2) showed no
   toolchain effect, but cannot exclude a small one.
 * Alert #55's closure can only be verified after the merge.
+
+## 12. Close-out (2027-01-02)
+
+| Step | Result |
+|---|---|
+| **Final head** | `4e46244`, documents only after the accepted `caf6e51`: no change in `app/`, `gradle/`, `gradle.properties` or the build files (checked locally and through GitHub's compare). Unit tests 404, 0 failed; instrumented 385, 0 failed, on API 26 and API 36 |
+| **Merge** | PR #77 merged as `456ed63` (2027-01-02T15:24:52Z). `main`'s tree equals the accepted head's |
+| **`main`'s CI on `456ed63`** | Unit tests, lint and debug build: 404 tests, 0 failed. Instrumented, API 26: 385 tests, 0 failed, 4 skipped; primary benchmarks 18/18; in-app (X-2) 0 of 9 beyond 600 ms. API 36: 385 tests, 0 failed, 2 skipped; primary 18/18; in-app (X-2) 1 of 9 beyond 600 ms (complementary, not gating; the job passed). Dependency graph submitted |
+| **Alert #55** | **fixed** at 2027-01-02T15:26:30Z, when the graph was submitted from `main`. **Not dismissed** (no dismissal fields set). No Dependabot alert is open |
+| **Exception E-1** | Closed. PR #78 re-enables the local build cache (`org.gradle.caching=true`, exactly as before the exception). CI keeps `--no-build-cache` |
+| **`DecksStaleDatasetTest`** | Fixed at its cause and merged; the follow-up is closed |
+| **Kept** | The assessment branches `spike/m3-*` and the verification branches `verify/m3a-*`, never merged, with their runs |
+
