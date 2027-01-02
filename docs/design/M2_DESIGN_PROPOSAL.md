@@ -1,7 +1,12 @@
 # M2 (B2.7): integrated design proposal — advanced deck operations, completing the hierarchy
 
-**Status: proposal for the owner's approval (OD-4).** Nothing of M2 is implemented, and implementation starts only
-after this proposal is approved (owner, 2027-01-02).
+**Status: approved by the owner on 2027-01-02 (OD-4)**, with decisions D-1 to D-7 (FU-4: option A) and the refinements
+R-1 to R-8 in §0. They take precedence over the sections below where they differ.
+* **Implementation:** one integrated PR and one consolidated device-acceptance cycle.
+* **When:** after PR #78 is resolved and `main` is verified.
+* **Merge:** kept unmerged until the owner's final device acceptance and explicit approval.
+* **Not approved:** a schema migration, an unrelated dependency upgrade, a relaxed performance threshold, or M3b.
+
 * **Base:** `main` after M3a (Kotlin 2.4.21, Room 2.7.2).
 * **Roadmap:** `PHASE1_RELEASE_ROADMAP.md` §5, M2.
 * **Sequence:** M3b stays pending until after M2.
@@ -26,6 +31,21 @@ after this proposal is approved (owner, 2027-01-02).
 **Decisions requested:** D-1 to D-7, in §11.
 
 ---
+
+## 0. The owner's approval and refinements (2027-01-02)
+
+**Approved:** D-1 to D-7 as recommended in §11, with **FU-4 option A**. The refinements:
+
+| # | Refinement | How the design applies it |
+|---|---|---|
+| **R-1** | The user chooses **Merge or Group before deck selection** | The flow becomes: 1. choose the operation; 2. select decks, with controls matching that operation (the per-deck scope control in Merge mode only; in Group mode each selected deck is shown as moving with its sub-decks); 3. the form (name, place, source decks, daily review, backup); 4. the preview. Changing the operation goes back to step 1 and clears the selection. |
+| **R-2** | **Mixed decks in Merge mode:** the direct-cards versus subtree scope is explicit and clear | A deck with both its own cards and sub-decks has **no preselected scope**. Its selection is incomplete, and **Next** is disabled, until one is chosen: "**Only its own 12 cards**" or "**All 170 cards, including its 3 sub-decks**". A deck with only its own cards, or only sub-decks, has one possible scope, stated on the row. |
+| **R-3** | The new deck is **in the daily review by default, changeable before confirmation**; **Group preserves existing exclusions** | The form has a "**Include in the daily review**" switch (on by default) for the new deck, in both operations; the preview repeats it. In Group mode every moved deck keeps its own daily-review setting unchanged; only the new parent's is set by the switch. |
+| **R-4** | **Never delete implicitly outside the selected scope**; **Merge with zero cards creates no deck** | "Delete the source decks left empty" considers **only** decks inside the explicitly selected scopes: a deck selected with its own cards, or a deck and its sub-decks selected with its subtree. It never considers their parents, siblings or other former parents. Group deletes nothing. The planner **refuses** a Merge whose selected cards total zero, so no empty deck is ever created. |
+| **R-5** | **The recovery backup:** the operation is aborted if the backup fails; the backup is the actual pre-operation state; recovery-based Undo also reverts later unrelated changes | The backup and the operation run in the data-operation slot (`DataOperations`), as restore and import do, so no other bulk write runs between them. **If the backup fails, the operation is aborted and nothing changes.** After the backup, the write transaction checks that the dataset generation is still the backup's and the plan still equals the preview; otherwise it reports `Stale` and changes nothing. The backup is therefore exactly the state the operation started from. The result's **Undo** and the preview state that restoring it returns **all** learning data to that moment: "changes made after it, including unrelated ones, are replaced too", as for the existing restore-based Undo. |
+| **R-6** | **Stale-preview equality covers every material, user-visible aspect** | The preview compared inside the transaction includes: every affected deck's id, **name and path** (ancestors); the selection with its scopes and the covered decks; the cards moved (ids); the moving decks and their old and new parents (Group); the new deck's name, place and **daily-review setting**; the affected decks' **exclusion settings**; the **deletion scope** (the decks to delete, in order, and each re-checked empty); and the dataset generation. Any difference returns `Stale(fresh)`. |
+| **R-7** | **Verify the preservation** of card identities, contents, schedules, review history, tags, links and workspace integrity | Instrumented tests take a checksum of every card row (all columns except `deckId`, which Merge changes by design), schedules, review logs, tags and card-tag rows, and card links, before and after, with every count. They also check that no deck or card leaves the workspace, there are no missing parents, no loops and no foreign-key violations, and that other workspaces are untouched. This is done for Merge, Group, the stale and failure paths, and a recovery-backup Undo. |
+| **R-8** | **Unlimited inline expansion in both the Decks list and the Focused View**, with capped indentation, clear depth markers, accessible controls and explicit navigation | §5 applies to both screens, which share `DeckTreeModel.rows()`. **In the Focused View the depth marker counts from the focused deck's level**, and the breadcrumb states the full path. Every row keeps its 48 dp chevron (state described to TalkBack), a name tap opening its focused view, and Study and More. TalkBack reads the level (the absolute level, in both views). Screenshot and UI tests cover both screens at 100/130/200 % in LTR and RTL. |
 
 ## 1. Principles carried over
 
