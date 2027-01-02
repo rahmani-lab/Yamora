@@ -2,8 +2,12 @@ package com.rahmanilab.yamora.data.repository
 
 import androidx.room.withTransaction
 import com.rahmanilab.yamora.data.DatasetGeneration
+import com.rahmanilab.yamora.data.backup.RecoveryBackup
+import com.rahmanilab.yamora.data.backup.RecoveryBackupException
 import com.rahmanilab.yamora.data.local.YamoraDatabase
+import com.rahmanilab.yamora.data.local.entity.DeckEntity
 import com.rahmanilab.yamora.domain.hierarchy.DeckForest
+import com.rahmanilab.yamora.domain.hierarchy.HierarchyIssue
 import com.rahmanilab.yamora.domain.hierarchy.MoveCheck
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -189,6 +193,86 @@ class DeckOperations(private val db: YamoraDatabase) {
         MoveOutcome.Moved
     }
 
+    // ------------------------------------------------------------------------------ Merge and Group (M2, B2.7)
+
+    /** Plans on the rows as they are now with [excluded]; call inside a transaction (one snapshot). */
+    private suspend fun reorganizationPlanNow(request: ReorganizationRequest, excluded: Set<Long>, generation: Long): ReorganizationPlan {
+        val decks = deckDao.getAll().map { it.toDeckRecord() }
+        val cards = cardDao.cardsInWorkspace(request.workspaceId).groupBy({ it.deckId }, { it.id })
+        return DeckReorganizationPlanner.plan(decks, cards, excluded, request, generation)
+    }
+
+    /** The preview of a merge or a group, read as one snapshot, with the daily-review exclusions [excluded]. */
+    suspend fun previewReorganization(request: ReorganizationRequest, excluded: Set<Long>): ReorganizationPlan =
+        db.withTransaction { reorganizationPlanNow(request, excluded, DatasetGeneration.inTransaction()) }
+
+    /** Where a reorganization has got to inside its write transaction (the test seam below). */
+    enum class ReorganizationStep { BACKUP_MADE, NEW_DECK_CREATED, MOVED, DELETED }
+
+    /** Test seam: called inside the write transaction after each step (failure injection, M2). */
+    internal var reorganizationObserver: (suspend (ReorganizationStep) -> Unit)? = null
+
+    /**
+     * Carries out exactly [preview], atomically, or nothing (M2). Inside **one** write transaction:
+     * 1. the dataset check, then the same request planned again from fresh rows and the exclusions as they are now
+     *    ([excludedNow]) must give an **equal** preview (R-6), else [ReorganizationOutcome.Stale] and nothing is written;
+     * 2. [recoveryBackup], if given, saves the recovery backup **here**, under the write lock, so it is exactly the state
+     *    the operation starts from (R-5). If it fails, nothing changes: [ReorganizationOutcome.RecoveryBackupFailed];
+     * 3. the new deck is created where the preview says;
+     * 4. Merge: the planned cards move into it (only their deck changes), then the planned empty decks are deleted,
+     *    children before parents, each checked empty first. Group: each moving deck gets the new deck as its parent;
+     * 5. before the commit: no card left the workspace, every moved card is in the new deck, no loop through the new
+     *    deck, and no more decks point at a missing parent than before. A violation rolls everything back.
+     *
+     * Cancellation is honoured until the first change, as for the other operations.
+     */
+    suspend fun reorganize(
+        preview: ReorganizationPreview,
+        excludedNow: suspend () -> Set<Long>,
+        recoveryBackup: (suspend () -> RecoveryBackup)?
+    ): ReorganizationOutcome = try {
+        writeTransaction { beforeChanges ->
+            val observe = reorganizationObserver
+            val fresh = reorganizationPlanNow(preview.toRequest(), excludedNow(), DatasetGeneration.inTransaction())
+            if (fresh !is ReorganizationPlan.Ready || fresh.preview != preview) return@writeTransaction ReorganizationOutcome.Stale(fresh)
+            val backup = recoveryBackup?.invoke()
+            observe?.invoke(ReorganizationStep.BACKUP_MADE)
+            val missingBefore = deckDao.countMissingParents()
+            val cardsBefore = cardDao.countInWorkspace(preview.workspaceId)
+            beforeChanges() // the last point at which cancellation is honoured: nothing has been changed yet
+            val newId = deckDao.insert(
+                DeckEntity(name = preview.name, createdAt = System.currentTimeMillis(), languagePairId = preview.workspaceId, parentId = preview.parentId)
+            )
+            observe?.invoke(ReorganizationStep.NEW_DECK_CREATED)
+            when (preview.kind) {
+                ReorganizationKind.MERGE -> {
+                    var moved = 0
+                    for (chunk in preview.movedCardIds.chunked(MOVE_CHUNK)) moved += cardDao.moveCards(chunk, newId)
+                    check(moved == preview.movedCardIds.size) { "the cards to move changed" }
+                    observe?.invoke(ReorganizationStep.MOVED)
+                    for (deck in preview.deletedDecks) {
+                        check(cardDao.countInDeck(deck.id) == 0 && deckDao.getChildren(deck.id).isEmpty()) { "deck ${deck.id} is not empty" }
+                        check(deckDao.deleteById(deck.id) == 1) { "deck ${deck.id} vanished inside the transaction" }
+                    }
+                    observe?.invoke(ReorganizationStep.DELETED)
+                    check(cardDao.countInDeck(newId) == preview.movedCardIds.size) { "every moved card must be in the new deck" }
+                }
+                ReorganizationKind.GROUP -> {
+                    for (m in preview.movingDecks) check(deckDao.setParent(m.deck.id, newId) == 1) { "deck ${m.deck.id} vanished inside the transaction" }
+                    observe?.invoke(ReorganizationStep.MOVED)
+                    val after = DeckForest.build(deckDao.getAll().map { it.toDeckRecord() })
+                    check(after.issues.none { it is HierarchyIssue.Cycle && newId in it.members }) { "a group must never form a loop" }
+                    check(preview.movingDecks.all { after.parentOf(it.deck.id) == newId }) { "every moving deck must be below the new deck" }
+                }
+            }
+            check(cardDao.countInWorkspace(preview.workspaceId) == cardsBefore) { "no card may leave the workspace" }
+            check(deckDao.countMissingParents() <= missingBefore) { "a reorganization must never leave a deck pointing at a missing parent" }
+            ReorganizationOutcome.Done(newId, backup)
+        }
+    } catch (e: RecoveryBackupException) {
+        ReorganizationOutcome.RecoveryBackupFailed(e.reason) // thrown inside the transaction: rolled back, nothing changed
+    }
+
     /**
      * Moves [deckId] under [newParentId] (null: the top level), validated against the **stored** links read inside the
      * write transaction ([DeckForest.checkMove]): never into its own subtree, never onto itself, never into another
@@ -204,3 +288,17 @@ class DeckOperations(private val db: YamoraDatabase) {
         check
     }
 }
+
+/** Cards moved per statement (below SQLite's variable limit). */
+private const val MOVE_CHUNK = 500
+
+/** The request [this] preview answers: planned again inside the write transaction (R-6). */
+internal fun ReorganizationPreview.toRequest() = ReorganizationRequest(
+    kind = kind,
+    workspaceId = workspaceId,
+    selections = selections.associate { it.deck.id to it.scope },
+    name = name,
+    parentId = parentId,
+    deleteEmptied = deleteEmptied,
+    includeInDailyReview = includeInDailyReview
+)

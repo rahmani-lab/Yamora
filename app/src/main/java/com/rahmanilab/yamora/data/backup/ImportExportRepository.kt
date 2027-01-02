@@ -216,6 +216,12 @@ class ImportExportRepository(
      * File-system effects are not undone by a rollback: a published backup stays (it is a valid copy of data that is
      * then still current). Throws [RecoveryBackupException] when nothing could be published.
      */
+    /**
+     * The recovery backup of the current data, made **inside** the caller's write transaction (M2: Merge and Group,
+     * `DeckOperations.reorganize`): under the write lock, so it is exactly the state the operation then changes.
+     */
+    internal suspend fun recoveryBackupInTransaction(operation: RecoveryOperation): RecoveryBackup = createRecoveryBackupInTransaction(operation)
+
     private suspend fun createRecoveryBackupInTransaction(operation: RecoveryOperation): RecoveryBackup {
         val store = checkNotNull(recoveryBackups)
         check(db.openHelper.writableDatabase.inTransaction()) { "the recovery snapshot must be taken inside the transaction" }

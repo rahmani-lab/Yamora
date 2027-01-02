@@ -125,6 +125,11 @@ class AppContainer(context: Context) {
         ImportExportRepository(database, deckRepository, cardRepository, settingsRepository, recoveryBackupStore)
     }
 
+    /** Merge and Group Decks (M2). */
+    val deckReorganizer: com.rahmanilab.yamora.data.repository.DeckReorganizer by lazy {
+        com.rahmanilab.yamora.data.repository.DeckReorganizer(deckOperations, settingsRepository, importExportRepository)
+    }
+
     val bundleRepository: BundleRepository by lazy {
         BundleRepository(database, cardRepository, deckRepository, settingsRepository)
     }

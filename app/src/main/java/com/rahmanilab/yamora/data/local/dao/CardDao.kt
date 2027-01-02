@@ -155,6 +155,22 @@ interface CardDao {
     @Query("UPDATE cards SET deckId = :toDeckId WHERE deckId = :fromDeckId")
     suspend fun moveAllCards(fromDeckId: Long, toDeckId: Long): Int
 
+    /**
+     * Moves the cards [ids] to [toDeckId] (Merge, M2): only the deck changes — ids, contents, schedules, review history,
+     * tags, links and every other field stay as they are. Returns the cards moved. Callers chunk [ids] (a few hundred per
+     * call, below SQLite's variable limit).
+     */
+    @Query("UPDATE cards SET deckId = :toDeckId WHERE id IN (:ids)")
+    suspend fun moveCards(ids: List<Long>, toDeckId: Long): Int
+
+    /** Every card of the workspace [pairId] with its deck (Merge previews, M2). */
+    @Query("SELECT c.id AS id, c.deckId AS deckId FROM cards c JOIN decks d ON d.id = c.deckId WHERE d.languagePairId = :pairId")
+    suspend fun cardsInWorkspace(pairId: Long): List<CardInDeck>
+
+    /** The number of cards in the workspace [pairId] (the Merge and Group invariants, M2). */
+    @Query("SELECT COUNT(*) FROM cards c JOIN decks d ON d.id = c.deckId WHERE d.languagePairId = :pairId")
+    suspend fun countInWorkspace(pairId: Long): Int
+
     /** Every card in a language pair, for pickers such as the card-link chooser. */
     @Query(
         """
