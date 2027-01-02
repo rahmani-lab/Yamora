@@ -33,7 +33,8 @@ Notes:
   * PL-1, the in-app Home → Decks first opening (320.8 ms against 300 ms), accepted by the owner as non-blocking (X-1);
   * the intermittent `DecksStaleDatasetTest` assertion, which predates B2.4e. **Fixed at its cause in M3a**
     (2027-01-02): a race in `DecksViewModel`'s search. The search's debounced query and index could belong to an
-    earlier search session for a moment (`docs/engineering/M3A_TOOLCHAIN_MIGRATION.md` §3). It closes when M3a merges.
+    earlier search session for a moment (`docs/engineering/M3A_TOOLCHAIN_MIGRATION.md` §3). **Closed:** merged with M3a
+    (`456ed63`, 2027-01-02).
 * **B2.5 final acceptance (2026-12-31, commit `8898f7c`):** passed on the phone, the targeted B2.5-UX-01 checks
   included. B2.5-UX-01 was fixed within PR #74 and is **closed**; it is not a follow-up. No new follow-up was opened.
   FU-1 to FU-4 remain **open** (`docs/engineering/B2.5_HIERARCHY_MANAGEMENT.md` §9.2, §10.6).

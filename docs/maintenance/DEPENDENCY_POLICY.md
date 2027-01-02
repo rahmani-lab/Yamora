@@ -61,7 +61,18 @@ An exception records why a toolchain alert stays open, what mitigates it meanwhi
 owner's approval, must be reviewed at its expiry, and never covers more than the alert it names. It does not relax the
 rule above for any other alert.
 
-### Exception E-1: Dependabot alert #55 (Kotlin Gradle plugin, GHSA-r937-wjx7-w2jp, CVE-2026-53914)
+### Exception E-1: Dependabot alert #55 (Kotlin Gradle plugin, GHSA-r937-wjx7-w2jp, CVE-2026-53914) — **closed 2027-01-02**
+
+**Closed (2027-01-02) by the remediation.**
+* **The fix:** M3a (PR #77, merged as `456ed63`) moved the Kotlin Gradle plugin to 2.4.21. `main`'s CI on `456ed63`
+  is green.
+* **The alert:** after the dependency graph was resubmitted from `main`, GitHub marked alert #55 **fixed**
+  (2027-01-02T15:26:30Z). It was **not dismissed**.
+* **The cache:** the local build cache is re-enabled (`org.gradle.caching=true`), as the owner approved for this
+  separate PR.
+* **Unchanged:** CI keeps `--no-build-cache` and the Actions-cache exclusion (section 4-bis).
+
+The record below is kept as it was while the exception was in force.
 
 | | |
 |---|---|
@@ -130,8 +141,8 @@ Operating rules:
 Android CI (`android-ci.yml`) does not reuse Gradle build-cache outputs (`--no-build-cache`) and keeps
 `caches/build-cache-1` out of the GitHub Actions cache (`gradle-home-cache-excludes`). Dependency and wrapper caching
 are unchanged, pull requests keep the read-only token and `cache-read-only` caching, and local developer builds still use
-the local build cache only when `gradle.properties` enables it. It is **off** since 2027-01-01 under exception E-1
-(section 2-bis).
+the local build cache only when `gradle.properties` enables it. It was **off** from 2027-01-01 to 2027-01-02 under
+exception E-1 (section 2-bis), and is **on** again since E-1 closed.
 
 The instrumented-test workflow (`android-instrumented.yml`) follows the same rules: `--no-build-cache` on every Gradle
 invocation, `caches/build-cache-1` excluded, `contents: read` only, no secrets. Its dependency cache is written only by

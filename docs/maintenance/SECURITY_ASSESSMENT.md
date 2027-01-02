@@ -165,6 +165,11 @@ in our build.
   - **The assessment is done** (`TOOLCHAIN_MIGRATION_ASSESSMENT.md`). Every candidate resolves the Kotlin Gradle
     plugin at ≥ 2.4.20. The owner approved Kotlin 2.4.21 as milestone **M3a** (2027-01-01). The build cache stays off
     until alert #55 is verified closed on `main`, then a separate PR re-enables it.
+- **Resolved (2027-01-02):**
+  - M3a (PR #77, `456ed63`) resolves the Kotlin Gradle plugin at 2.4.21.
+  - GitHub marked **alert #55 fixed** after the dependency graph was resubmitted from `main` (2027-01-02T15:26:30Z).
+    It was not dismissed.
+  - Exception E-1 is closed, and the local build cache is on again. CI keeps `--no-build-cache`.
 
 ### 5.4 Conclusion
 
@@ -343,7 +348,7 @@ Versions re-checked on 4 December 2026. This is a proposal: no dependency constr
 | `org.apache.commons:commons-compress` | 1.21 | **1.28.0** (fallback 1.26.2) | Floor 1.26.0. 1.27/1.28 changed exception types and stream-closing behaviour (from a summarised change list); verify with the build. |
 | `org.bitbucket.b_c:jose4j` | 0.9.5 | **0.9.7** | Floor 0.9.6. |
 | `org.jdom:jdom2` | 2.0.6 | **2.0.6.1** | Only/latest fixed version. |
-| `org.jetbrains.kotlin:kotlin-gradle-plugin` | 2.0.21 | **no constraint** | Fixed only by the Kotlin upgrade (alert #55); remains open until the toolchain migration. |
+| `org.jetbrains.kotlin:kotlin-gradle-plugin` | 2.0.21 | **no constraint** | Fixed only by the Kotlin upgrade (alert #55); remains open until the toolchain migration. **Fixed 2027-01-02 by M3a (Kotlin 2.4.21; alert #55 fixed, not dismissed).** |
 
 Evaluated against the 57 open alerts, these targets clear **56**; only #55 remains. The alerts are re-evaluated by GitHub
 after the dependency graph is resubmitted, which is the authoritative check.
