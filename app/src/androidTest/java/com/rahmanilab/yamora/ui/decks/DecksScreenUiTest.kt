@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -216,9 +217,10 @@ class DecksScreenUiTest {
         compose.onNodeWithTag("decks-new").assertHasClickAction()
         compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Unit 2"))
         compose.onNodeWithTag("deck-study-${c.id("Unit 2")}").assertHeightIsAtLeast(48.dp)
-        // One inline level at ≥ 130 %: Unit 1 (level 1, with sub-decks) carries the drill-in chevron, and its name
-        // opens its focused view (B2.4c), where its sub-decks are reachable.
-        row(c, "Unit 1").assert(hasStateDescription("Has deeper sub-decks")).assert(clickLabel("Open deck")).performClick()
+        // M2 (row 16): at ≥ 130 % Unit 1 (level 2, with sub-decks) expands inline with its own 48 dp chevron, and its
+        // name still opens its focused view (B2.4c).
+        compose.onNodeWithTag("deck-toggle-${c.id("Unit 1")}").assertHeightIsAtLeast(48.dp).assert(hasStateDescription("Collapsed"))
+        row(c, "Unit 1").assert(clickLabel("Open deck")).performClick()
         assertEquals(listOf(c.id("Unit 1")), focused)
         // No "Study" label anywhere at this size: every Study button is the icon in its 48 dp target.
         compose.onAllNodesWithText("Study", useUnmergedTree = true).assertCountEquals(0)
@@ -273,7 +275,9 @@ class DecksScreenUiTest {
         compose.onNodeWithTag("deck-toggle-$ai").assertHeightIsAtLeast(48.dp).performClick()
         compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Mathematics"))
         compose.onNodeWithText("Mathematics").assertExists()
-        compose.onNodeWithTag("deck-depth-3", useUnmergedTree = true).assertExists()
+        // Artificial intelligence's two sub-decks, Mathematics and Machine learning, are at level 3: past the single
+        // indentation step, so both show their level.
+        compose.onAllNodesWithTag("deck-depth-3", useUnmergedTree = true).assertCountEquals(2)
         assertTrue(focused.isEmpty())
     }
 }

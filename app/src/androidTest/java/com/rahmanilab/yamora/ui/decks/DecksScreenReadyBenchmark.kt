@@ -268,4 +268,110 @@ class DecksScreenReadyBenchmark {
     }
 
     private fun fmetric(label: String, value: String) = Log.i("YamoraTestMetrics", "B2.4c focused view ready, 5,000 decks: $label: $value")
+
+    // ------------------------------------------------------------------------------------------- M2 (D-5, row 16)
+
+    private fun dmetric(label: String, value: String) = Log.i("YamoraTestMetrics", "M2 deep chains ready, 5,000 decks: $label: $value")
+
+    /** 100 top-level chains, each 50 levels deep (5,000 decks), 2 cards each, in [e]'s in-memory database. */
+    private fun seedDeepChains(e: HierarchyTestEnv) {
+        val now = System.currentTimeMillis()
+        runBlocking {
+            val decks = ArrayList<DeckEntity>(5_000)
+            var id = 1L
+            repeat(100) { t ->
+                var parent: Long? = null
+                repeat(50) { level ->
+                    decks += DeckEntity(id = id, name = "Chain $t level ${level + 1}", createdAt = now - id, languagePairId = e.pair, parentId = parent)
+                    parent = id
+                    id++
+                }
+            }
+            e.db.deckDao().insertAll(decks)
+            val cards = decks.flatMapIndexed { i, d ->
+                listOf(CardEntity(id = 2L * i + 1, deckId = d.id, word = "w${d.id}a", meaning = "m", createdAt = now, updatedAt = now),
+                    CardEntity(id = 2L * i + 2, deckId = d.id, word = "w${d.id}b", meaning = "m", createdAt = now, updatedAt = now))
+            }
+            e.db.cardDao().insertAll(cards)
+            e.db.cardScheduleDao().insertAll(cards.mapIndexed { i, c ->
+                if (i % 2 == 0) CardScheduleEntity(cardId = c.id, state = "NEW", dueAt = now)
+                else CardScheduleEntity(cardId = c.id, state = "REVIEW", dueAt = now - 3_600_000, repetitions = 2, intervalDays = 3)
+            })
+        }
+    }
+
+    /**
+     * **M2, D-5: the deep-chain variant** of the list journey (row 16: "the B2.4 list targets and gates are met with the
+     * deep chains expanded"). 5,000 decks in 100 chains 50 levels deep; every level now expands inline, with the
+     * indentation capped and the level shown. The **same** target (≤ 300 ms screen ready on API 26) and the **same**
+     * gate (twice the target), measured exactly as [fiveThousandDecks]: collapsed (100 rows) and with every deck expanded
+     * (5,000 rows, 4,600 of them beyond the indentation cap).
+     */
+    @Test
+    fun fiveThousandDecksDeepChains() = IsolatedSettings(ApplicationProvider.getApplicationContext()).use { s ->
+        HierarchyTestEnv(s.repository).use { e ->
+            keepScreenOn()
+            seedDeepChains(e)
+            val stats = runBlocking { e.decks.observeDeckStats(e.pair).first() }
+            assertEquals(5_000, stats.size)
+
+            fun present(expandAll: Boolean): DecksUiState.Ready {
+                val m = DeckTreeModel.build(stats, e.pair, emptySet())
+                val ids = if (expandAll) m.parentIds().toSet() else emptySet()
+                return decksReadyState(m, 0, ids, FontClass.NORMAL, "Persian → English", com.rahmanilab.yamora.domain.model.WorkspaceMode.LANGUAGE, TodayReview(5_000, 20), 20, 20)
+            }
+            fun timePresent(expandAll: Boolean): Pair<Double, DecksUiState.Ready> {
+                val t = System.nanoTime(); val r = present(expandAll); return ms(System.nanoTime() - t) to r
+            }
+
+            var shown by mutableStateOf<DecksUiState>(DecksUiState.Loading)
+            compose.setContent {
+                YamoraTheme(themeMode = ThemeMode.LIGHT, palette = BrandPalette.INDIGO_MIST) {
+                    DecksContent(state = shown, actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}, {}), onNewDeck = {}, onExpandAll = {}, onCollapseAll = {})
+                }
+            }
+            compose.waitForIdle()
+            fun timeFrame(state: DecksUiState, cpu: ThreadCpu? = null): Double {
+                compose.runOnIdle { shown = DecksUiState.Loading }
+                compose.waitForIdle()
+                cpu?.start()
+                val t = System.nanoTime()
+                compose.runOnIdle { shown = state }
+                compose.waitForIdle()
+                compose.onNodeWithTag("decks-overview").assertExists()
+                return ms(System.nanoTime() - t)
+            }
+
+            val results = LinkedHashMap<String, Double>()
+            for ((label, expand) in listOf("collapsed, 100 rows" to false, "all expanded, 5,000 rows" to true)) {
+                val gcBefore = DeviceConditions.gc()
+                val (coldBuild, coldState) = timePresent(expand)
+                if (expand) {
+                    assertEquals(5_000, coldState.rows.size)
+                    assertEquals(50, coldState.rows.maxOf { it.absoluteLevel })
+                    assertEquals(3, coldState.rows.maxOf { it.indent })
+                    assertEquals(4_600, coldState.rows.count { it.showsDepthMarker }) // levels 5 to 50 of each chain
+                }
+                val cpu = ThreadCpu.ofThisProcess()
+                val coldFrame = timeFrame(coldState, cpu)
+                dmetric("$label: first run, threads", cpu.summary())
+                dmetric("$label: first run, runtime during it", (DeviceConditions.gc() - gcBefore).toString())
+                dmetric("$label: first run, device conditions", DeviceConditions.describe())
+                val warm = (1..5).map { val (b, st) = timePresent(expand); b + timeFrame(st) }
+                dmetric("$label (${coldState.rows.size} rows): presentation, first run", fmt(coldBuild))
+                dmetric("$label: frame composed, first run", fmt(coldFrame))
+                dmetric("$label: screen ready from the emission, first run (target ≤ 300 ms on API 26)", fmt(coldBuild + coldFrame))
+                dmetric("$label: screen ready from the emission, median of 5 (target ≤ 300 ms on API 26)", fmt(median(warm)))
+                results["$label first run"] = coldBuild + coldFrame
+                results["$label median"] = median(warm)
+            }
+
+            val failures = results.filterValues { it > 600.0 }.map { (k, v) -> "$k: ${fmt(v)} (target ≤ 300 ms)" }
+            assertTrue(
+                "deep-chain screen-ready timings beyond twice the target:\n" + failures.joinToString("\n") +
+                    "\ndevice conditions now: ${DeviceConditions.describe()}",
+                failures.isEmpty()
+            )
+        }
+    }
 }
