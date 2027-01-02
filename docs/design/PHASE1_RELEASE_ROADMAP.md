@@ -248,6 +248,9 @@ and API 36). **The owner approved its recommendation on 2027-01-01 and split M3 
 
 #### M3a — the minimal security and toolchain migration (before M2)
 
+**Status (2027-01-02):** implemented on `feat/m3a-toolchain` and verified on CI against all eight criteria; device
+acceptance pending; not merged (`docs/engineering/M3A_TOOLCHAIN_MIGRATION.md`).
+
 * **Scope, strictly:**
   * Kotlin 2.4.21, KSP 2.3.16 and Room 2.7.2; `kotlinOptions` becomes `compilerOptions`;
   * `10.json` in Room 2.7's format (approved: no schema change, the same identity hash; the strict check that the
