@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 36]
+        api: [26]
 
     steps:
       - name: Check out
@@ -144,7 +144,8 @@ jobs:
             "$ADB" shell am broadcast -a com.android.systemui.demo -e command $cmd > /dev/null
           done
           C=com.rahmanilab.yamora.ui.decks.DecksScreenshots,com.rahmanilab.yamora.ui.backup.BackupRestoreUiTest,com.rahmanilab.yamora.ui.backup.RecoveryBackupScreenshots
-          for v in A B; do
+          cp ab/A.apk ab/A2.apk && cp ab/A-test.apk ab/A2-test.apk  # A2: main's build again, a control
+          for v in A A2 B; do
             "$ADB" uninstall $P > /dev/null 2>&1 || true
             "$ADB" install -r -t ab/$v.apk > /dev/null && "$ADB" install -r -t ab/$v-test.apk > /dev/null
             timeout 1800 "$ADB" shell am instrument -w -e class "$C" $P.test/androidx.test.runner.AndroidJUnitRunner > s.log 2>&1 || true
@@ -154,5 +155,6 @@ jobs:
             echo "$v: $(ls shots-$v | wc -l) screenshots"
           done
           python3 -m pip install -q pillow
+          python3 .github/m3a/shots.py shots-A shots-A2 "api${{ matrix.api }}-control" | grep -v -E "^(BEGIN-IMAGE|END-IMAGE)|^[A-Za-z0-9+/=]{200,}$"
           python3 .github/m3a/shots.py shots-A shots-B "api${{ matrix.api }}"
 

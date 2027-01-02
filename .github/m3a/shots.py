@@ -23,7 +23,12 @@ for n in names:
     px = diff.load()
     rows = {y for y in range(box[1], box[3]) if any(px[x, y] for x in range(box[0], box[2]))}
     if all(y < 150 or y >= h - 48 for y in rows): status_only.append((n, box))
-    else: content.append((n, (box, sorted(y for y in rows if 150 <= y < h - 48)[:1] + sorted(y for y in rows if 150 <= y < h - 48)[-1:])))
+    else:
+        inner = diff.crop((0, 150, w, h - 48))
+        hist = inner.histogram()
+        changed = sum(hist[1:]); peak = max(i for i, c in enumerate(hist) if c)
+        mean = sum(i * c for i, c in enumerate(hist)) / max(1, inner.width * inner.height)
+        content.append((n, f'{box}; outside the system bars: {changed} px differ, largest difference {peak}/255, mean {mean:.3f}'))
 print(f'SHOTS {label}: {len(names)} files; identical {len(same)}; system bars only {len(status_only)}; content differs {len(content)}; missing {missing}')
 for n, box in status_only: print(f'SHOTS {label} system-bars-only {n} {box}')
 for n, box in content: print(f'SHOTS {label} CONTENT-DIFFERS {n} {box}')
