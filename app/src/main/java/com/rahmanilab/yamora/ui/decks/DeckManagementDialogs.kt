@@ -118,6 +118,7 @@ fun DeckPickerDialog(picker: DeckPickerUi, onPick: (DeckPick) -> Unit, onDismiss
         PickerPurpose.MOVE -> stringResource(R.string.deck_move_picker_title, picker.deckName)
         PickerPurpose.CHILDREN -> stringResource(R.string.deck_delete_pick_children_title)
         PickerPurpose.CARDS -> stringResource(R.string.deck_delete_pick_cards_title)
+        PickerPurpose.PLACE -> stringResource(R.string.reorganize_place_picker_title)
     }
     // The screen the picker covers: the app window it is opened from, less its system bars (B2.5-UX-01).
     val host = LocalView.current
@@ -251,7 +252,7 @@ fun DeckPickerDialog(picker: DeckPickerUi, onPick: (DeckPick) -> Unit, onDismiss
  */
 
 /** The host window's screen area, less its system bars and display cutout, in screen pixels; null if not known yet. */
-private fun areaFreeOfSystemBars(host: View): IntRect? {
+internal fun areaFreeOfSystemBars(host: View): IntRect? {
     val root = host.rootView
     val bars = ViewCompat.getRootWindowInsets(root)
         ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -262,7 +263,7 @@ private fun areaFreeOfSystemBars(host: View): IntRect? {
 }
 
 /** At most [area]'s size, exactly in pixels (the dialog's window then takes this size). */
-private fun Modifier.atMost(area: IntRect?): Modifier =
+internal fun Modifier.atMost(area: IntRect?): Modifier =
     if (area == null) this else layout { measurable, constraints ->
         val placeable = measurable.measure(
             constraints.copy(
@@ -279,7 +280,7 @@ private fun Modifier.atMost(area: IntRect?): Modifier =
  * the window is resized (e.g. for the keyboard), so it never contends with the platform.
  */
 @Composable
-private fun KeepWindowIn(area: IntRect?) {
+internal fun KeepWindowIn(area: IntRect?) {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
     DisposableEffect(window, area) {
         if (window == null || area == null) return@DisposableEffect onDispose {}
@@ -308,7 +309,7 @@ private fun KeepWindowIn(area: IntRect?) {
  * (B2.5-UX-01), so they stay legible with gesture and three-button navigation alike.
  */
 @Composable
-private fun SystemBarIconsFor(background: Color) {
+internal fun SystemBarIconsFor(background: Color) {
     val view = LocalView.current
     val light = background.luminance() > 0.5f
     SideEffect {
@@ -592,7 +593,7 @@ private fun deletionSummary(ch: DeletionChoices, p: DeckDeletionPreview): String
 }
 
 @Composable
-private fun SectionHeading(text: String) {
+internal fun SectionHeading(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
@@ -603,7 +604,7 @@ private fun SectionHeading(text: String) {
 
 /** One radio choice: the whole row (≥ 48 dp) is the target, announced as a radio button with its state. */
 @Composable
-private fun ChoiceRow(text: String, selected: Boolean, tag: String, onClick: () -> Unit) {
+internal fun ChoiceRow(text: String, selected: Boolean, tag: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

@@ -52,6 +52,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -118,7 +120,22 @@ fun ReviewScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.review_title)) },
+                title = {
+                    val only = state.deckOnlyName
+                    if (only == null) Text(stringResource(R.string.review_title))
+                    else Column {
+                        // M2: the session header names the deck, "this deck only" (its sub-decks are not studied).
+                        Text(stringResource(R.string.review_title))
+                        Text(
+                            stringResource(R.string.review_deck_only_subtitle, only),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("review-deck-only")
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onExit) {
                         Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.review_exit_cd))

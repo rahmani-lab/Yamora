@@ -827,6 +827,89 @@
     <string name="transfer_preview_new_for_all">A new workspace for each unmatched one</string>
     <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
     <string name="recovery_op_before_reorganize">Before merging or grouping decks</string>
+    <string name="reorganize_menu_list">Merge or group decks…</string>
+    <string name="reorganize_menu_deck">Merge or group…</string>
+    <string name="reorganize_title">Merge or group decks</string>
+    <string name="reorganize_step">Step %1$d of %2$d</string>
+    <string name="reorganize_next">Next</string>
+    <string name="reorganize_choose_operation">What do you want to do?</string>
+    <string name="reorganize_kind_merge">Merge decks</string>
+    <string name="reorganize_kind_merge_body">Move the cards of several decks into one new deck. Every card keeps its progress, schedule and history.</string>
+    <string name="reorganize_kind_group">Group decks</string>
+    <string name="reorganize_kind_group_body">Put several decks, with everything in them, under one new deck. No card moves, and nothing is deleted.</string>
+    <string name="reorganize_change_clears">Choosing the other operation clears your selection.</string>
+    <string name="reorganize_select_hint_merge">Choose the decks whose cards go into the new deck.</string>
+    <string name="reorganize_select_hint_group">Choose the decks to put under the new deck. Each one moves with its sub-decks.</string>
+    <string name="reorganize_no_decks">There are no decks in this workspace.</string>
+    <string name="reorganize_included_with">Included with “%1$s”</string>
+    <string name="reorganize_selected">Selected</string>
+    <string name="reorganize_not_selected">Not selected</string>
+    <string name="reorganize_scope_direct">Only its own %1$s</string>
+    <string name="reorganize_scope_subtree">All %1$s, including its %2$s</string>
+    <string name="reorganize_moves_with">Moves with its %1$s · %2$s</string>
+    <string name="reorganize_moves_alone">Moves · %1$s</string>
+    <string name="reorganize_choose_cards">Choose which cards to take</string>
+    <string name="reorganize_none_selected">No deck selected yet</string>
+    <string name="reorganize_choose_cards_for">Choose which cards to take from “%1$s”</string>
+    <string name="reorganize_show_preview">Show the preview</string>
+    <string name="reorganize_new_deck">The new deck</string>
+    <string name="reorganize_name">Name of the new deck</string>
+    <string name="reorganize_place">Where it goes</string>
+    <string name="reorganize_place_inside_choice">Inside another deck…</string>
+    <string name="reorganize_change">Change</string>
+    <string name="reorganize_place_picker_title">Where should the new deck go?</string>
+    <string name="reorganize_sources">The source decks</string>
+    <string name="reorganize_sources_keep">Keep every source deck</string>
+    <string name="reorganize_sources_keep_body">The selected cards move out; a source deck may be left empty.</string>
+    <string name="reorganize_sources_delete">Delete the source decks left empty</string>
+    <string name="reorganize_sources_delete_body">Only decks you selected, and only if no cards or sub-decks are left in them. No card is ever deleted.</string>
+    <string name="reorganize_daily_review">Daily review</string>
+    <string name="reorganize_daily_review_switch">Include the new deck in the daily review</string>
+    <string name="reorganize_group_keeps_settings">The decks you move keep their own daily-review setting.</string>
+    <string name="reorganize_nothing_yet">Nothing changes until you confirm the preview.</string>
+    <string name="reorganize_refused_empty">Select at least one deck.</string>
+    <string name="reorganize_refused_name">Enter a name for the new deck.</string>
+    <string name="reorganize_refused_deck_gone">A selected deck no longer exists here. Check your selection.</string>
+    <string name="reorganize_refused_place_gone">The place chosen for the new deck no longer exists. Choose another place.</string>
+    <string name="reorganize_refused_place_deleted">The new deck can’t go inside a deck this merge deletes. Choose another place.</string>
+    <string name="reorganize_refused_place_inside">The new deck can’t go inside a deck it groups. Choose another place.</string>
+    <string name="reorganize_refused_no_cards">The selected decks have no cards, so there is nothing to merge. No deck is created.</string>
+    <string name="reorganize_refused_loop">A selected deck is in a damaged part of the hierarchy (a loop), so it can’t be changed this way.</string>
+    <string name="reorganize_refused_reference">A deck outside your selection is still inside a deck this merge would delete. Keep the source decks, or select that deck too.</string>
+    <string name="reorganize_confirm_merge">Merge</string>
+    <string name="reorganize_confirm_group">Group</string>
+    <string name="reorganize_preview_changed">The decks changed since the last preview. Here is the updated one.</string>
+    <string name="reorganize_preview_daily_in">The new deck is in the daily review.</string>
+    <string name="reorganize_preview_daily_out">The new deck is not in the daily review.</string>
+    <string name="reorganize_undo_heading">Undo</string>
+    <string name="reorganize_preview_backup">A recovery backup of your current data is saved first.</string>
+    <string name="reorganize_preview_undo_warning">Undo restores that backup: all your learning data goes back to this moment, so changes made after it, including unrelated ones, are replaced too.</string>
+    <string name="reorganize_preview_no_backup">No recovery backup is saved, so this can’t be undone.</string>
+    <string name="reorganize_place_top">at the top level</string>
+    <string name="reorganize_place_inside">inside “%1$s”</string>
+    <string name="reorganize_preview_progress_kept">Their progress, schedules and history are kept.</string>
+    <string name="reorganize_preview_sources">From</string>
+    <string name="reorganize_preview_covered_merge">“%1$s” is included with “%2$s”: its cards move once.</string>
+    <string name="reorganize_preview_deleted">Deleted</string>
+    <string name="reorganize_preview_none_deleted">No source deck is left empty, so none is deleted.</string>
+    <string name="reorganize_preview_kept_deck">“%1$s” is kept: it still has %2$s.</string>
+    <string name="reorganize_preview_sources_kept">Every source deck is kept.</string>
+    <string name="reorganize_and">%1$s and %2$s</string>
+    <string name="reorganize_preview_moving">Moving</string>
+    <string name="reorganize_preview_from_top">“%1$s” (from the top level)</string>
+    <string name="reorganize_preview_from_deck">“%1$s” (from “%2$s”)</string>
+    <string name="reorganize_preview_covered_group">“%1$s” is included with “%2$s”.</string>
+    <string name="reorganize_preview_former_parents">Where they were</string>
+    <string name="reorganize_preview_left_empty">“%1$s” is left empty (it is kept).</string>
+    <string name="reorganize_preview_keeps">“%1$s” keeps %2$s.</string>
+    <string name="reorganize_running_merge">Merging decks…</string>
+    <string name="reorganize_running_group">Grouping decks…</string>
+    <string name="reorganize_running_backup">A recovery backup is saved first.</string>
+    <string name="reorganize_failed">The decks could not be changed, so nothing was changed.</string>
+    <string name="reorganize_daily_review_not_saved">Its daily-review setting could not be saved, so it is in the daily review.</string>
+    <string name="deck_study_only_a11y">Study %1$s only, without its %2$s</string>
+    <string name="deck_study_only_nothing">Nothing to study here now</string>
+    <string name="review_deck_only_subtitle">%1$s · this deck only</string>
     <plurals name="deck_marker_here">
         <item quantity="one">%d here</item>
         <item quantity="other">%d here</item>
@@ -838,6 +921,50 @@
     <plurals name="deck_cards_count_in_all">
         <item quantity="one">%d card in all</item>
         <item quantity="other">%d cards in all</item>
+    </plurals>
+    <plurals name="reorganize_selected_count">
+        <item quantity="one">%d deck selected</item>
+        <item quantity="other">%d decks selected</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_excluded">
+        <item quantity="one">%d of these cards comes from a deck not in the daily review.</item>
+        <item quantity="other">%d of these cards come from decks not in the daily review.</item>
+    </plurals>
+    <plurals name="reorganize_preview_excluded_stay">
+        <item quantity="one">%d of the decks you move is not in the daily review, and stays so.</item>
+        <item quantity="other">%d of the decks you move are not in the daily review, and stay so.</item>
+    </plurals>
+    <plurals name="reorganize_preview_merge">
+        <item quantity="one">%1$d card moves into the new deck “%2$s”, %3$s.</item>
+        <item quantity="other">%1$d cards move into the new deck “%2$s”, %3$s.</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_direct">
+        <item quantity="one">%1$d from “%2$s” (its own cards)</item>
+        <item quantity="other">%1$d from “%2$s” (its own cards)</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_subtree">
+        <item quantity="one">%1$d from “%2$s” (with its sub-decks)</item>
+        <item quantity="other">%1$d from “%2$s” (with its sub-decks)</item>
+    </plurals>
+    <plurals name="reorganize_preview_deleted_count">
+        <item quantity="one">%d deck will be deleted, empty:</item>
+        <item quantity="other">%d decks will be deleted, empty:</item>
+    </plurals>
+    <plurals name="reorganize_preview_group">
+        <item quantity="one">The new deck “%2$s” is created %3$s, and %1$d deck moves into it with everything in it (%4$s, %5$s).</item>
+        <item quantity="other">The new deck “%2$s” is created %3$s, and %1$d decks move into it with everything in them (%4$s, %5$s).</item>
+    </plurals>
+    <plurals name="reorganize_merged">
+        <item quantity="one">Merged %1$d card into “%2$s”.</item>
+        <item quantity="other">Merged %1$d cards into “%2$s”.</item>
+    </plurals>
+    <plurals name="reorganize_grouped">
+        <item quantity="one">Grouped %1$d deck under “%2$s”.</item>
+        <item quantity="other">Grouped %1$d decks under “%2$s”.</item>
+    </plurals>
+    <plurals name="deck_study_only">
+        <item quantity="one">Study this deck only (%d card here)</item>
+        <item quantity="other">Study this deck only (%d cards here)</item>
     </plurals>
     <!-- M2 (B2.7) end -->
 </resources>

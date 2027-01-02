@@ -823,6 +823,89 @@
     <string name="transfer_preview_new_for_all">Un espacio de trabajo nuevo para cada uno sin coincidencia</string>
     <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
     <string name="recovery_op_before_reorganize">Antes de combinar o agrupar mazos</string>
+    <string name="reorganize_menu_list">Combinar o agrupar mazos…</string>
+    <string name="reorganize_menu_deck">Combinar o agrupar…</string>
+    <string name="reorganize_title">Combinar o agrupar mazos</string>
+    <string name="reorganize_step">Paso %1$d de %2$d</string>
+    <string name="reorganize_next">Siguiente</string>
+    <string name="reorganize_choose_operation">¿Qué quieres hacer?</string>
+    <string name="reorganize_kind_merge">Combinar mazos</string>
+    <string name="reorganize_kind_merge_body">Mover las tarjetas de varios mazos a un mazo nuevo. Cada tarjeta conserva su progreso, su programación y su historial.</string>
+    <string name="reorganize_kind_group">Agrupar mazos</string>
+    <string name="reorganize_kind_group_body">Colocar varios mazos, con todo su contenido, dentro de un mazo nuevo. Ninguna tarjeta se mueve y no se elimina nada.</string>
+    <string name="reorganize_change_clears">Si eliges la otra operación, se borrará tu selección.</string>
+    <string name="reorganize_select_hint_merge">Elige los mazos cuyas tarjetas irán al mazo nuevo.</string>
+    <string name="reorganize_select_hint_group">Elige los mazos que irán dentro del mazo nuevo. Cada uno se mueve con sus submazos.</string>
+    <string name="reorganize_no_decks">No hay mazos en este espacio de trabajo.</string>
+    <string name="reorganize_included_with">Incluido con «%1$s»</string>
+    <string name="reorganize_selected">Seleccionado</string>
+    <string name="reorganize_not_selected">No seleccionado</string>
+    <string name="reorganize_scope_direct">Solo sus propias %1$s</string>
+    <string name="reorganize_scope_subtree">Las %1$s, incluidos sus %2$s</string>
+    <string name="reorganize_moves_with">Se mueve con sus %1$s · %2$s</string>
+    <string name="reorganize_moves_alone">Se mueve · %1$s</string>
+    <string name="reorganize_choose_cards">Elige qué tarjetas tomar</string>
+    <string name="reorganize_none_selected">Aún no hay ningún mazo seleccionado</string>
+    <string name="reorganize_choose_cards_for">Elige qué tarjetas tomar de «%1$s»</string>
+    <string name="reorganize_show_preview">Ver la vista previa</string>
+    <string name="reorganize_new_deck">El mazo nuevo</string>
+    <string name="reorganize_name">Nombre del mazo nuevo</string>
+    <string name="reorganize_place">Dónde va</string>
+    <string name="reorganize_place_inside_choice">Dentro de otro mazo…</string>
+    <string name="reorganize_change">Cambiar</string>
+    <string name="reorganize_place_picker_title">¿Dónde va el mazo nuevo?</string>
+    <string name="reorganize_sources">Los mazos de origen</string>
+    <string name="reorganize_sources_keep">Conservar todos los mazos de origen</string>
+    <string name="reorganize_sources_keep_body">Las tarjetas seleccionadas salen; un mazo de origen puede quedar vacío.</string>
+    <string name="reorganize_sources_delete">Eliminar los mazos de origen que queden vacíos</string>
+    <string name="reorganize_sources_delete_body">Solo los mazos que seleccionaste, y solo si no les quedan tarjetas ni submazos. Nunca se elimina ninguna tarjeta.</string>
+    <string name="reorganize_daily_review">Repaso diario</string>
+    <string name="reorganize_daily_review_switch">Incluir el mazo nuevo en el repaso diario</string>
+    <string name="reorganize_group_keeps_settings">Los mazos que muevas conservan su propio ajuste de repaso diario.</string>
+    <string name="reorganize_nothing_yet">No cambia nada hasta que confirmes la vista previa.</string>
+    <string name="reorganize_refused_empty">Selecciona al menos un mazo.</string>
+    <string name="reorganize_refused_name">Escribe un nombre para el mazo nuevo.</string>
+    <string name="reorganize_refused_deck_gone">Un mazo seleccionado ya no existe aquí. Revisa tu selección.</string>
+    <string name="reorganize_refused_place_gone">El lugar elegido para el mazo nuevo ya no existe. Elige otro.</string>
+    <string name="reorganize_refused_place_deleted">El mazo nuevo no puede ir dentro de un mazo que esta combinación elimina. Elige otro lugar.</string>
+    <string name="reorganize_refused_place_inside">El mazo nuevo no puede ir dentro de un mazo que agrupa. Elige otro lugar.</string>
+    <string name="reorganize_refused_no_cards">Los mazos seleccionados no tienen tarjetas, así que no hay nada que combinar. No se crea ningún mazo.</string>
+    <string name="reorganize_refused_loop">Un mazo seleccionado está en una parte dañada de la jerarquía (un bucle), así que no puede cambiarse de este modo.</string>
+    <string name="reorganize_refused_reference">Un mazo fuera de tu selección sigue dentro de un mazo que esta combinación eliminaría. Conserva los mazos de origen o selecciona también ese mazo.</string>
+    <string name="reorganize_confirm_merge">Combinar</string>
+    <string name="reorganize_confirm_group">Agrupar</string>
+    <string name="reorganize_preview_changed">Los mazos cambiaron desde la última vista previa. Esta es la actualizada.</string>
+    <string name="reorganize_preview_daily_in">El mazo nuevo está en el repaso diario.</string>
+    <string name="reorganize_preview_daily_out">El mazo nuevo no está en el repaso diario.</string>
+    <string name="reorganize_undo_heading">Deshacer</string>
+    <string name="reorganize_preview_backup">Primero se guarda una copia de recuperación de tus datos actuales.</string>
+    <string name="reorganize_preview_undo_warning">Deshacer restaura esa copia: todos tus datos de aprendizaje vuelven a este momento, así que también se sustituyen los cambios posteriores, incluso los que no tienen relación.</string>
+    <string name="reorganize_preview_no_backup">No se guarda ninguna copia de recuperación, así que no se podrá deshacer.</string>
+    <string name="reorganize_place_top">en el nivel superior</string>
+    <string name="reorganize_place_inside">dentro de «%1$s»</string>
+    <string name="reorganize_preview_progress_kept">Se conservan su progreso, su programación y su historial.</string>
+    <string name="reorganize_preview_sources">De</string>
+    <string name="reorganize_preview_covered_merge">«%1$s» está incluido con «%2$s»: sus tarjetas se mueven una sola vez.</string>
+    <string name="reorganize_preview_deleted">Eliminados</string>
+    <string name="reorganize_preview_none_deleted">Ningún mazo de origen queda vacío, así que no se elimina ninguno.</string>
+    <string name="reorganize_preview_kept_deck">«%1$s» se conserva: aún tiene %2$s.</string>
+    <string name="reorganize_preview_sources_kept">Se conservan todos los mazos de origen.</string>
+    <string name="reorganize_and">%1$s y %2$s</string>
+    <string name="reorganize_preview_moving">Se mueven</string>
+    <string name="reorganize_preview_from_top">«%1$s» (desde el nivel superior)</string>
+    <string name="reorganize_preview_from_deck">«%1$s» (desde «%2$s»)</string>
+    <string name="reorganize_preview_covered_group">«%1$s» está incluido con «%2$s».</string>
+    <string name="reorganize_preview_former_parents">Dónde estaban</string>
+    <string name="reorganize_preview_left_empty">«%1$s» queda vacío (se conserva).</string>
+    <string name="reorganize_preview_keeps">«%1$s» conserva %2$s.</string>
+    <string name="reorganize_running_merge">Combinando mazos…</string>
+    <string name="reorganize_running_group">Agrupando mazos…</string>
+    <string name="reorganize_running_backup">Primero se guarda una copia de recuperación.</string>
+    <string name="reorganize_failed">No se pudieron cambiar los mazos, así que no se cambió nada.</string>
+    <string name="reorganize_daily_review_not_saved">No se pudo guardar su ajuste de repaso diario, así que está en el repaso diario.</string>
+    <string name="deck_study_only_a11y">Estudiar solo %1$s, sin sus %2$s</string>
+    <string name="deck_study_only_nothing">Ahora no hay nada que estudiar aquí</string>
+    <string name="review_deck_only_subtitle">%1$s · solo este mazo</string>
     <plurals name="deck_marker_here">
         <item quantity="one">%d aquí</item>
         <item quantity="other">%d aquí</item>
@@ -834,6 +917,50 @@
     <plurals name="deck_cards_count_in_all">
         <item quantity="one">%d tarjeta en total</item>
         <item quantity="other">%d tarjetas en total</item>
+    </plurals>
+    <plurals name="reorganize_selected_count">
+        <item quantity="one">%d mazo seleccionado</item>
+        <item quantity="other">%d mazos seleccionados</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_excluded">
+        <item quantity="one">%d de estas tarjetas viene de un mazo fuera del repaso diario.</item>
+        <item quantity="other">%d de estas tarjetas vienen de mazos fuera del repaso diario.</item>
+    </plurals>
+    <plurals name="reorganize_preview_excluded_stay">
+        <item quantity="one">%d de los mazos que mueves está fuera del repaso diario, y así sigue.</item>
+        <item quantity="other">%d de los mazos que mueves están fuera del repaso diario, y así siguen.</item>
+    </plurals>
+    <plurals name="reorganize_preview_merge">
+        <item quantity="one">%1$d tarjeta pasa al mazo nuevo «%2$s», %3$s.</item>
+        <item quantity="other">%1$d tarjetas pasan al mazo nuevo «%2$s», %3$s.</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_direct">
+        <item quantity="one">%1$d de «%2$s» (sus propias tarjetas)</item>
+        <item quantity="other">%1$d de «%2$s» (sus propias tarjetas)</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_subtree">
+        <item quantity="one">%1$d de «%2$s» (con sus submazos)</item>
+        <item quantity="other">%1$d de «%2$s» (con sus submazos)</item>
+    </plurals>
+    <plurals name="reorganize_preview_deleted_count">
+        <item quantity="one">Se eliminará %d mazo vacío:</item>
+        <item quantity="other">Se eliminarán %d mazos vacíos:</item>
+    </plurals>
+    <plurals name="reorganize_preview_group">
+        <item quantity="one">Se crea el mazo nuevo «%2$s» %3$s y %1$d mazo pasa a él con todo su contenido (%4$s, %5$s).</item>
+        <item quantity="other">Se crea el mazo nuevo «%2$s» %3$s y %1$d mazos pasan a él con todo su contenido (%4$s, %5$s).</item>
+    </plurals>
+    <plurals name="reorganize_merged">
+        <item quantity="one">Se combinó %1$d tarjeta en «%2$s».</item>
+        <item quantity="other">Se combinaron %1$d tarjetas en «%2$s».</item>
+    </plurals>
+    <plurals name="reorganize_grouped">
+        <item quantity="one">Se agrupó %1$d mazo en «%2$s».</item>
+        <item quantity="other">Se agruparon %1$d mazos en «%2$s».</item>
+    </plurals>
+    <plurals name="deck_study_only">
+        <item quantity="one">Estudiar solo este mazo (%d tarjeta aquí)</item>
+        <item quantity="other">Estudiar solo este mazo (%d tarjetas aquí)</item>
     </plurals>
     <!-- M2 (B2.7) end -->
 </resources>

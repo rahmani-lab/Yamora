@@ -794,6 +794,89 @@
     <string name="transfer_preview_new_for_all">一致しないものすべてに新しいワークスペースを作成</string>
     <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
     <string name="recovery_op_before_reorganize">デッキの統合またはグループ化の前</string>
+    <string name="reorganize_menu_list">デッキを統合またはグループ化…</string>
+    <string name="reorganize_menu_deck">統合またはグループ化…</string>
+    <string name="reorganize_title">デッキの統合・グループ化</string>
+    <string name="reorganize_step">ステップ %1$d / %2$d</string>
+    <string name="reorganize_next">次へ</string>
+    <string name="reorganize_choose_operation">何をしますか？</string>
+    <string name="reorganize_kind_merge">デッキを統合</string>
+    <string name="reorganize_kind_merge_body">複数のデッキのカードを新しいデッキ 1 つに移します。各カードの進み具合・予定・履歴は保たれます。</string>
+    <string name="reorganize_kind_group">デッキをグループ化</string>
+    <string name="reorganize_kind_group_body">複数のデッキを、中身ごと新しいデッキの下にまとめます。カードは移動せず、何も削除されません。</string>
+    <string name="reorganize_change_clears">もう一方の操作を選ぶと、選択は解除されます。</string>
+    <string name="reorganize_select_hint_merge">カードを新しいデッキに移すデッキを選んでください。</string>
+    <string name="reorganize_select_hint_group">新しいデッキの下に置くデッキを選んでください。それぞれサブデッキごと移動します。</string>
+    <string name="reorganize_no_decks">このワークスペースにデッキはありません。</string>
+    <string name="reorganize_included_with">「%1$s」に含まれています</string>
+    <string name="reorganize_selected">選択済み</string>
+    <string name="reorganize_not_selected">未選択</string>
+    <string name="reorganize_scope_direct">このデッキ自身の %1$s のみ</string>
+    <string name="reorganize_scope_subtree">%2$s を含む全 %1$s</string>
+    <string name="reorganize_moves_with">%1$s ごと移動 · %2$s</string>
+    <string name="reorganize_moves_alone">移動 · %1$s</string>
+    <string name="reorganize_choose_cards">どのカードを移すか選んでください</string>
+    <string name="reorganize_none_selected">まだデッキが選択されていません</string>
+    <string name="reorganize_choose_cards_for">「%1$s」からどのカードを移すか選んでください</string>
+    <string name="reorganize_show_preview">プレビューを表示</string>
+    <string name="reorganize_new_deck">新しいデッキ</string>
+    <string name="reorganize_name">新しいデッキの名前</string>
+    <string name="reorganize_place">置く場所</string>
+    <string name="reorganize_place_inside_choice">別のデッキの中…</string>
+    <string name="reorganize_change">変更</string>
+    <string name="reorganize_place_picker_title">新しいデッキをどこに置きますか？</string>
+    <string name="reorganize_sources">元のデッキ</string>
+    <string name="reorganize_sources_keep">元のデッキをすべて残す</string>
+    <string name="reorganize_sources_keep_body">選んだカードは移動し、元のデッキが空になることがあります。</string>
+    <string name="reorganize_sources_delete">空になった元のデッキを削除</string>
+    <string name="reorganize_sources_delete_body">選んだデッキのうち、カードもサブデッキも残らないものだけです。カードが削除されることはありません。</string>
+    <string name="reorganize_daily_review">毎日の復習</string>
+    <string name="reorganize_daily_review_switch">新しいデッキを毎日の復習に含める</string>
+    <string name="reorganize_group_keeps_settings">移動するデッキは、それぞれの毎日の復習の設定を保ちます。</string>
+    <string name="reorganize_nothing_yet">プレビューを確定するまで何も変わりません。</string>
+    <string name="reorganize_refused_empty">デッキを 1 つ以上選んでください。</string>
+    <string name="reorganize_refused_name">新しいデッキの名前を入力してください。</string>
+    <string name="reorganize_refused_deck_gone">選んだデッキがもうここにありません。選択を確認してください。</string>
+    <string name="reorganize_refused_place_gone">新しいデッキの置き場所として選んだデッキがもうありません。別の場所を選んでください。</string>
+    <string name="reorganize_refused_place_deleted">この統合で削除されるデッキの中には、新しいデッキを置けません。別の場所を選んでください。</string>
+    <string name="reorganize_refused_place_inside">グループ化するデッキの中には、新しいデッキを置けません。別の場所を選んでください。</string>
+    <string name="reorganize_refused_no_cards">選んだデッキにカードがないため、統合するものがありません。デッキは作成されません。</string>
+    <string name="reorganize_refused_loop">選んだデッキは階層の壊れた部分（ループ）にあるため、この方法では変更できません。</string>
+    <string name="reorganize_refused_reference">選択外のデッキが、この統合で削除されるデッキの中にまだあります。元のデッキを残すか、そのデッキも選んでください。</string>
+    <string name="reorganize_confirm_merge">統合</string>
+    <string name="reorganize_confirm_group">グループ化</string>
+    <string name="reorganize_preview_changed">前回のプレビュー以降にデッキが変わりました。更新したプレビューです。</string>
+    <string name="reorganize_preview_daily_in">新しいデッキは毎日の復習の対象です。</string>
+    <string name="reorganize_preview_daily_out">新しいデッキは毎日の復習の対象外です。</string>
+    <string name="reorganize_undo_heading">元に戻す</string>
+    <string name="reorganize_preview_backup">最初に現在のデータの復旧用バックアップを保存します。</string>
+    <string name="reorganize_preview_undo_warning">元に戻すとこのバックアップを復元します。学習データはすべてこの時点に戻るため、その後の変更は関係のないものも含めて置き換えられます。</string>
+    <string name="reorganize_preview_no_backup">復旧用バックアップは保存されないため、元に戻せません。</string>
+    <string name="reorganize_place_top">最上位に</string>
+    <string name="reorganize_place_inside">「%1$s」の中に</string>
+    <string name="reorganize_preview_progress_kept">進み具合・予定・履歴は保たれます。</string>
+    <string name="reorganize_preview_sources">移動元</string>
+    <string name="reorganize_preview_covered_merge">「%1$s」は「%2$s」に含まれています。カードは一度だけ移動します。</string>
+    <string name="reorganize_preview_deleted">削除</string>
+    <string name="reorganize_preview_none_deleted">空になる元のデッキはないため、何も削除されません。</string>
+    <string name="reorganize_preview_kept_deck">「%1$s」は残ります。まだ %2$s があります。</string>
+    <string name="reorganize_preview_sources_kept">元のデッキはすべて残ります。</string>
+    <string name="reorganize_and">%1$s と %2$s</string>
+    <string name="reorganize_preview_moving">移動するデッキ</string>
+    <string name="reorganize_preview_from_top">「%1$s」（最上位から）</string>
+    <string name="reorganize_preview_from_deck">「%1$s」（「%2$s」から）</string>
+    <string name="reorganize_preview_covered_group">「%1$s」は「%2$s」に含まれています。</string>
+    <string name="reorganize_preview_former_parents">元の場所</string>
+    <string name="reorganize_preview_left_empty">「%1$s」は空になります（残ります）。</string>
+    <string name="reorganize_preview_keeps">「%1$s」には %2$s が残ります。</string>
+    <string name="reorganize_running_merge">デッキを統合しています…</string>
+    <string name="reorganize_running_group">デッキをグループ化しています…</string>
+    <string name="reorganize_running_backup">最初に復旧用バックアップを保存します。</string>
+    <string name="reorganize_failed">デッキを変更できなかったため、何も変わっていません。</string>
+    <string name="reorganize_daily_review_not_saved">毎日の復習の設定を保存できなかったため、毎日の復習の対象になっています。</string>
+    <string name="deck_study_only_a11y">%1$s のみを学習（%2$s を除く）</string>
+    <string name="deck_study_only_nothing">今ここで学習するものはありません</string>
+    <string name="review_deck_only_subtitle">%1$s · このデッキのみ</string>
     <plurals name="deck_marker_here">
         <item quantity="other">ここに %d 枚</item>
     </plurals>
@@ -802,6 +885,39 @@
     </plurals>
     <plurals name="deck_cards_count_in_all">
         <item quantity="other">合計 %d 枚</item>
+    </plurals>
+    <plurals name="reorganize_selected_count">
+        <item quantity="other">%d 個のデッキを選択</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_excluded">
+        <item quantity="other">このうち %d 枚は毎日の復習の対象外のデッキから来ています。</item>
+    </plurals>
+    <plurals name="reorganize_preview_excluded_stay">
+        <item quantity="other">移動するデッキのうち %d 個は毎日の復習の対象外で、そのままです。</item>
+    </plurals>
+    <plurals name="reorganize_preview_merge">
+        <item quantity="other">%1$d 枚のカードが新しいデッキ「%2$s」（%3$s）に移ります。</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_direct">
+        <item quantity="other">「%2$s」から %1$d 枚（このデッキ自身のカード）</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_subtree">
+        <item quantity="other">「%2$s」から %1$d 枚（サブデッキを含む）</item>
+    </plurals>
+    <plurals name="reorganize_preview_deleted_count">
+        <item quantity="other">空になる %d 個のデッキが削除されます：</item>
+    </plurals>
+    <plurals name="reorganize_preview_group">
+        <item quantity="other">新しいデッキ「%2$s」が%3$s作成され、%1$d 個のデッキが中身ごとその中に移ります（%4$s、%5$s）。</item>
+    </plurals>
+    <plurals name="reorganize_merged">
+        <item quantity="other">%1$d 枚のカードを「%2$s」に統合しました。</item>
+    </plurals>
+    <plurals name="reorganize_grouped">
+        <item quantity="other">%1$d 個のデッキを「%2$s」の下にまとめました。</item>
+    </plurals>
+    <plurals name="deck_study_only">
+        <item quantity="other">このデッキのみ学習（ここに %d 枚）</item>
     </plurals>
     <!-- M2 (B2.7) end -->
 </resources>

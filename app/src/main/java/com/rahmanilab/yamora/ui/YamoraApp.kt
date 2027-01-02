@@ -182,6 +182,7 @@ private fun YamoraAppContent() {
             composable(Routes.DECKS) {
                 DecksScreen(
                     onStudyDeck = { deckId -> navController.navigate(Routes.review(deckId)) },
+                    onStudyDeckOnly = { deckId -> navController.navigate(Routes.reviewDeckOnly(deckId)) },
                     onOpenDeck = { deckId -> navController.openDeckCards(deckId) },
                     onOpenFocus = { deckId, ws, epoch -> navController.openDeckFocus(deckId, ws, epoch) },
                     onOpenFocusFromSearch = { deckId, ws, epoch -> navController.openDeckFocus(deckId, ws, epoch, fromSearch = true) }
@@ -200,6 +201,7 @@ private fun YamoraAppContent() {
             ) { entry ->
                 DecksScreen(
                     onStudyDeck = { deckId -> navController.navigate(Routes.review(deckId)) },
+                    onStudyDeckOnly = { deckId -> navController.navigate(Routes.reviewDeckOnly(deckId)) },
                     onOpenDeck = { deckId -> navController.openDeckCards(deckId) },
                     onOpenFocus = { deckId, ws, epoch -> navController.openDeckFocus(deckId, ws, epoch) },
                     focused = true,
@@ -315,6 +317,11 @@ private fun YamoraAppContent() {
                     navArgument(Routes.ARG_DECK_ID) {
                         type = NavType.LongType
                         defaultValue = Routes.NO_ID
+                    },
+                    navArgument(Routes.ARG_SCOPE) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
                     }
                 )
             ) {

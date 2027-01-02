@@ -1,6 +1,7 @@
 package com.rahmanilab.yamora.ui.review
 
 import androidx.lifecycle.SavedStateHandle
+import com.rahmanilab.yamora.domain.hierarchy.DeckScope
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -49,13 +50,17 @@ data class ReviewUiState(
     val answerCorrect: Boolean? = null,
     val showPhonetic: Boolean = true,
     val autoPlay: Boolean = true,
-    val summary: SessionSummary? = null
+    val summary: SessionSummary? = null,
+    /** "Study this deck only" (M2): the deck whose own cards alone are studied, without its sub-decks; else null. */
+    val deckOnlyName: String? = null
 )
 
 class ReviewViewModel(
     private val reviewRepository: ReviewRepository,
     private val settingsRepository: SettingsRepository,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    /** The name of a deck, for the header of a "this deck only" session (M2). */
+    private val deckName: suspend (Long) -> String? = { null }
 ) : ViewModel() {
 
     /**
@@ -66,6 +71,13 @@ class ReviewViewModel(
 
 
     private val deckId: Long? = savedStateHandle.get<Long>(Routes.ARG_DECK_ID)?.takeIf { it > 0 }
+
+    /**
+     * M2, "Study this deck only": the deck's own cards, without its sub-decks (`DeckScope.DIRECT`, supported by the
+     * queue since B2.2b). Otherwise the deck and everything below it, as before. Without a deck, the global session.
+     */
+    private val scope: DeckScope =
+        if (deckId != null && savedStateHandle.get<String>(Routes.ARG_SCOPE) == Routes.SCOPE_DIRECT) DeckScope.DIRECT else DeckScope.SUBTREE
 
     private val queue = ArrayDeque<CardWithDetails>()
     private var sessionStart = System.currentTimeMillis()
@@ -93,8 +105,9 @@ class ReviewViewModel(
             again = 0; hard = 0; good = 0; easy = 0; reviewed = 0
             queue.clear()
 
-            val q = reviewRepository.buildQueue(deckId, includeNew = true, respectDailyLimit = true)
+            val q = reviewRepository.buildQueue(deckId, includeNew = true, respectDailyLimit = true, scope = scope)
             queue.addAll(q.cards)
+            val onlyName = if (scope == DeckScope.DIRECT && deckId != null) deckName(deckId) else null
 
             _uiState.update {
                 it.copy(
@@ -105,7 +118,8 @@ class ReviewViewModel(
                     reviewedCount = 0,
                     summary = null,
                     showPhonetic = settings.showPhonetic,
-                    autoPlay = settings.autoPlayPronunciation
+                    autoPlay = settings.autoPlayPronunciation,
+                    deckOnlyName = onlyName
                 )
             }
             showNext()
@@ -219,7 +233,8 @@ class ReviewViewModel(
                 ReviewViewModel(
                     appContainer.reviewRepository,
                     appContainer.settingsRepository,
-                    createSavedStateHandle()
+                    createSavedStateHandle(),
+                    deckName = { id -> appContainer.deckRepository.getDeck(id)?.name }
                 )
             }
         }

@@ -16,6 +16,26 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import android.content.ContentResolver
 import android.net.Uri
 import com.rahmanilab.yamora.data.DatasetGeneration
+import com.rahmanilab.yamora.data.StaleDatasetException
+import com.rahmanilab.yamora.data.backup.ImportExportRepository
+import com.rahmanilab.yamora.data.backup.RecoveryBackupRepository
+import com.rahmanilab.yamora.data.repository.DeckReorganizer
+import com.rahmanilab.yamora.data.repository.ReorganizationKind
+import com.rahmanilab.yamora.data.repository.ReorganizationOutcome
+import com.rahmanilab.yamora.data.repository.ReorganizationPlan
+import com.rahmanilab.yamora.domain.hierarchy.DeckScope
+import com.rahmanilab.yamora.ui.backup.DataOperationRunner
+import com.rahmanilab.yamora.ui.backup.DataOperationUi
+import com.rahmanilab.yamora.ui.backup.TransferText
+import com.rahmanilab.yamora.ui.backup.UndoOffer
+import com.rahmanilab.yamora.ui.decks.reorganize.ReorganizeFlow
+import com.rahmanilab.yamora.ui.decks.reorganize.ReorganizeStep
+import com.rahmanilab.yamora.ui.decks.reorganize.ReorganizeUi
+import com.rahmanilab.yamora.ui.decks.reorganize.SelectRowUi
+import com.rahmanilab.yamora.ui.decks.reorganize.SelectSummary
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
 import com.rahmanilab.yamora.R
 import com.rahmanilab.yamora.data.backup.BundleRepository
 import com.rahmanilab.yamora.data.local.projection.DeckStats
@@ -162,7 +182,11 @@ class DecksViewModel(
     /** Where the list's search mode is kept across process death (B2.4d); null in tests that do not need it. */
     private val savedState: SavedStateHandle? = null,
     /** The search debounce (B2.4d, S-6). */
-    private val searchDebounceMillis: Long = 120L
+    private val searchDebounceMillis: Long = 120L,
+    /** Merge and Group Decks (M2); null in tests that do not use it. */
+    private val reorganizer: DeckReorganizer? = null,
+    /** Undo after a merge or group: restoring its recovery backup (M2); null in tests that do not use it. */
+    private val recovery: RecoveryBackupRepository? = null
 ) : ViewModel() {
 
     /** A focused view's route arguments (§5.1): the deck, and the workspace and dataset epoch it was opened in. */
@@ -725,6 +749,7 @@ class DecksViewModel(
                 PickerPurpose.MOVE -> DeckDestinations.outsideSubtree(forest, ws, deckId).filter { it != parent }
                 PickerPurpose.CHILDREN -> DeckDestinations.outsideSubtree(forest, ws, deckId)
                 PickerPurpose.CARDS -> DeckDestinations.allExcept(forest, ws, deckId)
+                PickerPurpose.PLACE -> return@launch // opened by pickReorganizePlace()
             }
             _picker.value = DeckPickerUi(
                 purpose, deckId, record.name, DeckSearchIndex.build(forest, ws), candidates.toLongArray(),
@@ -747,6 +772,7 @@ class DecksViewModel(
             PickerPurpose.MOVE -> previewMove(p.deckId, p.deckName, target)
             PickerPurpose.CHILDREN -> target?.let { chooseChildren(ChildChoice.ToDeck(it, p.index.fullPath(it))) }
             PickerPurpose.CARDS -> target?.let { chooseCards(CardChoice.MoveTo(it, p.index.fullPath(it))) }
+            PickerPurpose.PLACE -> setReorganizePlace(target)
         }
     }
 
@@ -945,6 +971,260 @@ class DecksViewModel(
         }
     }
 
+    // -------------------------------------------------------------------- Merge and Group Decks (M2, B2.7, row 13)
+
+    private val _reorganize = MutableStateFlow<ReorganizeUi?>(null)
+
+    /** The Merge or Group flow, or null when it is closed. */
+    val reorganize: StateFlow<ReorganizeUi?> = _reorganize.asStateFlow()
+
+    /** What the flow shows: its state, the selection rows and the selection bar, from the current snapshot's model. */
+    data class ReorganizeView(val ui: ReorganizeUi, val rows: List<SelectRowUi>, val summary: SelectSummary)
+
+    /** The selection search's index, built once per model (B2.4d's index; searched off the main thread). */
+    @Volatile
+    private var reorganizeIndex: Pair<DeckTreeModel, DeckSearchIndex>? = null
+
+    val reorganizeView: StateFlow<ReorganizeView?> =
+        combine(_reorganize, taggedModel, _fontClass, settledNow) { ui, t, font, settled ->
+            if (ui == null) return@combine null
+            // Stale-screen protection: the flow belongs to the workspace and dataset it was opened in. A restore (or its
+            // Undo) or a workspace switch closes it; nothing it shows is acted on afterwards.
+            if (settled != null && settled.epoch != ui.epoch) {
+                closeStaleReorganize(ui)
+                return@combine null
+            }
+            val m = t.model
+            if (m.workspaceId != ui.workspaceId) return@combine null
+            val matches = ui.query.takeIf { it.isNotBlank() }?.let { q ->
+                val index = reorganizeIndex?.takeIf { it.first === m }?.second
+                    ?: DeckSearchIndex.build(m.forest(), m.workspaceId).also { reorganizeIndex = m to it }
+                index.search(q).ids().toList()
+            }
+            ReorganizeView(ui, ReorganizeFlow.rows(ui, m, font, matches), ReorganizeFlow.summary(ui, m))
+        }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private fun closeStaleReorganize(ui: ReorganizeUi) {
+        if (ui.step != ReorganizeStep.RUNNING && _reorganize.compareAndSet(ui, null)) {
+            _messages.tryEmit(UiText.of(R.string.deck_operation_changed))
+        }
+    }
+
+    /** The newest model, if it is the flow's workspace's. */
+    private fun reorganizeModel(ui: ReorganizeUi): DeckTreeModel? =
+        latestTagged?.model?.takeIf { it.workspaceId == ui.workspaceId }
+
+    private fun updateReorganize(block: (ReorganizeUi, DeckTreeModel) -> ReorganizeUi) {
+        val ui = _reorganize.value ?: return
+        val m = reorganizeModel(ui) ?: return
+        _reorganize.update { current -> if (current === ui) block(ui, m) else current }
+    }
+
+    /**
+     * Opens Merge or Group (M2): from the Decks list's More, or from a deck ([fromDeckId]: a row's or a focused view's
+     * More, a search result's More), which is then selected once the operation is chosen. Only from a state of the
+     * current dataset (the caller checks [canOpenDeck] or [canOpenSearchResult]).
+     */
+    fun openReorganize(fromDeckId: Long? = null) {
+        val s = state.value as? DecksUiState.Ready ?: return
+        if (reorganizer == null || !canOpenDeck(s)) return
+        val m = latestTagged?.model?.takeIf { it.workspaceId == s.workspaceId } ?: return
+        _reorganize.value = ReorganizeFlow.open(s.workspaceId, s.epoch, fromDeckId?.takeIf { it in m })
+    }
+
+    fun closeReorganize() {
+        _reorganize.update { if (it?.step == ReorganizeStep.RUNNING) it else null }
+    }
+
+    fun chooseReorganizeKind(kind: ReorganizationKind) = updateReorganize { ui, m -> ReorganizeFlow.chooseKind(ui, kind, m) }
+
+    fun toggleReorganizeSelection(deckId: Long) = updateReorganize { ui, m -> ReorganizeFlow.toggle(ui, deckId, m) }
+
+    fun setReorganizeScope(deckId: Long, scope: DeckScope) = updateReorganize { ui, m -> ReorganizeFlow.setScope(ui, deckId, scope, m) }
+
+    fun toggleReorganizeExpanded(deckId: Long) = updateReorganize { ui, _ ->
+        ui.copy(expanded = if (deckId in ui.expanded) ui.expanded - deckId else ui.expanded + deckId)
+    }
+
+    fun setReorganizeQuery(query: String) = updateReorganize { ui, _ -> ui.copy(query = query) }
+
+    fun setReorganizeName(name: String) = updateReorganize { ui, m ->
+        ui.copy(name = name, nameTaken = DeckSiblingNames.isTaken(m.forest(), m.workspaceId, ui.parentId, name.trim(), null), refusal = null)
+    }
+
+    fun setReorganizeDeleteEmptied(delete: Boolean) = updateReorganize { ui, _ -> ui.copy(deleteEmptied = delete, refusal = null) }
+
+    fun setReorganizeDailyReview(include: Boolean) = updateReorganize { ui, _ -> ui.copy(includeInDailyReview = include) }
+
+    fun setReorganizeRecoveryBackup(backup: Boolean) = updateReorganize { ui, _ -> ui.copy(recoveryBackup = backup) }
+
+    /** "At the top level": the new deck has no parent. */
+    fun reorganizeAtTopLevel() = setReorganizePlace(null)
+
+    private fun setReorganizePlace(parentId: Long?) = updateReorganize { ui, m ->
+        ui.copy(
+            parentId = parentId,
+            parentPath = parentId?.let { m.forest().pathNamesOf(it) },
+            nameTaken = DeckSiblingNames.isTaken(m.forest(), m.workspaceId, parentId, ui.name.trim(), null),
+            refusal = null
+        )
+    }
+
+    /** Next: the operation, then the decks, then the form (whose Next is the preview). */
+    fun reorganizeNext() {
+        val ui = _reorganize.value ?: return
+        when (ui.step) {
+            ReorganizeStep.OPERATION -> if (ui.kind != null) updateReorganize { u, _ -> u.copy(step = ReorganizeStep.SELECT) }
+            ReorganizeStep.SELECT -> updateReorganize { u, m ->
+                if (ReorganizeFlow.summary(u, m).canProceed) u.copy(step = ReorganizeStep.FORM, query = "") else u
+            }
+            ReorganizeStep.FORM -> requestReorganizePreview()
+            ReorganizeStep.PREVIEW, ReorganizeStep.RUNNING -> Unit
+        }
+    }
+
+    /** Back: one step back; from the first step, the flow closes. Nothing goes back while the operation runs. */
+    fun reorganizeBack() {
+        _reorganize.update { ui ->
+            when (ui?.step) {
+                null, ReorganizeStep.OPERATION -> null
+                ReorganizeStep.SELECT -> ui.copy(step = ReorganizeStep.OPERATION)
+                ReorganizeStep.FORM -> ui.copy(step = ReorganizeStep.SELECT)
+                ReorganizeStep.PREVIEW -> ui.copy(step = ReorganizeStep.FORM, preview = null, previewChanged = false)
+                ReorganizeStep.RUNNING -> ui
+            }
+        }
+    }
+
+    /** "Inside…": the place picker, without the decks the operation may not place the new deck in (§2.4). */
+    fun pickReorganizePlace() {
+        val ui = _reorganize.value ?: return
+        val r = reorganizer ?: return
+        viewModelScope.launch(dataSession) {
+            val m = reorganizeModel(ui) ?: return@launch
+            // A merge that deletes emptied decks: not inside one of them (the planner refuses that as well).
+            val deleted = if (ui.isMerge && ui.deleteEmptied == true) {
+                (r.preview(ReorganizeFlow.request(ui).copy(name = ui.name.ifBlank { "-" }, parentId = null)) as? ReorganizationPlan.Ready)
+                    ?.preview?.deletedDecks?.map { it.id }?.toSet().orEmpty()
+            } else emptySet()
+            val candidates = withContext(Dispatchers.Default) { ReorganizeFlow.placeCandidates(ui, m, deleted) }
+            _picker.value = DeckPickerUi(
+                PickerPurpose.PLACE, -1L, ui.name, DeckSearchIndex.build(m.forest(), m.workspaceId), candidates.toLongArray(),
+                allowTopLevel = ui.parentId != null,
+                currentParentId = null
+            )
+        }
+    }
+
+    /** The preview: planned from the stored rows and the exclusions as they are now, as one snapshot. */
+    private fun requestReorganizePreview() {
+        val ui = _reorganize.value ?: return
+        val r = reorganizer ?: return
+        if (ui.step != ReorganizeStep.FORM || !ReorganizeFlow.formComplete(ui)) return
+        viewModelScope.launch(dataSession) {
+            val plan = r.preview(ReorganizeFlow.request(ui))
+            _reorganize.update { current ->
+                if (current !== ui) current
+                else when (plan) {
+                    is ReorganizationPlan.Ready -> current.copy(step = ReorganizeStep.PREVIEW, preview = plan.preview, previewChanged = false, refusal = null)
+                    is ReorganizationPlan.Refused -> current.copy(refusal = plan.reason)
+                }
+            }
+        }
+    }
+
+    /**
+     * Carries out the confirmed preview — exactly, or nothing (M2). Stale: the fresh preview is shown instead, saying the
+     * decks changed. Done: the flow closes, the new deck is shown (its place expanded), and the result message offers
+     * Undo when a recovery backup was made.
+     */
+    fun confirmReorganize() {
+        val ui = _reorganize.value ?: return
+        val preview = ui.preview ?: return
+        val r = reorganizer ?: return
+        if (ui.step != ReorganizeStep.PREVIEW) return
+        val running = ui.copy(step = ReorganizeStep.RUNNING)
+        if (!_reorganize.compareAndSet(ui, running)) return
+        viewModelScope.launch(dataSession) {
+            val result = try {
+                r.reorganize(preview, ui.recoveryBackup)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: StaleDatasetException) {
+                _reorganize.value = null
+                _messages.tryEmit(UiText.of(R.string.deck_operation_changed))
+                return@launch
+            } catch (e: Exception) {
+                _reorganize.compareAndSet(running, ui)
+                _messages.tryEmit(UiText.of(R.string.reorganize_failed))
+                return@launch
+            }
+            when (val outcome = result.outcome) {
+                is ReorganizationOutcome.Done -> {
+                    _reorganize.value = null
+                    if (preview.kind == ReorganizationKind.GROUP) expandWhenShown(outcome.newDeckId)
+                    else preview.parentId?.let { expandWhenShown(it) }
+                    val done = if (preview.kind == ReorganizationKind.MERGE) {
+                        UiText.plural(R.plurals.reorganize_merged, preview.movedCardIds.size, preview.movedCardIds.size, preview.name)
+                    } else {
+                        UiText.plural(R.plurals.reorganize_grouped, preview.movingDecks.size, preview.movingDecks.size, preview.name)
+                    }
+                    val text = if (result.dailyReviewApplied) done else UiText.join(listOf(done, UiText.of(R.string.reorganize_daily_review_not_saved)))
+                    val backup = outcome.recoveryBackup
+                    if (backup != null) _undoOffers.tryEmit(UndoOffer(text, backup, System.currentTimeMillis())) else _messages.tryEmit(text)
+                }
+                is ReorganizationOutcome.Stale -> _reorganize.update { current ->
+                    if (current !== running) current
+                    else when (val now = outcome.now) {
+                        is ReorganizationPlan.Ready -> running.copy(step = ReorganizeStep.PREVIEW, preview = now.preview, previewChanged = true)
+                        is ReorganizationPlan.Refused -> running.copy(step = ReorganizeStep.FORM, preview = null, refusal = now.reason)
+                    }
+                }
+                is ReorganizationOutcome.RecoveryBackupFailed -> {
+                    _reorganize.compareAndSet(running, ui)
+                    _messages.tryEmit(UiText.join(listOf(UiText.of(R.string.transfer_recovery_failed), TransferText.recoveryReason(outcome.reason))))
+                }
+                ReorganizationOutcome.Busy -> {
+                    _reorganize.compareAndSet(running, ui)
+                    _messages.tryEmit(UiText.of(R.string.data_operation_busy))
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------- Undo (M2: the recovery-restore path)
+
+    /** The recovery restore behind Undo, with its confirmation and stages (the Backup & Restore screen's). */
+    val dataOperations = DataOperationRunner(viewModelScope)
+
+    private val _undoOffers = MutableSharedFlow<UndoOffer>(extraBufferCapacity = 1)
+
+    /** A result message with Undo: after a merge or group that made a recovery backup (or an Undo that made one). */
+    val undoOffers: Flow<UndoOffer> = merge(_undoOffers, dataOperations.undoOffers)
+
+    /** Undo: asks first, with what else is replaced (every change since, not only this one: R-5). */
+    fun requestUndo(offer: UndoOffer) {
+        val r = recovery ?: return
+        viewModelScope.launch {
+            dataOperations.show(DataOperationUi.ConfirmRecovery(offer.backup, undo = true, reviewsSince = r.reviewsSince(offer.finishedAt)))
+        }
+    }
+
+    fun setUndoSafetyBackup(backup: Boolean) =
+        dataOperations.update { (it as? DataOperationUi.ConfirmRecovery)?.copy(safetyBackup = backup) ?: it }
+
+    fun confirmUndo() {
+        val confirm = dataOperations.ui.value as? DataOperationUi.ConfirmRecovery ?: return
+        val r = recovery ?: return
+        val safety = if (confirm.safetyBackup) ImportExportRepository.SafetyBackup.CREATE else ImportExportRepository.SafetyBackup.SKIP
+        dataOperations.run { progress -> r.restore(confirm.backup, safety, progress) }
+    }
+
+    fun cancelDataOperation() = dataOperations.cancel()
+
+    fun dismissDataOperation() = dataOperations.dismiss()
+
     companion object {
         /** The focused view's ViewModel (B2.4c): the route's arguments come from its saved state, kept across process death. */
         val FocusFactory = viewModelFactory {
@@ -963,7 +1243,9 @@ class DecksViewModel(
                         deckId = args.get<Long>(com.rahmanilab.yamora.ui.navigation.Routes.ARG_DECK_ID) ?: -1L,
                         workspaceId = args.get<Long>(com.rahmanilab.yamora.ui.navigation.Routes.ARG_WORKSPACE_ID) ?: -1L,
                         epoch = args.get<Long>(com.rahmanilab.yamora.ui.navigation.Routes.ARG_EPOCH) ?: -1L
-                    )
+                    ),
+                    reorganizer = appContainer.deckReorganizer,
+                    recovery = appContainer.recoveryBackupRepository
                 )
             }
         }
@@ -980,7 +1262,9 @@ class DecksViewModel(
                     appContainer.dailyReviewEligibility,
                     writerScope = appContainer.applicationScope,
                     expansionSession = appContainer.deckExpansionSession,
-                    savedState = saved
+                    savedState = saved,
+                    reorganizer = appContainer.deckReorganizer,
+                    recovery = appContainer.recoveryBackupRepository
                 )
             }
         }

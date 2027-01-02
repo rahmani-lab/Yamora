@@ -85,7 +85,9 @@ class DeckSearchActions(
     /** Opens a result by the B2.4c rule: a deck with sub-decks in its focused view, a deck without them its card list. */
     val onOpenResult: (DeckRowUi) -> Unit,
     /** A result's whole path, top-level first, the deck itself last (built on request, for one row). */
-    val fullPath: (Long) -> List<String>
+    val fullPath: (Long) -> List<String>,
+    /** M2 (row 11): a result's More menu, with the list's actions (each guarded like a tap on the result); null hides it. */
+    val rowActions: DeckRowActions? = null
 )
 
 /** The list's top-bar search action: 48 dp, "Search decks". */
@@ -189,7 +191,7 @@ internal fun DeckSearchResults(
         }
         if (shown != null) {
             items(shown.rows, key = { it.deckId }, contentType = { "result" }) { r ->
-                DeckSearchResultRow(r, onOpen = { actions.onOpenResult(r.row) }, fullPath = { actions.fullPath(r.deckId) })
+                DeckSearchResultRow(r, onOpen = { actions.onOpenResult(r.row) }, fullPath = { actions.fullPath(r.deckId) }, more = actions.rowActions)
             }
             if (shown.hasMore) {
                 item(key = "more", contentType = "more") {
@@ -212,7 +214,7 @@ internal fun DeckSearchResults(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DeckSearchResultRow(r: DeckSearchRowUi, onOpen: () -> Unit, fullPath: () -> List<String>) {
+private fun DeckSearchResultRow(r: DeckSearchRowUi, onOpen: () -> Unit, fullPath: () -> List<String>, more: DeckRowActions? = null) {
     val c = MaterialTheme.yamora
     var showPath by rememberSaveable(r.deckId) { mutableStateOf(false) }
     val row = r.row
@@ -294,6 +296,8 @@ private fun DeckSearchResultRow(r: DeckSearchRowUi, onOpen: () -> Unit, fullPath
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.textSecondary)
             }
+            // M2: the result's own actions, a 48 dp target of its own ("More options for Vocabulary").
+            if (more != null) DeckMoreMenu(row, more)
         }
     }
     if (showPath) {

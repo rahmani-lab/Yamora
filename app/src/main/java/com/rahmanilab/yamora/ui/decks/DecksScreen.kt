@@ -1,5 +1,11 @@
 package com.rahmanilab.yamora.ui.decks
 
+import com.rahmanilab.yamora.ui.decks.reorganize.ReorganizeActions
+import com.rahmanilab.yamora.ui.decks.reorganize.DeckReorganizeDialog
+import com.rahmanilab.yamora.ui.backup.DataOperationDialogs
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material.icons.filled.AccountTree
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.activity.compose.BackHandler
@@ -144,7 +150,13 @@ class DeckRowActions(
     val onExport: (Long) -> Unit,
     val onDelete: (Long) -> Unit,
     /** Move a deck, with its whole subtree, under another deck or to the top level (B2.5b, R2). */
-    val onMove: (Long) -> Unit = {}
+    val onMove: (Long) -> Unit = {},
+    /** Study a mixed deck's own cards only, without its sub-decks (M2, row 10). */
+    val onStudyOnly: (Long) -> Unit = {},
+    /** Whether a mixed deck's own cards can be studied now (its due cards, or new ones within today's limit). */
+    val studyOnlyEnabled: (DeckRowUi) -> Boolean = { true },
+    /** Merge or group, starting from this deck (M2, row 13); null hides the entry. */
+    val onReorganize: ((Long) -> Unit)? = null
 )
 
 /**
@@ -166,6 +178,8 @@ fun DecksScreen(
     onOpenFocusFromSearch: (deckId: Long, workspaceId: Long, epoch: Long) -> Unit = onOpenFocus,
     /** This focused view was opened from a search result: Back returns to the results (S-2); Up keeps the hierarchy. */
     backToResults: Boolean = false,
+    /** Studies a deck's own cards only (M2, "Study this deck only"). */
+    onStudyDeckOnly: (Long) -> Unit = {},
     viewModel: DecksViewModel = viewModel(factory = if (focused) DecksViewModel.FocusFactory else DecksViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -174,6 +188,8 @@ fun DecksScreen(
     val deletion by viewModel.deletion.collectAsStateWithLifecycle()
     val picker by viewModel.picker.collectAsStateWithLifecycle()
     val move by viewModel.move.collectAsStateWithLifecycle()
+    val reorganize by viewModel.reorganizeView.collectAsStateWithLifecycle()
+    val dataOperation by viewModel.dataOperations.ui.collectAsStateWithLifecycle()
 
     // Inline indentation follows the font size: three levels, one at ≥ 130 % (§3.3).
     val fontScale = LocalDensity.current.fontScale
@@ -202,6 +218,21 @@ fun DecksScreen(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbarHostState.showSnackbar(it.resolve(context)) }
     }
+    LaunchedEffect(viewModel) {
+        viewModel.dataOperations.messages.collect { snackbarHostState.showSnackbar(it.resolve(context)) }
+    }
+    // M2: the result of a merge or group that made a recovery backup, with Undo (restoring it, after a confirmation).
+    LaunchedEffect(viewModel) {
+        viewModel.undoOffers.collect { offer ->
+            val answer = snackbarHostState.showSnackbar(
+                message = offer.message.resolve(context),
+                actionLabel = context.getString(R.string.action_undo),
+                withDismissAction = true,
+                duration = SnackbarDuration.Long
+            )
+            if (answer == SnackbarResult.ActionPerformed) viewModel.requestUndo(offer)
+        }
+    }
 
     // A rejected route (§6.3): a short notice, then back to the list. Nothing of the stale deck is shown or acted on.
     // When the user deleted this very deck here (B2.5b), the view goes up to where the deck was instead, without the notice.
@@ -229,7 +260,7 @@ fun DecksScreen(
     }
     // On the list, Back first leaves search mode (B2.4d).
     BackHandler(enabled = !focused && searchText != null) { viewModel.closeSearch() }
-    val searchActions = remember(viewModel, onOpenDeck, onOpenFocusFromSearch) {
+    val searchActions = remember(viewModel, onOpenDeck, onOpenFocusFromSearch, onStudyDeck, onStudyDeckOnly) {
         DeckSearchActions(
             onOpenSearch = viewModel::openSearch,
             onQueryChange = viewModel::setSearchQuery,
@@ -242,11 +273,27 @@ fun DecksScreen(
                     else onOpenDeck(row.deckId)
                 }
             },
-            fullPath = viewModel::searchFullPath
+            fullPath = viewModel::searchFullPath,
+            // M2 (row 11): a result's More offers the list's actions, each guarded like a tap on the result, so a result
+            // kept from before a restore or its Undo never acts on the deck that reuses its id.
+            rowActions = DeckRowActions(
+                onToggle = {},
+                onOpenCards = { id -> if (viewModel.canOpenSearchResult(latest, id)) onOpenDeck(id) },
+                onOpenFocus = {},
+                onStudy = { id -> if (viewModel.canOpenSearchResult(latest, id)) onStudyDeck(id) },
+                onEdit = { id -> if (viewModel.canOpenSearchResult(latest, id)) editing = viewModel.deck(id) },
+                onAddSubDeck = { id -> if (viewModel.canOpenSearchResult(latest, id)) addingSubDeckTo = viewModel.deck(id) },
+                onExport = { id -> if (viewModel.canOpenSearchResult(latest, id)) exportOptionsFor = viewModel.deck(id) },
+                onDelete = { id -> if (viewModel.canOpenSearchResult(latest, id)) viewModel.requestDelete(id) },
+                onMove = { id -> if (viewModel.canOpenSearchResult(latest, id)) viewModel.requestMove(id) },
+                onStudyOnly = { id -> if (viewModel.canOpenSearchResult(latest, id)) onStudyDeckOnly(id) },
+                studyOnlyEnabled = { row -> studyOnlyAvailable(row, (latest as? DecksUiState.Ready)?.remainingNewToday) },
+                onReorganize = { id -> if (viewModel.canOpenSearchResult(latest, id)) viewModel.openReorganize(id) }
+            )
         )
     }
 
-    val actions = remember(viewModel, onStudyDeck, onOpenDeck, onOpenFocus) {
+    val actions = remember(viewModel, onStudyDeck, onOpenDeck, onOpenFocus, onStudyDeckOnly) {
         // A deck opens (its cards, its focused view, a breadcrumb, Study) only from a state of the current dataset: a
         // tap on rows kept from before a restore or its Undo is ignored, since their ids may name other decks now.
         DeckRowActions(
@@ -261,7 +308,11 @@ fun DecksScreen(
             onAddSubDeck = { id -> if (viewModel.canOpenDeck(latest)) addingSubDeckTo = viewModel.deck(id) },
             onMove = { id -> if (viewModel.canOpenDeck(latest)) viewModel.requestMove(id) },
             onExport = { id -> exportOptionsFor = viewModel.deck(id) },
-            onDelete = { id -> if (viewModel.canOpenDeck(latest)) viewModel.requestDelete(id) }
+            onDelete = { id -> if (viewModel.canOpenDeck(latest)) viewModel.requestDelete(id) },
+            // M2: Study this deck only (a mixed deck), and Merge or group starting from this deck.
+            onStudyOnly = { id -> if (viewModel.canOpenDeck(latest)) onStudyDeckOnly(id) },
+            studyOnlyEnabled = { row -> studyOnlyAvailable(row, (latest as? DecksUiState.Ready)?.remainingNewToday) },
+            onReorganize = { id -> if (viewModel.canOpenDeck(latest)) viewModel.openReorganize(id) }
         )
     }
 
@@ -284,7 +335,8 @@ fun DecksScreen(
             onCollapseAll = viewModel::collapseAll,
             snackbarHostState = snackbarHostState,
             searchText = searchText,
-            search = searchActions
+            search = searchActions,
+            onReorganize = { if (viewModel.canOpenDeck(latest)) viewModel.openReorganize() }
         )
     }
 
@@ -377,9 +429,48 @@ fun DecksScreen(
         )
     }
     // B2.5b: the destination picker (Move to…, and the delete dialog's "another deck…"), then the move's confirmation.
-    picker?.let { p -> DeckPickerDialog(p, onPick = viewModel::pick, onDismiss = viewModel::dismissPicker) }
+    picker?.takeIf { it.purpose != PickerPurpose.PLACE }?.let { p -> DeckPickerDialog(p, onPick = viewModel::pick, onDismiss = viewModel::dismissPicker) }
     move?.let { m -> DeckMoveDialog(m, onConfirm = { viewModel.confirmMove(m) }, onDismiss = viewModel::dismissMove) }
+    // M2: Merge or group decks, full screen; then Undo's confirmation and progress (the recovery-restore path).
+    reorganize?.let { view ->
+        val reorganizeActions = remember(viewModel) {
+            ReorganizeActions(
+                onClose = viewModel::closeReorganize,
+                onBack = viewModel::reorganizeBack,
+                onNext = viewModel::reorganizeNext,
+                onKind = viewModel::chooseReorganizeKind,
+                onToggle = viewModel::toggleReorganizeSelection,
+                onScope = viewModel::setReorganizeScope,
+                onExpand = viewModel::toggleReorganizeExpanded,
+                onQuery = viewModel::setReorganizeQuery,
+                onName = viewModel::setReorganizeName,
+                onTopLevel = viewModel::reorganizeAtTopLevel,
+                onPickPlace = viewModel::pickReorganizePlace,
+                onDeleteEmptied = viewModel::setReorganizeDeleteEmptied,
+                onDailyReview = viewModel::setReorganizeDailyReview,
+                onRecoveryBackup = viewModel::setReorganizeRecoveryBackup,
+                onConfirm = viewModel::confirmReorganize
+            )
+        }
+        DeckReorganizeDialog(view, reorganizeActions)
+        // The place picker opens over the flow.
+        picker?.takeIf { it.purpose == PickerPurpose.PLACE }?.let { p -> DeckPickerDialog(p, onPick = viewModel::pick, onDismiss = viewModel::dismissPicker) }
+    }
+    DataOperationDialogs(
+        state = dataOperation,
+        onSafetyChange = viewModel::setUndoSafetyBackup,
+        onMerge = {},
+        onReplace = {},
+        onConfirmRecovery = viewModel::confirmUndo,
+        onConfirmDelete = {},
+        onCancelRunning = viewModel::cancelDataOperation,
+        onDismiss = viewModel::dismissDataOperation
+    )
 }
+
+/** "Study this deck only" is offered on a mixed deck, and enabled when its own cards have something to study now. */
+internal fun studyOnlyAvailable(row: DeckRowUi, remainingNewToday: Int?): Boolean =
+    row.direct.dueCount > 0 || (row.direct.newCount > 0 && (remainingNewToday == null || remainingNewToday > 0))
 
 
 /**
@@ -402,7 +493,9 @@ fun DecksContent(
     searchText: String? = null,
     /** Search mode's actions; null hides the search action (e.g. in previews). */
     search: DeckSearchActions? = null,
-    resultsState: LazyListState = rememberLazyListState()
+    resultsState: LazyListState = rememberLazyListState(),
+    /** More → "Merge or group decks…" (M2); null hides it. */
+    onReorganize: (() -> Unit)? = null
 ) {
     val large = FontClass.of(LocalDensity.current.fontScale) == FontClass.LARGE
     val narrow = LocalConfiguration.current.screenWidthDp < 400
@@ -438,7 +531,8 @@ fun DecksContent(
                 onNewDeck = onNewDeck,
                 onExpandAll = onExpandAll,
                 onCollapseAll = onCollapseAll,
-                onSearch = search?.takeIf { ready?.isEmpty == false }?.onOpenSearch
+                onSearch = search?.takeIf { ready?.isEmpty == false }?.onOpenSearch,
+                onReorganize = onReorganize?.takeIf { ready?.isEmpty == false }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -494,7 +588,9 @@ private fun DecksTopBar(
     onExpandAll: () -> Unit,
     onCollapseAll: () -> Unit,
     /** Opens search mode (B2.4d); null when there is nothing to search. */
-    onSearch: (() -> Unit)? = null
+    onSearch: (() -> Unit)? = null,
+    /** Merge or group decks (M2); null when there are no decks. */
+    onReorganize: (() -> Unit)? = null
 ) {
     val newDeck: @Composable (Modifier) -> Unit = { modifier ->
         OutlinedButton(
@@ -526,7 +622,7 @@ private fun DecksTopBar(
             actions = {
                 if (onSearch != null) DeckSearchAction(onSearch)
                 if (showNewDeck && !large) newDeck(Modifier)
-                if (hasParents) DecksMoreMenu(onExpandAll, onCollapseAll)
+                if (hasParents || onReorganize != null) DecksMoreMenu(onExpandAll, onCollapseAll, hasParents, onReorganize)
             },
             // Insets: see DecksContent.
             windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
@@ -538,7 +634,13 @@ private fun DecksTopBar(
 }
 
 @Composable
-internal fun DecksMoreMenu(onExpandAll: () -> Unit, onCollapseAll: () -> Unit) {
+internal fun DecksMoreMenu(
+    onExpandAll: () -> Unit,
+    onCollapseAll: () -> Unit,
+    hasParents: Boolean = true,
+    /** "Merge or group decks…" (M2); null hides it. */
+    onReorganize: (() -> Unit)? = null
+) {
     var open by remember { mutableStateOf(false) }
     // Composed from its first opening on (then kept, so its open and close animations are unchanged): B2.4e.
     var used by remember { mutableStateOf(false) }
@@ -547,16 +649,26 @@ internal fun DecksMoreMenu(onExpandAll: () -> Unit, onCollapseAll: () -> Unit) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
         }
         if (used) DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.decks_expand_all)) },
-                leadingIcon = { Icon(Icons.Filled.ExpandMore, contentDescription = null) },
-                onClick = { open = false; onExpandAll() }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.decks_collapse_all)) },
-                leadingIcon = { Icon(Icons.Filled.ExpandLess, contentDescription = null) },
-                onClick = { open = false; onCollapseAll() }
-            )
+            if (hasParents) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.decks_expand_all)) },
+                    leadingIcon = { Icon(Icons.Filled.ExpandMore, contentDescription = null) },
+                    onClick = { open = false; onExpandAll() }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.decks_collapse_all)) },
+                    leadingIcon = { Icon(Icons.Filled.ExpandLess, contentDescription = null) },
+                    onClick = { open = false; onCollapseAll() }
+                )
+            }
+            if (onReorganize != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.reorganize_menu_list)) },
+                    leadingIcon = { Icon(Icons.Filled.AccountTree, contentDescription = null) },
+                    onClick = { open = false; onReorganize() },
+                    modifier = Modifier.testTag("decks-reorganize")
+                )
+            }
         }
     }
 }
@@ -1055,6 +1167,24 @@ internal fun DeckMoreMenu(row: DeckRowUi, actions: DeckRowActions) {
                     onClick = { expanded = false; actions.onOpenCards(id) }
                 )
             }
+            if (row.isMixed) {
+                // M2 (row 10): the deck's own cards, without its sub-decks; disabled, with its reason, when there is
+                // nothing to study there now (as Study is).
+                val enabled = actions.studyOnlyEnabled(row)
+                val only = stringResource(R.string.deck_study_only_a11y, row.name, pluralStringResource(R.plurals.deck_marker_sub_decks, row.childCount, row.childCount))
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(pluralStringResource(R.plurals.deck_study_only, row.direct.total, row.direct.total))
+                            if (!enabled) Text(stringResource(R.string.deck_study_only_nothing), style = MaterialTheme.typography.bodySmall)
+                        }
+                    },
+                    leadingIcon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
+                    enabled = enabled,
+                    onClick = { expanded = false; actions.onStudyOnly(id) },
+                    modifier = Modifier.semantics { contentDescription = only }.testTag("deck-study-only-$id")
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_edit)) },
                 leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
@@ -1074,6 +1204,14 @@ internal fun DeckMoreMenu(row: DeckRowUi, actions: DeckRowActions) {
                 onClick = { expanded = false; actions.onMove(id) },
                 modifier = Modifier.testTag("deck-move-$id")
             )
+            actions.onReorganize?.let { reorganize ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.reorganize_menu_deck)) },
+                    leadingIcon = { Icon(Icons.Filled.AccountTree, contentDescription = null) },
+                    onClick = { expanded = false; reorganize(id) },
+                    modifier = Modifier.testTag("deck-reorganize-$id")
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_export)) },
                 leadingIcon = { Icon(Icons.Filled.IosShare, contentDescription = null) },

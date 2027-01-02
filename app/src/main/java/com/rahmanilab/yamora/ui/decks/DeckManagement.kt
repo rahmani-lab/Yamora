@@ -19,7 +19,10 @@ enum class PickerPurpose {
     CHILDREN,
 
     /** The delete dialog: where the deleted deck's own cards go. */
-    CARDS
+    CARDS,
+
+    /** Merge or Group (M2): where the new deck goes. */
+    PLACE
 }
 
 /** A destination picked: the top level, or a deck. */
