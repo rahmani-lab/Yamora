@@ -51,8 +51,9 @@ import java.util.UUID
  * the gated list benchmark; in-memory database, isolated settings.
  *
  * Reported against these targets: the selection screen ready ≤ 300 ms for 5,000 decks (its rows and selection bar, then
- * its composed frame); a preview for 5,000 selected decks and 10,000 cards ≤ 300 ms; a reorganization of 10,000 cards
- * ≤ 1 s (it runs off the main thread).
+ * its frame, composed in the open dialog as after Next); a preview for 5,000 selected decks and 10,000 cards ≤ 300 ms;
+ * a reorganization of 10,000 cards ≤ 1 s (it runs off the main thread). Opening the dialog's window is reported for
+ * context. CI runs it in the debug build.
  */
 @RunWith(AndroidJUnit4::class)
 class DeckReorganizationBenchmark {
@@ -146,8 +147,22 @@ class DeckReorganizationBenchmark {
             YamoraTheme(themeMode = ThemeMode.LIGHT, palette = BrandPalette.INDIGO_MIST) { shown?.let { DeckReorganizeDialog(it, none) } }
         }
         compose.waitForIdle()
-        fun frame(v: DecksViewModel.ReorganizeView): Double {
+        // Step 1 (the operation), as the flow opens: its dialog window is then in place, as it is when Next is tapped.
+        val operation = DecksViewModel.ReorganizeView(
+            selected.copy(step = ReorganizeStep.OPERATION), emptyList(), ReorganizeFlow.summary(selected, m)
+        )
+        fun openWindow(): Double {
             compose.runOnIdle { shown = null }
+            compose.waitForIdle()
+            val t = System.nanoTime()
+            compose.runOnIdle { shown = operation }
+            compose.waitForIdle()
+            compose.onNodeWithTag("reorganize-kind-merge").assertExists()
+            return ms(System.nanoTime() - t)
+        }
+        /** Next from step 1: the selection step composed in the open dialog, from its state to an idle frame. */
+        fun next(v: DecksViewModel.ReorganizeView): Double {
+            compose.runOnIdle { shown = operation }
             compose.waitForIdle()
             val t = System.nanoTime()
             compose.runOnIdle { shown = v }
@@ -155,10 +170,12 @@ class DeckReorganizationBenchmark {
             compose.onNodeWithTag("reorganize-list").assertExists()
             return ms(System.nanoTime() - t)
         }
-        val frameCold = frame(first)
-        val warm = (1..5).map { val (s, v) = timed { view() }; s + frame(v) }
+        val windowCold = openWindow()
+        val frameCold = next(first)
+        val warm = (1..5).map { val (s, v) = timed { view() }; s + next(v) }
+        metric("the flow's dialog window opened (step 1), first run (context)", fmt(windowCold))
         metric("selection state (5,000 rows, every deck selected), first run", fmt(stateCold))
-        metric("selection screen frame composed, first run", fmt(frameCold))
+        metric("selection step composed after Next, first run", fmt(frameCold))
         metric("selection screen ready, first run (target ≤ 300 ms on API 26)", fmt(stateCold + frameCold))
         metric("selection screen ready, median of 5 (target ≤ 300 ms on API 26)", fmt(median(warm)))
         compose.runOnIdle { shown = null }

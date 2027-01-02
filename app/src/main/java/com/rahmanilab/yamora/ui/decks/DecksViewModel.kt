@@ -1165,10 +1165,12 @@ class DecksViewModel(
                     _reorganize.value = null
                     if (preview.kind == ReorganizationKind.GROUP) expandWhenShown(outcome.newDeckId)
                     else preview.parentId?.let { expandWhenShown(it) }
+                    // The name isolated for the sentence's direction (a Latin name in a Persian message, and the reverse).
+                    val name = androidx.core.text.BidiFormatter.getInstance().unicodeWrap(preview.name)
                     val done = if (preview.kind == ReorganizationKind.MERGE) {
-                        UiText.plural(R.plurals.reorganize_merged, preview.movedCardIds.size, preview.movedCardIds.size, preview.name)
+                        UiText.plural(R.plurals.reorganize_merged, preview.movedCardIds.size, preview.movedCardIds.size, name)
                     } else {
-                        UiText.plural(R.plurals.reorganize_grouped, preview.movingDecks.size, preview.movingDecks.size, preview.name)
+                        UiText.plural(R.plurals.reorganize_grouped, preview.movingDecks.size, preview.movingDecks.size, name)
                     }
                     val text = if (result.dailyReviewApplied) done else UiText.join(listOf(done, UiText.of(R.string.reorganize_daily_review_not_saved)))
                     val backup = outcome.recoveryBackup

@@ -127,7 +127,7 @@ fun ReviewScreen(
                         // M2: the session header names the deck, "this deck only" (its sub-decks are not studied).
                         Text(stringResource(R.string.review_title))
                         Text(
-                            stringResource(R.string.review_deck_only_subtitle, only),
+                            stringResource(R.string.review_deck_only_subtitle, androidx.core.text.BidiFormatter.getInstance().unicodeWrap(only)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

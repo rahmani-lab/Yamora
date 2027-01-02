@@ -1,5 +1,8 @@
 package com.rahmanilab.yamora.ui.decks.reorganize
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.core.text.BidiFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,8 +51,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -121,6 +122,14 @@ private val Indent = 16.dp
 private val Slot = 48.dp
 
 /**
+ * A deck name or path inside a sentence, isolated for the paragraph's direction: a Latin name in a Persian sentence
+ * (and the reverse) keeps its punctuation in place ("«Go for it! B1»", "«Vocabulary (all)»").
+ */
+@Composable
+internal fun isolated(text: String): String =
+    BidiFormatter.getInstance(LocalLayoutDirection.current == LayoutDirection.Rtl).unicodeWrap(text)
+
+/**
  * **Merge or group decks (M2, row 13)**: full screen over the Decks screen, in four steps (R-1): the operation, the
  * decks, the form, the preview. Back goes one step back; Close leaves. Nothing changes before the preview is confirmed,
  * and then exactly the preview is carried out, or nothing.
@@ -144,44 +153,48 @@ fun DeckReorganizeDialog(view: DecksViewModel.ReorganizeView, actions: Reorganiz
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
             ) {
-                TopAppBar(
-                    navigationIcon = {
-                        if (!running) {
-                            val first = ui.step == ReorganizeStep.OPERATION
-                            IconButton(onClick = actions.onBack, modifier = Modifier.size(48.dp).testTag("reorganize-back")) {
-                                Icon(
-                                    if (first) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(if (first) R.string.action_close else R.string.action_back)
-                                )
-                            }
-                        }
-                    },
-                    title = {
-                        Column {
-                            Text(
-                                stringResource(R.string.reorganize_title),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.semantics { heading() }
+                // The title wraps at large font sizes, so the step stays visible (a Material top bar has one line's height).
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                        .heightIn(min = 64.dp)
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (!running) {
+                        val first = ui.step == ReorganizeStep.OPERATION
+                        IconButton(onClick = actions.onBack, modifier = Modifier.size(48.dp).testTag("reorganize-back")) {
+                            Icon(
+                                if (first) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(if (first) R.string.action_close else R.string.action_back)
                             )
-                            stepNumber(ui.step)?.let { n ->
-                                Text(
-                                    stringResource(R.string.reorganize_step, n, 4),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.yamora.textSecondary
-                                )
-                            }
                         }
-                    },
-                    actions = {
-                        if (!running && ui.step != ReorganizeStep.OPERATION) {
-                            IconButton(onClick = actions.onClose, modifier = Modifier.size(48.dp).testTag("reorganize-close")) {
-                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_close))
-                            }
+                    } else {
+                        Spacer(Modifier.size(48.dp))
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                        Text(
+                            stringResource(R.string.reorganize_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.yamora.textPrimary,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        stepNumber(ui.step)?.let { n ->
+                            Text(
+                                stringResource(R.string.reorganize_step, n, 4),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.yamora.textSecondary,
+                                modifier = Modifier.testTag("reorganize-step")
+                            )
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-                )
+                    }
+                    if (!running && ui.step != ReorganizeStep.OPERATION) {
+                        IconButton(onClick = actions.onClose, modifier = Modifier.size(48.dp).testTag("reorganize-close")) {
+                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_close))
+                        }
+                    }
+                }
                 when (ui.step) {
                     ReorganizeStep.OPERATION -> OperationStep(ui, actions)
                     ReorganizeStep.SELECT -> SelectStep(view, actions)
@@ -324,7 +337,7 @@ private fun SelectRow(r: SelectRowUi, kind: ReorganizationKind?, tree: Boolean, 
     val covered = r.coveredBy
     val base = deckRowDescription(row)
     val state = when {
-        covered != null -> stringResource(R.string.reorganize_included_with, covered.name)
+        covered != null -> stringResource(R.string.reorganize_included_with, isolated(covered.name))
         r.checked -> stringResource(R.string.reorganize_selected)
         else -> stringResource(R.string.reorganize_not_selected)
     }
@@ -416,7 +429,7 @@ private fun rowDetail(r: SelectRowUi, kind: ReorganizationKind?): String {
     val row = r.row
     val covered = r.coveredBy
     return when {
-        covered != null -> stringResource(R.string.reorganize_included_with, covered.name)
+        covered != null -> stringResource(R.string.reorganize_included_with, isolated(covered.name))
         !r.checked -> if (row.hasChildren) pluralStringResource(R.plurals.deck_cards_count_in_all, row.subtree.total, row.subtree.total) else cards(row.direct.total)
         kind == ReorganizationKind.GROUP ->
             if (row.hasChildren) stringResource(R.string.reorganize_moves_with, subDecks(r.subDecks), cards(row.subtree.total))
@@ -431,7 +444,7 @@ private fun rowDetail(r: SelectRowUi, kind: ReorganizationKind?): String {
 private fun SelectionBar(summary: SelectSummary, actions: ReorganizeActions) {
     val text = when {
         summary.decks == 0 -> stringResource(R.string.reorganize_none_selected)
-        summary.incomplete.isNotEmpty() -> stringResource(R.string.reorganize_choose_cards_for, summary.incomplete.first().name)
+        summary.incomplete.isNotEmpty() -> stringResource(R.string.reorganize_choose_cards_for, isolated(summary.incomplete.first().name))
         else -> pluralStringResource(R.plurals.reorganize_selected_count, summary.decks, summary.decks) +
             stringResource(R.string.deck_meta_separator) + cards(summary.cards)
     }
@@ -603,21 +616,21 @@ private fun Line(text: String, tag: String? = null) {
 
 @Composable
 private fun placeText(p: ReorganizationPreview): String =
-    if (p.parentId == null) stringResource(R.string.reorganize_place_top) else stringResource(R.string.reorganize_place_inside, pathText(p.parentPath))
+    if (p.parentId == null) stringResource(R.string.reorganize_place_top) else stringResource(R.string.reorganize_place_inside, isolated(pathText(p.parentPath)))
 
 @Composable
 private fun MergePreview(p: ReorganizationPreview) {
     val n = p.movedCardIds.size
-    Line(pluralStringResource(R.plurals.reorganize_preview_merge, n, n, p.name, placeText(p)), tag = "reorganize-headline")
+    Line(pluralStringResource(R.plurals.reorganize_preview_merge, n, n, isolated(p.name), placeText(p)), tag = "reorganize-headline")
     Line(stringResource(R.string.reorganize_preview_progress_kept))
     SectionHeading(stringResource(R.string.reorganize_preview_sources))
     for (s in p.selections) {
         val cover = s.coveredBy?.let { id -> p.selections.firstOrNull { it.deck.id == id } }
         Line(
             when {
-                cover != null -> stringResource(R.string.reorganize_preview_covered_merge, pathText(s.deck.path), pathText(cover.deck.path))
-                s.scope == DeckScope.DIRECT -> pluralStringResource(R.plurals.reorganize_preview_from_direct, s.cardCount, s.cardCount, pathText(s.deck.path))
-                else -> pluralStringResource(R.plurals.reorganize_preview_from_subtree, s.cardCount, s.cardCount, pathText(s.deck.path))
+                cover != null -> stringResource(R.string.reorganize_preview_covered_merge, isolated(pathText(s.deck.path)), isolated(pathText(cover.deck.path)))
+                s.scope == DeckScope.DIRECT -> pluralStringResource(R.plurals.reorganize_preview_from_direct, s.cardCount, s.cardCount, isolated(pathText(s.deck.path)))
+                else -> pluralStringResource(R.plurals.reorganize_preview_from_subtree, s.cardCount, s.cardCount, isolated(pathText(s.deck.path)))
             }
         )
     }
@@ -626,9 +639,9 @@ private fun MergePreview(p: ReorganizationPreview) {
         if (p.deletedDecks.isEmpty()) Line(stringResource(R.string.reorganize_preview_none_deleted))
         else {
             Line(pluralStringResource(R.plurals.reorganize_preview_deleted_count, p.deletedDecks.size, p.deletedDecks.size), tag = "reorganize-deleted")
-            for (d in p.deletedDecks) Line("• " + pathText(d.path))
+            for (d in p.deletedDecks) Line("• " + isolated(pathText(d.path)))
         }
-        for (k in p.keptDecks) Line(stringResource(R.string.reorganize_preview_kept_deck, pathText(k.deck.path), contents(k.cards, k.subDecks)))
+        for (k in p.keptDecks) Line(stringResource(R.string.reorganize_preview_kept_deck, isolated(pathText(k.deck.path)), contents(k.cards, k.subDecks)))
     } else {
         Line(stringResource(R.string.reorganize_preview_sources_kept))
     }
@@ -648,7 +661,7 @@ private fun GroupPreview(p: ReorganizationPreview) {
     val cardTotal = p.movingDecks.sumOf { it.subtreeCardCount }
     Line(
         pluralStringResource(
-            R.plurals.reorganize_preview_group, n, n, p.name, placeText(p),
+            R.plurals.reorganize_preview_group, n, n, isolated(p.name), placeText(p),
             pluralStringResource(R.plurals.decks_count, decks, decks), cards(cardTotal)
         ),
         tag = "reorganize-headline"
@@ -657,20 +670,20 @@ private fun GroupPreview(p: ReorganizationPreview) {
     for (m in p.movingDecks) {
         val from = m.deck.path.dropLast(1)
         Line(
-            if (from.isEmpty()) stringResource(R.string.reorganize_preview_from_top, m.deck.name)
-            else stringResource(R.string.reorganize_preview_from_deck, m.deck.name, pathText(from))
+            if (from.isEmpty()) stringResource(R.string.reorganize_preview_from_top, isolated(m.deck.name))
+            else stringResource(R.string.reorganize_preview_from_deck, isolated(m.deck.name), isolated(pathText(from)))
         )
     }
     for (s in p.selections) {
         val cover = s.coveredBy?.let { id -> p.selections.firstOrNull { it.deck.id == id } } ?: continue
-        Line(stringResource(R.string.reorganize_preview_covered_group, pathText(s.deck.path), pathText(cover.deck.path)))
+        Line(stringResource(R.string.reorganize_preview_covered_group, isolated(pathText(s.deck.path)), isolated(pathText(cover.deck.path))))
     }
     if (p.formerParents.isNotEmpty()) {
         SectionHeading(stringResource(R.string.reorganize_preview_former_parents))
         for (f in p.formerParents) {
             Line(
-                if (f.cards == 0 && f.subDecks == 0) stringResource(R.string.reorganize_preview_left_empty, pathText(f.deck.path))
-                else stringResource(R.string.reorganize_preview_keeps, pathText(f.deck.path), contents(f.cards, f.subDecks))
+                if (f.cards == 0 && f.subDecks == 0) stringResource(R.string.reorganize_preview_left_empty, isolated(pathText(f.deck.path)))
+                else stringResource(R.string.reorganize_preview_keeps, isolated(pathText(f.deck.path)), contents(f.cards, f.subDecks))
             )
         }
     }

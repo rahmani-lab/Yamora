@@ -181,9 +181,9 @@ jobs:
           done
           exit $failed
 
-      # M2 (D-4): the Merge and Group timings, measured and reported, not gated. One run in a fresh process; the step
+      # M2 (D-4): the Merge and Group timings in the debug build, measured and reported, not gated. One run in a fresh process; the step
       # fails only if a result is wrong (each run checks its counts), never on a timing.
-      - name: Merge and Group timings (reported, D-4)
+      - name: Merge and Group timings, debug build (reported, D-4)
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"
           "$ADB" shell am force-stop com.rahmanilab.yamora.debug
@@ -241,6 +241,9 @@ jobs:
           RUNNER=$APP.test/androidx.test.runner.AndroidJUnitRunner
           READY=com.rahmanilab.yamora.ui.decks.DecksScreenReadyBenchmark
           INAPP=com.rahmanilab.yamora.ui.decks.DecksInAppNavigationBenchmark
+          # M2 (D-4): the Merge and Group timings in this release-like build too, once per state; reported, not gated
+          # (the class has no timing assertion, so a failing run means a wrong result).
+          REORG=com.rahmanilab.yamora.ui.decks.reorganize.DeckReorganizationBenchmark
           failed=0
           inapp_runs=0
           inapp_beyond=0
@@ -272,7 +275,7 @@ jobs:
               fi
             fi
             timeout 60 "$ADB" logcat -d -T "$since" -s YamoraTestMetrics:I \
-              | grep -E "(B2\.4[bc] .*(first run|median of 5))|(M2 deep chains .*(first run|median of 5))|B2\.4e in-app|device conditions" | sed 's/^.*YamoraTestMetrics: /   /' || true
+              | grep -E "(B2\.4[bc] .*(first run|median of 5))|(M2 deep chains .*(first run|median of 5))|M2 reorganize|B2\.4e in-app|device conditions" | sed 's/^.*YamoraTestMetrics: /   /' || true
           }
           "$ADB" shell cmd package compile -m speed -f $APP.test
           for state in uncompiled baseline-profile full-aot; do
@@ -296,6 +299,10 @@ jobs:
               one $state "focused view alone, run $run" "$READY#fiveThousandDecksFocusedView"
               # M2 (D-5): the deep-chain variant of the list journey, gated like the list (same target and gate).
               one $state "deep chains alone, run $run" "$READY#fiveThousandDecksDeepChains"
+              if [ "$run" = 1 ]; then
+                one $state "merge timings (reported, D-4)" "$REORG#selectionScreenPreviewAndMerge"
+                one $state "group timings (reported, D-4)" "$REORG#groupWithAndWithoutItsRecoveryBackup"
+              fi
               one $state "in-app navigation, run $run" "$INAPP"
             done
           done

@@ -153,8 +153,9 @@
   * It joins the benchmark build's gated primary journeys: 3 compile states × 3 runs, next to the list and the focused
     view.
   * The gated B2.4 dataset (two levels) is unchanged.
-* **D-4 (reported, not gated):** `DeckReorganizationBenchmark` measures:
-  * the selection screen ready (5,000 rows, every deck selected);
+* **D-4 (reported, not gated):** `DeckReorganizationBenchmark` measures, in the debug build:
+  * the selection screen ready (5,000 rows, every deck selected): its state, then its frame composed in the open
+    dialog, as after Next. Opening the dialog's window is reported separately, for context;
   * the preview (5,000 selected decks, 10,000 cards);
   * a merge of 10,000 cards that deletes 5,000 emptied decks;
   * a group of 250 decks, without and with its recovery backup.
