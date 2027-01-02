@@ -75,7 +75,7 @@ Every new operation follows the pattern B2.5 proved on the device (`B2.5_HIERARC
 ### 2.3 The selection screen
 
 A full screen inside the Decks tab, with its own route tagged with the workspace and dataset epoch (as the focused
-view).
+view). It shows the **active workspace** only; decks may be selected from any of its branches.
 * **The top bar:** "Merge or group decks", Close, and a **search field** that uses the B2.4d search index. A selected
   deck stays selected while it is filtered out, and the summary still counts it.
 * **The hierarchy:**
@@ -161,8 +161,10 @@ preview. Here is the updated one." The fresh preview is then shown again (B2.5's
 
    A violation rolls back.
 7. **The result:** "Merged 182 cards into *Vocabulary (all)*" or "Grouped 3 decks under *Languages*". The list shows
-   the new deck expanded. The Backup & restore screen's Last operation card offers the recovery backup as Undo, as for
-   imports (M1).
+   the new deck expanded.
+   * **Undo:** the result message offers it when a recovery backup was made, restoring that backup with the existing
+     recovery-restore path and its confirmation.
+   * The backup is also listed under Recovery backups.
 
 **Cancellation:** honoured until the first change, as in `DeckOperations.writeTransaction`.
 
@@ -401,7 +403,7 @@ instrumented queue test and a ViewModel test).
 |---|---|---|
 | **D-1** | In **Group** mode, each selected deck moves **with its whole hierarchy**, as row 13 says. The per-deck "own cards / with its sub-decks" choice applies to **Merge** only. Row 13 asks for that choice "per selected deck"; this reading limits it to Merge, where it changes which cards move. | Approve |
 | **D-2** | **The new deck starts in the daily review**, whatever the sources' exclusions. The preview states how many cards came from excluded decks. The alternative: it inherits "not in daily review" when every source was excluded. | Approve (predictable; shown before confirming) |
-| **D-3** | **A recovery backup before Merge and Group** ("Back up current data first", checked by default), like imports in M1. It is listed as "Before merging or grouping decks" and offered as Undo on the Last operation card. It adds one recovery-backup kind. | Approve (there is no general Undo, OD-11; this is the recovery safeguard OD-11 keeps) |
+| **D-3** | **A recovery backup before Merge and Group** ("Back up current data first", checked by default), like imports in M1. It is listed as "Before merging or grouping decks", and the result message offers it as Undo. It adds one recovery-backup kind. | Approve (there is no general Undo, OD-11; this is the recovery safeguard OD-11 keeps) |
 | **D-4** | **The selection screen and the reorganization timings** (§2.9) are **measured and reported**, not gated, in M2. Gating them later would be a new gate, which needs approval. | Approve |
 | **D-5** | **The deep-chain variant** (§5) joins the **gated** primary benchmark journeys, with the **existing** target and gate values. This is how the roadmap's "the B2.4 list targets and gates are met with the deep chains expanded" is checked on every run. | Approve |
 | **D-6** | **FU-4:** option A (words: "in all", "here", "sub-decks") or B (a tip). | A |
