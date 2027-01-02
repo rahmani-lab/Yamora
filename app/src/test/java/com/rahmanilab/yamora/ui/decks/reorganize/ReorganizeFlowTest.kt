@@ -54,6 +54,7 @@ class ReorganizeFlowTest {
         val row = ReorganizeFlow.rows(ui, model, com.rahmanilab.yamora.ui.decks.tree.FontClass.NORMAL, null).single { it.row.deckId == 1L }
         assertTrue(row.needsScope)
         assertEquals(listOf(DeckScope.DIRECT, DeckScope.SUBTREE), row.choices)
+        assertEquals("every deck below Book, not only its children", 4, row.subDecks)
         // Only its own cards: 5.
         ui = ReorganizeFlow.setScope(ui, 1, DeckScope.DIRECT, model)
         sum = ReorganizeFlow.summary(ui, model)

@@ -78,6 +78,11 @@ class DeckReorganizeViewModelTest {
             launch { vm.undoOffers.collect { undos += it } }
         }
 
+        // The active workspace's own row, as a real database always has it (a restore recreates it otherwise).
+        private val workspace = runBlocking {
+            env.db.languagePairDao().insert(com.rahmanilab.yamora.data.local.entity.LanguagePairEntity(id = env.pair, sourceCode = "fa", targetCode = "en", createdAt = 1))
+        }
+
         // Book (own cards) › Unit 1 (own cards) › Vocab; Travel (a leaf).
         val book = env.deck("Book")
         val unit1 = env.deck("Unit 1", book)

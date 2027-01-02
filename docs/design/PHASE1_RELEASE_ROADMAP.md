@@ -187,6 +187,11 @@ into the active workspace.
 
 ### M2 — B2.7: advanced deck operations, completing the hierarchy
 
+**Status (2027-01-02):** the design was approved (D-1 to D-7, FU-4 option A, R-1 to R-8;
+`docs/design/M2_DESIGN_PROPOSAL.md`). It is **implemented in one integrated PR, under review and not merged**
+(`docs/engineering/M2_HIERARCHY_OPERATIONS.md`). It awaits its one consolidated device-acceptance cycle and the owner's
+explicit merge approval.
+
 * **Merge and Group Decks** (register row 13), with every requirement recorded there:
   * a searchable multi-selection hierarchy;
   * a direct-cards or whole-subtree choice for each deck;

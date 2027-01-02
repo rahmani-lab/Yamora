@@ -394,7 +394,7 @@ private fun SelectRow(r: SelectRowUi, kind: ReorganizationKind?, tree: Boolean, 
                     onClick = { actions.onScope(id, DeckScope.DIRECT) }
                 )
                 ChoiceRow(
-                    stringResource(R.string.reorganize_scope_subtree, cards(row.subtree.total), subDecks(row.childCount)),
+                    stringResource(R.string.reorganize_scope_subtree, cards(row.subtree.total), subDecks(r.subDecks)),
                     selected = r.scope == DeckScope.SUBTREE,
                     tag = "reorganize-scope-subtree-$id",
                     onClick = { actions.onScope(id, DeckScope.SUBTREE) }
@@ -419,11 +419,11 @@ private fun rowDetail(r: SelectRowUi, kind: ReorganizationKind?): String {
         covered != null -> stringResource(R.string.reorganize_included_with, covered.name)
         !r.checked -> if (row.hasChildren) pluralStringResource(R.plurals.deck_cards_count_in_all, row.subtree.total, row.subtree.total) else cards(row.direct.total)
         kind == ReorganizationKind.GROUP ->
-            if (row.hasChildren) stringResource(R.string.reorganize_moves_with, subDecks(row.childCount), cards(row.subtree.total))
+            if (row.hasChildren) stringResource(R.string.reorganize_moves_with, subDecks(r.subDecks), cards(row.subtree.total))
             else stringResource(R.string.reorganize_moves_alone, cards(row.subtree.total))
         r.scope == null -> stringResource(R.string.reorganize_choose_cards)
         r.scope == DeckScope.DIRECT -> stringResource(R.string.reorganize_scope_direct, cards(row.direct.total))
-        else -> stringResource(R.string.reorganize_scope_subtree, cards(row.subtree.total), subDecks(row.childCount))
+        else -> stringResource(R.string.reorganize_scope_subtree, cards(row.subtree.total), subDecks(r.subDecks))
     }
 }
 

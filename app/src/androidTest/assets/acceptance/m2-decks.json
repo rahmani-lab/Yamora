@@ -1,0 +1,866 @@
+{
+ "version": 3,
+ "exportedAt": 1767225600000,
+ "languagePairs": [
+  {
+   "id": 1,
+   "sourceCode": "fa",
+   "targetCode": "en",
+   "createdAt": 1764633600000,
+   "name": "",
+   "mode": "LANGUAGE"
+  }
+ ],
+ "decks": [
+  {
+   "id": 1,
+   "name": "English File",
+   "description": "",
+   "createdAt": 1767225600999,
+   "languagePairId": 1,
+   "parentId": null
+  },
+  {
+   "id": 2,
+   "name": "Unit 1",
+   "description": "",
+   "createdAt": 1767225600998,
+   "languagePairId": 1,
+   "parentId": 1
+  },
+  {
+   "id": 3,
+   "name": "Vocabulary",
+   "description": "",
+   "createdAt": 1767225600997,
+   "languagePairId": 1,
+   "parentId": 2
+  },
+  {
+   "id": 4,
+   "name": "Grammar",
+   "description": "",
+   "createdAt": 1767225600996,
+   "languagePairId": 1,
+   "parentId": 2
+  },
+  {
+   "id": 5,
+   "name": "Unit 2",
+   "description": "",
+   "createdAt": 1767225600995,
+   "languagePairId": 1,
+   "parentId": 1
+  },
+  {
+   "id": 6,
+   "name": "Phrasal verbs",
+   "description": "",
+   "createdAt": 1767225600994,
+   "languagePairId": 1,
+   "parentId": null
+  },
+  {
+   "id": 7,
+   "name": "Spanish",
+   "description": "",
+   "createdAt": 1767225600993,
+   "languagePairId": 1,
+   "parentId": null
+  },
+  {
+   "id": 8,
+   "name": "Nivel 2",
+   "description": "",
+   "createdAt": 1767225600992,
+   "languagePairId": 1,
+   "parentId": 7
+  },
+  {
+   "id": 9,
+   "name": "Nivel 3",
+   "description": "",
+   "createdAt": 1767225600991,
+   "languagePairId": 1,
+   "parentId": 8
+  },
+  {
+   "id": 10,
+   "name": "Nivel 4",
+   "description": "",
+   "createdAt": 1767225600990,
+   "languagePairId": 1,
+   "parentId": 9
+  },
+  {
+   "id": 11,
+   "name": "Nivel 5",
+   "description": "",
+   "createdAt": 1767225600989,
+   "languagePairId": 1,
+   "parentId": 10
+  },
+  {
+   "id": 12,
+   "name": "Nivel 6",
+   "description": "",
+   "createdAt": 1767225600988,
+   "languagePairId": 1,
+   "parentId": 11
+  },
+  {
+   "id": 13,
+   "name": "Nivel 7",
+   "description": "",
+   "createdAt": 1767225600987,
+   "languagePairId": 1,
+   "parentId": 12
+  },
+  {
+   "id": 14,
+   "name": "Nivel 8",
+   "description": "",
+   "createdAt": 1767225600986,
+   "languagePairId": 1,
+   "parentId": 13
+  },
+  {
+   "id": 15,
+   "name": "Nivel 9",
+   "description": "",
+   "createdAt": 1767225600985,
+   "languagePairId": 1,
+   "parentId": 14
+  },
+  {
+   "id": 16,
+   "name": "French",
+   "description": "",
+   "createdAt": 1767225600984,
+   "languagePairId": 1,
+   "parentId": null
+  },
+  {
+   "id": 17,
+   "name": "Verbes",
+   "description": "",
+   "createdAt": 1767225600983,
+   "languagePairId": 1,
+   "parentId": 16
+  },
+  {
+   "id": 18,
+   "name": "Old stuff",
+   "description": "",
+   "createdAt": 1767225600982,
+   "languagePairId": 1,
+   "parentId": null
+  },
+  {
+   "id": 19,
+   "name": "German",
+   "description": "",
+   "createdAt": 1767225600981,
+   "languagePairId": 1,
+   "parentId": 18
+  },
+  {
+   "id": 20,
+   "name": "Empty",
+   "description": "",
+   "createdAt": 1767225600980,
+   "languagePairId": 1,
+   "parentId": null
+  }
+ ],
+ "cards": [
+  {
+   "id": 101,
+   "deckId": 1,
+   "word": "resilient",
+   "meaning": "مقاوم",
+   "createdAt": 1766361600101,
+   "updatedAt": 1766361600101
+  },
+  {
+   "id": 102,
+   "deckId": 1,
+   "word": "brave",
+   "meaning": "شجاع",
+   "createdAt": 1766361600102,
+   "updatedAt": 1766361600102
+  },
+  {
+   "id": 103,
+   "deckId": 1,
+   "word": "calm",
+   "meaning": "آرام",
+   "createdAt": 1766361600103,
+   "updatedAt": 1766361600103
+  },
+  {
+   "id": 104,
+   "deckId": 3,
+   "word": "curious",
+   "meaning": "کنجکاو",
+   "createdAt": 1766361600104,
+   "updatedAt": 1766361600104
+  },
+  {
+   "id": 105,
+   "deckId": 3,
+   "word": "honest",
+   "meaning": "صادق",
+   "createdAt": 1766361600105,
+   "updatedAt": 1766361600105
+  },
+  {
+   "id": 106,
+   "deckId": 3,
+   "word": "polite",
+   "meaning": "مؤدب",
+   "createdAt": 1766361600106,
+   "updatedAt": 1766361600106
+  },
+  {
+   "id": 107,
+   "deckId": 3,
+   "word": "shy",
+   "meaning": "خجالتی",
+   "createdAt": 1766361600107,
+   "updatedAt": 1766361600107
+  },
+  {
+   "id": 108,
+   "deckId": 4,
+   "word": "present perfect",
+   "meaning": "ماضی نقلی",
+   "createdAt": 1766361600108,
+   "updatedAt": 1766361600108
+  },
+  {
+   "id": 109,
+   "deckId": 4,
+   "word": "passive",
+   "meaning": "مجهول",
+   "createdAt": 1766361600109,
+   "updatedAt": 1766361600109
+  },
+  {
+   "id": 110,
+   "deckId": 4,
+   "word": "conditionals",
+   "meaning": "جملات شرطی",
+   "createdAt": 1766361600110,
+   "updatedAt": 1766361600110
+  },
+  {
+   "id": 111,
+   "deckId": 5,
+   "word": "ticket",
+   "meaning": "بلیت",
+   "createdAt": 1766361600111,
+   "updatedAt": 1766361600111
+  },
+  {
+   "id": 112,
+   "deckId": 5,
+   "word": "luggage",
+   "meaning": "چمدان",
+   "createdAt": 1766361600112,
+   "updatedAt": 1766361600112
+  },
+  {
+   "id": 113,
+   "deckId": 5,
+   "word": "passport",
+   "meaning": "گذرنامه",
+   "createdAt": 1766361600113,
+   "updatedAt": 1766361600113
+  },
+  {
+   "id": 114,
+   "deckId": 6,
+   "word": "give up",
+   "meaning": "دست کشیدن",
+   "createdAt": 1766361600114,
+   "updatedAt": 1766361600114
+  },
+  {
+   "id": 115,
+   "deckId": 6,
+   "word": "look after",
+   "meaning": "مراقبت کردن",
+   "createdAt": 1766361600115,
+   "updatedAt": 1766361600115
+  },
+  {
+   "id": 116,
+   "deckId": 6,
+   "word": "run out",
+   "meaning": "تمام شدن",
+   "createdAt": 1766361600116,
+   "updatedAt": 1766361600116
+  },
+  {
+   "id": 117,
+   "deckId": 6,
+   "word": "turn down",
+   "meaning": "رد کردن",
+   "createdAt": 1766361600117,
+   "updatedAt": 1766361600117
+  },
+  {
+   "id": 118,
+   "deckId": 7,
+   "word": "hola",
+   "meaning": "سلام",
+   "createdAt": 1766361600118,
+   "updatedAt": 1766361600118
+  },
+  {
+   "id": 119,
+   "deckId": 7,
+   "word": "adiós",
+   "meaning": "خداحافظ",
+   "createdAt": 1766361600119,
+   "updatedAt": 1766361600119
+  },
+  {
+   "id": 120,
+   "deckId": 8,
+   "word": "palabra 2",
+   "meaning": "واژه 2",
+   "createdAt": 1766361600120,
+   "updatedAt": 1766361600120
+  },
+  {
+   "id": 121,
+   "deckId": 9,
+   "word": "palabra 3",
+   "meaning": "واژه 3",
+   "createdAt": 1766361600121,
+   "updatedAt": 1766361600121
+  },
+  {
+   "id": 122,
+   "deckId": 10,
+   "word": "palabra 4",
+   "meaning": "واژه 4",
+   "createdAt": 1766361600122,
+   "updatedAt": 1766361600122
+  },
+  {
+   "id": 123,
+   "deckId": 11,
+   "word": "palabra 5",
+   "meaning": "واژه 5",
+   "createdAt": 1766361600123,
+   "updatedAt": 1766361600123
+  },
+  {
+   "id": 124,
+   "deckId": 12,
+   "word": "palabra 6",
+   "meaning": "واژه 6",
+   "createdAt": 1766361600124,
+   "updatedAt": 1766361600124
+  },
+  {
+   "id": 125,
+   "deckId": 13,
+   "word": "palabra 7",
+   "meaning": "واژه 7",
+   "createdAt": 1766361600125,
+   "updatedAt": 1766361600125
+  },
+  {
+   "id": 126,
+   "deckId": 14,
+   "word": "palabra 8",
+   "meaning": "واژه 8",
+   "createdAt": 1766361600126,
+   "updatedAt": 1766361600126
+  },
+  {
+   "id": 127,
+   "deckId": 15,
+   "word": "palabra 9",
+   "meaning": "واژه 9",
+   "createdAt": 1766361600127,
+   "updatedAt": 1766361600127
+  },
+  {
+   "id": 128,
+   "deckId": 16,
+   "word": "bonjour",
+   "meaning": "سلام",
+   "createdAt": 1766361600128,
+   "updatedAt": 1766361600128
+  },
+  {
+   "id": 129,
+   "deckId": 16,
+   "word": "merci",
+   "meaning": "ممنون",
+   "createdAt": 1766361600129,
+   "updatedAt": 1766361600129
+  },
+  {
+   "id": 130,
+   "deckId": 17,
+   "word": "être",
+   "meaning": "بودن",
+   "createdAt": 1766361600130,
+   "updatedAt": 1766361600130
+  },
+  {
+   "id": 131,
+   "deckId": 17,
+   "word": "avoir",
+   "meaning": "داشتن",
+   "createdAt": 1766361600131,
+   "updatedAt": 1766361600131
+  },
+  {
+   "id": 132,
+   "deckId": 18,
+   "word": "old note",
+   "meaning": "یادداشت قدیمی",
+   "createdAt": 1766361600132,
+   "updatedAt": 1766361600132
+  },
+  {
+   "id": 133,
+   "deckId": 19,
+   "word": "Hund",
+   "meaning": "سگ",
+   "createdAt": 1766361600133,
+   "updatedAt": 1766361600133
+  },
+  {
+   "id": 134,
+   "deckId": 19,
+   "word": "Katze",
+   "meaning": "گربه",
+   "createdAt": 1766361600134,
+   "updatedAt": 1766361600134
+  }
+ ],
+ "schedules": [
+  {
+   "cardId": 101,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 102,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 103,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 104,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 105,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 106,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 107,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 108,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 109,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 110,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 111,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 112,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 113,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 114,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 115,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 116,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 117,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 118,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 119,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 120,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 121,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 122,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 123,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 124,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 125,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 126,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 127,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 128,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 129,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 130,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 131,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 132,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 133,
+   "state": "REVIEW",
+   "dueAt": 1767225600000,
+   "repetitions": 3,
+   "lapses": 0,
+   "intervalDays": 6,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  },
+  {
+   "cardId": 134,
+   "state": "NEW",
+   "dueAt": 0,
+   "repetitions": 0,
+   "lapses": 0,
+   "intervalDays": 0,
+   "easeFactor": 2.5,
+   "learningStepIndex": 0
+  }
+ ],
+ "tags": [
+  {
+   "id": 1,
+   "name": "phrasal"
+  }
+ ],
+ "cardTags": [
+  {
+   "cardId": 114,
+   "tagId": 1
+  },
+  {
+   "cardId": 115,
+   "tagId": 1
+  },
+  {
+   "cardId": 116,
+   "tagId": 1
+  },
+  {
+   "cardId": 117,
+   "tagId": 1
+  }
+ ],
+ "cardLinks": [
+  {
+   "cardId": 101,
+   "linkedCardId": 114
+  }
+ ],
+ "reviewLogs": [
+  {
+   "id": 1,
+   "cardId": 101,
+   "rating": 3,
+   "reviewedAt": 1765497600000,
+   "previousIntervalDays": 0,
+   "nextIntervalDays": 1
+  },
+  {
+   "id": 2,
+   "cardId": 101,
+   "rating": 3,
+   "reviewedAt": 1765584000000,
+   "previousIntervalDays": 1,
+   "nextIntervalDays": 3
+  },
+  {
+   "id": 3,
+   "cardId": 101,
+   "rating": 3,
+   "reviewedAt": 1765843200000,
+   "previousIntervalDays": 3,
+   "nextIntervalDays": 6
+  },
+  {
+   "id": 4,
+   "cardId": 104,
+   "rating": 3,
+   "reviewedAt": 1766448000000,
+   "previousIntervalDays": 0,
+   "nextIntervalDays": 2
+  },
+  {
+   "id": 5,
+   "cardId": 104,
+   "rating": 3,
+   "reviewedAt": 1766620800000,
+   "previousIntervalDays": 2,
+   "nextIntervalDays": 6
+  }
+ ],
+ "readingBooks": [],
+ "readingChapters": []
+}

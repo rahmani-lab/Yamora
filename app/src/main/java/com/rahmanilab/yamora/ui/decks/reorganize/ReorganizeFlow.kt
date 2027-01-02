@@ -65,7 +65,9 @@ data class SelectRowUi(
     val coveredBy: DeckRowUi?,
     val scope: DeckScope?,
     /** The scopes a selected deck offers in Merge mode: both for a mixed deck (R-2), else the one that applies. */
-    val choices: List<DeckScope>
+    val choices: List<DeckScope>,
+    /** Every deck below this one (not only its children): what moves with it, or is included with it. */
+    val subDecks: Int = row.childCount
 ) {
     val needsScope: Boolean get() = checked && coveredBy == null && scope == null
 }
@@ -170,7 +172,8 @@ object ReorganizeFlow {
                 checked = row.deckId in ui.selections || cover != null,
                 coveredBy = cover?.let { model.header(it) },
                 scope = ui.selections[row.deckId],
-                choices = choices(ui.kind, row)
+                choices = choices(ui.kind, row),
+                subDecks = if (row.hasChildren) model.forest().subtreeOf(row.deckId).size - 1 else 0
             )
         }
     }
