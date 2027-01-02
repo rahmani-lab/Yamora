@@ -29,7 +29,12 @@ are stated as such.
   that no other advisory exists (the advisory re-check was partial); Dependabot's view of the 2 December 2026 Netty batch
   (covered by the 4.1.141 constraint, but not yet raised as alerts).
 
-### Remaining Kotlin advisory (alert #55, kept open)
+### Remaining Kotlin advisory (alert #55): fixed 2027-01-02
+
+**Update (2027-01-02):** fixed by M3a, Kotlin 2.4.21 (PR #77, `456ed63`). GitHub marked alert #55 **fixed** after the
+graph was resubmitted from `main`; it was not dismissed. Exception E-1 is closed, and the local build cache is on again.
+**No Dependabot alert is open.** The record below is as it was.
+
 
 GHSA-r937-wjx7-w2jp / CVE-2026-53914, medium, `kotlin-gradle-plugin` 2.0.21; fixed only by Kotlin >= 2.4.20, which is part
 of the separately planned toolchain migration. **It is not fixed and must not be dismissed.** Temporary mitigations,
