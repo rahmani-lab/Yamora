@@ -72,7 +72,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.onStart
 
 /**
@@ -324,7 +323,14 @@ class DecksViewModel(
      * is closed when either changes, so no query or result outlives its workspace or dataset (also after process death:
      * it is restored from [savedState] only to be checked against the current ones).
      */
-    private data class SearchInput(val query: String, val pages: Int, val workspaceId: Long, val epoch: Long)
+    private data class SearchInput(val query: String, val pages: Int, val workspaceId: Long, val epoch: Long, val session: Long)
+
+    /**
+     * Search sessions (M3a): one per opening of search mode (and per restore after process death). The debounced query
+     * and the index each carry the session they were computed for, so the results are never built from parts of two
+     * sessions (see [searchResults]). Not saved: a restored search starts a new session.
+     */
+    private val sessions = java.util.concurrent.atomic.AtomicLong()
 
     private val _search = MutableStateFlow(if (focus == null) restoreSearch() else null)
 
@@ -335,7 +341,10 @@ class DecksViewModel(
     private fun restoreSearch(): SearchInput? {
         val h = savedState ?: return null
         val q = h.get<String>(KEY_QUERY) ?: return null
-        return SearchInput(q, h.get<Int>(KEY_PAGES) ?: 1, h.get<Long>(KEY_WS) ?: return null, h.get<Long>(KEY_EPOCH) ?: return null)
+        return SearchInput(
+            q, h.get<Int>(KEY_PAGES) ?: 1, h.get<Long>(KEY_WS) ?: return null, h.get<Long>(KEY_EPOCH) ?: return null,
+            sessions.incrementAndGet()
+        )
     }
 
     private fun setSearch(input: SearchInput?) {
@@ -355,7 +364,7 @@ class DecksViewModel(
     fun openSearch() {
         if (focus != null || _search.value != null) return
         val s = state.value as? DecksUiState.Ready ?: return
-        setSearch(SearchInput("", 1, s.workspaceId, s.epoch))
+        setSearch(SearchInput("", 1, s.workspaceId, s.epoch, sessions.incrementAndGet()))
     }
 
     fun setSearchQuery(query: String) {
@@ -375,62 +384,69 @@ class DecksViewModel(
      * The index of the current snapshot, built lazily while search is open (S-4), with the model it was built from and
      * that model's [dataset].
      */
-    private class IndexFor(val model: DeckTreeModel, val index: DeckSearchIndex, val dataset: Long?)
+    private class IndexFor(val model: DeckTreeModel, val index: DeckSearchIndex, val dataset: Long?, val session: Long)
 
     @Volatile
     private var latestIndex: IndexFor? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val searchIndex: Flow<IndexFor?> =
-        _search.map { it != null }.distinctUntilChanged().flatMapLatest { open ->
-            if (!open) flowOf(null)
+        _search.map { it?.session }.distinctUntilChanged().flatMapLatest { session ->
+            if (session == null) flowOf(null)
             // A newer snapshot cancels the build of an older one (mapLatest); never on the main thread.
             else taggedModel.mapLatest { t ->
-                IndexFor(t.model, DeckSearchIndex.build(t.model.forest(), t.model.workspaceId), t.dataset)
+                IndexFor(t.model, DeckSearchIndex.build(t.model.forest(), t.model.workspaceId), t.dataset, session)
             }.flowOn(Dispatchers.Default)
         }.onEach { latestIndex = it }
 
+    /** A settled query, with the search session it was typed in (M3a). */
+    private data class SettledQuery(val session: Long, val query: String)
+
     /** The query the results are computed for: debounced while typing (S-6), at once when cleared. */
     @OptIn(FlowPreview::class)
-    private val settledQuery: Flow<String?> =
-        _search.map { it?.query }.distinctUntilChanged().debounce { q -> if (q.isNullOrBlank()) 0L else searchDebounceMillis }
+    private val settledQuery: Flow<SettledQuery?> =
+        _search.map { it?.let { SettledQuery(it.session, it.query) } }.distinctUntilChanged()
+            .debounce { q -> if (q == null || q.query.isBlank()) 0L else searchDebounceMillis }
 
     private data class SearchStep(val input: SearchInput?, val query: String?, val index: IndexFor?, val settled: Long?)
 
     /** The current search, or null when closed. Outdated computations are cancelled and their results dropped. */
     private class SearchComputed(val input: SearchInput, val ui: DeckSearchUi?, val model: DeckTreeModel?)
 
+    /**
+     * The results of the current search ([SearchComputed]).
+     *
+     * M3a: [settledQuery] and [searchIndex] observe [_search] on their own, so either may still hold a value of an
+     * earlier search session when this combine already sees the current one (e.g. the search of a replaced dataset
+     * closes itself and is opened again at once). Only a query and an index of the **current** session are used; a
+     * value of an earlier one counts as not there yet. Results are therefore never built from an earlier session and
+     * then taken back when that session's later values arrive.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val searchResults: Flow<SearchComputed?> = flow {
-        // The last index of the search that is open as this flow sees it (M3a). [searchIndex] observes "search open"
-        // on its own, so a close it saw just before search was opened again (the search of a replaced dataset closes
-        // itself, and the user reopens it) can arrive after the reopened search's results were computed. That late
-        // "no index" would replace the results on screen by "loading" for a moment, and a tap on a result then would
-        // be ignored. The last index is used instead until the reopened search's own index arrives. It is dropped as
-        // soon as this flow sees search closed, and, like every index, used only for its own dataset (below).
-        var lastIndex: IndexFor? = null
-        emitAll(
-            combine(_search, settledQuery, searchIndex, settledNow) { input, q, observed, settled ->
-                if (input == null) lastIndex = null else if (observed != null) lastIndex = observed
-                SearchStep(input, q, if (input == null) null else observed ?: lastIndex, settled?.epoch)
-            }.mapLatest { (input, q, ix, settled) ->
-                when {
-                    input == null -> null
-                    // No index yet, or one of a snapshot read before the current dataset (right after a restore or its
-                    // Undo, deck ids may name other decks now): nothing is shown, the screen shows that the results are
-                    // loading, until the snapshot of the current dataset arrives.
-                    ix == null || ix.dataset != input.epoch || input.epoch != settled -> SearchComputed(input, null, null)
-                    else -> {
-                        val query = q ?: ""
-                        val result = ix.index.search(query)
-                        val ui = deckSearchUi(ix.model, ix.index, result, input.pages, pending = query != input.query)
-                        SearchComputed(input, ui.copy(dataset = ix.dataset), ix.model)
-                    }
+    private val searchResults: Flow<SearchComputed?> =
+        combine(_search, settledQuery, searchIndex, settledNow) { input, q, ix, settled ->
+            SearchStep(
+                input,
+                q?.takeIf { it.session == input?.session }?.query,
+                ix?.takeIf { it.session == input?.session },
+                settled?.epoch
+            )
+        }.mapLatest { (input, q, ix, settled) ->
+            when {
+                input == null -> null
+                // No index yet, or one of a snapshot read before the current dataset (right after a restore or its
+                // Undo, deck ids may name other decks now): nothing is shown, the screen shows that the results are
+                // loading, until the snapshot of the current dataset arrives.
+                ix == null || ix.dataset != input.epoch || input.epoch != settled -> SearchComputed(input, null, null)
+                else -> {
+                    val query = q ?: ""
+                    val result = ix.index.search(query)
+                    val ui = deckSearchUi(ix.model, ix.index, result, input.pages, pending = query != input.query)
+                    SearchComputed(input, ui.copy(dataset = ix.dataset), ix.model)
                 }
             }
-        )
-    }.flowOn(Dispatchers.Default)
-        .onStart { emit(null) }
+        }.flowOn(Dispatchers.Default)
+            .onStart { emit(null) }
 
     /** A result's whole path, top-level first, the deck itself last (for the full-path dialog and TalkBack). */
     fun searchFullPath(deckId: Long): List<String> = latestIndex?.index?.fullPath(deckId).orEmpty()
