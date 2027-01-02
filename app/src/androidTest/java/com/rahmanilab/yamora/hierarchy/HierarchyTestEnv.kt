@@ -123,7 +123,10 @@ class HierarchyTestEnv(
         focus: DecksViewModel.DeckFocusRoute? = null,
         session: DeckExpansionSession? = null,
         savedState: SavedStateHandle? = null,
-        searchDebounceMillis: Long = 120L
+        searchDebounceMillis: Long = 120L,
+        /** Merge and Group (M2), with Undo's recovery restore; null where a test does not use them. */
+        reorganizer: com.rahmanilab.yamora.data.repository.DeckReorganizer? = null,
+        recovery: com.rahmanilab.yamora.data.backup.RecoveryBackupRepository? = null
     ): DecksViewModel =
         DecksViewModel(
             decks, settings, bundle, operations, LanguagePairRepository(db, settings), DailyReviewEligibility(db, settings),
@@ -131,7 +134,9 @@ class HierarchyTestEnv(
             expansionSession = session,
             focus = focus,
             savedState = savedState,
-            searchDebounceMillis = searchDebounceMillis
+            searchDebounceMillis = searchDebounceMillis,
+            reorganizer = reorganizer,
+            recovery = recovery
         )
 
     /** A focused view's route for [deckId], in the current workspace and dataset (as the list would open it). */

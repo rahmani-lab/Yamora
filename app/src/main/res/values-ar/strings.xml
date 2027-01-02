@@ -530,7 +530,6 @@
     <string name="deck_action_open_cards">فتح البطاقات</string>
     <string name="deck_state_expanded">موسّعة</string>
     <string name="deck_state_collapsed">مطويّة</string>
-    <string name="deck_state_deeper">تحتوي على مجموعات فرعية أعمق</string>
     <string name="deck_open_own_cards">بطاقات هذه المجموعة</string>
     <plurals name="decks_count">
         <item quantity="zero">%d مجموعة</item>
@@ -601,7 +600,6 @@
     <string name="deck_action_open_deck">فتح المجموعة</string>
     <string name="deck_action_expand_named">توسيع %1$s</string>
     <string name="deck_action_collapse_named">طي %1$s</string>
-    <string name="deck_action_open_named">فتح %1$s</string>
     <string name="deck_focus_up">مستوى واحد للأعلى</string>
     <string name="deck_focus_sub_decks">المجموعات الفرعية</string>
     <string name="deck_focus_no_sub_decks">لا توجد مجموعات فرعية</string>
@@ -939,4 +937,202 @@
 
     <!-- B2.6 (M1): backup, restore, merge and import -->
     <string name="transfer_preview_new_for_all">مساحة عمل جديدة لكل ما لا يطابق</string>
+    <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
+    <string name="recovery_op_before_reorganize">قبل دمج المجموعات أو تجميعها</string>
+    <string name="reorganize_menu_list">دمج المجموعات أو تجميعها…</string>
+    <string name="reorganize_menu_deck">دمج أو تجميع…</string>
+    <string name="reorganize_title">دمج المجموعات أو تجميعها</string>
+    <string name="reorganize_step">الخطوة %1$d من %2$d</string>
+    <string name="reorganize_next">التالي</string>
+    <string name="reorganize_choose_operation">ماذا تريد أن تفعل؟</string>
+    <string name="reorganize_kind_merge">دمج المجموعات</string>
+    <string name="reorganize_kind_merge_body">انقل بطاقات عدة مجموعات إلى مجموعة جديدة واحدة. تحتفظ كل بطاقة بتقدّمها وجدولها وسجلها.</string>
+    <string name="reorganize_kind_group">تجميع المجموعات</string>
+    <string name="reorganize_kind_group_body">ضع عدة مجموعات، بكل ما فيها، تحت مجموعة جديدة واحدة. لا تُنقل أي بطاقة ولا يُحذف شيء.</string>
+    <string name="reorganize_change_clears">اختيار العملية الأخرى يمسح اختيارك.</string>
+    <string name="reorganize_select_hint_merge">اختر المجموعات التي ستنتقل بطاقاتها إلى المجموعة الجديدة.</string>
+    <string name="reorganize_select_hint_group">اختر المجموعات التي ستوضع تحت المجموعة الجديدة. تنتقل كل واحدة مع مجموعاتها الفرعية.</string>
+    <string name="reorganize_no_decks">لا توجد مجموعات في مساحة العمل هذه.</string>
+    <string name="reorganize_included_with">مضمّنة مع «%1$s»</string>
+    <string name="reorganize_selected">محدّدة</string>
+    <string name="reorganize_not_selected">غير محدّدة</string>
+    <string name="reorganize_scope_direct">بطاقاتها فقط: %1$s</string>
+    <string name="reorganize_scope_subtree">كل البطاقات (%1$s)، بما فيها %2$s</string>
+    <string name="reorganize_moves_with">تنتقل مع %1$s، %2$s</string>
+    <string name="reorganize_moves_alone">تنتقل، %1$s</string>
+    <string name="reorganize_choose_cards">اختر البطاقات التي ستُؤخذ</string>
+    <string name="reorganize_none_selected">لم تُحدَّد أي مجموعة بعد</string>
+    <string name="reorganize_choose_cards_for">اختر البطاقات التي ستُؤخذ من «%1$s»</string>
+    <string name="reorganize_show_preview">اعرض المعاينة</string>
+    <string name="reorganize_new_deck">المجموعة الجديدة</string>
+    <string name="reorganize_name">اسم المجموعة الجديدة</string>
+    <string name="reorganize_place">مكانها</string>
+    <string name="reorganize_place_inside_choice">داخل مجموعة أخرى…</string>
+    <string name="reorganize_change">تغيير</string>
+    <string name="reorganize_place_picker_title">أين توضع المجموعة الجديدة؟</string>
+    <string name="reorganize_sources">المجموعات المصدر</string>
+    <string name="reorganize_sources_keep">احتفظ بكل المجموعات المصدر</string>
+    <string name="reorganize_sources_keep_body">تنتقل البطاقات المحدّدة؛ وقد تبقى مجموعة مصدر فارغة.</string>
+    <string name="reorganize_sources_delete">احذف المجموعات المصدر التي تبقى فارغة</string>
+    <string name="reorganize_sources_delete_body">المجموعات التي حدّدتها فقط، وفقط إن لم تبقَ فيها بطاقات أو مجموعات فرعية. لا تُحذف أي بطاقة أبدًا.</string>
+    <string name="reorganize_daily_review">المراجعة اليومية</string>
+    <string name="reorganize_daily_review_switch">ضمّن المجموعة الجديدة في المراجعة اليومية</string>
+    <string name="reorganize_group_keeps_settings">تحتفظ المجموعات التي تنقلها بإعداد المراجعة اليومية الخاص بها.</string>
+    <string name="reorganize_nothing_yet">لا يتغيّر شيء حتى تؤكّد المعاينة.</string>
+    <string name="reorganize_refused_empty">حدّد مجموعة واحدة على الأقل.</string>
+    <string name="reorganize_refused_name">أدخل اسمًا للمجموعة الجديدة.</string>
+    <string name="reorganize_refused_deck_gone">لم تعد إحدى المجموعات المحدّدة موجودة هنا. تحقّق من اختيارك.</string>
+    <string name="reorganize_refused_place_gone">لم يعد المكان المختار للمجموعة الجديدة موجودًا. اختر مكانًا آخر.</string>
+    <string name="reorganize_refused_place_deleted">لا يمكن وضع المجموعة الجديدة داخل مجموعة يحذفها هذا الدمج. اختر مكانًا آخر.</string>
+    <string name="reorganize_refused_place_inside">لا يمكن وضع المجموعة الجديدة داخل مجموعة تجمعها. اختر مكانًا آخر.</string>
+    <string name="reorganize_refused_no_cards">لا تحتوي المجموعات المحدّدة على بطاقات، فلا شيء للدمج. لن تُنشأ أي مجموعة.</string>
+    <string name="reorganize_refused_loop">إحدى المجموعات المحدّدة في جزء تالف من التسلسل (حلقة)، فلا يمكن تغييرها بهذه الطريقة.</string>
+    <string name="reorganize_refused_reference">توجد مجموعة خارج اختيارك ما زالت داخل مجموعة سيحذفها هذا الدمج. احتفظ بالمجموعات المصدر، أو حدّد تلك المجموعة أيضًا.</string>
+    <string name="reorganize_confirm_merge">دمج</string>
+    <string name="reorganize_confirm_group">تجميع</string>
+    <string name="reorganize_preview_changed">تغيّرت المجموعات منذ آخر معاينة. هذه هي المعاينة المحدّثة.</string>
+    <string name="reorganize_preview_daily_in">المجموعة الجديدة ضمن المراجعة اليومية.</string>
+    <string name="reorganize_preview_daily_out">المجموعة الجديدة ليست ضمن المراجعة اليومية.</string>
+    <string name="reorganize_undo_heading">التراجع</string>
+    <string name="reorganize_preview_backup">تُحفظ أولًا نسخة استرداد من بياناتك الحالية.</string>
+    <string name="reorganize_preview_undo_warning">التراجع يستعيد تلك النسخة: تعود كل بيانات تعلّمك إلى هذه اللحظة، فتُستبدل أيضًا التغييرات التي تُجرى بعدها، حتى غير المرتبطة.</string>
+    <string name="reorganize_preview_no_backup">لا تُحفظ نسخة استرداد، فلا يمكن التراجع عن ذلك.</string>
+    <string name="reorganize_place_top">في المستوى الأعلى</string>
+    <string name="reorganize_place_inside">داخل «%1$s»</string>
+    <string name="reorganize_preview_progress_kept">يُحتفظ بتقدّمها وجداولها وسجلها.</string>
+    <string name="reorganize_preview_sources">من</string>
+    <string name="reorganize_preview_covered_merge">«%1$s» مضمّنة مع «%2$s»: تنتقل بطاقاتها مرة واحدة.</string>
+    <string name="reorganize_preview_deleted">المحذوفة</string>
+    <string name="reorganize_preview_none_deleted">لا تبقى أي مجموعة مصدر فارغة، فلا يُحذف شيء.</string>
+    <string name="reorganize_preview_kept_deck">يُحتفظ بـ«%1$s»: لا يزال فيها %2$s.</string>
+    <string name="reorganize_preview_sources_kept">يُحتفظ بكل المجموعات المصدر.</string>
+    <string name="reorganize_and">%1$s و%2$s</string>
+    <string name="reorganize_preview_moving">المجموعات المنقولة</string>
+    <string name="reorganize_preview_from_top">«%1$s» (من المستوى الأعلى)</string>
+    <string name="reorganize_preview_from_deck">«%1$s» (من «%2$s»)</string>
+    <string name="reorganize_preview_covered_group">«%1$s» مضمّنة مع «%2$s».</string>
+    <string name="reorganize_preview_former_parents">أين كانت</string>
+    <string name="reorganize_preview_left_empty">تبقى «%1$s» فارغة (يُحتفظ بها).</string>
+    <string name="reorganize_preview_keeps">تحتفظ «%1$s» بـ%2$s.</string>
+    <string name="reorganize_running_merge">جارٍ دمج المجموعات…</string>
+    <string name="reorganize_running_group">جارٍ تجميع المجموعات…</string>
+    <string name="reorganize_running_backup">تُحفظ نسخة استرداد أولًا.</string>
+    <string name="reorganize_failed">تعذّر تغيير المجموعات، فلم يتغيّر شيء.</string>
+    <string name="reorganize_daily_review_not_saved">تعذّر حفظ إعداد المراجعة اليومية الخاص بها، فهي ضمن المراجعة اليومية.</string>
+    <string name="deck_study_only_a11y">ادرس %1$s فقط، من دون %2$s</string>
+    <string name="deck_study_only_nothing">لا شيء للدراسة هنا الآن</string>
+    <string name="review_deck_only_subtitle">%1$s، هذه المجموعة فقط</string>
+    <plurals name="deck_marker_here">
+        <item quantity="zero">%d هنا</item>
+        <item quantity="one">%d هنا</item>
+        <item quantity="two">%d هنا</item>
+        <item quantity="few">%d هنا</item>
+        <item quantity="many">%d هنا</item>
+        <item quantity="other">%d هنا</item>
+    </plurals>
+    <plurals name="deck_marker_sub_decks">
+        <item quantity="zero">%d مجموعة فرعية</item>
+        <item quantity="one">%d مجموعة فرعية</item>
+        <item quantity="two">%d مجموعة فرعية</item>
+        <item quantity="few">%d مجموعة فرعية</item>
+        <item quantity="many">%d مجموعة فرعية</item>
+        <item quantity="other">%d مجموعة فرعية</item>
+    </plurals>
+    <plurals name="deck_cards_count_in_all">
+        <item quantity="zero">%d بطاقة في المجموع</item>
+        <item quantity="one">%d بطاقة في المجموع</item>
+        <item quantity="two">%d بطاقة في المجموع</item>
+        <item quantity="few">%d بطاقة في المجموع</item>
+        <item quantity="many">%d بطاقة في المجموع</item>
+        <item quantity="other">%d بطاقة في المجموع</item>
+    </plurals>
+    <plurals name="reorganize_selected_count">
+        <item quantity="zero">حُدّدت %d مجموعة</item>
+        <item quantity="one">حُدّدت %d مجموعة</item>
+        <item quantity="two">حُدّدت %d مجموعة</item>
+        <item quantity="few">حُدّدت %d مجموعة</item>
+        <item quantity="many">حُدّدت %d مجموعة</item>
+        <item quantity="other">حُدّدت %d مجموعة</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_excluded">
+        <item quantity="zero">%d من هذه البطاقات من مجموعات ليست في المراجعة اليومية.</item>
+        <item quantity="one">%d من هذه البطاقات من مجموعات ليست في المراجعة اليومية.</item>
+        <item quantity="two">%d من هذه البطاقات من مجموعات ليست في المراجعة اليومية.</item>
+        <item quantity="few">%d من هذه البطاقات من مجموعات ليست في المراجعة اليومية.</item>
+        <item quantity="many">%d من هذه البطاقات من مجموعات ليست في المراجعة اليومية.</item>
+        <item quantity="other">%d من هذه البطاقات من مجموعات ليست في المراجعة اليومية.</item>
+    </plurals>
+    <plurals name="reorganize_preview_excluded_stay">
+        <item quantity="zero">%d من المجموعات التي تنقلها ليست في المراجعة اليومية، وتبقى كذلك.</item>
+        <item quantity="one">%d من المجموعات التي تنقلها ليست في المراجعة اليومية، وتبقى كذلك.</item>
+        <item quantity="two">%d من المجموعات التي تنقلها ليست في المراجعة اليومية، وتبقى كذلك.</item>
+        <item quantity="few">%d من المجموعات التي تنقلها ليست في المراجعة اليومية، وتبقى كذلك.</item>
+        <item quantity="many">%d من المجموعات التي تنقلها ليست في المراجعة اليومية، وتبقى كذلك.</item>
+        <item quantity="other">%d من المجموعات التي تنقلها ليست في المراجعة اليومية، وتبقى كذلك.</item>
+    </plurals>
+    <plurals name="reorganize_preview_merge">
+        <item quantity="zero">تنتقل %1$d بطاقة إلى المجموعة الجديدة «%2$s»، %3$s.</item>
+        <item quantity="one">تنتقل %1$d بطاقة إلى المجموعة الجديدة «%2$s»، %3$s.</item>
+        <item quantity="two">تنتقل %1$d بطاقة إلى المجموعة الجديدة «%2$s»، %3$s.</item>
+        <item quantity="few">تنتقل %1$d بطاقة إلى المجموعة الجديدة «%2$s»، %3$s.</item>
+        <item quantity="many">تنتقل %1$d بطاقة إلى المجموعة الجديدة «%2$s»، %3$s.</item>
+        <item quantity="other">تنتقل %1$d بطاقة إلى المجموعة الجديدة «%2$s»، %3$s.</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_direct">
+        <item quantity="zero">%1$d من «%2$s» (بطاقاتها الخاصة)</item>
+        <item quantity="one">%1$d من «%2$s» (بطاقاتها الخاصة)</item>
+        <item quantity="two">%1$d من «%2$s» (بطاقاتها الخاصة)</item>
+        <item quantity="few">%1$d من «%2$s» (بطاقاتها الخاصة)</item>
+        <item quantity="many">%1$d من «%2$s» (بطاقاتها الخاصة)</item>
+        <item quantity="other">%1$d من «%2$s» (بطاقاتها الخاصة)</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_subtree">
+        <item quantity="zero">%1$d من «%2$s» (مع مجموعاتها الفرعية)</item>
+        <item quantity="one">%1$d من «%2$s» (مع مجموعاتها الفرعية)</item>
+        <item quantity="two">%1$d من «%2$s» (مع مجموعاتها الفرعية)</item>
+        <item quantity="few">%1$d من «%2$s» (مع مجموعاتها الفرعية)</item>
+        <item quantity="many">%1$d من «%2$s» (مع مجموعاتها الفرعية)</item>
+        <item quantity="other">%1$d من «%2$s» (مع مجموعاتها الفرعية)</item>
+    </plurals>
+    <plurals name="reorganize_preview_deleted_count">
+        <item quantity="zero">ستُحذف %d مجموعة فارغة:</item>
+        <item quantity="one">ستُحذف %d مجموعة فارغة:</item>
+        <item quantity="two">ستُحذف %d مجموعة فارغة:</item>
+        <item quantity="few">ستُحذف %d مجموعة فارغة:</item>
+        <item quantity="many">ستُحذف %d مجموعة فارغة:</item>
+        <item quantity="other">ستُحذف %d مجموعة فارغة:</item>
+    </plurals>
+    <plurals name="reorganize_preview_group">
+        <item quantity="zero">تُنشأ المجموعة الجديدة «%2$s» %3$s، وتنتقل إليها %1$d مجموعة بكل ما فيها (%4$s، %5$s).</item>
+        <item quantity="one">تُنشأ المجموعة الجديدة «%2$s» %3$s، وتنتقل إليها %1$d مجموعة بكل ما فيها (%4$s، %5$s).</item>
+        <item quantity="two">تُنشأ المجموعة الجديدة «%2$s» %3$s، وتنتقل إليها %1$d مجموعة بكل ما فيها (%4$s، %5$s).</item>
+        <item quantity="few">تُنشأ المجموعة الجديدة «%2$s» %3$s، وتنتقل إليها %1$d مجموعة بكل ما فيها (%4$s، %5$s).</item>
+        <item quantity="many">تُنشأ المجموعة الجديدة «%2$s» %3$s، وتنتقل إليها %1$d مجموعة بكل ما فيها (%4$s، %5$s).</item>
+        <item quantity="other">تُنشأ المجموعة الجديدة «%2$s» %3$s، وتنتقل إليها %1$d مجموعة بكل ما فيها (%4$s، %5$s).</item>
+    </plurals>
+    <plurals name="reorganize_merged">
+        <item quantity="zero">دُمجت %1$d بطاقة في «%2$s».</item>
+        <item quantity="one">دُمجت %1$d بطاقة في «%2$s».</item>
+        <item quantity="two">دُمجت %1$d بطاقة في «%2$s».</item>
+        <item quantity="few">دُمجت %1$d بطاقة في «%2$s».</item>
+        <item quantity="many">دُمجت %1$d بطاقة في «%2$s».</item>
+        <item quantity="other">دُمجت %1$d بطاقة في «%2$s».</item>
+    </plurals>
+    <plurals name="reorganize_grouped">
+        <item quantity="zero">جُمعت %1$d مجموعة تحت «%2$s».</item>
+        <item quantity="one">جُمعت %1$d مجموعة تحت «%2$s».</item>
+        <item quantity="two">جُمعت %1$d مجموعة تحت «%2$s».</item>
+        <item quantity="few">جُمعت %1$d مجموعة تحت «%2$s».</item>
+        <item quantity="many">جُمعت %1$d مجموعة تحت «%2$s».</item>
+        <item quantity="other">جُمعت %1$d مجموعة تحت «%2$s».</item>
+    </plurals>
+    <plurals name="deck_study_only">
+        <item quantity="zero">ادرس هذه المجموعة فقط (%d بطاقة هنا)</item>
+        <item quantity="one">ادرس هذه المجموعة فقط (%d بطاقة هنا)</item>
+        <item quantity="two">ادرس هذه المجموعة فقط (%d بطاقة هنا)</item>
+        <item quantity="few">ادرس هذه المجموعة فقط (%d بطاقة هنا)</item>
+        <item quantity="many">ادرس هذه المجموعة فقط (%d بطاقة هنا)</item>
+        <item quantity="other">ادرس هذه المجموعة فقط (%d بطاقة هنا)</item>
+    </plurals>
+    <!-- M2 (B2.7) end -->
 </resources>

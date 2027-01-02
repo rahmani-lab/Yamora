@@ -525,7 +525,6 @@
     <string name="deck_action_open_cards">打开卡片</string>
     <string name="deck_state_expanded">已展开</string>
     <string name="deck_state_collapsed">已收起</string>
-    <string name="deck_state_deeper">含有更深的子卡组</string>
     <string name="deck_open_own_cards">此卡组的卡片</string>
     <plurals name="decks_count">
         <item quantity="other">%d 个卡组</item>
@@ -556,7 +555,6 @@
     <string name="deck_action_open_deck">打开卡组</string>
     <string name="deck_action_expand_named">展开 %1$s</string>
     <string name="deck_action_collapse_named">收起 %1$s</string>
-    <string name="deck_action_open_named">打开 %1$s</string>
     <string name="deck_focus_up">返回上一层</string>
     <string name="deck_focus_sub_decks">子卡组</string>
     <string name="deck_focus_no_sub_decks">没有子卡组</string>
@@ -794,4 +792,132 @@
 
     <!-- B2.6 (M1): backup, restore, merge and import -->
     <string name="transfer_preview_new_for_all">为每个未匹配的项新建工作区</string>
+    <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
+    <string name="recovery_op_before_reorganize">合并或分组卡组之前</string>
+    <string name="reorganize_menu_list">合并或分组卡组…</string>
+    <string name="reorganize_menu_deck">合并或分组…</string>
+    <string name="reorganize_title">合并或分组卡组</string>
+    <string name="reorganize_step">第 %1$d 步，共 %2$d 步</string>
+    <string name="reorganize_next">下一步</string>
+    <string name="reorganize_choose_operation">你想做什么？</string>
+    <string name="reorganize_kind_merge">合并卡组</string>
+    <string name="reorganize_kind_merge_body">把几个卡组的卡片移入一个新卡组。每张卡片的进度、计划和记录都会保留。</string>
+    <string name="reorganize_kind_group">分组卡组</string>
+    <string name="reorganize_kind_group_body">把几个卡组连同其中的全部内容放到一个新卡组下。卡片不移动，也不删除任何内容。</string>
+    <string name="reorganize_change_clears">选择另一种操作会清除你的选择。</string>
+    <string name="reorganize_select_hint_merge">选择要把卡片移入新卡组的卡组。</string>
+    <string name="reorganize_select_hint_group">选择要放到新卡组下的卡组。每个卡组都会连同其子卡组一起移动。</string>
+    <string name="reorganize_no_decks">此工作区中没有卡组。</string>
+    <string name="reorganize_included_with">已随“%1$s”包含</string>
+    <string name="reorganize_selected">已选择</string>
+    <string name="reorganize_not_selected">未选择</string>
+    <string name="reorganize_scope_direct">仅它自己的 %1$s</string>
+    <string name="reorganize_scope_subtree">全部 %1$s，包括它的 %2$s</string>
+    <string name="reorganize_moves_with">连同 %1$s 一起移动 · %2$s</string>
+    <string name="reorganize_moves_alone">移动 · %1$s</string>
+    <string name="reorganize_choose_cards">选择要取哪些卡片</string>
+    <string name="reorganize_none_selected">尚未选择卡组</string>
+    <string name="reorganize_choose_cards_for">选择要从“%1$s”取哪些卡片</string>
+    <string name="reorganize_show_preview">显示预览</string>
+    <string name="reorganize_new_deck">新卡组</string>
+    <string name="reorganize_name">新卡组的名称</string>
+    <string name="reorganize_place">放在哪里</string>
+    <string name="reorganize_place_inside_choice">放在另一个卡组内…</string>
+    <string name="reorganize_change">更改</string>
+    <string name="reorganize_place_picker_title">新卡组放在哪里？</string>
+    <string name="reorganize_sources">原卡组</string>
+    <string name="reorganize_sources_keep">保留所有原卡组</string>
+    <string name="reorganize_sources_keep_body">所选卡片会移出；原卡组可能变为空。</string>
+    <string name="reorganize_sources_delete">删除变为空的原卡组</string>
+    <string name="reorganize_sources_delete_body">仅限你选择的卡组，且其中不再有卡片或子卡组时。卡片永远不会被删除。</string>
+    <string name="reorganize_daily_review">每日复习</string>
+    <string name="reorganize_daily_review_switch">将新卡组纳入每日复习</string>
+    <string name="reorganize_group_keeps_settings">移动的卡组保留各自的每日复习设置。</string>
+    <string name="reorganize_nothing_yet">在你确认预览之前，不会有任何更改。</string>
+    <string name="reorganize_refused_empty">请至少选择一个卡组。</string>
+    <string name="reorganize_refused_name">请输入新卡组的名称。</string>
+    <string name="reorganize_refused_deck_gone">所选的某个卡组已不在此处。请检查你的选择。</string>
+    <string name="reorganize_refused_place_gone">为新卡组选择的位置已不存在。请选择其他位置。</string>
+    <string name="reorganize_refused_place_deleted">新卡组不能放在此次合并会删除的卡组内。请选择其他位置。</string>
+    <string name="reorganize_refused_place_inside">新卡组不能放在它要分组的卡组内。请选择其他位置。</string>
+    <string name="reorganize_refused_no_cards">所选卡组中没有卡片，因此无可合并。不会创建卡组。</string>
+    <string name="reorganize_refused_loop">所选的某个卡组位于层级的损坏部分（循环）中，无法以这种方式更改。</string>
+    <string name="reorganize_refused_reference">有一个未选择的卡组仍在此次合并将删除的卡组内。请保留原卡组，或同时选择该卡组。</string>
+    <string name="reorganize_confirm_merge">合并</string>
+    <string name="reorganize_confirm_group">分组</string>
+    <string name="reorganize_preview_changed">自上次预览以来卡组已更改。这是更新后的预览。</string>
+    <string name="reorganize_preview_daily_in">新卡组在每日复习中。</string>
+    <string name="reorganize_preview_daily_out">新卡组不在每日复习中。</string>
+    <string name="reorganize_undo_heading">撤销</string>
+    <string name="reorganize_preview_backup">会先保存当前数据的恢复备份。</string>
+    <string name="reorganize_preview_undo_warning">撤销会恢复该备份：所有学习数据都回到此刻，因此之后所做的更改（包括无关的更改）也会被替换。</string>
+    <string name="reorganize_preview_no_backup">不会保存恢复备份，因此无法撤销。</string>
+    <string name="reorganize_place_top">放在顶层</string>
+    <string name="reorganize_place_inside">放在“%1$s”内</string>
+    <string name="reorganize_preview_progress_kept">它们的进度、计划和记录都会保留。</string>
+    <string name="reorganize_preview_sources">来源</string>
+    <string name="reorganize_preview_covered_merge">“%1$s”已随“%2$s”包含：其卡片只移动一次。</string>
+    <string name="reorganize_preview_deleted">删除</string>
+    <string name="reorganize_preview_none_deleted">没有原卡组变为空，因此不删除任何卡组。</string>
+    <string name="reorganize_preview_kept_deck">“%1$s”会保留：其中仍有 %2$s。</string>
+    <string name="reorganize_preview_sources_kept">所有原卡组都会保留。</string>
+    <string name="reorganize_and">%1$s和%2$s</string>
+    <string name="reorganize_preview_moving">移动的卡组</string>
+    <string name="reorganize_preview_from_top">“%1$s”（来自顶层）</string>
+    <string name="reorganize_preview_from_deck">“%1$s”（来自“%2$s”）</string>
+    <string name="reorganize_preview_covered_group">“%1$s”已随“%2$s”包含。</string>
+    <string name="reorganize_preview_former_parents">原来的位置</string>
+    <string name="reorganize_preview_left_empty">“%1$s”会变为空（仍保留）。</string>
+    <string name="reorganize_preview_keeps">“%1$s”保留 %2$s。</string>
+    <string name="reorganize_running_merge">正在合并卡组…</string>
+    <string name="reorganize_running_group">正在分组卡组…</string>
+    <string name="reorganize_running_backup">会先保存恢复备份。</string>
+    <string name="reorganize_failed">无法更改卡组，因此没有任何更改。</string>
+    <string name="reorganize_daily_review_not_saved">无法保存其每日复习设置，因此它在每日复习中。</string>
+    <string name="deck_study_only_a11y">只学习 %1$s，不含其 %2$s</string>
+    <string name="deck_study_only_nothing">这里目前没有可学习的内容</string>
+    <string name="review_deck_only_subtitle">%1$s · 仅此卡组</string>
+    <plurals name="deck_marker_here">
+        <item quantity="other">此处 %d 张</item>
+    </plurals>
+    <plurals name="deck_marker_sub_decks">
+        <item quantity="other">%d 个子卡组</item>
+    </plurals>
+    <plurals name="deck_cards_count_in_all">
+        <item quantity="other">共 %d 张卡片</item>
+    </plurals>
+    <plurals name="reorganize_selected_count">
+        <item quantity="other">已选择 %d 个卡组</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_excluded">
+        <item quantity="other">其中 %d 张来自不在每日复习中的卡组。</item>
+    </plurals>
+    <plurals name="reorganize_preview_excluded_stay">
+        <item quantity="other">你移动的卡组中有 %d 个不在每日复习中，并将保持不变。</item>
+    </plurals>
+    <plurals name="reorganize_preview_merge">
+        <item quantity="other">%1$d 张卡片将移入新卡组“%2$s”（%3$s）。</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_direct">
+        <item quantity="other">来自“%2$s”的 %1$d 张（它自己的卡片）</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_subtree">
+        <item quantity="other">来自“%2$s”的 %1$d 张（含其子卡组）</item>
+    </plurals>
+    <plurals name="reorganize_preview_deleted_count">
+        <item quantity="other">将删除 %d 个空卡组：</item>
+    </plurals>
+    <plurals name="reorganize_preview_group">
+        <item quantity="other">新卡组“%2$s”将%3$s创建，%1$d 个卡组连同其中的全部内容移入其中（%4$s，%5$s）。</item>
+    </plurals>
+    <plurals name="reorganize_merged">
+        <item quantity="other">已将 %1$d 张卡片合并到“%2$s”。</item>
+    </plurals>
+    <plurals name="reorganize_grouped">
+        <item quantity="other">已将 %1$d 个卡组分组到“%2$s”下。</item>
+    </plurals>
+    <plurals name="deck_study_only">
+        <item quantity="other">只学习此卡组（此处 %d 张）</item>
+    </plurals>
+    <!-- M2 (B2.7) end -->
 </resources>

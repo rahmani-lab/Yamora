@@ -525,7 +525,6 @@
     <string name="deck_action_open_cards">카드 열기</string>
     <string name="deck_state_expanded">펼쳐짐</string>
     <string name="deck_state_collapsed">접힘</string>
-    <string name="deck_state_deeper">더 깊은 하위 덱이 있음</string>
     <string name="deck_open_own_cards">이 덱의 카드</string>
     <plurals name="decks_count">
         <item quantity="other">덱 %d개</item>
@@ -556,7 +555,6 @@
     <string name="deck_action_open_deck">덱 열기</string>
     <string name="deck_action_expand_named">%1$s 펼치기</string>
     <string name="deck_action_collapse_named">%1$s 접기</string>
-    <string name="deck_action_open_named">%1$s 열기</string>
     <string name="deck_focus_up">한 단계 위로</string>
     <string name="deck_focus_sub_decks">하위 덱</string>
     <string name="deck_focus_no_sub_decks">하위 덱 없음</string>
@@ -794,4 +792,132 @@
 
     <!-- B2.6 (M1): backup, restore, merge and import -->
     <string name="transfer_preview_new_for_all">일치하지 않는 항목마다 새 작업 공간</string>
+    <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
+    <string name="recovery_op_before_reorganize">덱 병합 또는 그룹화 전</string>
+    <string name="reorganize_menu_list">덱 병합 또는 그룹화…</string>
+    <string name="reorganize_menu_deck">병합 또는 그룹화…</string>
+    <string name="reorganize_title">덱 병합 또는 그룹화</string>
+    <string name="reorganize_step">%2$d단계 중 %1$d단계</string>
+    <string name="reorganize_next">다음</string>
+    <string name="reorganize_choose_operation">무엇을 하시겠어요?</string>
+    <string name="reorganize_kind_merge">덱 병합</string>
+    <string name="reorganize_kind_merge_body">여러 덱의 카드를 새 덱 하나로 옮깁니다. 모든 카드의 진행 상황, 일정, 기록은 유지됩니다.</string>
+    <string name="reorganize_kind_group">덱 그룹화</string>
+    <string name="reorganize_kind_group_body">여러 덱을 안의 내용과 함께 새 덱 아래에 둡니다. 카드는 옮겨지지 않고 아무것도 삭제되지 않습니다.</string>
+    <string name="reorganize_change_clears">다른 작업을 선택하면 선택한 항목이 지워집니다.</string>
+    <string name="reorganize_select_hint_merge">카드를 새 덱으로 옮길 덱을 선택하세요.</string>
+    <string name="reorganize_select_hint_group">새 덱 아래에 둘 덱을 선택하세요. 각 덱은 하위 덱과 함께 옮겨집니다.</string>
+    <string name="reorganize_no_decks">이 작업 공간에 덱이 없습니다.</string>
+    <string name="reorganize_included_with">‘%1$s’에 포함됨</string>
+    <string name="reorganize_selected">선택됨</string>
+    <string name="reorganize_not_selected">선택 안 됨</string>
+    <string name="reorganize_scope_direct">이 덱 자체의 %1$s만</string>
+    <string name="reorganize_scope_subtree">%2$s를 포함한 전체 %1$s</string>
+    <string name="reorganize_moves_with">%1$s와 함께 이동 · %2$s</string>
+    <string name="reorganize_moves_alone">이동 · %1$s</string>
+    <string name="reorganize_choose_cards">옮길 카드를 선택하세요</string>
+    <string name="reorganize_none_selected">아직 선택한 덱이 없습니다</string>
+    <string name="reorganize_choose_cards_for">‘%1$s’에서 옮길 카드를 선택하세요</string>
+    <string name="reorganize_show_preview">미리 보기 표시</string>
+    <string name="reorganize_new_deck">새 덱</string>
+    <string name="reorganize_name">새 덱 이름</string>
+    <string name="reorganize_place">위치</string>
+    <string name="reorganize_place_inside_choice">다른 덱 안…</string>
+    <string name="reorganize_change">변경</string>
+    <string name="reorganize_place_picker_title">새 덱을 어디에 둘까요?</string>
+    <string name="reorganize_sources">원래 덱</string>
+    <string name="reorganize_sources_keep">원래 덱을 모두 유지</string>
+    <string name="reorganize_sources_keep_body">선택한 카드는 옮겨지며, 원래 덱이 비어 있을 수 있습니다.</string>
+    <string name="reorganize_sources_delete">비게 된 원래 덱 삭제</string>
+    <string name="reorganize_sources_delete_body">선택한 덱 중 카드나 하위 덱이 남지 않은 덱만 해당합니다. 카드는 절대 삭제되지 않습니다.</string>
+    <string name="reorganize_daily_review">일일 복습</string>
+    <string name="reorganize_daily_review_switch">새 덱을 일일 복습에 포함</string>
+    <string name="reorganize_group_keeps_settings">옮기는 덱은 각자의 일일 복습 설정을 유지합니다.</string>
+    <string name="reorganize_nothing_yet">미리 보기를 확인할 때까지 아무것도 바뀌지 않습니다.</string>
+    <string name="reorganize_refused_empty">덱을 하나 이상 선택하세요.</string>
+    <string name="reorganize_refused_name">새 덱의 이름을 입력하세요.</string>
+    <string name="reorganize_refused_deck_gone">선택한 덱이 더 이상 여기에 없습니다. 선택을 확인하세요.</string>
+    <string name="reorganize_refused_place_gone">새 덱을 둘 위치로 선택한 덱이 더 이상 없습니다. 다른 위치를 선택하세요.</string>
+    <string name="reorganize_refused_place_deleted">이 병합으로 삭제되는 덱 안에는 새 덱을 둘 수 없습니다. 다른 위치를 선택하세요.</string>
+    <string name="reorganize_refused_place_inside">그룹화하는 덱 안에는 새 덱을 둘 수 없습니다. 다른 위치를 선택하세요.</string>
+    <string name="reorganize_refused_no_cards">선택한 덱에 카드가 없어 병합할 것이 없습니다. 덱이 만들어지지 않습니다.</string>
+    <string name="reorganize_refused_loop">선택한 덱이 계층의 손상된 부분(순환)에 있어 이 방법으로 바꿀 수 없습니다.</string>
+    <string name="reorganize_refused_reference">선택하지 않은 덱이 이 병합으로 삭제될 덱 안에 아직 있습니다. 원래 덱을 유지하거나 그 덱도 선택하세요.</string>
+    <string name="reorganize_confirm_merge">병합</string>
+    <string name="reorganize_confirm_group">그룹화</string>
+    <string name="reorganize_preview_changed">마지막 미리 보기 이후 덱이 바뀌었습니다. 업데이트된 미리 보기입니다.</string>
+    <string name="reorganize_preview_daily_in">새 덱은 일일 복습에 포함됩니다.</string>
+    <string name="reorganize_preview_daily_out">새 덱은 일일 복습에서 제외됩니다.</string>
+    <string name="reorganize_undo_heading">실행 취소</string>
+    <string name="reorganize_preview_backup">먼저 현재 데이터의 복구용 백업을 저장합니다.</string>
+    <string name="reorganize_preview_undo_warning">실행 취소는 이 백업을 복원합니다. 모든 학습 데이터가 이 시점으로 돌아가므로, 이후의 변경은 관련 없는 것까지 모두 바뀝니다.</string>
+    <string name="reorganize_preview_no_backup">복구용 백업을 저장하지 않으므로 실행 취소할 수 없습니다.</string>
+    <string name="reorganize_place_top">최상위에</string>
+    <string name="reorganize_place_inside">‘%1$s’ 안에</string>
+    <string name="reorganize_preview_progress_kept">진행 상황, 일정, 기록은 유지됩니다.</string>
+    <string name="reorganize_preview_sources">가져오는 곳</string>
+    <string name="reorganize_preview_covered_merge">‘%1$s’은(는) ‘%2$s’에 포함됩니다. 카드는 한 번만 옮겨집니다.</string>
+    <string name="reorganize_preview_deleted">삭제</string>
+    <string name="reorganize_preview_none_deleted">비게 되는 원래 덱이 없어 삭제되는 덱이 없습니다.</string>
+    <string name="reorganize_preview_kept_deck">‘%1$s’은(는) 유지됩니다. 아직 %2$s이(가) 있습니다.</string>
+    <string name="reorganize_preview_sources_kept">원래 덱은 모두 유지됩니다.</string>
+    <string name="reorganize_and">%1$s 및 %2$s</string>
+    <string name="reorganize_preview_moving">옮겨지는 덱</string>
+    <string name="reorganize_preview_from_top">‘%1$s’ (최상위에서)</string>
+    <string name="reorganize_preview_from_deck">‘%1$s’ (‘%2$s’에서)</string>
+    <string name="reorganize_preview_covered_group">‘%1$s’은(는) ‘%2$s’에 포함됩니다.</string>
+    <string name="reorganize_preview_former_parents">원래 위치</string>
+    <string name="reorganize_preview_left_empty">‘%1$s’은(는) 비게 됩니다(유지됨).</string>
+    <string name="reorganize_preview_keeps">‘%1$s’에는 %2$s이(가) 남습니다.</string>
+    <string name="reorganize_running_merge">덱을 병합하는 중…</string>
+    <string name="reorganize_running_group">덱을 그룹화하는 중…</string>
+    <string name="reorganize_running_backup">먼저 복구용 백업을 저장합니다.</string>
+    <string name="reorganize_failed">덱을 바꾸지 못해 아무것도 바뀌지 않았습니다.</string>
+    <string name="reorganize_daily_review_not_saved">일일 복습 설정을 저장하지 못해 일일 복습에 포함되어 있습니다.</string>
+    <string name="deck_study_only_a11y">%2$s 없이 %1$s만 학습</string>
+    <string name="deck_study_only_nothing">지금 여기에서 학습할 것이 없습니다</string>
+    <string name="review_deck_only_subtitle">%1$s · 이 덱만</string>
+    <plurals name="deck_marker_here">
+        <item quantity="other">여기 %d장</item>
+    </plurals>
+    <plurals name="deck_marker_sub_decks">
+        <item quantity="other">하위 덱 %d개</item>
+    </plurals>
+    <plurals name="deck_cards_count_in_all">
+        <item quantity="other">모두 카드 %d장</item>
+    </plurals>
+    <plurals name="reorganize_selected_count">
+        <item quantity="other">덱 %d개 선택됨</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_excluded">
+        <item quantity="other">이 중 %d장은 일일 복습에서 제외된 덱에서 옵니다.</item>
+    </plurals>
+    <plurals name="reorganize_preview_excluded_stay">
+        <item quantity="other">옮기는 덱 중 %d개는 일일 복습에서 제외되어 있으며 그대로 유지됩니다.</item>
+    </plurals>
+    <plurals name="reorganize_preview_merge">
+        <item quantity="other">카드 %1$d장이 새 덱 ‘%2$s’(%3$s)으로 옮겨집니다.</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_direct">
+        <item quantity="other">‘%2$s’에서 %1$d장 (이 덱 자체의 카드)</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_subtree">
+        <item quantity="other">‘%2$s’에서 %1$d장 (하위 덱 포함)</item>
+    </plurals>
+    <plurals name="reorganize_preview_deleted_count">
+        <item quantity="other">빈 덱 %d개가 삭제됩니다:</item>
+    </plurals>
+    <plurals name="reorganize_preview_group">
+        <item quantity="other">새 덱 ‘%2$s’이(가) %3$s 만들어지고, 덱 %1$d개가 안의 모든 내용과 함께 그 안으로 옮겨집니다(%4$s, %5$s).</item>
+    </plurals>
+    <plurals name="reorganize_merged">
+        <item quantity="other">카드 %1$d장을 ‘%2$s’(으)로 병합했습니다.</item>
+    </plurals>
+    <plurals name="reorganize_grouped">
+        <item quantity="other">덱 %1$d개를 ‘%2$s’ 아래로 그룹화했습니다.</item>
+    </plurals>
+    <plurals name="deck_study_only">
+        <item quantity="other">이 덱만 학습 (여기 %d장)</item>
+    </plurals>
+    <!-- M2 (B2.7) end -->
 </resources>

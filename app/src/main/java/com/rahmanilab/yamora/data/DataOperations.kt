@@ -14,7 +14,7 @@ import kotlinx.coroutines.sync.Mutex
  */
 object DataOperations {
 
-    enum class Kind { RESTORE, MERGE, IMPORT, RECOVERY_BACKUPS }
+    enum class Kind { RESTORE, MERGE, IMPORT, RECOVERY_BACKUPS, REORGANIZE }
 
     private val mutex = Mutex()
     private val state = MutableStateFlow<Kind?>(null)

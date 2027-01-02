@@ -526,7 +526,6 @@
     <string name="deck_action_open_cards">Ouvrir les cartes</string>
     <string name="deck_state_expanded">Développé</string>
     <string name="deck_state_collapsed">Réduit</string>
-    <string name="deck_state_deeper">Contient des sous-paquets plus profonds</string>
     <string name="deck_open_own_cards">Cartes de ce paquet</string>
     <plurals name="decks_count">
         <item quantity="one">%d paquet</item>
@@ -565,7 +564,6 @@
     <string name="deck_action_open_deck">Ouvrir le paquet</string>
     <string name="deck_action_expand_named">Développer %1$s</string>
     <string name="deck_action_collapse_named">Réduire %1$s</string>
-    <string name="deck_action_open_named">Ouvrir %1$s</string>
     <string name="deck_focus_up">Remonter d’un niveau</string>
     <string name="deck_focus_sub_decks">Sous-paquets</string>
     <string name="deck_focus_no_sub_decks">Aucun sous-paquet</string>
@@ -823,4 +821,146 @@
 
     <!-- B2.6 (M1): backup, restore, merge and import -->
     <string name="transfer_preview_new_for_all">Un nouvel espace de travail pour chacun sans correspondance</string>
+    <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
+    <string name="recovery_op_before_reorganize">Avant la fusion ou le regroupement de paquets</string>
+    <string name="reorganize_menu_list">Fusionner ou regrouper des paquets…</string>
+    <string name="reorganize_menu_deck">Fusionner ou regrouper…</string>
+    <string name="reorganize_title">Fusionner ou regrouper des paquets</string>
+    <string name="reorganize_step">Étape %1$d sur %2$d</string>
+    <string name="reorganize_next">Suivant</string>
+    <string name="reorganize_choose_operation">Que voulez-vous faire ?</string>
+    <string name="reorganize_kind_merge">Fusionner des paquets</string>
+    <string name="reorganize_kind_merge_body">Déplacer les cartes de plusieurs paquets dans un nouveau paquet. Chaque carte garde sa progression, son planning et son historique.</string>
+    <string name="reorganize_kind_group">Regrouper des paquets</string>
+    <string name="reorganize_kind_group_body">Placer plusieurs paquets, avec tout leur contenu, sous un nouveau paquet. Aucune carte ne bouge et rien n\'est supprimé.</string>
+    <string name="reorganize_change_clears">Choisir l\'autre opération efface votre sélection.</string>
+    <string name="reorganize_select_hint_merge">Choisissez les paquets dont les cartes iront dans le nouveau paquet.</string>
+    <string name="reorganize_select_hint_group">Choisissez les paquets à placer sous le nouveau paquet. Chacun est déplacé avec ses sous-paquets.</string>
+    <string name="reorganize_no_decks">Cet espace de travail ne contient aucun paquet.</string>
+    <string name="reorganize_included_with">Inclus avec « %1$s »</string>
+    <string name="reorganize_selected">Sélectionné</string>
+    <string name="reorganize_not_selected">Non sélectionné</string>
+    <string name="reorganize_scope_direct">Seulement ses propres %1$s</string>
+    <string name="reorganize_scope_subtree">Les %1$s, y compris ses %2$s</string>
+    <string name="reorganize_moves_with">Déplacé avec ses %1$s · %2$s</string>
+    <string name="reorganize_moves_alone">Déplacé · %1$s</string>
+    <string name="reorganize_choose_cards">Choisissez les cartes à prendre</string>
+    <string name="reorganize_none_selected">Aucun paquet sélectionné</string>
+    <string name="reorganize_choose_cards_for">Choisissez les cartes à prendre dans « %1$s »</string>
+    <string name="reorganize_show_preview">Voir l\'aperçu</string>
+    <string name="reorganize_new_deck">Le nouveau paquet</string>
+    <string name="reorganize_name">Nom du nouveau paquet</string>
+    <string name="reorganize_place">Où il va</string>
+    <string name="reorganize_place_inside_choice">Dans un autre paquet…</string>
+    <string name="reorganize_change">Modifier</string>
+    <string name="reorganize_place_picker_title">Où placer le nouveau paquet ?</string>
+    <string name="reorganize_sources">Les paquets d\'origine</string>
+    <string name="reorganize_sources_keep">Garder tous les paquets d\'origine</string>
+    <string name="reorganize_sources_keep_body">Les cartes sélectionnées en sortent ; un paquet d\'origine peut rester vide.</string>
+    <string name="reorganize_sources_delete">Supprimer les paquets d\'origine laissés vides</string>
+    <string name="reorganize_sources_delete_body">Seulement les paquets sélectionnés, et seulement s\'il n\'y reste ni carte ni sous-paquet. Aucune carte n\'est jamais supprimée.</string>
+    <string name="reorganize_daily_review">Révision quotidienne</string>
+    <string name="reorganize_daily_review_switch">Inclure le nouveau paquet dans la révision quotidienne</string>
+    <string name="reorganize_group_keeps_settings">Les paquets déplacés gardent leur propre réglage de révision quotidienne.</string>
+    <string name="reorganize_nothing_yet">Rien ne change tant que vous n\'avez pas confirmé l\'aperçu.</string>
+    <string name="reorganize_refused_empty">Sélectionnez au moins un paquet.</string>
+    <string name="reorganize_refused_name">Saisissez un nom pour le nouveau paquet.</string>
+    <string name="reorganize_refused_deck_gone">Un paquet sélectionné n\'existe plus ici. Vérifiez votre sélection.</string>
+    <string name="reorganize_refused_place_gone">L\'emplacement choisi pour le nouveau paquet n\'existe plus. Choisissez-en un autre.</string>
+    <string name="reorganize_refused_place_deleted">Le nouveau paquet ne peut pas aller dans un paquet que cette fusion supprime. Choisissez un autre emplacement.</string>
+    <string name="reorganize_refused_place_inside">Le nouveau paquet ne peut pas aller dans un paquet qu\'il regroupe. Choisissez un autre emplacement.</string>
+    <string name="reorganize_refused_no_cards">Les paquets sélectionnés n\'ont aucune carte : il n\'y a rien à fusionner. Aucun paquet n\'est créé.</string>
+    <string name="reorganize_refused_loop">Un paquet sélectionné se trouve dans une partie endommagée de la hiérarchie (une boucle) : il ne peut pas être modifié ainsi.</string>
+    <string name="reorganize_refused_reference">Un paquet hors de votre sélection se trouve encore dans un paquet que cette fusion supprimerait. Gardez les paquets d\'origine, ou sélectionnez aussi ce paquet.</string>
+    <string name="reorganize_confirm_merge">Fusionner</string>
+    <string name="reorganize_confirm_group">Regrouper</string>
+    <string name="reorganize_preview_changed">Les paquets ont changé depuis le dernier aperçu. Voici l\'aperçu à jour.</string>
+    <string name="reorganize_preview_daily_in">Le nouveau paquet fait partie de la révision quotidienne.</string>
+    <string name="reorganize_preview_daily_out">Le nouveau paquet ne fait pas partie de la révision quotidienne.</string>
+    <string name="reorganize_undo_heading">Annulation</string>
+    <string name="reorganize_preview_backup">Une sauvegarde de récupération de vos données actuelles est d\'abord enregistrée.</string>
+    <string name="reorganize_preview_undo_warning">Annuler restaure cette sauvegarde : toutes vos données d\'apprentissage reviennent à ce moment, donc les changements faits ensuite, même sans rapport, sont aussi remplacés.</string>
+    <string name="reorganize_preview_no_backup">Aucune sauvegarde de récupération n\'est enregistrée : cela ne pourra pas être annulé.</string>
+    <string name="reorganize_place_top">au niveau supérieur</string>
+    <string name="reorganize_place_inside">dans « %1$s »</string>
+    <string name="reorganize_preview_progress_kept">Leur progression, leurs plannings et leur historique sont conservés.</string>
+    <string name="reorganize_preview_sources">Provenance</string>
+    <string name="reorganize_preview_covered_merge">« %1$s » est inclus avec « %2$s » : ses cartes ne sont déplacées qu\'une fois.</string>
+    <string name="reorganize_preview_deleted">Supprimés</string>
+    <string name="reorganize_preview_none_deleted">Aucun paquet d\'origine ne reste vide : aucun n\'est supprimé.</string>
+    <string name="reorganize_preview_kept_deck">« %1$s » est conservé : il contient encore %2$s.</string>
+    <string name="reorganize_preview_sources_kept">Tous les paquets d\'origine sont conservés.</string>
+    <string name="reorganize_and">%1$s et %2$s</string>
+    <string name="reorganize_preview_moving">Déplacés</string>
+    <string name="reorganize_preview_from_top">« %1$s » (depuis le niveau supérieur)</string>
+    <string name="reorganize_preview_from_deck">« %1$s » (depuis « %2$s »)</string>
+    <string name="reorganize_preview_covered_group">« %1$s » est inclus avec « %2$s ».</string>
+    <string name="reorganize_preview_former_parents">Où ils étaient</string>
+    <string name="reorganize_preview_left_empty">« %1$s » reste vide (il est conservé).</string>
+    <string name="reorganize_preview_keeps">« %1$s » garde %2$s.</string>
+    <string name="reorganize_running_merge">Fusion des paquets…</string>
+    <string name="reorganize_running_group">Regroupement des paquets…</string>
+    <string name="reorganize_running_backup">Une sauvegarde de récupération est d\'abord enregistrée.</string>
+    <string name="reorganize_failed">Les paquets n\'ont pas pu être modifiés : rien n\'a changé.</string>
+    <string name="reorganize_daily_review_not_saved">Son réglage de révision quotidienne n\'a pas pu être enregistré : il fait donc partie de la révision quotidienne.</string>
+    <string name="deck_study_only_a11y">Étudier seulement %1$s, sans ses %2$s</string>
+    <string name="deck_study_only_nothing">Rien à étudier ici pour l\'instant</string>
+    <string name="review_deck_only_subtitle">%1$s · ce paquet seulement</string>
+    <plurals name="deck_marker_here">
+        <item quantity="one">%d ici</item>
+        <item quantity="other">%d ici</item>
+    </plurals>
+    <plurals name="deck_marker_sub_decks">
+        <item quantity="one">%d sous-paquet</item>
+        <item quantity="other">%d sous-paquets</item>
+    </plurals>
+    <plurals name="deck_cards_count_in_all">
+        <item quantity="one">%d carte au total</item>
+        <item quantity="other">%d cartes au total</item>
+    </plurals>
+    <plurals name="reorganize_selected_count">
+        <item quantity="one">%d paquet sélectionné</item>
+        <item quantity="other">%d paquets sélectionnés</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_excluded">
+        <item quantity="one">%d de ces cartes vient d\'un paquet hors révision quotidienne.</item>
+        <item quantity="other">%d de ces cartes viennent de paquets hors révision quotidienne.</item>
+    </plurals>
+    <plurals name="reorganize_preview_excluded_stay">
+        <item quantity="one">%d des paquets déplacés est hors révision quotidienne, et le reste.</item>
+        <item quantity="other">%d des paquets déplacés sont hors révision quotidienne, et le restent.</item>
+    </plurals>
+    <plurals name="reorganize_preview_merge">
+        <item quantity="one">%1$d carte va dans le nouveau paquet « %2$s », %3$s.</item>
+        <item quantity="other">%1$d cartes vont dans le nouveau paquet « %2$s », %3$s.</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_direct">
+        <item quantity="one">%1$d de « %2$s » (ses propres cartes)</item>
+        <item quantity="other">%1$d de « %2$s » (ses propres cartes)</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_subtree">
+        <item quantity="one">%1$d de « %2$s » (avec ses sous-paquets)</item>
+        <item quantity="other">%1$d de « %2$s » (avec ses sous-paquets)</item>
+    </plurals>
+    <plurals name="reorganize_preview_deleted_count">
+        <item quantity="one">%d paquet vide sera supprimé :</item>
+        <item quantity="other">%d paquets vides seront supprimés :</item>
+    </plurals>
+    <plurals name="reorganize_preview_group">
+        <item quantity="one">Le nouveau paquet « %2$s » est créé %3$s, et %1$d paquet y est déplacé avec tout son contenu (%4$s, %5$s).</item>
+        <item quantity="other">Le nouveau paquet « %2$s » est créé %3$s, et %1$d paquets y sont déplacés avec tout leur contenu (%4$s, %5$s).</item>
+    </plurals>
+    <plurals name="reorganize_merged">
+        <item quantity="one">%1$d carte fusionnée dans « %2$s ».</item>
+        <item quantity="other">%1$d cartes fusionnées dans « %2$s ».</item>
+    </plurals>
+    <plurals name="reorganize_grouped">
+        <item quantity="one">%1$d paquet regroupé sous « %2$s ».</item>
+        <item quantity="other">%1$d paquets regroupés sous « %2$s ».</item>
+    </plurals>
+    <plurals name="deck_study_only">
+        <item quantity="one">Étudier ce paquet seulement (%d carte ici)</item>
+        <item quantity="other">Étudier ce paquet seulement (%d cartes ici)</item>
+    </plurals>
+    <!-- M2 (B2.7) end -->
 </resources>

@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -306,4 +307,5 @@ private fun operationIcon(operation: RecoveryOperation): ImageVector = when (ope
     RecoveryOperation.MERGE -> Icons.Filled.MergeType
     RecoveryOperation.IMPORT -> Icons.Filled.Description
     RecoveryOperation.RECOVERY -> Icons.Filled.History
+    RecoveryOperation.REORGANIZE -> Icons.Filled.AccountTree
 }

@@ -526,7 +526,6 @@
     <string name="deck_action_open_cards">Karten öffnen</string>
     <string name="deck_state_expanded">Aufgeklappt</string>
     <string name="deck_state_collapsed">Zugeklappt</string>
-    <string name="deck_state_deeper">Hat tiefere Unterstapel</string>
     <string name="deck_open_own_cards">Karten in diesem Stapel</string>
     <plurals name="decks_count">
         <item quantity="one">%d Stapel</item>
@@ -565,7 +564,6 @@
     <string name="deck_action_open_deck">Stapel öffnen</string>
     <string name="deck_action_expand_named">%1$s aufklappen</string>
     <string name="deck_action_collapse_named">%1$s zuklappen</string>
-    <string name="deck_action_open_named">%1$s öffnen</string>
     <string name="deck_focus_up">Eine Ebene höher</string>
     <string name="deck_focus_sub_decks">Unterstapel</string>
     <string name="deck_focus_no_sub_decks">Keine Unterstapel</string>
@@ -823,4 +821,146 @@
 
     <!-- B2.6 (M1): backup, restore, merge and import -->
     <string name="transfer_preview_new_for_all">Für jeden ohne Treffer einen neuen Arbeitsbereich</string>
+    <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
+    <string name="recovery_op_before_reorganize">Vor dem Zusammenführen oder Gruppieren von Stapeln</string>
+    <string name="reorganize_menu_list">Stapel zusammenführen oder gruppieren…</string>
+    <string name="reorganize_menu_deck">Zusammenführen oder gruppieren…</string>
+    <string name="reorganize_title">Stapel zusammenführen oder gruppieren</string>
+    <string name="reorganize_step">Schritt %1$d von %2$d</string>
+    <string name="reorganize_next">Weiter</string>
+    <string name="reorganize_choose_operation">Was möchtest du tun?</string>
+    <string name="reorganize_kind_merge">Stapel zusammenführen</string>
+    <string name="reorganize_kind_merge_body">Die Karten mehrerer Stapel in einen neuen Stapel verschieben. Jede Karte behält ihren Fortschritt, ihren Plan und ihren Verlauf.</string>
+    <string name="reorganize_kind_group">Stapel gruppieren</string>
+    <string name="reorganize_kind_group_body">Mehrere Stapel mit allem, was sie enthalten, unter einen neuen Stapel legen. Keine Karte wird verschoben, nichts wird gelöscht.</string>
+    <string name="reorganize_change_clears">Wenn du die andere Aktion wählst, wird deine Auswahl aufgehoben.</string>
+    <string name="reorganize_select_hint_merge">Wähle die Stapel, deren Karten in den neuen Stapel kommen.</string>
+    <string name="reorganize_select_hint_group">Wähle die Stapel, die unter den neuen Stapel kommen. Jeder zieht mit seinen Unterstapeln um.</string>
+    <string name="reorganize_no_decks">In diesem Arbeitsbereich gibt es keine Stapel.</string>
+    <string name="reorganize_included_with">Mit „%1$s“ enthalten</string>
+    <string name="reorganize_selected">Ausgewählt</string>
+    <string name="reorganize_not_selected">Nicht ausgewählt</string>
+    <string name="reorganize_scope_direct">Nur seine eigenen %1$s</string>
+    <string name="reorganize_scope_subtree">Alle %1$s, einschließlich seiner %2$s</string>
+    <string name="reorganize_moves_with">Zieht mit seinen %1$s um · %2$s</string>
+    <string name="reorganize_moves_alone">Wird verschoben · %1$s</string>
+    <string name="reorganize_choose_cards">Wähle, welche Karten übernommen werden</string>
+    <string name="reorganize_none_selected">Noch kein Stapel ausgewählt</string>
+    <string name="reorganize_choose_cards_for">Wähle, welche Karten aus „%1$s“ übernommen werden</string>
+    <string name="reorganize_show_preview">Vorschau anzeigen</string>
+    <string name="reorganize_new_deck">Der neue Stapel</string>
+    <string name="reorganize_name">Name des neuen Stapels</string>
+    <string name="reorganize_place">Wohin er kommt</string>
+    <string name="reorganize_place_inside_choice">In einem anderen Stapel…</string>
+    <string name="reorganize_change">Ändern</string>
+    <string name="reorganize_place_picker_title">Wohin soll der neue Stapel?</string>
+    <string name="reorganize_sources">Die Quellstapel</string>
+    <string name="reorganize_sources_keep">Alle Quellstapel behalten</string>
+    <string name="reorganize_sources_keep_body">Die ausgewählten Karten werden verschoben; ein Quellstapel kann leer zurückbleiben.</string>
+    <string name="reorganize_sources_delete">Leer gewordene Quellstapel löschen</string>
+    <string name="reorganize_sources_delete_body">Nur Stapel, die du ausgewählt hast, und nur wenn keine Karten oder Unterstapel darin bleiben. Keine Karte wird gelöscht.</string>
+    <string name="reorganize_daily_review">Tägliche Wiederholung</string>
+    <string name="reorganize_daily_review_switch">Neuen Stapel in die tägliche Wiederholung aufnehmen</string>
+    <string name="reorganize_group_keeps_settings">Die verschobenen Stapel behalten ihre eigene Einstellung für die tägliche Wiederholung.</string>
+    <string name="reorganize_nothing_yet">Nichts ändert sich, bevor du die Vorschau bestätigst.</string>
+    <string name="reorganize_refused_empty">Wähle mindestens einen Stapel.</string>
+    <string name="reorganize_refused_name">Gib einen Namen für den neuen Stapel ein.</string>
+    <string name="reorganize_refused_deck_gone">Ein ausgewählter Stapel existiert hier nicht mehr. Prüfe deine Auswahl.</string>
+    <string name="reorganize_refused_place_gone">Der gewählte Ort für den neuen Stapel existiert nicht mehr. Wähle einen anderen.</string>
+    <string name="reorganize_refused_place_deleted">Der neue Stapel kann nicht in einen Stapel, den dieses Zusammenführen löscht. Wähle einen anderen Ort.</string>
+    <string name="reorganize_refused_place_inside">Der neue Stapel kann nicht in einen Stapel, den er gruppiert. Wähle einen anderen Ort.</string>
+    <string name="reorganize_refused_no_cards">Die ausgewählten Stapel enthalten keine Karten, es gibt also nichts zusammenzuführen. Es wird kein Stapel erstellt.</string>
+    <string name="reorganize_refused_loop">Ein ausgewählter Stapel liegt in einem beschädigten Teil der Hierarchie (einer Schleife) und kann so nicht geändert werden.</string>
+    <string name="reorganize_refused_reference">Ein Stapel außerhalb deiner Auswahl liegt noch in einem Stapel, den dieses Zusammenführen löschen würde. Behalte die Quellstapel oder wähle auch diesen Stapel.</string>
+    <string name="reorganize_confirm_merge">Zusammenführen</string>
+    <string name="reorganize_confirm_group">Gruppieren</string>
+    <string name="reorganize_preview_changed">Die Stapel haben sich seit der letzten Vorschau geändert. Hier ist die aktualisierte.</string>
+    <string name="reorganize_preview_daily_in">Der neue Stapel ist in der täglichen Wiederholung.</string>
+    <string name="reorganize_preview_daily_out">Der neue Stapel ist nicht in der täglichen Wiederholung.</string>
+    <string name="reorganize_undo_heading">Rückgängig machen</string>
+    <string name="reorganize_preview_backup">Zuerst wird eine Wiederherstellungssicherung deiner aktuellen Daten gespeichert.</string>
+    <string name="reorganize_preview_undo_warning">Rückgängig stellt diese Sicherung wieder her: Alle Lerndaten kehren zu diesem Moment zurück, also werden auch spätere Änderungen ersetzt, auch solche, die nichts damit zu tun haben.</string>
+    <string name="reorganize_preview_no_backup">Es wird keine Wiederherstellungssicherung gespeichert, daher lässt sich das nicht rückgängig machen.</string>
+    <string name="reorganize_place_top">auf der obersten Ebene</string>
+    <string name="reorganize_place_inside">in „%1$s“</string>
+    <string name="reorganize_preview_progress_kept">Ihr Fortschritt, ihre Pläne und ihr Verlauf bleiben erhalten.</string>
+    <string name="reorganize_preview_sources">Aus</string>
+    <string name="reorganize_preview_covered_merge">„%1$s“ ist in „%2$s“ enthalten: Seine Karten werden einmal verschoben.</string>
+    <string name="reorganize_preview_deleted">Gelöscht</string>
+    <string name="reorganize_preview_none_deleted">Kein Quellstapel bleibt leer, also wird keiner gelöscht.</string>
+    <string name="reorganize_preview_kept_deck">„%1$s“ bleibt erhalten: Er hat noch %2$s.</string>
+    <string name="reorganize_preview_sources_kept">Alle Quellstapel bleiben erhalten.</string>
+    <string name="reorganize_and">%1$s und %2$s</string>
+    <string name="reorganize_preview_moving">Werden verschoben</string>
+    <string name="reorganize_preview_from_top">„%1$s“ (von der obersten Ebene)</string>
+    <string name="reorganize_preview_from_deck">„%1$s“ (aus „%2$s“)</string>
+    <string name="reorganize_preview_covered_group">„%1$s“ ist in „%2$s“ enthalten.</string>
+    <string name="reorganize_preview_former_parents">Wo sie waren</string>
+    <string name="reorganize_preview_left_empty">„%1$s“ bleibt leer zurück (er bleibt erhalten).</string>
+    <string name="reorganize_preview_keeps">„%1$s“ behält %2$s.</string>
+    <string name="reorganize_running_merge">Stapel werden zusammengeführt…</string>
+    <string name="reorganize_running_group">Stapel werden gruppiert…</string>
+    <string name="reorganize_running_backup">Zuerst wird eine Wiederherstellungssicherung gespeichert.</string>
+    <string name="reorganize_failed">Die Stapel konnten nicht geändert werden, also wurde nichts geändert.</string>
+    <string name="reorganize_daily_review_not_saved">Seine Einstellung für die tägliche Wiederholung konnte nicht gespeichert werden, daher ist er in der täglichen Wiederholung.</string>
+    <string name="deck_study_only_a11y">Nur %1$s lernen, ohne seine %2$s</string>
+    <string name="deck_study_only_nothing">Hier gibt es gerade nichts zu lernen</string>
+    <string name="review_deck_only_subtitle">%1$s · nur dieser Stapel</string>
+    <plurals name="deck_marker_here">
+        <item quantity="one">%d hier</item>
+        <item quantity="other">%d hier</item>
+    </plurals>
+    <plurals name="deck_marker_sub_decks">
+        <item quantity="one">%d Unterstapel</item>
+        <item quantity="other">%d Unterstapel</item>
+    </plurals>
+    <plurals name="deck_cards_count_in_all">
+        <item quantity="one">%d Karte insgesamt</item>
+        <item quantity="other">%d Karten insgesamt</item>
+    </plurals>
+    <plurals name="reorganize_selected_count">
+        <item quantity="one">%d Stapel ausgewählt</item>
+        <item quantity="other">%d Stapel ausgewählt</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_excluded">
+        <item quantity="one">%d dieser Karten stammt aus einem Stapel, der nicht in der täglichen Wiederholung ist.</item>
+        <item quantity="other">%d dieser Karten stammen aus Stapeln, die nicht in der täglichen Wiederholung sind.</item>
+    </plurals>
+    <plurals name="reorganize_preview_excluded_stay">
+        <item quantity="one">%d der verschobenen Stapel ist nicht in der täglichen Wiederholung und bleibt es.</item>
+        <item quantity="other">%d der verschobenen Stapel sind nicht in der täglichen Wiederholung und bleiben es.</item>
+    </plurals>
+    <plurals name="reorganize_preview_merge">
+        <item quantity="one">%1$d Karte kommt in den neuen Stapel „%2$s“, %3$s.</item>
+        <item quantity="other">%1$d Karten kommen in den neuen Stapel „%2$s“, %3$s.</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_direct">
+        <item quantity="one">%1$d aus „%2$s“ (seine eigenen Karten)</item>
+        <item quantity="other">%1$d aus „%2$s“ (seine eigenen Karten)</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_subtree">
+        <item quantity="one">%1$d aus „%2$s“ (mit seinen Unterstapeln)</item>
+        <item quantity="other">%1$d aus „%2$s“ (mit seinen Unterstapeln)</item>
+    </plurals>
+    <plurals name="reorganize_preview_deleted_count">
+        <item quantity="one">%d leerer Stapel wird gelöscht:</item>
+        <item quantity="other">%d leere Stapel werden gelöscht:</item>
+    </plurals>
+    <plurals name="reorganize_preview_group">
+        <item quantity="one">Der neue Stapel „%2$s“ wird %3$s erstellt, und %1$d Stapel kommt mit allem, was er enthält, hinein (%4$s, %5$s).</item>
+        <item quantity="other">Der neue Stapel „%2$s“ wird %3$s erstellt, und %1$d Stapel kommen mit allem, was sie enthalten, hinein (%4$s, %5$s).</item>
+    </plurals>
+    <plurals name="reorganize_merged">
+        <item quantity="one">%1$d Karte in „%2$s“ zusammengeführt.</item>
+        <item quantity="other">%1$d Karten in „%2$s“ zusammengeführt.</item>
+    </plurals>
+    <plurals name="reorganize_grouped">
+        <item quantity="one">%1$d Stapel unter „%2$s“ gruppiert.</item>
+        <item quantity="other">%1$d Stapel unter „%2$s“ gruppiert.</item>
+    </plurals>
+    <plurals name="deck_study_only">
+        <item quantity="one">Nur diesen Stapel lernen (%d Karte hier)</item>
+        <item quantity="other">Nur diesen Stapel lernen (%d Karten hier)</item>
+    </plurals>
+    <!-- M2 (B2.7) end -->
 </resources>

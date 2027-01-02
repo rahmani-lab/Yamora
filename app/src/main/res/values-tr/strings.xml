@@ -526,7 +526,6 @@
     <string name="deck_action_open_cards">Kartları aç</string>
     <string name="deck_state_expanded">Genişletildi</string>
     <string name="deck_state_collapsed">Daraltıldı</string>
-    <string name="deck_state_deeper">Daha derin alt desteleri var</string>
     <string name="deck_open_own_cards">Bu destedeki kartlar</string>
     <plurals name="decks_count">
         <item quantity="one">%d deste</item>
@@ -565,7 +564,6 @@
     <string name="deck_action_open_deck">Desteyi aç</string>
     <string name="deck_action_expand_named">%1$s destesini genişlet</string>
     <string name="deck_action_collapse_named">%1$s destesini daralt</string>
-    <string name="deck_action_open_named">%1$s destesini aç</string>
     <string name="deck_focus_up">Bir üst seviye</string>
     <string name="deck_focus_sub_decks">Alt desteler</string>
     <string name="deck_focus_no_sub_decks">Alt deste yok</string>
@@ -823,4 +821,146 @@
 
     <!-- B2.6 (M1): backup, restore, merge and import -->
     <string name="transfer_preview_new_for_all">Eşleşmeyen her biri için yeni bir çalışma alanı</string>
+    <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
+    <string name="recovery_op_before_reorganize">Desteleri birleştirmeden veya gruplamadan önce</string>
+    <string name="reorganize_menu_list">Desteleri birleştir veya grupla…</string>
+    <string name="reorganize_menu_deck">Birleştir veya grupla…</string>
+    <string name="reorganize_title">Desteleri birleştir veya grupla</string>
+    <string name="reorganize_step">Adım %1$d / %2$d</string>
+    <string name="reorganize_next">İleri</string>
+    <string name="reorganize_choose_operation">Ne yapmak istiyorsunuz?</string>
+    <string name="reorganize_kind_merge">Desteleri birleştir</string>
+    <string name="reorganize_kind_merge_body">Birkaç destenin kartlarını yeni bir desteye taşıyın. Her kart ilerlemesini, planını ve geçmişini korur.</string>
+    <string name="reorganize_kind_group">Desteleri grupla</string>
+    <string name="reorganize_kind_group_body">Birkaç desteyi, içindeki her şeyle birlikte yeni bir destenin altına koyun. Hiçbir kart taşınmaz, hiçbir şey silinmez.</string>
+    <string name="reorganize_change_clears">Diğer işlemi seçmek seçiminizi temizler.</string>
+    <string name="reorganize_select_hint_merge">Kartları yeni desteye gidecek desteleri seçin.</string>
+    <string name="reorganize_select_hint_group">Yeni destenin altına konacak desteleri seçin. Her biri alt desteleriyle taşınır.</string>
+    <string name="reorganize_no_decks">Bu çalışma alanında deste yok.</string>
+    <string name="reorganize_included_with">“%1$s” ile birlikte dahil</string>
+    <string name="reorganize_selected">Seçildi</string>
+    <string name="reorganize_not_selected">Seçilmedi</string>
+    <string name="reorganize_scope_direct">Yalnızca kendi %1$s</string>
+    <string name="reorganize_scope_subtree">%2$s dahil tüm %1$s</string>
+    <string name="reorganize_moves_with">%1$s ile taşınır · %2$s</string>
+    <string name="reorganize_moves_alone">Taşınır · %1$s</string>
+    <string name="reorganize_choose_cards">Hangi kartların alınacağını seçin</string>
+    <string name="reorganize_none_selected">Henüz deste seçilmedi</string>
+    <string name="reorganize_choose_cards_for">“%1$s” destesinden hangi kartların alınacağını seçin</string>
+    <string name="reorganize_show_preview">Önizlemeyi göster</string>
+    <string name="reorganize_new_deck">Yeni deste</string>
+    <string name="reorganize_name">Yeni destenin adı</string>
+    <string name="reorganize_place">Nereye gideceği</string>
+    <string name="reorganize_place_inside_choice">Başka bir destenin içinde…</string>
+    <string name="reorganize_change">Değiştir</string>
+    <string name="reorganize_place_picker_title">Yeni deste nereye gitsin?</string>
+    <string name="reorganize_sources">Kaynak desteler</string>
+    <string name="reorganize_sources_keep">Tüm kaynak desteleri koru</string>
+    <string name="reorganize_sources_keep_body">Seçilen kartlar taşınır; bir kaynak deste boş kalabilir.</string>
+    <string name="reorganize_sources_delete">Boş kalan kaynak desteleri sil</string>
+    <string name="reorganize_sources_delete_body">Yalnızca seçtiğiniz desteler ve yalnızca içlerinde kart ya da alt deste kalmadıysa. Hiçbir kart silinmez.</string>
+    <string name="reorganize_daily_review">Günlük tekrar</string>
+    <string name="reorganize_daily_review_switch">Yeni desteyi günlük tekrara dahil et</string>
+    <string name="reorganize_group_keeps_settings">Taşıdığınız desteler kendi günlük tekrar ayarını korur.</string>
+    <string name="reorganize_nothing_yet">Önizlemeyi onaylayana kadar hiçbir şey değişmez.</string>
+    <string name="reorganize_refused_empty">En az bir deste seçin.</string>
+    <string name="reorganize_refused_name">Yeni deste için bir ad girin.</string>
+    <string name="reorganize_refused_deck_gone">Seçilen bir deste artık burada yok. Seçiminizi kontrol edin.</string>
+    <string name="reorganize_refused_place_gone">Yeni deste için seçilen yer artık yok. Başka bir yer seçin.</string>
+    <string name="reorganize_refused_place_deleted">Yeni deste, bu birleştirmenin sildiği bir destenin içine konamaz. Başka bir yer seçin.</string>
+    <string name="reorganize_refused_place_inside">Yeni deste, grupladığı bir destenin içine konamaz. Başka bir yer seçin.</string>
+    <string name="reorganize_refused_no_cards">Seçilen destelerde kart yok, birleştirilecek bir şey yok. Deste oluşturulmaz.</string>
+    <string name="reorganize_refused_loop">Seçilen bir deste hiyerarşinin bozuk bir bölümünde (bir döngüde); bu şekilde değiştirilemez.</string>
+    <string name="reorganize_refused_reference">Seçiminiz dışındaki bir deste, bu birleştirmenin sileceği bir destenin içinde. Kaynak desteleri koruyun ya da o desteyi de seçin.</string>
+    <string name="reorganize_confirm_merge">Birleştir</string>
+    <string name="reorganize_confirm_group">Grupla</string>
+    <string name="reorganize_preview_changed">Son önizlemeden beri desteler değişti. Güncel önizleme bu.</string>
+    <string name="reorganize_preview_daily_in">Yeni deste günlük tekrarda.</string>
+    <string name="reorganize_preview_daily_out">Yeni deste günlük tekrarda değil.</string>
+    <string name="reorganize_undo_heading">Geri alma</string>
+    <string name="reorganize_preview_backup">Önce mevcut verilerinizin bir kurtarma yedeği kaydedilir.</string>
+    <string name="reorganize_preview_undo_warning">Geri alma bu yedeği geri yükler: tüm öğrenme verileriniz bu ana döner; sonradan yapılan, ilgisiz olanlar dahil değişiklikler de değiştirilir.</string>
+    <string name="reorganize_preview_no_backup">Kurtarma yedeği kaydedilmez, bu yüzden geri alınamaz.</string>
+    <string name="reorganize_place_top">en üst düzeyde</string>
+    <string name="reorganize_place_inside">“%1$s” içinde</string>
+    <string name="reorganize_preview_progress_kept">İlerlemeleri, planları ve geçmişleri korunur.</string>
+    <string name="reorganize_preview_sources">Kaynak</string>
+    <string name="reorganize_preview_covered_merge">“%1$s”, “%2$s” ile dahil: kartları bir kez taşınır.</string>
+    <string name="reorganize_preview_deleted">Silinenler</string>
+    <string name="reorganize_preview_none_deleted">Hiçbir kaynak deste boş kalmıyor, hiçbiri silinmez.</string>
+    <string name="reorganize_preview_kept_deck">“%1$s” korunur: içinde hâlâ %2$s var.</string>
+    <string name="reorganize_preview_sources_kept">Tüm kaynak desteler korunur.</string>
+    <string name="reorganize_and">%1$s ve %2$s</string>
+    <string name="reorganize_preview_moving">Taşınanlar</string>
+    <string name="reorganize_preview_from_top">“%1$s” (en üst düzeyden)</string>
+    <string name="reorganize_preview_from_deck">“%1$s” (“%2$s” içinden)</string>
+    <string name="reorganize_preview_covered_group">“%1$s”, “%2$s” ile dahil.</string>
+    <string name="reorganize_preview_former_parents">Bulundukları yer</string>
+    <string name="reorganize_preview_left_empty">“%1$s” boş kalır (korunur).</string>
+    <string name="reorganize_preview_keeps">“%1$s” içinde %2$s kalır.</string>
+    <string name="reorganize_running_merge">Desteler birleştiriliyor…</string>
+    <string name="reorganize_running_group">Desteler gruplanıyor…</string>
+    <string name="reorganize_running_backup">Önce bir kurtarma yedeği kaydediliyor.</string>
+    <string name="reorganize_failed">Desteler değiştirilemedi, bu yüzden hiçbir şey değişmedi.</string>
+    <string name="reorganize_daily_review_not_saved">Günlük tekrar ayarı kaydedilemedi, bu yüzden günlük tekrarda.</string>
+    <string name="deck_study_only_a11y">Yalnızca %1$s destesini çalış, %2$s olmadan</string>
+    <string name="deck_study_only_nothing">Şu an burada çalışılacak bir şey yok</string>
+    <string name="review_deck_only_subtitle">%1$s · yalnızca bu deste</string>
+    <plurals name="deck_marker_here">
+        <item quantity="one">burada %d</item>
+        <item quantity="other">burada %d</item>
+    </plurals>
+    <plurals name="deck_marker_sub_decks">
+        <item quantity="one">%d alt deste</item>
+        <item quantity="other">%d alt deste</item>
+    </plurals>
+    <plurals name="deck_cards_count_in_all">
+        <item quantity="one">toplam %d kart</item>
+        <item quantity="other">toplam %d kart</item>
+    </plurals>
+    <plurals name="reorganize_selected_count">
+        <item quantity="one">%d deste seçildi</item>
+        <item quantity="other">%d deste seçildi</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_excluded">
+        <item quantity="one">Bu kartlardan %d tanesi günlük tekrarda olmayan bir desteden geliyor.</item>
+        <item quantity="other">Bu kartlardan %d tanesi günlük tekrarda olmayan destelerden geliyor.</item>
+    </plurals>
+    <plurals name="reorganize_preview_excluded_stay">
+        <item quantity="one">Taşıdığınız destelerden %d tanesi günlük tekrarda değil ve öyle kalır.</item>
+        <item quantity="other">Taşıdığınız destelerden %d tanesi günlük tekrarda değil ve öyle kalır.</item>
+    </plurals>
+    <plurals name="reorganize_preview_merge">
+        <item quantity="one">%1$d kart yeni “%2$s” destesine taşınır, %3$s.</item>
+        <item quantity="other">%1$d kart yeni “%2$s” destesine taşınır, %3$s.</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_direct">
+        <item quantity="one">“%2$s” destesinden %1$d (kendi kartları)</item>
+        <item quantity="other">“%2$s” destesinden %1$d (kendi kartları)</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_subtree">
+        <item quantity="one">“%2$s” destesinden %1$d (alt desteleriyle)</item>
+        <item quantity="other">“%2$s” destesinden %1$d (alt desteleriyle)</item>
+    </plurals>
+    <plurals name="reorganize_preview_deleted_count">
+        <item quantity="one">%d boş deste silinecek:</item>
+        <item quantity="other">%d boş deste silinecek:</item>
+    </plurals>
+    <plurals name="reorganize_preview_group">
+        <item quantity="one">Yeni “%2$s” destesi %3$s oluşturulur ve %1$d deste içindeki her şeyle birlikte ona taşınır (%4$s, %5$s).</item>
+        <item quantity="other">Yeni “%2$s” destesi %3$s oluşturulur ve %1$d deste içindeki her şeyle birlikte ona taşınır (%4$s, %5$s).</item>
+    </plurals>
+    <plurals name="reorganize_merged">
+        <item quantity="one">%1$d kart “%2$s” destesinde birleştirildi.</item>
+        <item quantity="other">%1$d kart “%2$s” destesinde birleştirildi.</item>
+    </plurals>
+    <plurals name="reorganize_grouped">
+        <item quantity="one">%1$d deste “%2$s” altında gruplandı.</item>
+        <item quantity="other">%1$d deste “%2$s” altında gruplandı.</item>
+    </plurals>
+    <plurals name="deck_study_only">
+        <item quantity="one">Yalnızca bu desteyi çalış (burada %d kart)</item>
+        <item quantity="other">Yalnızca bu desteyi çalış (burada %d kart)</item>
+    </plurals>
+    <!-- M2 (B2.7) end -->
 </resources>

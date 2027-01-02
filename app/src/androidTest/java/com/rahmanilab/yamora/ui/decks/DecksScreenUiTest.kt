@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -216,9 +217,10 @@ class DecksScreenUiTest {
         compose.onNodeWithTag("decks-new").assertHasClickAction()
         compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Unit 2"))
         compose.onNodeWithTag("deck-study-${c.id("Unit 2")}").assertHeightIsAtLeast(48.dp)
-        // One inline level at ≥ 130 %: Unit 1 (level 1, with sub-decks) carries the drill-in chevron, and its name
-        // opens its focused view (B2.4c), where its sub-decks are reachable.
-        row(c, "Unit 1").assert(hasStateDescription("Has deeper sub-decks")).assert(clickLabel("Open deck")).performClick()
+        // M2 (row 16): at ≥ 130 % Unit 1 (level 2, with sub-decks) expands inline with its own 48 dp chevron, and its
+        // name still opens its focused view (B2.4c).
+        compose.onNodeWithTag("deck-toggle-${c.id("Unit 1")}").assertHeightIsAtLeast(48.dp).assert(hasStateDescription("Collapsed"))
+        row(c, "Unit 1").assert(clickLabel("Open deck")).performClick()
         assertEquals(listOf(c.id("Unit 1")), focused)
         // No "Study" label anywhere at this size: every Study button is the icon in its 48 dp target.
         compose.onAllNodesWithText("Study", useUnmergedTree = true).assertCountEquals(0)
@@ -236,30 +238,46 @@ class DecksScreenUiTest {
     }
 
     /**
-     * B2.4c-UX-01 (device acceptance): on the list, the blue drill-in mark is a 48 dp target that opens the deck's focused
-     * view, as its name does, at normal and large font; it does not expand the deck inline (the limit holds).
+     * M2 (row 16, R-8): on the list, a deck below the indentation cap expands inline with its own 48 dp chevron (its
+     * state described to TalkBack), its rows show their level in a chip and read it aloud, and its name still opens its
+     * focused view (explicit navigation).
      */
     @Test
-    fun theDrillInMarkOpensTheFocusedViewOnTheList() {
+    fun aDeckBelowTheIndentationCapExpandsInlineAndShowsItsLevel() {
         val c = DecksSamples.deep
-        show(c, expanded = setOf("University", "Artificial intelligence", "Mathematics"))
-        compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Linear algebra"))
-        compose.onNodeWithTag("deck-drill-${c.id("Linear algebra")}")
-            .assert(hasContentDescription("Open Linear algebra"))
+        show(c, expanded = setOf("University", "Artificial intelligence", "Mathematics", "Linear algebra"))
+        val spectral = c.id("Spectral theory")
+        compose.onNodeWithTag("decks-list").performScrollToKey(spectral)
+        // Spectral theory is at level 5: indented no further than level 4, so it shows its level.
+        compose.onNodeWithTag("deck-depth-5", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("deck-open-$spectral").assert(hasContentDescription("level 5", substring = true))
+        compose.onNodeWithTag("deck-toggle-$spectral")
+            .assert(hasContentDescription("Expand Spectral theory"))
             .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
             .performClick()
-        assertEquals(listOf(c.id("Linear algebra")), focused)
-        assertTrue("the mark opens no card list", opened.isEmpty())
-        compose.onNodeWithText("Spectral theory").assertDoesNotExist()
+        compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Eigenvalues"))
+        compose.onNodeWithText("Eigenvalues").assertExists()
+        compose.onNodeWithTag("deck-depth-6", useUnmergedTree = true).assertExists()
+        assertTrue("expanding opens nothing", focused.isEmpty() && opened.isEmpty())
+        // The name opens the focused view, as before.
+        compose.onNodeWithTag("decks-list").performScrollToKey(spectral)
+        compose.onNodeWithTag("deck-open-$spectral").performClick()
+        assertEquals(listOf(spectral), focused)
+        compose.onNodeWithTag("deck-drill-$spectral").assertDoesNotExist()
     }
 
     @Test
-    fun theDrillInMarkOpensTheFocusedViewAtLargeFont() {
+    fun aDeckBelowTheIndentationCapExpandsInlineAtLargeFont() {
         val c = DecksSamples.deep
-        show(c, expanded = setOf("University"), fontScale = 1.3f) // one inline level: Artificial intelligence is drill-in
-        compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Artificial intelligence"))
-        compose.onNodeWithTag("deck-drill-${c.id("Artificial intelligence")}").assertHeightIsAtLeast(48.dp).performClick()
-        assertEquals(listOf(c.id("Artificial intelligence")), focused)
-        compose.onNodeWithText("Mathematics").assertDoesNotExist()
+        show(c, expanded = setOf("University"), fontScale = 1.3f) // one indentation step at ≥ 130 %
+        val ai = c.id("Artificial intelligence")
+        compose.onNodeWithTag("decks-list").performScrollToKey(ai)
+        compose.onNodeWithTag("deck-toggle-$ai").assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithTag("decks-list").performScrollToKey(c.id("Mathematics"))
+        compose.onNodeWithText("Mathematics").assertExists()
+        // Artificial intelligence's two sub-decks, Mathematics and Machine learning, are at level 3: past the single
+        // indentation step, so both show their level.
+        compose.onAllNodesWithTag("deck-depth-3", useUnmergedTree = true).assertCountEquals(2)
+        assertTrue(focused.isEmpty())
     }
 }

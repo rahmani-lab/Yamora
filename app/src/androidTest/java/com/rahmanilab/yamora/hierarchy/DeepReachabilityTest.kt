@@ -21,11 +21,12 @@ import org.junit.runner.RunWith
 /**
  * **Regression tests for HD-01 and HD-11 (fixed in B2.4: inline levels in B2.4b, focused deck views in B2.4c).**
  *
- * Every deck is reachable on the Decks screen **by taps alone**, at any depth and at normal and large font: the walk
- * starts on the list, expands what can be expanded ("Expand all"), and opens the focused view of every deck that
- * carries the drill-in mark — the decks whose sub-decks are below the inline limit (`B2.4C_PLAN.md` §1.3, P-1). Every
- * focused view must name its deck, its full path (the breadcrumb, with collapsed segments listed in its menu) and its
- * parent (Back, one level up), so every level is also reachable upwards.
+ * Every deck is reachable on the Decks screen **by taps alone**, at any depth and at normal and large font.
+ * **M2 (row 16):** the list itself shows every level inline once expanded ("Expand all"), with the indentation capped
+ * (3 steps, 1 at ≥ 130 %) and the level shown beyond the cap; no focused view is needed to reach a deck. A deck's
+ * focused view still opens by explicit selection (its name): every one must name its deck, its full path (the
+ * breadcrumb, with collapsed segments listed in its menu), its parent (Back, one level up), and show its whole subtree
+ * inline once expanded, so every level is also reachable through focused views and upwards.
  *
  * Real [com.rahmanilab.yamora.ui.decks.DecksViewModel], in-memory database, **isolated** settings (expanding writes them).
  */
@@ -35,62 +36,60 @@ class DeepReachabilityTest {
     private fun isolatedEnv(block: (HierarchyTestEnv) -> Unit) =
         IsolatedSettings(ApplicationProvider.getApplicationContext()).use { s -> HierarchyTestEnv(s.repository).use(block) }
 
-    /** The result of a walk: every deck seen on a screen, and how many focused views were opened. */
-    private data class Walk(val reached: Set<Long>, val focusedViews: Int)
+    private fun HierarchyTestEnv.expanded(font: FontClass, focus: Long? = null): DecksUiState.Ready = decksScreenState(
+        font, act = { expandAll() }, focus = focus?.let { focusRoute(it) },
+        until = { s -> s.rows.none { it.lead == RowLead.EXPAND } }
+    )
 
-    private fun HierarchyTestEnv.walk(font: FontClass): Walk {
+    /** The list alone, expanded, reaches every deck; the indentation never exceeds [font]'s cap. */
+    private fun HierarchyTestEnv.assertEverythingReachableInline(font: FontClass) {
+        val all = allDecks().associateBy { it.id }
+        val screen = expanded(font)
+        val reached = screen.rows.map { it.deckId }.toSet()
+        assertEquals("unreachable at $font: ${(all.keys - reached).map { all.getValue(it).name }}", all.keys, reached)
+        assertTrue("indentation capped at $font", screen.rows.all { it.indent <= font.indentCap })
+        for (row in screen.rows) {
+            val depth = generateSequence(row.deckId) { all[it]?.parentId }.count() - 1
+            assertEquals("level of ${row.name}", depth + 1, row.absoluteLevel)
+            assertEquals("a row below the cap shows its level: ${row.name}", depth > font.indentCap, row.showsDepthMarker)
+        }
+    }
+
+    /** Every deck with sub-decks opens its focused view, which names its path and parent and shows its whole subtree. */
+    private fun HierarchyTestEnv.assertEveryFocusedViewComplete(font: FontClass = FontClass.NORMAL): Int {
         val all = allDecks().associateBy { it.id }
         fun pathOf(id: Long): List<Long> = generateSequence(id) { all[it]?.parentId }.toList().reversed()
-
-        val reached = LinkedHashSet<Long>()
-        val toOpen = ArrayDeque<Long?>(listOf(null))
-        val opened = HashSet<Long>()
-        while (toOpen.isNotEmpty()) {
-            val focus = toOpen.removeFirst()
-            val screen: DecksUiState.Ready = decksScreenState(
-                font, act = { expandAll() }, focus = focus?.let { focusRoute(it) },
-                until = { s -> s.rows.none { it.lead == RowLead.EXPAND } }
-            )
-            if (focus != null) {
-                val f = screen.focus ?: error("focused view of $focus without its deck")
-                assertEquals(focus, f.header.deckId)
-                val path = pathOf(focus)
-                assertEquals("path of ${f.header.name}", path, f.path.map { it.deckId })
-                assertEquals("parent of ${f.header.name}", all.getValue(focus).parentId, f.parentId)
-                // The breadcrumb leads to every ancestor: shown segments plus the collapsed ones in its menu.
-                val crumbs = breadcrumb(f.path).flatMap { c ->
-                    when (c) {
-                        is Crumb.Segment -> listOf(c.segment.deckId)
-                        is Crumb.Collapsed -> c.hidden.map { it.deckId }
-                    }
+        val parents = all.values.mapNotNull { it.parentId }.toSet()
+        for (focus in parents) {
+            val screen = expanded(font, focus)
+            val f = screen.focus ?: error("focused view of $focus without its deck")
+            assertEquals(focus, f.header.deckId)
+            val path = pathOf(focus)
+            assertEquals("path of ${f.header.name}", path, f.path.map { it.deckId })
+            assertEquals("parent of ${f.header.name}", all.getValue(focus).parentId, f.parentId)
+            // The breadcrumb leads to every ancestor: shown segments plus the collapsed ones in its menu.
+            val crumbs = breadcrumb(f.path).flatMap { c ->
+                when (c) {
+                    is Crumb.Segment -> listOf(c.segment.deckId)
+                    is Crumb.Collapsed -> c.hidden.map { it.deckId }
                 }
-                assertEquals(path, crumbs)
-                reached += focus
             }
-            for (row in screen.rows) {
-                reached += row.deckId
-                if (row.lead == RowLead.DRILL && opened.add(row.deckId)) toOpen += row.deckId
-            }
+            assertEquals(path, crumbs)
+            val subtree = all.keys.filter { it != focus && focus in pathOf(it) }.toSet()
+            assertEquals("the focused view of ${f.header.name} shows its whole subtree", subtree, screen.rows.map { it.deckId }.toSet())
+            // The level counts on from the focused deck's (R-8), in the chip and for TalkBack.
+            assertTrue(screen.rows.all { it.absoluteLevel == pathOf(it.deckId).size })
         }
-        return Walk(reached, opened.size)
+        return parents.size
     }
 
-    private fun HierarchyTestEnv.assertEverythingReachable(font: FontClass): Walk {
-        val walk = walk(font)
-        val all = allDecks().map { it.id }.toSet()
-        assertEquals("unreachable at $font: ${(all - walk.reached).map { deckEntity(it).name }}", all, walk.reached)
-        return walk
-    }
-
-    /** HD-01: a 50-level chain is reachable to its last deck at both font classes. */
+    /** HD-01: a 50-level chain is reachable to its last deck at both font classes, inline and through focused views. */
     @Test
     fun hd01_everyDeckOfAFiftyLevelChainIsReachableByTaps() = isolatedEnv { e ->
         e.chain(50)
-        val normal = e.assertEverythingReachable(FontClass.NORMAL)
-        val large = e.assertEverythingReachable(FontClass.LARGE)
-        // Fewer levels inline at large font means more focused views on the way down; neither caps the depth.
-        assertTrue("normal ${normal.focusedViews}", normal.focusedViews >= 10)
-        assertTrue("normal ${normal.focusedViews}, large ${large.focusedViews}", large.focusedViews > normal.focusedViews)
+        e.assertEverythingReachableInline(FontClass.NORMAL)
+        e.assertEverythingReachableInline(FontClass.LARGE)
+        assertEquals(49, e.assertEveryFocusedViewComplete())
     }
 
     /** HD-01 with branching: siblings and cousins at several depths (not just one chain). */
@@ -103,8 +102,9 @@ class DeepReachabilityTest {
             e.deck("S$i-b", side).also { e.deck("S$i-b-leaf", it) }
         }
         e.deck("Second root").also { e.deck("Second root's child", it) }
-        e.assertEverythingReachable(FontClass.NORMAL)
-        e.assertEverythingReachable(FontClass.LARGE)
+        e.assertEverythingReachableInline(FontClass.NORMAL)
+        e.assertEverythingReachableInline(FontClass.LARGE)
+        e.assertEveryFocusedViewComplete(FontClass.LARGE)
     }
 
     /** HD-11: everything a valid five-level selective bundle imports is reachable (import itself is unchanged). */
@@ -116,7 +116,8 @@ class DeepReachabilityTest {
         val report = runBlocking { e.bundle.import(SelectiveBundle(decks = decks), ImportSelection(decks.map { it.id }.toSet(), emptySet(), true)) }
         assertEquals(5, report.decksCreated)
         assertEquals(4, e.integrity().maxDepth)
-        e.assertEverythingReachable(FontClass.NORMAL)
-        e.assertEverythingReachable(FontClass.LARGE)
+        e.assertEverythingReachableInline(FontClass.NORMAL)
+        e.assertEverythingReachableInline(FontClass.LARGE)
+        e.assertEveryFocusedViewComplete()
     }
 }

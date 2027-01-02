@@ -8,7 +8,7 @@ which it was found**, and none of them widens that phase's scope. An item is sch
 | FU-1 | B2.4b acceptance, scenario 15 (2026-12-19) | Bottom navigation | At 200 % font scale the bottom navigation labels are truncated. | open |
 | FU-2 | B2.4b acceptance (2026-12-19) | Statistics | A chart axis label is clipped. | open |
 | FU-3 | B2.4b acceptance, scenario 15 (2026-12-19) | Browse | At 200 % font scale the card and progress-indicator layout is abnormal. | open |
-| FU-4 | B2.4b acceptance (2026-12-19) | Decks | The difference between a deck's **direct** card count (the M1 cards marker) and its **subtree** card count (the meta line) should be clearer to users. | open |
+| FU-4 | B2.4b acceptance (2026-12-19) | Decks | The difference between a deck's **direct** card count (the M1 cards marker) and its **subtree** card count (the meta line) should be clearer to users. | **addressed in M2** (option A, approved 2027-01-02; `docs/engineering/M2_HIERARCHY_OPERATIONS.md` §1); closed at M2's device acceptance |
 
 Notes:
 * FU-1 to FU-3 concern screens that B2.4b did not change (the navigation shell, Statistics, Browse). They are
@@ -38,3 +38,8 @@ Notes:
 * **B2.5 final acceptance (2026-12-31, commit `8898f7c`):** passed on the phone, the targeted B2.5-UX-01 checks
   included. B2.5-UX-01 was fixed within PR #74 and is **closed**; it is not a follow-up. No new follow-up was opened.
   FU-1 to FU-4 remain **open** (`docs/engineering/B2.5_HIERARCHY_MANAGEMENT.md` §9.2, §10.6).
+* **M2 (B2.7, implementation 2027-01-02):** FU-4 is addressed with option A, approved with the M2 design:
+  * rows with sub-decks read "170 cards in all";
+  * the markers read "12 here" and "3 sub-decks".
+
+  It is closed at M2's device acceptance. FU-1 to FU-3 remain **open**.

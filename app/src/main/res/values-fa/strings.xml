@@ -526,7 +526,6 @@
     <string name="deck_action_open_cards">نمایش کارت‌ها</string>
     <string name="deck_state_expanded">باز</string>
     <string name="deck_state_collapsed">بسته</string>
-    <string name="deck_state_deeper">زیردسته‌های عمیق‌تری دارد</string>
     <string name="deck_open_own_cards">کارت‌های همین دسته</string>
     <plurals name="decks_count">
         <item quantity="one">%d دسته</item>
@@ -565,7 +564,6 @@
     <string name="deck_action_open_deck">باز کردن دسته</string>
     <string name="deck_action_expand_named">باز کردن %1$s</string>
     <string name="deck_action_collapse_named">بستن %1$s</string>
-    <string name="deck_action_open_named">باز کردن دستهٔ %1$s</string>
     <string name="deck_focus_up">یک سطح بالاتر</string>
     <string name="deck_focus_sub_decks">زیردسته‌ها</string>
     <string name="deck_focus_no_sub_decks">زیردسته‌ای ندارد</string>
@@ -823,4 +821,146 @@
 
     <!-- B2.6 (M1): backup, restore, merge and import -->
     <string name="transfer_preview_new_for_all">برای هر موردِ بدون تطابق، یک فضای کاری تازه</string>
+    <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
+    <string name="recovery_op_before_reorganize">پیش از ادغام یا گروه‌بندی دسته‌ها</string>
+    <string name="reorganize_menu_list">ادغام یا گروه‌بندی دسته‌ها…</string>
+    <string name="reorganize_menu_deck">ادغام یا گروه‌بندی…</string>
+    <string name="reorganize_title">ادغام یا گروه‌بندی دسته‌ها</string>
+    <string name="reorganize_step">گام %1$d از %2$d</string>
+    <string name="reorganize_next">بعدی</string>
+    <string name="reorganize_choose_operation">چه کاری می‌خواهید انجام دهید؟</string>
+    <string name="reorganize_kind_merge">ادغام دسته‌ها</string>
+    <string name="reorganize_kind_merge_body">کارت‌های چند دسته را به یک دستهٔ تازه منتقل کنید. پیشرفت، زمان‌بندی و سابقهٔ هر کارت حفظ می‌شود.</string>
+    <string name="reorganize_kind_group">گروه‌بندی دسته‌ها</string>
+    <string name="reorganize_kind_group_body">چند دسته را با همهٔ محتوایشان زیر یک دستهٔ تازه بگذارید. هیچ کارتی جابه‌جا و هیچ چیزی حذف نمی‌شود.</string>
+    <string name="reorganize_change_clears">انتخاب کار دیگر، انتخاب‌های شما را پاک می‌کند.</string>
+    <string name="reorganize_select_hint_merge">دسته‌هایی را انتخاب کنید که کارت‌هایشان به دستهٔ تازه می‌رود.</string>
+    <string name="reorganize_select_hint_group">دسته‌هایی را که زیر دستهٔ تازه می‌روند انتخاب کنید. هر کدام با زیردسته‌هایش جابه‌جا می‌شود.</string>
+    <string name="reorganize_no_decks">در این فضای کار دسته‌ای نیست.</string>
+    <string name="reorganize_included_with">همراه «%1$s» گنجانده شده</string>
+    <string name="reorganize_selected">انتخاب‌شده</string>
+    <string name="reorganize_not_selected">انتخاب‌نشده</string>
+    <string name="reorganize_scope_direct">فقط %1$s خودش</string>
+    <string name="reorganize_scope_subtree">همهٔ %1$s، همراه %2$s آن</string>
+    <string name="reorganize_moves_with">همراه %1$s جابه‌جا می‌شود، %2$s</string>
+    <string name="reorganize_moves_alone">جابه‌جا می‌شود، %1$s</string>
+    <string name="reorganize_choose_cards">انتخاب کنید کدام کارت‌ها برداشته شوند</string>
+    <string name="reorganize_none_selected">هنوز دسته‌ای انتخاب نشده</string>
+    <string name="reorganize_choose_cards_for">انتخاب کنید کدام کارت‌های «%1$s» برداشته شوند</string>
+    <string name="reorganize_show_preview">نمایش پیش‌نمایش</string>
+    <string name="reorganize_new_deck">دستهٔ تازه</string>
+    <string name="reorganize_name">نام دستهٔ تازه</string>
+    <string name="reorganize_place">جای آن</string>
+    <string name="reorganize_place_inside_choice">درون دستهٔ دیگری…</string>
+    <string name="reorganize_change">تغییر</string>
+    <string name="reorganize_place_picker_title">دستهٔ تازه کجا برود؟</string>
+    <string name="reorganize_sources">دسته‌های مبدأ</string>
+    <string name="reorganize_sources_keep">همهٔ دسته‌های مبدأ نگه داشته شوند</string>
+    <string name="reorganize_sources_keep_body">کارت‌های انتخاب‌شده بیرون می‌روند؛ ممکن است دسته‌ای خالی بماند.</string>
+    <string name="reorganize_sources_delete">دسته‌های مبدأ خالی‌شده حذف شوند</string>
+    <string name="reorganize_sources_delete_body">فقط دسته‌هایی که انتخاب کرده‌اید، و فقط اگر کارت یا زیردسته‌ای در آن‌ها نمانده باشد. هیچ کارتی حذف نمی‌شود.</string>
+    <string name="reorganize_daily_review">مرور روزانه</string>
+    <string name="reorganize_daily_review_switch">دستهٔ تازه در مرور روزانه باشد</string>
+    <string name="reorganize_group_keeps_settings">دسته‌هایی که جابه‌جا می‌کنید تنظیم مرور روزانهٔ خودشان را نگه می‌دارند.</string>
+    <string name="reorganize_nothing_yet">تا پیش‌نمایش را تأیید نکنید چیزی تغییر نمی‌کند.</string>
+    <string name="reorganize_refused_empty">دست‌کم یک دسته انتخاب کنید.</string>
+    <string name="reorganize_refused_name">برای دستهٔ تازه نامی وارد کنید.</string>
+    <string name="reorganize_refused_deck_gone">یکی از دسته‌های انتخاب‌شده دیگر اینجا نیست. انتخاب خود را بررسی کنید.</string>
+    <string name="reorganize_refused_place_gone">جایی که برای دستهٔ تازه انتخاب شده دیگر وجود ندارد. جای دیگری انتخاب کنید.</string>
+    <string name="reorganize_refused_place_deleted">دستهٔ تازه نمی‌تواند درون دسته‌ای باشد که این ادغام حذفش می‌کند. جای دیگری انتخاب کنید.</string>
+    <string name="reorganize_refused_place_inside">دستهٔ تازه نمی‌تواند درون دسته‌ای باشد که گروه‌بندی‌اش می‌کند. جای دیگری انتخاب کنید.</string>
+    <string name="reorganize_refused_no_cards">دسته‌های انتخاب‌شده کارتی ندارند، پس چیزی برای ادغام نیست. دسته‌ای ساخته نمی‌شود.</string>
+    <string name="reorganize_refused_loop">یکی از دسته‌های انتخاب‌شده در بخش آسیب‌دیده‌ای از سلسله‌مراتب (یک حلقه) است و این‌گونه تغییر نمی‌کند.</string>
+    <string name="reorganize_refused_reference">دسته‌ای بیرون از انتخاب شما هنوز درون دسته‌ای است که این ادغام حذفش می‌کند. دسته‌های مبدأ را نگه دارید یا آن دسته را هم انتخاب کنید.</string>
+    <string name="reorganize_confirm_merge">ادغام</string>
+    <string name="reorganize_confirm_group">گروه‌بندی</string>
+    <string name="reorganize_preview_changed">دسته‌ها از آخرین پیش‌نمایش تغییر کرده‌اند. این پیش‌نمایش به‌روز است.</string>
+    <string name="reorganize_preview_daily_in">دستهٔ تازه در مرور روزانه است.</string>
+    <string name="reorganize_preview_daily_out">دستهٔ تازه در مرور روزانه نیست.</string>
+    <string name="reorganize_undo_heading">واگرد</string>
+    <string name="reorganize_preview_backup">ابتدا یک پشتیبان بازیابی از داده‌های فعلی شما ذخیره می‌شود.</string>
+    <string name="reorganize_preview_undo_warning">واگرد همان پشتیبان را بازمی‌گرداند: همهٔ داده‌های یادگیری شما به همین لحظه برمی‌گردد، پس تغییرات بعدی، حتی نامرتبط، هم جایگزین می‌شوند.</string>
+    <string name="reorganize_preview_no_backup">پشتیبان بازیابی ذخیره نمی‌شود، پس این کار واگردپذیر نیست.</string>
+    <string name="reorganize_place_top">در سطح اصلی</string>
+    <string name="reorganize_place_inside">درون «%1$s»</string>
+    <string name="reorganize_preview_progress_kept">پیشرفت، زمان‌بندی و سابقهٔ آن‌ها حفظ می‌شود.</string>
+    <string name="reorganize_preview_sources">از</string>
+    <string name="reorganize_preview_covered_merge">«%1$s» همراه «%2$s» گنجانده شده: کارت‌هایش یک بار منتقل می‌شوند.</string>
+    <string name="reorganize_preview_deleted">حذف‌شده‌ها</string>
+    <string name="reorganize_preview_none_deleted">هیچ دستهٔ مبدأیی خالی نمی‌ماند، پس چیزی حذف نمی‌شود.</string>
+    <string name="reorganize_preview_kept_deck">«%1$s» نگه داشته می‌شود: هنوز %2$s دارد.</string>
+    <string name="reorganize_preview_sources_kept">همهٔ دسته‌های مبدأ نگه داشته می‌شوند.</string>
+    <string name="reorganize_and">%1$s و %2$s</string>
+    <string name="reorganize_preview_moving">جابه‌جا می‌شوند</string>
+    <string name="reorganize_preview_from_top">«%1$s» (از سطح اصلی)</string>
+    <string name="reorganize_preview_from_deck">«%1$s» (از «%2$s»)</string>
+    <string name="reorganize_preview_covered_group">«%1$s» همراه «%2$s» گنجانده شده.</string>
+    <string name="reorganize_preview_former_parents">جای قبلی</string>
+    <string name="reorganize_preview_left_empty">«%1$s» خالی می‌ماند (نگه داشته می‌شود).</string>
+    <string name="reorganize_preview_keeps">«%1$s» %2$s را نگه می‌دارد.</string>
+    <string name="reorganize_running_merge">در حال ادغام دسته‌ها…</string>
+    <string name="reorganize_running_group">در حال گروه‌بندی دسته‌ها…</string>
+    <string name="reorganize_running_backup">ابتدا پشتیبان بازیابی ذخیره می‌شود.</string>
+    <string name="reorganize_failed">دسته‌ها تغییر داده نشدند، پس چیزی تغییر نکرد.</string>
+    <string name="reorganize_daily_review_not_saved">تنظیم مرور روزانهٔ آن ذخیره نشد، پس در مرور روزانه است.</string>
+    <string name="deck_study_only_a11y">فقط %1$s را مطالعه کن، بدون %2$s آن</string>
+    <string name="deck_study_only_nothing">اکنون اینجا چیزی برای مطالعه نیست</string>
+    <string name="review_deck_only_subtitle">%1$s، فقط همین دسته</string>
+    <plurals name="deck_marker_here">
+        <item quantity="one">%d اینجا</item>
+        <item quantity="other">%d اینجا</item>
+    </plurals>
+    <plurals name="deck_marker_sub_decks">
+        <item quantity="one">%d زیردسته</item>
+        <item quantity="other">%d زیردسته</item>
+    </plurals>
+    <plurals name="deck_cards_count_in_all">
+        <item quantity="one">در مجموع %d کارت</item>
+        <item quantity="other">در مجموع %d کارت</item>
+    </plurals>
+    <plurals name="reorganize_selected_count">
+        <item quantity="one">%d دسته انتخاب شد</item>
+        <item quantity="other">%d دسته انتخاب شد</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_excluded">
+        <item quantity="one">%d کارت از این‌ها از دسته‌هایی است که در مرور روزانه نیستند.</item>
+        <item quantity="other">%d کارت از این‌ها از دسته‌هایی است که در مرور روزانه نیستند.</item>
+    </plurals>
+    <plurals name="reorganize_preview_excluded_stay">
+        <item quantity="one">%d دسته از دسته‌هایی که جابه‌جا می‌کنید در مرور روزانه نیست و همین‌طور می‌ماند.</item>
+        <item quantity="other">%d دسته از دسته‌هایی که جابه‌جا می‌کنید در مرور روزانه نیستند و همین‌طور می‌مانند.</item>
+    </plurals>
+    <plurals name="reorganize_preview_merge">
+        <item quantity="one">%1$d کارت به دستهٔ تازهٔ «%2$s» می‌رود، %3$s.</item>
+        <item quantity="other">%1$d کارت به دستهٔ تازهٔ «%2$s» می‌رود، %3$s.</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_direct">
+        <item quantity="one">%1$d از «%2$s» (کارت‌های خودش)</item>
+        <item quantity="other">%1$d از «%2$s» (کارت‌های خودش)</item>
+    </plurals>
+    <plurals name="reorganize_preview_from_subtree">
+        <item quantity="one">%1$d از «%2$s» (همراه زیردسته‌ها)</item>
+        <item quantity="other">%1$d از «%2$s» (همراه زیردسته‌ها)</item>
+    </plurals>
+    <plurals name="reorganize_preview_deleted_count">
+        <item quantity="one">%d دستهٔ خالی حذف می‌شود:</item>
+        <item quantity="other">%d دستهٔ خالی حذف می‌شوند:</item>
+    </plurals>
+    <plurals name="reorganize_preview_group">
+        <item quantity="one">دستهٔ تازهٔ «%2$s» %3$s ساخته می‌شود و %1$d دسته با همهٔ محتوایش به درون آن می‌رود (%4$s، %5$s).</item>
+        <item quantity="other">دستهٔ تازهٔ «%2$s» %3$s ساخته می‌شود و %1$d دسته با همهٔ محتوایشان به درون آن می‌روند (%4$s، %5$s).</item>
+    </plurals>
+    <plurals name="reorganize_merged">
+        <item quantity="one">%1$d کارت در «%2$s» ادغام شد.</item>
+        <item quantity="other">%1$d کارت در «%2$s» ادغام شد.</item>
+    </plurals>
+    <plurals name="reorganize_grouped">
+        <item quantity="one">%1$d دسته زیر «%2$s» گروه‌بندی شد.</item>
+        <item quantity="other">%1$d دسته زیر «%2$s» گروه‌بندی شد.</item>
+    </plurals>
+    <plurals name="deck_study_only">
+        <item quantity="one">فقط همین دسته را مطالعه کن (%d کارت اینجا)</item>
+        <item quantity="other">فقط همین دسته را مطالعه کن (%d کارت اینجا)</item>
+    </plurals>
+    <!-- M2 (B2.7) end -->
 </resources>

@@ -27,7 +27,10 @@ enum class RecoveryOperation(val fileTag: String) {
     IMPORT("before-import"),
 
     /** Before restoring a recovery backup (from the Recovery backups screen, or Undo). */
-    RECOVERY("before-recovery");
+    RECOVERY("before-recovery"),
+
+    /** Before merging or grouping decks (M2). */
+    REORGANIZE("before-reorganize");
 
     companion object {
         fun fromFileTag(tag: String): RecoveryOperation? = values().firstOrNull { it.fileTag == tag }

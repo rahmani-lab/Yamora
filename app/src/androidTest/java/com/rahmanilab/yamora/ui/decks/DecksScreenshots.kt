@@ -1,5 +1,13 @@
 package com.rahmanilab.yamora.ui.decks
 
+import com.rahmanilab.yamora.ui.decks.reorganize.ReorganizeStep
+import com.rahmanilab.yamora.ui.decks.reorganize.ReorganizeFlow
+import com.rahmanilab.yamora.ui.decks.reorganize.ReorganizeActions
+import com.rahmanilab.yamora.ui.decks.reorganize.DeckReorganizeDialog
+import com.rahmanilab.yamora.domain.hierarchy.DeckScope
+import com.rahmanilab.yamora.data.repository.ReorganizationPlan
+import com.rahmanilab.yamora.data.repository.ReorganizationKind
+import com.rahmanilab.yamora.data.repository.DeckReorganizationPlanner
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.util.Log
@@ -85,7 +93,9 @@ class DecksScreenshots {
         /** The list in search mode with this text (B2.4d); its results come from [state]. */
         val searchText: String? = null,
         /** The collection a search scene searches (for the full path). */
-        val searched: DecksSamples.Collection? = null
+        val searched: DecksSamples.Collection? = null,
+        /** M2: the Merge or Group flow shown over the list, at one of its steps. */
+        val reorganize: ((FontClass) -> DecksViewModel.ReorganizeView)? = null
     )
 
     private val en = Variant("light")
@@ -94,6 +104,9 @@ class DecksScreenshots {
     private val font130 = Variant("font130", fontScale = 1.3f)
     private val font200 = Variant("font200", fontScale = 2f)
     private val narrow = Variant("360x640", window = 360 to 640)
+    // M2 (R-8): both screens at 100 / 130 / 200 % in LTR and RTL.
+    private val fa130 = Variant("fa-rtl-font130", locale = Locale("fa"), fontScale = 1.3f)
+    private val fa200 = Variant("fa-rtl-font200", locale = Locale("fa"), fontScale = 2f)
 
     private val s = DecksSamples
 
@@ -105,7 +118,8 @@ class DecksScreenshots {
         Scene("A-simple", { f -> s.simple.state(fontClass = f) }) to listOf(en),
         Scene("B1-nested-expanded", ::nestedExpanded) to listOf(en, dark, font130, font200, narrow),
         Scene("B2-nested-collapsed", { f -> s.nested.state(fontClass = f) }) to listOf(en),
-        Scene("C1-deep", { f -> s.deep.state(expandAll = true, fontClass = f) }) to listOf(en, font130, narrow),
+        // M2 (row 16): every level inline; the indentation capped, deeper rows showing their level.
+        Scene("C1-deep", { f -> s.deep.state(expandAll = true, fontClass = f) }) to listOf(en, font130, font200, narrow, fa, fa130, fa200),
         Scene("E-eligibility", { f -> s.eligibility.state(expanded = setOf("Cards and sub-decks", "Partly excluded"), fontClass = f) }) to listOf(en, dark, narrow),
         Scene("E2-limit-reached", { f -> s.eligibility.state(fontClass = f, remainingNew = 0) }) to listOf(en),
         Scene("G-general", { f -> s.simple.state(fontClass = f, workspace = "Linear algebra course", mode = WorkspaceMode.GENERAL) }, mode = WorkspaceMode.GENERAL) to listOf(en),
@@ -125,7 +139,9 @@ class DecksScreenshots {
             open = { compose.onNodeWithTag("crumb-hidden").performClick() },
             close = { compose.onNode(hasClickAction() and hasAnyAncestor(isPopup()) and hasText("Mathematics")).performClick() }
         ) to listOf(en),
-        Scene("F4-focus-drill-in", { f -> s.deep.focusState("Artificial intelligence", expandAll = true, fontClass = f) }, focused = true) to listOf(en, font130),
+        // M2 (R-8): the focused view expands every level inline too; the level shown counts on from the focused deck's.
+        Scene("F4-focus-deep-inline", { f -> s.deep.focusState("Artificial intelligence", expandAll = true, fontClass = f) }, focused = true)
+            to listOf(en, font130, font200, fa, fa130, fa200),
         Scene("F5-focus-no-sub-decks", { f -> s.deep.focusState("Probability", fontClass = f) }, focused = true) to listOf(en),
         // B2.4d: search mode.
         Scene("S1-search-results", { f -> s.searchable.searchState("vocab", fontClass = f) }, searchText = "vocab", searched = s.searchable)
@@ -136,6 +152,18 @@ class DecksScreenshots {
             open = { compose.onNodeWithTag("search-results").performScrollToKey("more") }
         ) to listOf(en),
         Scene("S4-search-no-match", { f -> s.searchable.searchState("zzz", fontClass = f) }, searchText = "zzz", searched = s.searchable) to listOf(en),
+        // M2 (row 11): a search result's More menu.
+        Scene(
+            "S6-search-result-menu", { f -> s.searchable.searchState("vocab", fontClass = f) }, searchText = "vocab", searched = s.searchable,
+            open = { compose.onNodeWithTag("deck-more-${s.searchable.id("Eigen vocabulary")}").performClick() },
+            close = { compose.onNode(hasClickAction() and hasAnyAncestor(isPopup()) and hasText("Edit")).performClick() }
+        ) to listOf(en),
+        // M2 (row 10): Study this deck only, in a mixed deck's menu.
+        Scene(
+            "B4-row-menu-study-only", ::nestedExpanded,
+            open = { compose.onNodeWithTag("deck-more-${s.nested.id("Go for it! B1")}").performClick() },
+            close = { compose.onNode(hasClickAction() and hasAnyAncestor(isPopup()) and hasText("Edit")).performClick() }
+        ) to listOf(en), // a popup has its own window: its Persian rendering is in DeckReorganizeScreenshots
         Scene(
             "S5-search-full-path", { f -> s.searchable.searchState("eigen", fontClass = f) }, searchText = "eigen", searched = s.searchable,
             open = { compose.onNodeWithTag("search-result-${s.searchable.id("Eigen vocabulary")}").performTouchInput { longClick() } },
@@ -158,7 +186,8 @@ class DecksScreenshots {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val out = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots").apply {
             mkdirs()
-            listFiles()?.filter { it.name.startsWith("decks-") }?.forEach { it.delete() }
+            // DeckReorganizeScreenshots' files (decks-flow-*) are its own to replace.
+            listFiles()?.filter { it.name.startsWith("decks-") && !it.name.startsWith("decks-flow-") }?.forEach { it.delete() }
         }
         val shots = scenes.flatMap { (scene, variants) -> variants.map { it to scene } } + faScenes.map { fa to it }
         var current by mutableStateOf(shots.first())
@@ -176,7 +205,7 @@ class DecksScreenshots {
                         // As in the app, whose shell pads the system bars (the test activity is edge-to-edge).
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.systemBars)) {
                         Window(variant.window) {
-                            val actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}, {})
+                            val actions = DeckRowActions({}, {}, {}, {}, {}, {}, {}, {}, onReorganize = {})
                             if (scene.focused) {
                                 DeckFocusContent(
                                     state = scene.state(FontClass.of(fontScale)), actions = actions,
@@ -188,9 +217,11 @@ class DecksScreenshots {
                                     state = scene.state(FontClass.of(fontScale)), actions = actions,
                                     onNewDeck = {}, onExpandAll = {}, onCollapseAll = {},
                                     searchText = scene.searchText,
-                                    // The list shows its search action (B2.4d); a search scene its results.
-                                    search = DeckSearchActions({}, {}, {}, {}, {}, { id -> searched?.fullPath(id).orEmpty() })
+                                    // The list shows its search action (B2.4d); a search scene its results, with their More (M2).
+                                    search = DeckSearchActions({}, {}, {}, {}, {}, { id -> searched?.fullPath(id).orEmpty() }, rowActions = actions),
+                                    onReorganize = {}
                                 )
+                                scene.reorganize?.let { DeckReorganizeDialog(it(FontClass.of(fontScale)), ReorganizeSamples.noActions) }
                             }
                         }
                         }

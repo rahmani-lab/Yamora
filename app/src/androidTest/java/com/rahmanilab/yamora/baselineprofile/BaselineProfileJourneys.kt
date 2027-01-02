@@ -30,7 +30,8 @@ import org.junit.runner.RunWith
 
 /**
  * B2.4e: the user journeys Yamora's Baseline Profile (`app/src/main/baseline-prof.txt`) is generated from: the app's
- * start to Home, then the Decks list (expand, collapse, scroll), a focused view, search, Study and every other tab. Not a
+ * start to Home, then the Decks list (expand, collapse, scroll), a focused view, search, Merge or group (M2), Study and
+ * every other tab. Not a
  * test of behaviour: it only exercises the app, so ART records the code these journeys run; CI then dumps that profile
  * (`pm dump-profiles`, Android 13+), as AndroidX's Baseline Profile tooling does. See
  * docs/engineering/B2.4_COMPLETION_REPORT.md, "Baseline Profile".
@@ -104,6 +105,18 @@ class BaselineProfileJourneys {
                 waitFor("search-results")
                 Espresso.closeSoftKeyboard()
                 compose.onNodeWithTag("search-close").performClick()
+                waitFor("decks-overview")
+
+                // M2: Merge or group decks, to its selection step (every level inline), then closed; nothing changes.
+                compose.onNodeWithTag("decks-more").performClick(); compose.waitForIdle()
+                compose.onNodeWithTag("decks-reorganize").performClick()
+                waitFor("reorganize-kind-merge")
+                compose.onNodeWithTag("reorganize-kind-merge").performClick(); compose.waitForIdle()
+                compose.onNodeWithTag("reorganize-next").performClick()
+                waitFor("reorganize-list")
+                compose.onNodeWithTag("reorganize-toggle-$book").performClick(); compose.waitForIdle()
+                compose.onNodeWithTag("reorganize-check-$book").performClick(); compose.waitForIdle()
+                compose.onNodeWithTag("reorganize-close").performClick()
                 waitFor("decks-overview")
 
                 // Study a deck, then back.

@@ -22,6 +22,10 @@ object Routes {
     const val ARG_EPOCH = "epoch"
     const val ARG_FROM_SEARCH = "fromSearch"
 
+    /** A review's deck scope (M2, "Study this deck only"): [SCOPE_DIRECT], or absent for the deck and its sub-decks. */
+    const val ARG_SCOPE = "scope"
+    const val SCOPE_DIRECT = "direct"
+
     const val HOME = "home"
     const val DECKS = "decks"
     const val STATS = "stats"
@@ -39,7 +43,7 @@ object Routes {
     const val READING_EDIT = "readingedit/{bookId}?chapterId={chapterId}"
     const val READER = "reader/{chapterId}"
     const val BROWSE = "browse?deckId={deckId}"
-    const val REVIEW = "review?deckId={deckId}"
+    const val REVIEW = "review?deckId={deckId}&scope={scope}"
     const val EDIT_CARD = "editcard?cardId={cardId}&deckId={deckId}"
 
     /**
@@ -53,6 +57,9 @@ object Routes {
     fun reader(chapterId: Long) = "reader/$chapterId"
     fun browse(deckId: Long = NO_ID) = "browse?deckId=$deckId"
     fun review(deckId: Long = NO_ID) = "review?deckId=$deckId"
+
+    /** Studies [deckId]'s own cards only, without its sub-decks (M2). */
+    fun reviewDeckOnly(deckId: Long) = "review?deckId=$deckId&scope=$SCOPE_DIRECT"
     fun deckFocus(deckId: Long, workspaceId: Long, epoch: Long, fromSearch: Boolean = false) =
         "decks/deck/$deckId?ws=$workspaceId&epoch=$epoch&fromSearch=$fromSearch"
     fun editCard(cardId: Long = NO_ID, deckId: Long = NO_ID) =

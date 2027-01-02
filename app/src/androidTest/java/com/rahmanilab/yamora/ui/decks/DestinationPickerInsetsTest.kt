@@ -211,6 +211,7 @@ class DestinationPickerInsetsTest {
             PickerPurpose.MOVE -> DeckDestinations.outsideSubtree(forest, 1, deckId).filter { it != parent }
             PickerPurpose.CHILDREN -> DeckDestinations.outsideSubtree(forest, 1, deckId)
             PickerPurpose.CARDS -> DeckDestinations.allExcept(forest, 1, deckId)
+            PickerPurpose.PLACE -> forest.preOrder(1) // M2: where a merged or grouped deck goes
         }
         return DeckPickerUi(
             purpose, deckId, forest.record(deckId)!!.name, DeckSearchIndex.build(forest, 1), candidates.toLongArray(),

@@ -47,22 +47,28 @@ class DeckTreeModelTest {
     }
 
     @Test
-    fun expandingShowsChildrenInOrderAndStopsAtTheInlineLimit() {
+    fun expandingShowsChildrenInOrderAtAnyDepthWithTheIndentationCapped() {
         val m = model()
+        // M2 (row 16): deck 6 at level 3 expands inline; its child 7 (level 4) is indented no further and shows its level.
         val rows = m.rows(setOf(1, 2, 4, 6))
-        assertEquals(listOf(1L, 2L, 4L, 6L, 5L, 3L, 8L), rows.map { it.deckId })
-        assertEquals(listOf(0, 1, 2, 3, 2, 1, 0), rows.map { it.level })
-        assertEquals(RowLead.DRILL, rows[3].lead)              // deck 6 at level 3: entered, not expanded
-        assertEquals(RowLead.NONE, rows[4].lead)               // empty leaf
-        assertTrue(rows[4].isEmpty)
-        assertEquals(listOf(true, false, false, false, false, false, true), rows.map { it.firstInGroup })
-        assertEquals(listOf(false, false, false, false, false, true, true), rows.map { it.lastInGroup })
-        assertEquals(1L, rows[5].groupId)
-        // at large font sizes one inline level only
+        assertEquals(listOf(1L, 2L, 4L, 6L, 7L, 5L, 3L, 8L), rows.map { it.deckId })
+        assertEquals(listOf(0, 1, 2, 3, 4, 2, 1, 0), rows.map { it.level })
+        assertEquals(listOf(0, 1, 2, 3, 3, 2, 1, 0), rows.map { it.indent })
+        assertEquals(listOf(1, 2, 3, 4, 5, 3, 2, 1), rows.map { it.absoluteLevel })
+        assertEquals(listOf(7L), rows.filter { it.showsDepthMarker }.map { it.deckId })
+        assertEquals(RowLead.COLLAPSE, rows[3].lead)           // deck 6 at level 3: expanded inline
+        assertEquals(RowLead.NONE, rows[4].lead)               // deck 7: a leaf
+        assertEquals(RowLead.NONE, rows[5].lead)               // empty leaf
+        assertTrue(rows[5].isEmpty)
+        assertEquals(listOf(true, false, false, false, false, false, false, true), rows.map { it.firstInGroup })
+        assertEquals(listOf(false, false, false, false, false, false, true, true), rows.map { it.lastInGroup })
+        assertEquals(1L, rows[6].groupId)
+        // At large font sizes the indentation stops after one step; every level still expands inline.
         val large = m.rows(setOf(1, 2, 4), fontClass = FontClass.LARGE)
-        assertEquals(listOf(1L, 2L, 3L, 8L), large.map { it.deckId })
-        assertEquals(RowLead.DRILL, large[1].lead)
-        assertEquals(listOf(0, 1, 1, 0), large.map { it.indent })
+        assertEquals(listOf(1L, 2L, 4L, 6L, 5L, 3L, 8L), large.map { it.deckId })
+        assertEquals(RowLead.COLLAPSE, large[1].lead)
+        assertEquals(listOf(0, 1, 1, 1, 1, 1, 0), large.map { it.indent })
+        assertEquals(listOf(4L, 6L, 5L), large.filter { it.showsDepthMarker }.map { it.deckId })
     }
 
     @Test
@@ -70,6 +76,10 @@ class DeckTreeModelTest {
         val rows = model().rows(setOf(4), focus = 2)
         assertEquals(listOf(4L, 6L, 5L), rows.map { it.deckId })
         assertEquals(listOf(0, 1, 0), rows.map { it.level })
+        // The level shown (chip and TalkBack) is absolute, the same as in the list (M2, R-8).
+        assertEquals(listOf(3, 4, 3), rows.map { it.absoluteLevel })
+        assertEquals(1, model().header(1)!!.absoluteLevel)
+        assertEquals(3, model().header(4)!!.absoluteLevel)
         assertEquals(DeckCounts(3, 1, 1, 2), rows[1].subtree)
         assertTrue(model().rows(emptySet(), focus = 999).isEmpty())
         assertEquals(41, model().header(1)!!.subtree.total)
@@ -115,11 +125,14 @@ class DeckTreeModelTest {
         val m = DeckTreeModel.build(chain, ws, emptySet())
         val all = (1L..n).toSet()
         val rows = m.rows(all)
-        assertEquals(4, rows.size)                          // levels 0–3, then drill-in
-        assertEquals(RowLead.DRILL, rows.last().lead)
+        assertEquals(n.toInt(), rows.size)                  // M2: every level inline
+        assertEquals(RowLead.NONE, rows.last().lead)
+        assertEquals(n.toInt(), rows.last().absoluteLevel)
+        assertEquals(3, rows.last().indent)
         assertEquals(n.toInt(), rows.first().subtree.total)
         val focused = m.rows(all, focus = 40_000)
-        assertEquals(listOf(40_001L, 40_002L, 40_003L, 40_004L), focused.map { it.deckId })
+        assertEquals((40_001L..n).toList(), focused.map { it.deckId })
+        assertEquals(40_001, focused.first().absoluteLevel)
         val wide = DeckTreeModel.build(listOf(s(1)) + (2L..50_001L).map { s(it, 1, total = 1) }, ws, emptySet())
         assertEquals(50_001, wide.rows(setOf(1)).size)
         assertEquals(1, wide.rows(emptySet()).size)

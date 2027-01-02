@@ -64,6 +64,7 @@ fun operationLabel(operation: RecoveryOperation): String = stringResource(
         RecoveryOperation.MERGE -> R.string.recovery_op_before_merge
         RecoveryOperation.IMPORT -> R.string.recovery_op_before_import
         RecoveryOperation.RECOVERY -> R.string.recovery_op_before_recovery
+        RecoveryOperation.REORGANIZE -> R.string.recovery_op_before_reorganize
     }
 )
 

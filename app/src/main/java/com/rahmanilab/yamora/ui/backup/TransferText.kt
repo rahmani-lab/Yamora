@@ -24,7 +24,7 @@ object TransferText {
         TransferOutcome.EmptyBackup -> UiText.of(R.string.transfer_empty_backup)
         TransferOutcome.RecoveryUnavailable -> UiText.of(R.string.transfer_recovery_unavailable)
         is TransferOutcome.RecoveryBackupFailed ->
-            UiText.join(listOf(UiText.of(R.string.transfer_recovery_failed), UiText.of(recoveryReason(o.reason)), UiText.of(R.string.transfer_not_changed)))
+            UiText.join(listOf(UiText.of(R.string.transfer_recovery_failed), UiText.of(recoveryReasonRes(o.reason)), UiText.of(R.string.transfer_not_changed)))
         TransferOutcome.RecoveryBackupDamaged -> UiText.join(listOf(UiText.of(R.string.transfer_recovery_damaged), UiText.of(R.string.transfer_not_changed)))
         TransferOutcome.SettingsUnavailable -> UiText.join(listOf(UiText.of(R.string.transfer_settings_unavailable), UiText.of(R.string.transfer_not_changed)))
         TransferOutcome.Busy -> UiText.of(R.string.data_operation_busy)
@@ -136,7 +136,10 @@ object TransferText {
         ReferenceKind.CHAPTER_TO_BOOK -> R.string.transfer_ref_chapter_book
     }
 
-    private fun recoveryReason(reason: RecoveryBackupException.Reason): Int = when (reason) {
+    /** Why a recovery backup could not be made, as a sentence (M2: a merge or group that changed nothing because of it). */
+    fun recoveryReason(reason: RecoveryBackupException.Reason): UiText = UiText.of(recoveryReasonRes(reason))
+
+    private fun recoveryReasonRes(reason: RecoveryBackupException.Reason): Int = when (reason) {
         RecoveryBackupException.Reason.INSUFFICIENT_SPACE -> R.string.transfer_recovery_reason_space
         RecoveryBackupException.Reason.WRITE_FAILED -> R.string.transfer_recovery_reason_write
         RecoveryBackupException.Reason.VERIFICATION_FAILED -> R.string.transfer_recovery_reason_verify
