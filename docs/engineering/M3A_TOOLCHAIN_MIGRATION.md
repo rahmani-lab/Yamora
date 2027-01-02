@@ -1,9 +1,16 @@
 # M3a: the minimal security and toolchain migration
 
-**Status (2027-01-02): implemented and verified on CI; device acceptance pending.** Branch `feat/m3a-toolchain`. The
-app code is final at `54bf385`; later commits change documents only. It is **not merged**: that needs the owner's final
-device acceptance and explicit approval (roadmap §5, M3a). M2 stays pending until M3a is complete. Alert #55 stays
-open until the remediation is verified on `main`.
+**Status (2027-01-02): device-accepted; merge approved.**
+* **Device acceptance:** passed by the owner on 2027-01-02, acceptance commit `caf6e51` (§9).
+* **Merge:** approved by the owner, once the final head is green and its production code is confirmed equivalent to
+  the accepted commit.
+* **Branch:** `feat/m3a-toolchain`, PR #77. The app code is final at `54bf385`; every later commit changes documents
+  only.
+* **After the merge:**
+  * `main`'s CI is verified;
+  * alert #55 must close through its remediation, never by dismissal;
+  * then exception E-1 closes, and the local build cache is re-enabled in the separately approved one-line PR.
+* **Next:** M2 stays pending until its design proposal is approved. M3b stays pending until after M2.
 
 **The decisions it implements (owner, 2027-01-01)** are recorded in `docs/maintenance/TOOLCHAIN_MIGRATION_ASSESSMENT.md`
 §16:
@@ -47,7 +54,7 @@ open until the remediation is verified on `main`.
 | 4 | Every unit and instrumented test, release artifacts, signing, 16 KB | **Met** | §6; runs 53228827402, 53228829382, 53228848931 |
 | 5 | Every performance threshold unchanged | **Met**: no target, gate or exception was changed; every primary run passed | §5 |
 | 6 | The previously uninspected screenshots verified | **Met** (see §7 for API 26's dialog dimming) | §7; runs 53228846962 and the control |
-| 7 | One consolidated, targeted device-acceptance package, in-place install, data safeguards | **Prepared** | §9 |
+| 7 | One consolidated, targeted device-acceptance package, in-place install, data safeguards | **Met**: passed on the phone (owner, 2027-01-02) | §9 |
 | 8 | Alert #55 open until the remediation on `main` is verified | **Kept open** | §8 |
 
 ## 3. `DecksStaleDatasetTest`: the cause and the fix
@@ -274,23 +281,34 @@ light, dark, Persian RTL, the large-font sizes or 360×640.
   on `main`, a **separate one-line PR** re-enables it (`DEPENDENCY_POLICY.md` §2-bis).
 * **Dependencies:** the new libraries are Room 2.7.2 and androidx.sqlite 2.5.1. The PR's dependency review checks them.
 
-## 9. Device acceptance (pending)
+## 9. Device acceptance: passed (owner, 2027-01-02)
 
-One consolidated package, `yamora-m3a-acceptance.zip`, built from this branch's head.
-* **The update:** an `adb install -r` of the acceptance build over the installed M1 build (`491ecc8`).
-* **Before anything changes:**
-  * the certificate is compared;
-  * the build's toolchain is checked (Kotlin Gradle plugin 2.4.21, KSP 2.3.16);
-  * the change set is checked (four build files and two app files since `491ecc8`);
-  * the owner's data is backed up, and a copy is pulled to the computer.
-* **After the update:**
-  * the data opens unchanged, with no migration;
-  * a backup made by the new build must be **identical, line for line apart from its time, to the one the old build
-    made**.
-* **Then, on synthetic data (the M1 acceptance files):** restore, import, merge with its questions, Undo, study, edit,
-  move, the search after a restore (the fix), Persian and the largest font.
-* **The owner's data is restored at the end** and compared again with the first backup.
-* **Logs are collected:** crashes, ANRs and migration.
+**The result:** every section, §3 to §9 and the wrap-up, **passed**.
+* **Device:** the owner's Samsung Galaxy A73, Android 16 (API 36).
+* **Acceptance commit:** `caf6e5183c7f64d59c06db859426564ee03c9980` (PR #77). Its app code is `54bf385`'s.
+* **The update:** an in-place `adb install -r` over the M1 acceptance build (`491ecc8`).
+
+**The package:** `yamora-m3a-acceptance.zip`, SHA-256 `9b22781218f973ddbdd260dfd98ad6405e81c5d6aa761a1743983509fcafd779`.
+
+**Verified by the owner:**
+
+| Check | Result |
+|---|---|
+| The build's toolchain | Kotlin 2.4.21 and KSP 2.3.16 |
+| Signing | the acceptance build's certificate matches the installed app's |
+| In-place update | `firstInstallTime` unchanged (2026-12-07 23:47:53); `lastUpdateTime` 2027-01-02 15:33:50 |
+| The owner's data after the update | opened unchanged; no migration |
+| §5: the new build's backup against the old build's (apart from `exportedAt`) | **0 differences** |
+| Wrap-up: the owner's data restored, against the first backup | **0 differences** |
+| The three normalized backups (before, after the update, after the final restore) | one SHA-256: `63718c1baf8f44aea29502f759613659a1572f12de7eba4e87526d40a9b1db36` |
+| Crashes, ANRs, migration errors | **none from Yamora** in the collected logs. An unrelated, historical crash of another app (Bamooz) is not a Yamora failure |
+| After the run | the original data and settings restored |
+
+**The evidence:**
+* The archive was inspected independently by the owner: all 14 files present, SHA-256
+  `7228f7637dfffd4c0ba9b38243e3867a54d7bca2c71f5b2c0b45c6da954aa258`.
+* The archive itself has not reached the development session, so its hash and contents are recorded as the owner
+  reported them. They were **not re-checked** here.
 
 ## 10. The branches
 
@@ -306,7 +324,7 @@ One consolidated package, `yamora-m3a-acceptance.zip`, built from this branch's 
 
 ## 11. Limitations
 
-* No phone has run M3a yet (§9).
+* The device evidence archive was verified by the owner, not re-checked in the development session (§9).
 * The UI screenshots were reviewed from compressed contact sheets; the pixel comparison used the full images.
 * The benchmarks ran once on M3a's final head. The assessment's two-sample comparison (assessment §8.2) showed no
   toolchain effect, but cannot exclude a small one.
