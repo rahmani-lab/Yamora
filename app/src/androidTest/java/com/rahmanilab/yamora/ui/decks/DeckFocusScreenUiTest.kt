@@ -229,23 +229,25 @@ class DeckFocusScreenUiTest {
     }
 
     /**
-     * B2.4c-UX-01 (device acceptance): inside a focused view, the blue drill-in mark below the inline limit is a 48 dp
-     * target that opens that deck's focused view, as its name does, and never shows the deeper levels inline.
+     * M2 (R-8): inside a focused view, a deck below the indentation cap expands inline with its 48 dp chevron, and the
+     * level it shows counts on from the focused deck's (the absolute level, as on the list and for TalkBack).
      */
     @Test
-    fun theDrillInMarkOpensTheFocusedViewInsideAFocusedView() {
+    fun aDeckBelowTheIndentationCapExpandsInlineInsideAFocusedView() {
         val c = DecksSamples.deep
         show(c, "Artificial intelligence", expanded = setOf("Mathematics", "Linear algebra", "Spectral theory"))
-        compose.onNodeWithTag("focus-list").performScrollToKey(c.id("Eigenvalues"))
-        compose.onNodeWithTag("deck-drill-${c.id("Eigenvalues")}")
-            .assert(hasContentDescription("Open Eigenvalues"))
+        val eigen = c.id("Eigenvalues")
+        compose.onNodeWithTag("focus-list").performScrollToKey(eigen)
+        compose.onNodeWithTag("deck-open-$eigen").assert(hasContentDescription("level 6", substring = true))
+        compose.onNodeWithTag("deck-toggle-$eigen")
+            .assert(hasContentDescription("Expand Eigenvalues"))
             .assertHasClickAction()
             .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
             .performClick()
-        assertEquals(listOf(c.id("Eigenvalues")), focused)
-        assertTrue("the mark opens no card list", opened.isEmpty())
-        // The inline limit holds: Eigenvalues' sub-deck is still not shown here.
-        compose.onNodeWithText("Proofs").assertDoesNotExist()
-        compose.onNodeWithTag("deck-toggle-${c.id("Eigenvalues")}").assertDoesNotExist()
+        compose.onNodeWithTag("focus-list").performScrollToKey(c.id("Proofs"))
+        compose.onNodeWithText("Proofs").assertExists()
+        compose.onNodeWithTag("deck-depth-7", useUnmergedTree = true).assertExists()
+        assertTrue("expanding opens nothing", focused.isEmpty() && opened.isEmpty())
+        compose.onNodeWithTag("deck-drill-$eigen").assertDoesNotExist()
     }
 }

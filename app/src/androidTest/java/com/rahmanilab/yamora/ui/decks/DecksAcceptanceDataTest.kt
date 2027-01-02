@@ -70,6 +70,12 @@ class DecksAcceptanceDataTest {
 
     private fun counts(total: Int, due: Int, new: Int, learned: Int) = DeckCounts(total = total, newCount = new, dueCount = due, learnedCount = learned)
 
+    private val everyDeckA = listOf(
+        "Go for it! B1", "Unit 1", "Vocabulary", "Grammar", "Unit 2", "Level 1", "Level 2", "Level 3", "Level 4", "Level 5",
+        "Level 6", "Level 7", "Level 8", "Phrasal verbs", "Fully learned", "Only new", "Empty deck", "Partly excluded",
+        "Included part", "Excluded part"
+    )
+
     private val collapsedA = listOf("Go for it! B1", "Level 1", "Phrasal verbs", "Fully learned", "Only new", "Empty deck", "Partly excluded")
 
     @Test
@@ -102,21 +108,25 @@ class DecksAcceptanceDataTest {
     fun workspaceA_expandAllAtNormalAndLargeFont() = rig { e ->
         val normal = e.decksScreenAllExpanded()
         assertEquals(
-            listOf("Go for it! B1", "Unit 1", "Vocabulary", "Grammar", "Unit 2", "Level 1", "Level 2", "Level 3", "Level 4",
-                "Phrasal verbs", "Fully learned", "Only new", "Empty deck", "Partly excluded", "Included part", "Excluded part"),
+            everyDeckA,
             normal.rows.map { it.name }
         )
-        assertEquals(RowLead.DRILL, normal.rows.single { it.name == "Level 4" }.lead)
+        // M2 (row 16): the whole chain is inline; the indentation stops at 3 steps and the rows below show their level.
+        assertEquals(RowLead.COLLAPSE, normal.rows.single { it.name == "Level 4" }.lead)
         assertEquals(counts(15, 5, 5, 10), normal.rows.single { it.name == "Level 4" }.subtree)
         assertEquals(counts(9, 3, 4, 5), normal.rows.single { it.name == "Unit 1" }.subtree)
+        assertEquals(listOf("Level 5", "Level 6", "Level 7", "Level 8"), normal.rows.filter { it.showsDepthMarker }.map { it.name })
+        assertEquals(8, normal.rows.single { it.name == "Level 8" }.absoluteLevel)
+        assertEquals(3, normal.rows.single { it.name == "Level 8" }.indent)
 
+        // ≥ 130 %: the same rows, one indentation step.
         val large = e.decksScreenAllExpanded(FontClass.LARGE)
+        assertEquals(everyDeckA, large.rows.map { it.name })
+        assertTrue(large.rows.all { it.indent <= 1 })
         assertEquals(
-            listOf("Go for it! B1", "Unit 1", "Unit 2", "Level 1", "Level 2", "Phrasal verbs", "Fully learned", "Only new",
-                "Empty deck", "Partly excluded", "Included part", "Excluded part"),
-            large.rows.map { it.name }
+            listOf("Vocabulary", "Grammar", "Level 3", "Level 4", "Level 5", "Level 6", "Level 7", "Level 8"),
+            large.rows.filter { it.showsDepthMarker }.map { it.name }
         )
-        assertEquals(listOf("Unit 1", "Level 2"), large.rows.filter { it.lead == RowLead.DRILL }.map { it.name })
     }
 
     @Test
@@ -251,10 +261,12 @@ class DecksAcceptanceDataTest {
         assertEquals(27L, l8.focus!!.parentId)
         assertEquals(1 to 1, runBlocking { e.review.buildQueue(28).let { it.dueCount to it.newCount } })
 
-        // At ≥ 130 %: one inline level inside a focused view too.
+        // At ≥ 130 % inside a focused view: every level inline, one indentation step, the absolute level shown (R-8).
         val large = e.focused(21, FontClass.LARGE, expandAll = true)
-        assertEquals(listOf("Level 2", "Level 3"), large.rows.map { it.name })
-        assertEquals(RowLead.DRILL, large.rows.last().lead)
+        assertEquals(listOf("Level 2", "Level 3", "Level 4", "Level 5", "Level 6", "Level 7", "Level 8"), large.rows.map { it.name })
+        assertEquals(listOf(0, 1, 1, 1, 1, 1, 1), large.rows.map { it.indent })
+        assertEquals(listOf(2, 3, 4, 5, 6, 7, 8), large.rows.map { it.absoluteLevel })
+        assertEquals(RowLead.NONE, large.rows.last().lead)
     }
 
     @Test

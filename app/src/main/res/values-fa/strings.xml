@@ -526,7 +526,6 @@
     <string name="deck_action_open_cards">نمایش کارت‌ها</string>
     <string name="deck_state_expanded">باز</string>
     <string name="deck_state_collapsed">بسته</string>
-    <string name="deck_state_deeper">زیردسته‌های عمیق‌تری دارد</string>
     <string name="deck_open_own_cards">کارت‌های همین دسته</string>
     <plurals name="decks_count">
         <item quantity="one">%d دسته</item>
@@ -565,7 +564,6 @@
     <string name="deck_action_open_deck">باز کردن دسته</string>
     <string name="deck_action_expand_named">باز کردن %1$s</string>
     <string name="deck_action_collapse_named">بستن %1$s</string>
-    <string name="deck_action_open_named">باز کردن دستهٔ %1$s</string>
     <string name="deck_focus_up">یک سطح بالاتر</string>
     <string name="deck_focus_sub_decks">زیردسته‌ها</string>
     <string name="deck_focus_no_sub_decks">زیردسته‌ای ندارد</string>
@@ -823,4 +821,19 @@
 
     <!-- B2.6 (M1): backup, restore, merge and import -->
     <string name="transfer_preview_new_for_all">برای هر موردِ بدون تطابق، یک فضای کاری تازه</string>
+    <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
+    <string name="recovery_op_before_reorganize">پیش از ادغام یا گروه‌بندی دسته‌ها</string>
+    <plurals name="deck_marker_here">
+        <item quantity="one">%d اینجا</item>
+        <item quantity="other">%d اینجا</item>
+    </plurals>
+    <plurals name="deck_marker_sub_decks">
+        <item quantity="one">%d زیردسته</item>
+        <item quantity="other">%d زیردسته</item>
+    </plurals>
+    <plurals name="deck_cards_count_in_all">
+        <item quantity="one">در مجموع %d کارت</item>
+        <item quantity="other">در مجموع %d کارت</item>
+    </plurals>
+    <!-- M2 (B2.7) end -->
 </resources>

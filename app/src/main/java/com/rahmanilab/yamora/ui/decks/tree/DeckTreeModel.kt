@@ -17,8 +17,9 @@ import com.rahmanilab.yamora.domain.hierarchy.DeckForest
  *
  * **Rows.** [rows] flattens only what is visible — top-level decks (or the children of a focused deck) and the children
  * of expanded decks — with an explicit stack: O(visible rows), no recursion, no traversal per row. A collapsed subtree
- * is never walked. Indentation is a *visual* limit ([FontClass.inlineLevels]); deeper decks are marked
- * [RowLead.DRILL] (opened in a focused view in B2.4c). It never limits the hierarchy itself.
+ * is never walked. **M2 (row 16): every deck expands inline, at any depth**; only the *indentation* is capped
+ * ([FontClass.indentCap]), and rows below the cap carry their level ([DeckRowUi.showsDepthMarker]). The navigation
+ * depth is never limited; a deck's focused view still opens by explicit selection (B2.4c).
  *
  * **Counts** are kept apart (§4): [DeckRowUi.subtree] (raw, every card below, what a row shows), [DeckRowUi.direct]
  * (the deck's own cards), learned within both. None depends on exclusions or the daily limit; [EligibilityMark] only
@@ -67,12 +68,15 @@ class DeckTreeModel private constructor(
 
     /**
      * The visible rows: the top-level decks, or the children of [focus] (B2.4c), and below every deck in [expanded] its
-     * children — down to the inline limit of [fontClass]. Rows are grouped by their top-level row ([DeckRowUi.groupId],
-     * first/last flags for the group's rounded surface). Unknown or foreign ids in [expanded] are ignored.
+     * children, **at any depth** (M2). The indentation stops growing at [fontClass]'s cap. Rows are grouped by their
+     * top-level row ([DeckRowUi.groupId], first/last flags for the group's rounded surface). Unknown or foreign ids in
+     * [expanded] are ignored.
      */
     fun rows(expanded: Set<Long>, focus: Long? = null, fontClass: FontClass = FontClass.NORMAL): List<DeckRowUi> {
         val tops = if (focus != null) forest.childrenOf(focus) else forest.roots(workspaceId)
-        val limit = fontClass.inlineLevels
+        val cap = fontClass.indentCap
+        // The absolute depth of the list's top rows: 0 on the list, the focused deck's depth + 1 in its focused view.
+        val base = if (focus != null) (forest.depthOf(focus) ?: 0) + 1 else 0
         val out = ArrayList<DeckRowUi>(tops.size * 2)
         // explicit stack of (deck, level, group); pushed in reverse so siblings come out in order
         val stackIds = ArrayList<Long>()
@@ -89,11 +93,10 @@ class DeckTreeModel private constructor(
             val children = forest.childrenOf(id)
             val lead = when {
                 children.isEmpty() -> RowLead.NONE
-                level >= limit -> RowLead.DRILL
                 id in expanded -> RowLead.COLLAPSE
                 else -> RowLead.EXPAND
             }
-            out += row(id, level, minOf(level, limit), lead, children.size, group)
+            out += row(id, level, minOf(level, cap), lead, children.size, group, depth = base + level)
             if (lead == RowLead.COLLAPSE) {
                 for (k in children.indices.reversed()) {
                     stackIds += children[k]; stackLevels += level + 1; stackGroups += group
@@ -112,7 +115,7 @@ class DeckTreeModel private constructor(
     /** One deck as a row on its own (the focus header, a search result). Null for an unknown deck. */
     fun header(deckId: Long): DeckRowUi? {
         if (deckId !in forest) return null
-        return row(deckId, 0, 0, RowLead.NONE, forest.childrenOf(deckId).size, deckId)
+        return row(deckId, 0, 0, RowLead.NONE, forest.childrenOf(deckId).size, deckId, depth = forest.depthOf(deckId) ?: 0)
     }
 
     /**
@@ -122,7 +125,7 @@ class DeckTreeModel private constructor(
     fun prune(expanded: Set<Long>): Set<Long> =
         expanded.filterTo(LinkedHashSet()) { it in forest && forest.record(it)!!.workspaceId == workspaceId && forest.childrenOf(it).isNotEmpty() }
 
-    private fun row(id: Long, level: Int, indent: Int, lead: RowLead, childCount: Int, group: Long): DeckRowUi {
+    private fun row(id: Long, level: Int, indent: Int, lead: RowLead, childCount: Int, group: Long, depth: Int): DeckRowUi {
         val mark = when {
             id in excluded -> EligibilityMark.NOT_IN_DAILY_REVIEW
             excludedInSubtree[id] == true -> EligibilityMark.PARTLY_IN_DAILY_REVIEW
@@ -133,6 +136,7 @@ class DeckTreeModel private constructor(
             name = forest.record(id)!!.name,
             level = level,
             indent = indent,
+            depth = depth,
             lead = lead,
             subtree = subtree[id] ?: DeckCounts(),
             direct = direct[id] ?: DeckCounts(),
@@ -159,8 +163,8 @@ class DeckTreeModel private constructor(
     }
 }
 
-/** How a row starts: nothing, an expand or collapse chevron, or a drill-in chevron (beyond the inline limit). */
-enum class RowLead { NONE, EXPAND, COLLAPSE, DRILL }
+/** How a row starts: nothing, or an expand or collapse chevron (M2: at any depth; there is no drill-in row any more). */
+enum class RowLead { NONE, EXPAND, COLLAPSE }
 
 /**
  * Daily-review eligibility of a deck, for the row's indicator only. Exclusion is stored per deck and is not inherited
@@ -168,8 +172,11 @@ enum class RowLead { NONE, EXPAND, COLLAPSE, DRILL }
  */
 enum class EligibilityMark { NONE, NOT_IN_DAILY_REVIEW, PARTLY_IN_DAILY_REVIEW }
 
-/** Inline indentation levels: three at normal font sizes, one at ≥ 130 % (deeper levels are entered, B2.4c). */
-enum class FontClass(val inlineLevels: Int) {
+/**
+ * The indentation cap: three steps at normal font sizes, one at ≥ 130 % (M2, row 16: the indentation stops growing
+ * there; deeper decks still expand inline and show their level).
+ */
+enum class FontClass(val indentCap: Int) {
     NORMAL(3),
     LARGE(1);
 
@@ -180,13 +187,15 @@ enum class FontClass(val inlineLevels: Int) {
 
 /**
  * One visible row. [deckId] is the stable key. [level] is the depth below the list's top (the workspace's top level, or
- * the focused deck's children); [indent] is the visual indentation level (bounded).
+ * the focused deck's children); [indent] is the visual indentation level (capped); [depth] is the deck's absolute depth
+ * in the workspace (0: top level), the same in the list and in every focused view (M2).
  */
 data class DeckRowUi(
     val deckId: Long,
     val name: String,
     val level: Int,
     val indent: Int,
+    val depth: Int,
     val lead: RowLead,
     /** Raw counts of the deck and every deck below it. */
     val subtree: DeckCounts,
@@ -202,4 +211,10 @@ data class DeckRowUi(
     val isMixed: Boolean get() = direct.total > 0 && childCount > 0
     val isEmpty: Boolean get() = subtree.total == 0
     val hasChildren: Boolean get() = childCount > 0
+
+    /** The level shown to the user and to TalkBack: 1 for a top-level deck, in the list and in every focused view. */
+    val absoluteLevel: Int get() = depth + 1
+
+    /** Below the indentation cap: the indentation no longer shows the depth, so the row shows its level (M2, row 16). */
+    val showsDepthMarker: Boolean get() = level > indent
 }

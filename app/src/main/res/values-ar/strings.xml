@@ -530,7 +530,6 @@
     <string name="deck_action_open_cards">فتح البطاقات</string>
     <string name="deck_state_expanded">موسّعة</string>
     <string name="deck_state_collapsed">مطويّة</string>
-    <string name="deck_state_deeper">تحتوي على مجموعات فرعية أعمق</string>
     <string name="deck_open_own_cards">بطاقات هذه المجموعة</string>
     <plurals name="decks_count">
         <item quantity="zero">%d مجموعة</item>
@@ -601,7 +600,6 @@
     <string name="deck_action_open_deck">فتح المجموعة</string>
     <string name="deck_action_expand_named">توسيع %1$s</string>
     <string name="deck_action_collapse_named">طي %1$s</string>
-    <string name="deck_action_open_named">فتح %1$s</string>
     <string name="deck_focus_up">مستوى واحد للأعلى</string>
     <string name="deck_focus_sub_decks">المجموعات الفرعية</string>
     <string name="deck_focus_no_sub_decks">لا توجد مجموعات فرعية</string>
@@ -939,4 +937,31 @@
 
     <!-- B2.6 (M1): backup, restore, merge and import -->
     <string name="transfer_preview_new_for_all">مساحة عمل جديدة لكل ما لا يطابق</string>
+    <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
+    <string name="recovery_op_before_reorganize">قبل دمج المجموعات أو تجميعها</string>
+    <plurals name="deck_marker_here">
+        <item quantity="zero">%d هنا</item>
+        <item quantity="one">%d هنا</item>
+        <item quantity="two">%d هنا</item>
+        <item quantity="few">%d هنا</item>
+        <item quantity="many">%d هنا</item>
+        <item quantity="other">%d هنا</item>
+    </plurals>
+    <plurals name="deck_marker_sub_decks">
+        <item quantity="zero">%d مجموعة فرعية</item>
+        <item quantity="one">%d مجموعة فرعية</item>
+        <item quantity="two">%d مجموعة فرعية</item>
+        <item quantity="few">%d مجموعة فرعية</item>
+        <item quantity="many">%d مجموعة فرعية</item>
+        <item quantity="other">%d مجموعة فرعية</item>
+    </plurals>
+    <plurals name="deck_cards_count_in_all">
+        <item quantity="zero">%d بطاقة في المجموع</item>
+        <item quantity="one">%d بطاقة في المجموع</item>
+        <item quantity="two">%d بطاقة في المجموع</item>
+        <item quantity="few">%d بطاقة في المجموع</item>
+        <item quantity="many">%d بطاقة في المجموع</item>
+        <item quantity="other">%d بطاقة في المجموع</item>
+    </plurals>
+    <!-- M2 (B2.7) end -->
 </resources>

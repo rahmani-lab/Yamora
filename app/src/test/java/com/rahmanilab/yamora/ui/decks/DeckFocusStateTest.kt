@@ -45,18 +45,24 @@ class DeckFocusStateTest {
         // a 10-level chain 1 > 2 > … > 10, deck 4 also holds a leaf 11
         val stats = (1L..10L).map { s(it, if (it == 1L) null else it - 1) } + s(11, 4)
         val model = DeckTreeModel.build(stats, 1, emptySet())
-        val st = decksReadyState(model, 3, setOf(5, 6, 7, 8), FontClass.NORMAL, "W", WorkspaceMode.LANGUAGE, null, 20, 20, focusDeckId = 4)
+        val st = decksReadyState(model, 3, setOf(5, 6, 7), FontClass.NORMAL, "W", WorkspaceMode.LANGUAGE, null, 20, 20, focusDeckId = 4)
         val f = st.focus!!
         assertEquals(4L, f.header.deckId)
         assertEquals(3L, f.parentId)
         assertEquals(listOf(1L, 2L, 3L, 4L), f.path.map { it.deckId })
         assertEquals(DeckCounts(total = 24, newCount = 8, dueCount = 8, learnedCount = 8), f.header.subtree) // decks 4–11
         assertEquals(2, f.header.childCount)
-        // rows: deck 4's children, indentation counted from the focus; drill-in at the limit (level 3)
-        // (newest first: deck 5 before deck 11)
+        // rows: deck 4's children, indentation counted from the focus and capped at 3; M2 (R-8): deck 8 expands inline
+        // too, and the level shown counts on from the focused deck's (absolute). Newest first: deck 5 before deck 11.
+        val deeper = decksReadyState(model, 3, setOf(5, 6, 7, 8, 9), FontClass.NORMAL, "W", WorkspaceMode.LANGUAGE, null, 20, 20, focusDeckId = 4)
         assertEquals(listOf(5L, 6L, 7L, 8L, 11L), st.rows.map { it.deckId })
         assertEquals(listOf(0, 1, 2, 3, 0), st.rows.map { it.indent })
-        assertEquals(RowLead.DRILL, st.rows.single { it.deckId == 8L }.lead)
+        assertEquals(RowLead.EXPAND, st.rows.single { it.deckId == 8L }.lead)
+        assertEquals(listOf(5L, 6L, 7L, 8L, 9L, 10L, 11L), deeper.rows.map { it.deckId })
+        assertEquals(listOf(0, 1, 2, 3, 3, 3, 0), deeper.rows.map { it.indent })
+        assertEquals(listOf(5, 6, 7, 8, 9, 10, 5), deeper.rows.map { it.absoluteLevel })
+        assertEquals(listOf(9L, 10L), deeper.rows.filter { it.showsDepthMarker }.map { it.deckId })
+        assertEquals(RowLead.COLLAPSE, deeper.rows.single { it.deckId == 8L }.lead)
         // a focused top-level deck has no parent; Back returns to the list
         assertNull(decksReadyState(model, 3, emptySet(), FontClass.NORMAL, "W", WorkspaceMode.LANGUAGE, null, 20, 20, focusDeckId = 1).focus!!.parentId)
     }

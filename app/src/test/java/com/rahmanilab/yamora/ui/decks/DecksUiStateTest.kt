@@ -22,7 +22,7 @@ class DecksUiStateTest {
         DeckStats(id, "D$id", "", -id, ws, parent, total, new, due, learned)
 
     private fun row(due: Int, new: Int) = DeckRowUi(
-        deckId = 1, name = "D", level = 0, indent = 0, lead = RowLead.NONE,
+        deckId = 1, name = "D", level = 0, indent = 0, depth = 0, lead = RowLead.NONE,
         subtree = DeckCounts(total = due + new, newCount = new, dueCount = due), direct = DeckCounts(),
         childCount = 0, mark = EligibilityMark.NONE, groupId = 1
     )
@@ -59,9 +59,11 @@ class DecksUiStateTest {
         )
         // Leaves, foreign and unknown ids are pruned from what the screen uses.
         assertEquals(setOf(1L, 2L, 3L, 4L), state.expanded)
-        // Newest first (O-6): deck 1 (created later) before deck 6; deck 4 has sub-decks below the inline limit.
-        assertEquals(listOf(1L, 2L, 3L, 4L, 6L), state.rows.map { it.deckId })
-        assertEquals(RowLead.DRILL, state.rows.single { it.deckId == 4L }.lead)
+        // Newest first (O-6): deck 1 (created later) before deck 6; M2: deck 4 (level 3) expands inline too.
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L), state.rows.map { it.deckId })
+        assertEquals(RowLead.COLLAPSE, state.rows.single { it.deckId == 4L }.lead)
+        assertEquals(listOf(0, 1, 2, 3, 3, 0), state.rows.map { it.indent })
+        assertEquals(listOf(5L), state.rows.filter { it.showsDepthMarker }.map { it.deckId })
         assertEquals(EligibilityMark.PARTLY_IN_DAILY_REVIEW, state.rows.single { it.deckId == 2L }.mark)
         assertEquals(EligibilityMark.NOT_IN_DAILY_REVIEW, state.rows.single { it.deckId == 3L }.mark)
         assertEquals(DeckCounts(25, 10, 10, 15), state.rows.single { it.deckId == 1L }.subtree)
@@ -78,10 +80,12 @@ class DecksUiStateTest {
             assertEquals(TodayReview(1, 2), today)
         }
 
-        // At ≥ 130 %: one inline level.
+        // At ≥ 130 %: one indentation step; deeper levels still expand inline and show their level.
         val large = decksReadyState(model, 4, setOf(1, 2), FontClass.LARGE, "W", WorkspaceMode.LANGUAGE, null, 20, null)
-        assertEquals(listOf(1L, 2L, 6L), large.rows.map { it.deckId })
-        assertEquals(RowLead.DRILL, large.rows.single { it.deckId == 2L }.lead)
+        assertEquals(listOf(1L, 2L, 3L, 6L), large.rows.map { it.deckId })
+        assertEquals(RowLead.COLLAPSE, large.rows.single { it.deckId == 2L }.lead)
+        assertEquals(listOf(0, 1, 1, 0), large.rows.map { it.indent })
+        assertEquals(3, large.rows.single { it.deckId == 3L }.absoluteLevel)
     }
 
     @Test

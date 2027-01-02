@@ -37,7 +37,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -99,6 +98,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -689,10 +689,6 @@ internal fun DeckRow(
     // chevron, its own 48 dp target, expands or collapses the deck in place.
     val opensFocus = row.hasChildren
     val clickLabel = stringResource(if (opensFocus) R.string.deck_action_open_deck else R.string.deck_action_open_cards)
-    val stateText = when (row.lead) {
-        RowLead.DRILL -> stringResource(R.string.deck_state_deeper)
-        else -> null
-    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -719,13 +715,13 @@ internal fun DeckRow(
                 }
                 .semantics(mergeDescendants = true) {
                     contentDescription = a11y
-                    if (stateText != null) stateDescription = stateText
                 }
                 .padding(top = 12.dp, bottom = 10.dp)
                 .testTag("deck-open-${row.deckId}")
         ) {
             // The name keeps priority: the markers wrap after it when space is short and never truncate it.
             NameAndMarkers {
+                if (row.showsDepthMarker) DepthMarker(row.absoluteLevel)
                 Text(
                     row.name,
                     style = (if (topLevelDeck) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall)
@@ -838,34 +834,42 @@ private fun LeadSlotTarget(row: DeckRowUi, actions: DeckRowActions, modifier: Mo
                 Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = c.textSecondary)
             }
         }
-        // B2.4c-UX-01 (device acceptance): the drill-in mark is a 48 dp target of its own and opens the deck's focused
-        // view, exactly as the name does. It never shows the deeper levels inline: the indentation limit is unchanged.
-        RowLead.DRILL -> {
-            val label = stringResource(R.string.deck_action_open_named, row.name)
-            Box(
-                modifier = modifier
-                    .size(LeadSlot)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) { actions.onOpenFocus(row.deckId) }
-                    .semantics { contentDescription = label }
-                    .testTag("deck-drill-${row.deckId}"),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = c.accentText)
-            }
-        }
         RowLead.NONE -> Spacer(modifier.size(LeadSlot))
     }
 }
 
-/** The D2 markers (M1): direct cards (mixed decks only) and the number of sub-decks (any deck with sub-decks). */
+/**
+ * The D2 markers (M1), in words since M2 (FU-4, option A): the deck's own cards ("12 here", mixed decks only) and its
+ * sub-decks ("3 sub-decks", any deck with sub-decks), so they read apart from the meta line's total ("170 cards in all").
+ */
 @Composable
 private fun DeckMarkers(row: DeckRowUi, modifier: Modifier = Modifier) {
     if (!row.isMixed && !row.hasChildren) return
     val c = MaterialTheme.yamora
     Row(modifier.padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (row.isMixed) Marker(Icons.Outlined.Style, stringResource(R.string.deck_number, row.direct.total), c.textSecondary)
-        if (row.hasChildren) Marker(Icons.Outlined.Folder, stringResource(R.string.deck_number, row.childCount), c.textSecondary)
+        if (row.isMixed) Marker(Icons.Outlined.Style, pluralStringResource(R.plurals.deck_marker_here, row.direct.total, row.direct.total), c.textSecondary)
+        if (row.hasChildren) Marker(Icons.Outlined.Folder, pluralStringResource(R.plurals.deck_marker_sub_decks, row.childCount, row.childCount), c.textSecondary)
+    }
+}
+
+/**
+ * A row's level, where the indentation no longer shows it (M2, row 16): a small tonal chip with the level number before
+ * the name. TalkBack reads the level from the row's description, so the chip itself is not read.
+ */
+@Composable
+internal fun DepthMarker(level: Int, modifier: Modifier = Modifier) {
+    val c = MaterialTheme.yamora
+    Box(
+        modifier
+            .padding(end = 6.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(c.accentContainer)
+            .padding(horizontal = 6.dp, vertical = 1.dp)
+            .testTag("deck-depth-$level")
+            .clearAndSetSemantics { },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(stringResource(R.string.deck_number, level), style = MaterialTheme.typography.labelMedium, color = c.onAccentContainer)
     }
 }
 
@@ -889,7 +893,11 @@ internal fun deckMeta(row: DeckRowUi) = buildAnnotatedString {
         append(stringResource(R.string.deck_no_cards_yet))
         return@buildAnnotatedString
     }
-    append(pluralStringResource(R.plurals.deck_cards_count, s.total, s.total))
+    // FU-4 (option A): a deck with sub-decks counts them in ("170 cards in all"); a deck without keeps "48 cards".
+    append(
+        if (row.hasChildren) pluralStringResource(R.plurals.deck_cards_count_in_all, s.total, s.total)
+        else pluralStringResource(R.plurals.deck_cards_count, s.total, s.total)
+    )
     if (s.dueCount > 0) {
         append(sep)
         withStyle(SpanStyle(color = MaterialTheme.yamora.accentText, fontWeight = FontWeight.SemiBold)) {
@@ -919,7 +927,7 @@ internal fun deckRowDescription(row: DeckRowUi): String {
         if (row.hasChildren) add(pluralStringResource(R.plurals.deck_a11y_sub_decks, row.childCount, row.childCount))
     }
     parts += row.name
-    parts += stringResource(R.string.deck_a11y_level, row.level + 1)
+    parts += stringResource(R.string.deck_a11y_level, row.absoluteLevel)
     if (head.isNotEmpty()) parts += head.joinToString(", ")
     parts += if (s.total == 0) stringResource(R.string.deck_no_cards_yet) else pluralStringResource(R.plurals.deck_a11y_cards_in_total, s.total, s.total)
     if (s.total > 0) {

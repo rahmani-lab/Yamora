@@ -59,35 +59,38 @@ class DecksScreenStateTest {
     // --------------------------------------------------------------------------------------------- reachability
 
     @Test
-    fun everyLevelIsReachableInlineUpToTheLimitAndDeeperDecksAreMarked() = rig { e, _ ->
+    fun everyLevelExpandsInlineWithTheIndentationCappedAndTheLevelShown() = rig { e, _ ->
         e.chain(8)
 
         val collapsed = e.decksScreenState()
         assertEquals(listOf("L0"), collapsed.names)
         assertEquals(RowLead.EXPAND, collapsed.row("L0").lead)
 
-        // Normal font: levels 0–3 inline; L3 has sub-decks below the limit and carries the drill-in mark.
+        // M2 (row 16), normal font: all eight levels inline; indentation 0–3, then capped; L4–L7 show their level.
         val normal = e.decksScreenAllExpanded()
-        assertEquals(listOf("L0", "L1", "L2", "L3"), normal.names)
-        assertEquals(listOf(RowLead.COLLAPSE, RowLead.COLLAPSE, RowLead.COLLAPSE, RowLead.DRILL), normal.rows.map { it.lead })
-        assertEquals(listOf(0, 1, 2, 3), normal.rows.map { it.indent })
+        assertEquals((0..7).map { "L$it" }, normal.names)
+        assertEquals(List(7) { RowLead.COLLAPSE } + RowLead.NONE, normal.rows.map { it.lead })
+        assertEquals(listOf(0, 1, 2, 3, 3, 3, 3, 3), normal.rows.map { it.indent })
+        assertEquals(listOf("L4", "L5", "L6", "L7"), normal.rows.filter { it.showsDepthMarker }.map { it.name })
+        assertEquals((1..8).toList(), normal.rows.map { it.absoluteLevel })
         assertTrue(normal.rows.all { it.groupId == normal.rows[0].deckId })
 
-        // ≥ 130 %: one inline level; L1 drills in.
+        // ≥ 130 %: the same rows, one indentation step; L2–L7 show their level.
         val large = e.decksScreenAllExpanded(FontClass.LARGE)
-        assertEquals(listOf("L0", "L1"), large.names)
-        assertEquals(RowLead.DRILL, large.row("L1").lead)
+        assertEquals((0..7).map { "L$it" }, large.names)
+        assertEquals(listOf(0, 1, 1, 1, 1, 1, 1, 1), large.rows.map { it.indent })
+        assertEquals((2..7).map { "L$it" }, large.rows.filter { it.showsDepthMarker }.map { it.name })
         // The hierarchy itself is not limited: every deck is still in the overview.
         assertEquals(8, large.overview.deckCount)
         assertEquals(1, large.overview.topLevelCount)
     }
 
     @Test
-    fun aDeepImportIsReachableUpToTheLimit() = rig { e, _ ->
-        // HD-11's shape: a five-level chain. B2.2 showed two levels; B2.4b shows four inline and marks the fifth.
+    fun aDeepImportIsReachableInline() = rig { e, _ ->
+        // HD-11's shape: a five-level chain. B2.2 showed two levels, B2.4b four; M2 shows all five inline.
         e.chain(5, prefix = "B")
-        assertEquals(listOf("B0", "B1", "B2", "B3"), e.decksScreenAllExpanded().names)
-        assertEquals(RowLead.DRILL, e.decksScreenAllExpanded().row("B3").lead)
+        assertEquals(listOf("B0", "B1", "B2", "B3", "B4"), e.decksScreenAllExpanded().names)
+        assertEquals(RowLead.NONE, e.decksScreenAllExpanded().row("B4").lead)
     }
 
     // ------------------------------------------------------------------------------------------------- raw counts

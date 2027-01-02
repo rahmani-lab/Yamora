@@ -526,7 +526,6 @@
     <string name="deck_action_open_cards">Ouvrir les cartes</string>
     <string name="deck_state_expanded">Développé</string>
     <string name="deck_state_collapsed">Réduit</string>
-    <string name="deck_state_deeper">Contient des sous-paquets plus profonds</string>
     <string name="deck_open_own_cards">Cartes de ce paquet</string>
     <plurals name="decks_count">
         <item quantity="one">%d paquet</item>
@@ -565,7 +564,6 @@
     <string name="deck_action_open_deck">Ouvrir le paquet</string>
     <string name="deck_action_expand_named">Développer %1$s</string>
     <string name="deck_action_collapse_named">Réduire %1$s</string>
-    <string name="deck_action_open_named">Ouvrir %1$s</string>
     <string name="deck_focus_up">Remonter d’un niveau</string>
     <string name="deck_focus_sub_decks">Sous-paquets</string>
     <string name="deck_focus_no_sub_decks">Aucun sous-paquet</string>
@@ -823,4 +821,19 @@
 
     <!-- B2.6 (M1): backup, restore, merge and import -->
     <string name="transfer_preview_new_for_all">Un nouvel espace de travail pour chacun sans correspondance</string>
+    <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
+    <string name="recovery_op_before_reorganize">Avant la fusion ou le regroupement de paquets</string>
+    <plurals name="deck_marker_here">
+        <item quantity="one">%d ici</item>
+        <item quantity="other">%d ici</item>
+    </plurals>
+    <plurals name="deck_marker_sub_decks">
+        <item quantity="one">%d sous-paquet</item>
+        <item quantity="other">%d sous-paquets</item>
+    </plurals>
+    <plurals name="deck_cards_count_in_all">
+        <item quantity="one">%d carte au total</item>
+        <item quantity="other">%d cartes au total</item>
+    </plurals>
+    <!-- M2 (B2.7) end -->
 </resources>

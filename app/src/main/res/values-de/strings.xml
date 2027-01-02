@@ -526,7 +526,6 @@
     <string name="deck_action_open_cards">Karten öffnen</string>
     <string name="deck_state_expanded">Aufgeklappt</string>
     <string name="deck_state_collapsed">Zugeklappt</string>
-    <string name="deck_state_deeper">Hat tiefere Unterstapel</string>
     <string name="deck_open_own_cards">Karten in diesem Stapel</string>
     <plurals name="decks_count">
         <item quantity="one">%d Stapel</item>
@@ -565,7 +564,6 @@
     <string name="deck_action_open_deck">Stapel öffnen</string>
     <string name="deck_action_expand_named">%1$s aufklappen</string>
     <string name="deck_action_collapse_named">%1$s zuklappen</string>
-    <string name="deck_action_open_named">%1$s öffnen</string>
     <string name="deck_focus_up">Eine Ebene höher</string>
     <string name="deck_focus_sub_decks">Unterstapel</string>
     <string name="deck_focus_no_sub_decks">Keine Unterstapel</string>
@@ -823,4 +821,19 @@
 
     <!-- B2.6 (M1): backup, restore, merge and import -->
     <string name="transfer_preview_new_for_all">Für jeden ohne Treffer einen neuen Arbeitsbereich</string>
+    <!-- M2 (B2.7) begin: merge and group decks, study this deck only, inline expansion -->
+    <string name="recovery_op_before_reorganize">Vor dem Zusammenführen oder Gruppieren von Stapeln</string>
+    <plurals name="deck_marker_here">
+        <item quantity="one">%d hier</item>
+        <item quantity="other">%d hier</item>
+    </plurals>
+    <plurals name="deck_marker_sub_decks">
+        <item quantity="one">%d Unterstapel</item>
+        <item quantity="other">%d Unterstapel</item>
+    </plurals>
+    <plurals name="deck_cards_count_in_all">
+        <item quantity="one">%d Karte insgesamt</item>
+        <item quantity="other">%d Karten insgesamt</item>
+    </plurals>
+    <!-- M2 (B2.7) end -->
 </resources>
