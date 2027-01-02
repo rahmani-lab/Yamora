@@ -59,6 +59,7 @@ class DeckSearchScreenUiTest {
     private val opened = ArrayList<DeckRowUi>()
     private var closed = 0
     private var more = 0
+    private val acted = ArrayList<Pair<String, Long>>()
 
     private fun actions(c: DecksSamples.Collection) = DeckSearchActions(
         onOpenSearch = {},
@@ -66,7 +67,14 @@ class DeckSearchScreenUiTest {
         onClose = { closed++ },
         onShowMore = { more++ },
         onOpenResult = { opened += it },
-        fullPath = { c.fullPath(it) }
+        fullPath = { c.fullPath(it) },
+        // M2 (row 11): a result's More menu with the list's actions.
+        rowActions = DeckRowActions(
+            onToggle = {}, onOpenCards = { acted += "cards" to it }, onOpenFocus = {}, onStudy = {},
+            onEdit = { acted += "edit" to it }, onAddSubDeck = { acted += "add" to it }, onExport = {},
+            onDelete = { acted += "delete" to it }, onMove = { acted += "move" to it },
+            onStudyOnly = { acted += "study-only" to it }, onReorganize = { acted += "reorganize" to it }
+        )
     )
 
     @Composable
@@ -235,5 +243,29 @@ class DeckSearchScreenUiTest {
         compose.onNodeWithTag("search-results").performScrollToKey(eigen.deckId)
         compose.onNodeWithTag("search-result-${eigen.deckId}").assertHeightIsAtLeast(56.dp).performClick()
         assertEquals(eigen.deckId, opened.single().deckId)
+    }
+
+    /**
+     * M2 (row 11): every result has a More button (48 dp, "More options for …") with the list's actions: edit, add a
+     * sub-deck, move, delete, merge or group, and (a mixed deck) study its own cards. Each goes to the screen, which
+     * guards it like a tap on the result (DecksScreen: canOpenSearchResult).
+     */
+    @Test
+    fun aResultsMoreMenuOffersTheListsActions() {
+        val c = DecksSamples.searchable
+        show(c, "vocab")
+        val id = c.id("Eigen vocabulary")
+        compose.onNodeWithTag("deck-more-$id")
+            .assert(hasContentDescription("More options for Eigen vocabulary"))
+            .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+            .performClick()
+        for (label in listOf("Edit", "Add sub-deck", "Move to…", "Merge or group…", "Delete")) {
+            compose.onNodeWithText(label).assertExists()
+        }
+        compose.onNodeWithTag("deck-move-$id").performClick()
+        compose.onNodeWithTag("deck-more-$id").performClick()
+        compose.onNodeWithTag("deck-reorganize-$id").performClick()
+        assertEquals(listOf("move" to id, "reorganize" to id), acted)
+        assertTrue("the menu does not open the result", opened.isEmpty())
     }
 }
